@@ -95,8 +95,8 @@ fix branch: exit 0, invoice.pdf generated
 ## Diff stat by extension
 
 | Extension | Files | Insertions | Deletions |
-|-----------|-------|------------|-----------|
-| `.go` | 0 | 0 | 0 |
-| `.md` | 0 | 0 | 0 |
-| no extension | 0 | 0 | 0 |
-| **Total** | **0** | **0** | **0** |
+| --- | ---: | ---: | ---: |
+| `.go` | 4 | 194 | 29 |
+| `.md` | 7 | 128 | 50 |
+| No extension | 1 | 0 | 1 |
+| **Total** | **12** | **322** | **80** |
