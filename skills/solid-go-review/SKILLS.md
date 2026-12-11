@@ -13,7 +13,7 @@ The goal is useful reuse. A finding must explain what can be reused, what is cou
 
 - Review source and tests without editing them. Return the report in the response unless the user explicitly requests a report file.
 - Do not run Git commands. This includes read-only commands such as `git status` and `git diff`.
-- Read `knowledge-base/wiki/index.md` first when it exists. Treat it as orientation, then verify claims against current source and tests.
+- Read package documentation and relevant files under `documentation/` for intent, then verify claims against current source and tests.
 - Keep package ownership disjoint during parallel work. A worker may inspect a neighboring package only to understand one named seam.
 - Workers do not run lint or mutate the tree. One orchestrator owns any repository-wide validation.
 - Use current paths discovered from the tree. Do not assume a file name from an older report or plan.
@@ -24,7 +24,7 @@ The goal is useful reuse. A finding must explain what can be reused, what is cou
 
 1. Discover the repository before assigning work.
 
-   Read `knowledge-base/wiki/index.md`, package documentation, `go.mod`, the test commands, and the package graph. Use `go list ./...`, `rg --files`, and focused source reads when available. Record the actual packages, large files, exported entry points, interfaces, constructors, registries, pools, and external I/O boundaries.
+   Read package documentation, `go.mod`, the test commands, and the package graph. Use `go list ./...`, `rg --files`, and focused source reads when available. Record the actual packages, large files, exported entry points, interfaces, constructors, registries, pools, and external I/O boundaries.
 
 2. Build a package ownership map.
 

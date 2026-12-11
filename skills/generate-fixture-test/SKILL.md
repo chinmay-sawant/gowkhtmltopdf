@@ -69,10 +69,10 @@ compared. Choose anchors that make a layout change easy to understand.
 
 ## Phase 1: discover the current implementation
 
-Read the local knowledge-base entry point first:
+Read the committed fixture contract first:
 
 ```text
-knowledge-base/wiki/index.md
+testdata/golden/README.md
 ```
 
 Then inspect the current source. Reuse existing helpers before adding another
@@ -287,8 +287,9 @@ the validation results without claiming a clean or dirty Git state.
 
 If the user asked for plan tracking, update the matching phase file only after
 the exact fixture proof passes. Keep the row tied to the actual test name and
-actual file name. Update the parent ledger and the local knowledge-base when
-the plan or behavior is completed, following the repository instructions.
+actual file name. Update the parent ledger and committed documentation when
+the plan or public behavior contract changes, following the repository
+instructions.
 
 Do not mark later fixtures complete because the shared helper passed on one
 fixture. Each PDF needs its own inspection, measured coordinates, test case,
@@ -307,8 +308,7 @@ The task is complete only when all applicable answers are yes:
 - Synthetic reader branches used by the rollout have tests.
 - Formatting and focused tests pass on the final tree.
 - Full repository gates pass when the scope requires them.
-- The plan row and knowledge-base are synchronized when requested by repo
-  policy.
+- The plan row reflects the exact proof that passed.
 
 ## Report shape
 

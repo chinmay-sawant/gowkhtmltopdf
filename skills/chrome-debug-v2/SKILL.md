@@ -172,8 +172,7 @@ Rules:
   changed since Step 1; run compare_pdfs.py once with `set -o pipefail` before
   `| tee "<run-dir>/compare-after.txt"` (pipefail is required when piping to
   tee).
-- Do not run make test, make golden, or make lint. Do not touch
-  knowledge-base, plans, or docs.
+- Do not run make test, make golden, or make lint. Do not touch plans or docs.
 
 Return: files changed, one line per edit, probe and compare results, and whether the prediction held.
 ```

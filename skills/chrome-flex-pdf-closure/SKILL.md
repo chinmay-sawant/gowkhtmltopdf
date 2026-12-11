@@ -13,8 +13,8 @@ PNG, or Chromium-reference path preserves the result.
 
 Read these files before editing:
 
-- `knowledge-base/wiki/index.md`
 - `plans/0.2.7/chrome-flex-interactions/00-canonical-chrome-flex-interaction-plan.md`
+- `documentation/compatibility-matrix.md`
 - `test/chrome/README.md`
 - `test/chrome/manifest.json`
 - the Chromium source file named by the case
@@ -149,8 +149,8 @@ behavior, not merely that conversion completed successfully.
 
 ### 4. Coverage record
 
-Record the evidence for every assigned case in the canonical v0.2.7 plan and
-update the matching knowledge-base page in the same work session.
+Record the evidence for every assigned case in the canonical v0.2.7 plan.
+Update committed documentation if the supported behavior contract changes.
 
 Use the case allocation already defined by the plan:
 
@@ -187,7 +187,7 @@ may share files.
 | Layout unit | assigned `internal/layout` tests and only the required production fix | test names, expected geometry, red/green commands, changed files |
 | PDF integration | assigned `internal/convert` test or golden fixture | page count, semantic text, geometry proof, focused test output |
 | Reference comparison | assigned Chromium-reference cases and comparison notes | browser result, Go result, tolerance, unsupported-feature decision |
-| Coverage record | assigned plan and knowledge-base rows | closed rows, evidence links, and remaining interaction families |
+| Coverage record | assigned plan and test evidence | closed rows, evidence links, and remaining interaction families |
 
 Each agent must return a short handoff:
 
