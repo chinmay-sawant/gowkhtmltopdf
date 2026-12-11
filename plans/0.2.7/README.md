@@ -5,6 +5,10 @@
 > **Baseline:** 354 Implemented / 0 Partial / 464 Unsupported (v0.2.6 catalog)
 > **After next-72 honest flips:** 407 Implemented / 0 Partial / 411 Unsupported of 818 (53 of 72 Implemented; 0 Partial; 19 Unsupported by choice)
 
+The [Blinkless comparison](../../documentation/blinkless-pdf.md) uses the
+Blinkless module in CSS tests. Its property counts do not change the PDF
+baseline above. The PDF renderer still uses the local layout engine.
+
 ## What this folder is
 
 Execution ledger for two CSS waves and the sample-PDF visual checks:

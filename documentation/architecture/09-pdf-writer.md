@@ -341,8 +341,8 @@ ensureFont(fnt, name, used)
 - **One external direct dependency**: `github.com/go-text/typesetting`
   (`di`, `font`, `font/opentype`, `shaping`) — the repo's fixed, allowlisted
   text-shaping exception (see `shape_gotext.go` import nolint and
-  `go.mod:8`). `TestDirectModuleAllowlist` (`shape_test.go:187`) enforces
-  that only `go-text/typesetting` and `tdewolff/canvas` are direct requires
+  `go.mod`). `TestDirectModuleAllowlist` (`shape_test.go:187`) enforces
+  that only `blinkless` (CSS tests), `go-text/typesetting` and `tdewolff/canvas` are direct requires
   anywhere in the module and documents the CGO-HarfBuzz rejection.
 - **`internal/pdf/assets`** (embedded font bytes) and **`internal/pdfprofile`**
   (canonical profile tokens / aliases; `policy.go` re-exports). No new
@@ -496,7 +496,7 @@ The package is validated at three levels:
      `TestCJKPunctFontFeatures`, `TestParseFontFeatureSettings`.
    - Policy: `TestDirectModuleAllowlist` shells out to `go list -m` and
      fails if any third-party direct require appears beyond
-     `go-text/typesetting` and `tdewolff/canvas`.
+     `blinkless` (CSS tests), `go-text/typesetting` and `tdewolff/canvas`.
    - Pages/annotations: `TestLinkAnnotations`, `TestOutlines`,
      `TestOutlineBadPageRefFails`, `TestReorderPagesKidsOrder`,
      `TestDuplicatePageOwnsResourceMaps`, `TestReorderPagesValidation`,

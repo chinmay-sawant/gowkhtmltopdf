@@ -6,6 +6,9 @@
 > **Last honesty audit:** 2026-09-21 · catalog 407 Implemented / 0 Partial / 411 Unsupported of 818 (`plans/0.2.6/catalog/mapping.json`) · fidelity guide: [fidelity.md](fidelity.md)
 > **Phase 21 note:** arbitrary-website / "decent print" work does **not** expand this matrix. CSS remains a **print CSS subset** (Partial flex/grid/position; many properties Not implemented). No new Implemented rows until code + tests ship - see [fidelity.md § Arbitrary websites](fidelity.md#arbitrary-websites-phase-21).
 
+See the [Blinkless matrix](blinkless-matrix.md) and [PDF eligibility breakdown](blinkless-pdf.md)
+for the separate upstream inventory. Blinkless test results describe its drawing list.
+
 This document is the **contract** the layout engine is allowed to implement.
 Anything not listed here is *unsupported*; unsupported input must degrade
 gracefully (ignored declaration / skipped node / documented error), never
