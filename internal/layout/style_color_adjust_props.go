@@ -6,8 +6,11 @@ import "strings"
 // Print color adjustment keywords. The apply arm stores only these normalized
 // spellings; paint consumers compare against the same constants.
 const (
-	colorAdjustEconomy = "economy"
-	colorAdjustExact   = "exact"
+	colorSchemeProperty = "color-scheme"
+	legacyColorAdjust   = "color-adjust"
+	printColorAdjust    = "print-color-adjust"
+	colorAdjustEconomy  = "economy"
+	colorAdjustExact    = "exact"
 
 	forcedColorAdjustAuto = "auto"
 	forcedColorAdjustNone = "none"
@@ -158,4 +161,26 @@ func normalizeDynamicRangeLimit(value string) (string, bool) {
 	default:
 		return "", false
 	}
+}
+
+// Keep a malformed token from replacing the earlier print color policy.
+func validPrintColor(prop, value string) bool {
+	var valid bool
+
+	switch prop {
+	case printColorAdjust, legacyColorAdjust:
+		_, valid = normalizeColorAdjust(value)
+	case colorSchemeProperty:
+		_, valid = normalizeColorScheme(value)
+	default:
+		return true
+	}
+
+	if valid || containsVarFunc(value) {
+		return true
+	}
+
+	_, wide := cssWideValue(value, "", "", false)
+
+	return wide
 }

@@ -1,6 +1,6 @@
 # Plans 0.2.7 - CSS coverage and Blinkless integration
 
-> **Blinkless branch:** `feature/new-blinkless-implementation`
+> **Blinkless implementation:** `feature/blinkless-phase-96`
 > **Earlier branch:** `feature/027-next-72` (next-100 authored on `docs/027-next-100` then merged)
 > **Status:** Next-72 complete. Next-100 planned. Phase 95 has 65 reference PDFs and a corpus comparator. The pinned corpus run and CI job remain open. Phase 94 stays active until all references pass.
 > **Baseline:** 354 Implemented / 0 Partial / 464 Unsupported (v0.2.6 catalog)
@@ -11,8 +11,8 @@ Blinkless module in CSS tests. Its property counts do not change the PDF
 baseline above. The PDF renderer still uses the local layout engine.
 
 The [Blinkless implementation plan](96-canonical-blinkless.md) covers 625
-eligible names in phases 96 to 103. The two-page pilot passed. Four property checks passed, one is partial
-and 620 remain open. Phase 96 still has resource, dependency and catalog work.
+eligible names in phases 96 to 103. The two-page pilot passed. 58 property checks passed, one is partial
+and 566 remain open. Phase 96 still has resource and dependency work.
 
 ## What this folder is
 

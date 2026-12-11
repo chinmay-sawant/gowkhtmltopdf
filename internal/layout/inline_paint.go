@@ -130,7 +130,7 @@ func (e *engine) emitInlineBlock(
 // emitInlineText paints the face runs of one text item and returns the
 // updated x cursor.
 func (e *engine) emitInlineText(
-	item *inlineItem, leftX, baseline, justifyGap float64,
+	item *inlineItem, leftX, lineY, lineH, baseline, justifyGap float64,
 	gapAfter bool, und *undRun,
 ) float64 {
 	child := item.style.Color
@@ -155,7 +155,7 @@ func (e *engine) emitInlineText(
 	}
 
 	if item.chrome {
-		e.paintInlineChrome(item.style, leftX, baseline, ascent, descent, contentWidth)
+		e.paintInlineChrome(item.style, leftX, lineY, lineH, baseline, ascent, descent, contentWidth)
 	}
 
 	leftX += chromeLeft
@@ -225,13 +225,10 @@ func (e *engine) emitInlineFaceRuns(
 	return leftX, runSpan
 }
 
-func (e *engine) paintInlineChrome(style *ResolvedStyle, leftX, baseline, ascent, descent, contentWidth float64) {
-	top := e.inlineChromeTop(style)
-	bottom := e.inlineChromeBottom(style)
-	lh := lineHeightOf(style) * e.scale
-	extra := (lh - ascent - descent) / two
-	boxY := baseline - ascent - extra - top
-	boxH := ascent + extra + top + descent + extra + bottom
+func (e *engine) paintInlineChrome(
+	style *ResolvedStyle, leftX, lineY, lineH, baseline, ascent, descent, contentWidth float64,
+) {
+	boxY, boxH := e.inlineDecorationBounds(style, lineY, lineH, baseline, ascent, descent)
 	boxW := contentWidth + e.inlineChromeLeft(style) + e.inlineChromeRight(style)
 
 	if boxW <= 0 || boxH <= 0 {
@@ -1940,4 +1937,24 @@ func (e *engine) collectTextShadows(sty *ResolvedStyle) []shadowPaint {
 	}
 
 	return shadows
+}
+
+func (e *engine) inlineDecorationBounds(
+	style *ResolvedStyle, lineY, lineH, baseline, ascent, descent float64,
+) (float64, float64) {
+	top := e.inlineChromeTop(style)
+	bottom := e.inlineChromeBottom(style)
+	lh := lineHeightOf(style) * e.scale
+	extra := (lh - ascent - descent) / two
+	boxY := baseline - ascent - extra - top
+	boxH := ascent + extra + top + descent + extra + bottom
+
+	if style.InlineSizing == inlineStretchValue {
+		inset := e.scalePt(style.MarginTop)
+		if height := lineH - inset - e.scalePt(style.MarginBottom); height > 0 {
+			boxY, boxH = lineY+inset, height
+		}
+	}
+
+	return boxY, boxH
 }

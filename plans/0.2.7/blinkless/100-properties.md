@@ -160,18 +160,29 @@ Overlap translucent shapes above a striped backdrop. Compare center and halo sam
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [ ] **100.4.1** Implement [`backdrop-filter`](../../../documentation/blinkless-matrix.md#L91) · wave 100.99
-- [ ] **100.4.2** Verify [`box-shadow`](../../../documentation/blinkless-matrix.md#L209)
-- [ ] **100.4.3** Verify [`box-shadow-blur`](../../../documentation/blinkless-matrix.md#L210)
-- [ ] **100.4.4** Verify [`box-shadow-color`](../../../documentation/blinkless-matrix.md#L211)
-- [ ] **100.4.5** Resolve and implement [`box-shadow-inset`](../../../documentation/blinkless-matrix.md#L212)
-- [ ] **100.4.6** Verify [`box-shadow-offset`](../../../documentation/blinkless-matrix.md#L213)
-- [ ] **100.4.7** Verify [`box-shadow-position`](../../../documentation/blinkless-matrix.md#L214)
-- [ ] **100.4.8** Verify [`box-shadow-spread`](../../../documentation/blinkless-matrix.md#L215)
+- [x] **100.4.2** Verify [`box-shadow`](../../../documentation/blinkless-matrix.md#L209)
+- [x] **100.4.3** Verify [`box-shadow-blur`](../../../documentation/blinkless-matrix.md#L210)
+- [x] **100.4.4** Verify [`box-shadow-color`](../../../documentation/blinkless-matrix.md#L211)
+- [x] **100.4.5** Resolve and implement [`box-shadow-inset`](../../../documentation/blinkless-matrix.md#L212)
+- [x] **100.4.6** Verify [`box-shadow-offset`](../../../documentation/blinkless-matrix.md#L213)
+- [x] **100.4.7** Verify [`box-shadow-position`](../../../documentation/blinkless-matrix.md#L214)
+- [x] **100.4.8** Verify [`box-shadow-spread`](../../../documentation/blinkless-matrix.md#L215)
 - [ ] **100.4.9** Verify [`filter`](../../../documentation/blinkless-matrix.md#L332)
 - [ ] **100.4.10** Verify [`isolation`](../../../documentation/blinkless-matrix.md#L427)
 - [ ] **100.4.11** Verify [`mix-blend-mode`](../../../documentation/blinkless-matrix.md#L497)
 - [ ] **100.4.12** Verify [`opacity`](../../../documentation/blinkless-matrix.md#L511)
 - [ ] Record the PDF result for the shadows and compositing control and changed cases, including the test command and observed difference.
+
+[TestPrintShadowPlacement](../../../internal/convert/blinkless_box_test.go#L320)
+checks that both position spellings paint a red rim inside the white 80 × 40pt
+box. The outer control paints its shadow first at x = 4pt.
+TestPrintOuterShadow changes one property at a time. The offset moves the
+shadow to x = 8pt, blue replaces red, 2pt spread adds 4pt of width and
+3pt blur adds 6pt to the outermost band. TestPrintShadowLayers checks
+two explicit layers in both declaration orders. Red stays outside and
+blue stays inside. See `internal/layout/style_paint_props.go:130` and
+`internal/layout/box_shadow.go:329`.
+[Commands and results](../96-canonical-blinkless.md#phase-97-verification)
 
 ### 100.5 Replaced images
 

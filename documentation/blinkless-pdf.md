@@ -2,8 +2,9 @@
 
 **625 of 785 names (79.6%)** are candidates for static PDF output.
 Of those, 624 are marked implemented in the [Blinkless matrix](blinkless-matrix.md).
-The [local PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 371 candidates as implemented,
-1 as partial and 249 as unsupported. Another 4 have no exact name match.
+The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 372 as implemented,
+1 as partial and 248 as unsupported. The [PDF engine](compatibility-matrix.md#21-box-model)
+also implements 4 names outside that catalog.
 
 Count each upstream spelling once, including aliases and shorthands. Include properties
 that could change printed layout, ink, SVG, page breaks or document structure.
@@ -219,7 +220,7 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `box-shadow` | Candidate | implemented | implemented |
 | `box-shadow-blur` | Candidate | implemented | implemented |
 | `box-shadow-color` | Candidate | implemented | implemented |
-| `box-shadow-inset` | Candidate | implemented | absent |
+| `box-shadow-inset` | Candidate | implemented | implemented (extension) |
 | `box-shadow-offset` | Candidate | implemented | implemented |
 | `box-shadow-position` | Candidate | implemented | implemented |
 | `box-shadow-spread` | Candidate | implemented | implemented |
@@ -420,7 +421,7 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `initial-letter-align` | Candidate | implemented | implemented |
 | `initial-letter-wrap` | Candidate | implemented | implemented |
 | `inline-size` | Candidate | implemented | implemented |
-| `inline-sizing` | Candidate | implemented | unsupported |
+| `inline-sizing` | Candidate | implemented | implemented |
 | `input-security` | Interactive controls and navigation | implemented | unsupported |
 | `inset` | Candidate | implemented | implemented |
 | `inset-block` | Candidate | implemented | implemented |
@@ -496,13 +497,13 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `max-height` | Candidate | implemented | implemented |
 | `max-inline-size` | Candidate | implemented | implemented |
 | `max-lines` | Candidate | implemented | implemented |
-| `max-size` | Candidate | implemented | absent |
+| `max-size` | Candidate | implemented | implemented (extension) |
 | `max-width` | Candidate | implemented | implemented |
 | `min-block-size` | Candidate | implemented | implemented |
 | `min-height` | Candidate | implemented | implemented |
 | `min-inline-size` | Candidate | implemented | implemented |
 | `min-intrinsic-sizing` | Candidate | implemented | unsupported |
-| `min-size` | Candidate | implemented | absent |
+| `min-size` | Candidate | implemented | implemented (extension) |
 | `min-width` | Candidate | implemented | implemented |
 | `mix-blend-mode` | Candidate | implemented | implemented |
 | `nav-down` | Interactive controls and navigation | implemented | unsupported |
@@ -669,7 +670,7 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `shape-outside` | Candidate | implemented | implemented |
 | `shape-padding` | Candidate | implemented | unsupported |
 | `shape-rendering` | Candidate | implemented | unsupported |
-| `size` | Candidate | implemented | absent |
+| `size` | Candidate | implemented | implemented (extension) |
 | `slider-orientation` | Interactive controls and navigation | implemented | unsupported |
 | `spatial-navigation-action` | Interactive controls and navigation | implemented | unsupported |
 | `spatial-navigation-contain` | Interactive controls and navigation | implemented | unsupported |

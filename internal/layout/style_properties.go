@@ -173,6 +173,8 @@ func applyDisplayEffectProps(style *ResolvedStyle, prop, value string) bool {
 		setOpacityValue(style, value)
 	case "filter":
 		setFilterValue(style, value)
+	case "inline-sizing":
+		style.InlineSizing = strings.ToLower(value)
 	case "visibility":
 		setVisibilityValue(style, value)
 	default:
@@ -565,9 +567,9 @@ func applyBoxSpacingProps(style *ResolvedStyle, prop, value string, fsize, viewp
 
 func applyBoxMainSizeProps(style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext) bool {
 	switch prop {
-	case "width":
+	case widthProperty:
 		return setWidthValue(style, value, fsize, ctx)
-	case "height":
+	case heightProperty:
 		return setHeightValue(style, value, fsize, ctx)
 	default:
 		return false
@@ -665,9 +667,9 @@ func setHeightValue(style *ResolvedStyle, value string, fsize float64, ctx *styl
 
 func applyBoxMinExtentProps(style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext) bool {
 	switch prop {
-	case "min-width":
+	case minWidthProperty:
 		return setMinWidthValue(style, value, fsize, ctx.viewportW)
-	case "min-height":
+	case minHeightProperty:
 		return setMinHeightValue(style, value, fsize, ctx.viewportH)
 	default:
 		return false
@@ -708,9 +710,9 @@ func setMinHeightValue(style *ResolvedStyle, value string, fsize, viewportH floa
 
 func applyBoxMaxExtentProps(style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext) bool {
 	switch prop {
-	case "max-width":
+	case maxWidthProperty:
 		return setMaxWidthValue(style, value, fsize, ctx.viewportW)
-	case "max-height":
+	case maxHeightProperty:
 		return setMaxHeightValue(style, value, fsize, ctx.viewportH)
 	default:
 		return false

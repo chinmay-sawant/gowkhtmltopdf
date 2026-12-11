@@ -309,6 +309,7 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		[]string{"word-spacing"},
 		func(dst, src *ResolvedStyle) { dst.WordSpacing = src.WordSpacing },
 	},
+	{[]string{inlineSizingProperty}, func(dst, src *ResolvedStyle) { dst.InlineSizing = src.InlineSizing }},
 	{[]string{"visibility"}, func(dst, src *ResolvedStyle) { dst.Visibility = src.Visibility }},
 	{[]string{"caption-side"}, func(dst, src *ResolvedStyle) { dst.CaptionSide = src.CaptionSide }},
 	{
@@ -729,6 +730,30 @@ func cascadePseudoRaw(ctx *styleContext, node *html.Node, pseudoElem string) map
 	return out
 }
 
+// Aliases must compete with their base before specificity and order are resolved.
+func cascadeProperty(prop string) string {
+	if prop == legacyColorAdjust {
+		return printColorAdjust
+	}
+
+	if strings.HasPrefix(prop, "-webkit-background-") {
+		return normalizeVendorPrefix(prop)
+	}
+
+	return prop
+}
+
+func validCascadeValue(prop, value string) bool {
+	switch prop {
+	case inlineSizingProperty:
+		return validInlineSizing(value)
+	case printColorAdjust, legacyColorAdjust, colorSchemeProperty:
+		return validPrintColor(prop, value)
+	default:
+		return validBackgroundBox(prop, value)
+	}
+}
+
 // applyCascadeDeclaration expands box shorthands before selecting winners.
 // A shorthand and a longhand compete per physical property: the declaration
 // that wins by specificity and source order must win that side, regardless of
@@ -740,12 +765,8 @@ func applyCascadeDeclaration(
 	ids, classes, types, order, layer int,
 	important bool,
 ) {
-	// Aliases compete with their base before specificity and order are resolved.
-	if strings.HasPrefix(prop, "-webkit-background-") {
-		prop = normalizeVendorPrefix(prop)
-	}
-
-	if !validBackgroundBox(prop, value) {
+	prop = cascadeProperty(prop)
+	if !validCascadeValue(prop, value) {
 		return
 	}
 
@@ -777,6 +798,16 @@ func applyCascadeDeclaration(
 // expansion returns false for a prop it does not own or a value it cannot
 // read, so the raw key keeps the post-cascade fallback path.
 func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
+	if width, height := sizeAxes(prop); width != "" {
+		widthValue, heightValue, ok := sizePair(prop, value)
+		if !ok {
+			// An invalid pair must leave both earlier axes intact.
+			return nil, true
+		}
+
+		return []logicalPropDecl{{width, widthValue}, {height, heightValue}}, true
+	}
+
 	if expanded, ok := expandFontDeclaration(prop, value); ok {
 		return expanded, true
 	}
@@ -1608,8 +1639,14 @@ func engineSupportsProperty(prop, value string) bool {
 		return resetValue(value) != ""
 	}
 
+	if width, _ := sizeAxes(prop); width != "" {
+		_, _, ok := sizePair(prop, value)
+
+		return ok
+	}
+
 	effectiveProp := normalizeVendorPrefix(prop)
-	if !validBackgroundBox(effectiveProp, value) {
+	if !validCascadeValue(effectiveProp, value) {
 		return false
 	}
 

@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. Four property checks passed, one is partial and 620 remain open.
+> **Status:** Phase 96 in progress. 58 property checks passed, one is partial and 566 remain open.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -159,11 +159,34 @@ The named page still needs the local box tree at `internal/layout/page_named.go:
 
 ### 96.4 Resolve catalog ambiguities
 
-- [ ] Compare `min-size` with per-axis minimums in horizontal and vertical writing. Record whether the name expands to existing declarations.
-- [ ] Compare `max-size` with per-axis maximums using a constrained image and conflicting declarations in both orders.
-- [ ] Separate the `@page` size descriptor from a style declaration named `size`. Test both contexts and document which one the upstream row means.
-- [ ] Compare `box-shadow-inset` with the inset keyword on two shadow layers. Check layer matching and shorthand reset order.
-- [ ] Record each decision beside its linked property. A descriptor, alias or draft without a demonstrable effect stays open.
+- [x] Compare `min-size` with per-axis minimums in horizontal and vertical writing. Record whether the name expands to existing declarations.
+- [x] Compare `max-size` with per-axis maximums using a constrained image and conflicting declarations in both orders.
+- [x] Separate the `@page` size descriptor from a style declaration named `size`. Test both contexts and document which one the upstream row means.
+- [x] Compare `box-shadow-inset` with the inset keyword on two shadow layers. Check layer matching and shorthand reset order.
+- [x] Record each decision beside its linked property. A descriptor, alias or draft without a demonstrable effect stays open.
+
+#### Phase 97 verification
+
+The three element shorthands expand to width and height declarations before
+the cascade chooses winners. One value applies twice. Two values set physical
+width and height even in vertical writing. `@page size` still sets paper size.
+The [size cases](blinkless/97-properties.md#972-dimensions-and-intrinsic-sizes)
+and [page case](blinkless/99-properties.md#991-page-selection-and-fragmentation)
+exercise both meanings. [Shadow controls](blinkless/100-properties.md#1004-shadows-and-compositing)
+show that `box-shadow-inset` selects the inner rim for longhand shadows.
+Explicit shorthand layers keep their individual positions in either order.
+
+The [eligible matrix](../../documentation/eligible-matrix.md) now reports these
+four extensions separately from the 818-entry catalog. The 376 implemented
+names in that matrix include earlier catalog claims. Only 58 names have
+passed the current PDF checklist.
+
+The following commands exited 0 on the implementation branch.
+
+- `go test ./internal/layout -run 'TestPhysicalSizeShorthands|TestColorAdjust' -count=1`
+- `go test ./internal/convert -run '^TestPrint' -count=1`
+- `go build -p 2 ./...`, `make test`, `make golden` (68 fixtures) and `make lint` (v1.64.8)
+- `python3 scripts/css-catalog-map.py --check`, `python3 scripts/blinkless-pdf.py` and `make claim-scan`
 
 ## Phases 97 to 102
 

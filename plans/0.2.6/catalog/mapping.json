@@ -11,9 +11,9 @@
     "webref_properties": 818,
     "mapped_properties": 818,
     "properties_by_engine_status": {
-      "implemented": 410,
+      "implemented": 411,
       "partial": 1,
-      "unsupported": 407,
+      "unsupported": 406,
       "ignored": 0
     },
     "properties_print_relevant": 818,
@@ -9928,9 +9928,9 @@
       "mdn_url": "https://developer.mozilla.org/docs/Web/CSS/inline-sizing",
       "mdn_status": null,
       "groups": [],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": ""
+      "engine_status": "implemented",
+      "code_path": "internal/layout/style_properties.go",
+      "notes": "Normal and stretch for inline decorations. TestPrintInlineSizing checks the inherited fill bounds and unchanged text position."
     },
     {
       "property": "input-security",

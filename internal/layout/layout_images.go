@@ -425,7 +425,7 @@ func (e *engine) buildImage(node *html.Node, sty ResolvedStyle, posX, posY float
 	// Paint replaced images that are not deferred to the inline line box.
 	// collectImageItem passes paint=false so emitInlineImage owns placement
 	// (including display:block thumbs nested in inline <a href>).
-	if paint {
+	if paint && !hidesPaint(&sty) {
 		e.paintReplacedImage(boxNode, sty, posX, posY, size, thumbImg, borderL, padL, borderT, padT)
 	}
 

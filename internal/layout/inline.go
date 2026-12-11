@@ -1061,7 +1061,7 @@ func (e *engine) emitLineItems(boxNode *box, line []inlineItem, leftX, baseline,
 		case item.img:
 			leftX = e.emitInlineImage(item, leftX, lineY, lineH, baseline, justifyGap, idx < len(line)-1, &und)
 		default:
-			leftX = e.emitInlineText(item, leftX, baseline, justifyGap, idx < len(line)-1, &und)
+			leftX = e.emitInlineText(item, leftX, lineY, lineH, baseline, justifyGap, idx < len(line)-1, &und)
 		}
 		e.popInlineBlend(&blendScope)
 
@@ -1164,6 +1164,16 @@ func (e *engine) trimTrailingSpace(line []inlineItem) {
 	}
 }
 
+func hasInlineSizing(line []inlineItem) bool {
+	for i := range line {
+		if line[i].style != nil && line[i].style.InlineSizing != "" {
+			return true
+		}
+	}
+
+	return false
+}
+
 // lineMetrics returns the height of a line and the Y of its baseline.
 // block + trimStart/trimEnd apply CSS text-box-trim / text-box-edge on the
 // first and last line of a block container.
@@ -1174,6 +1184,15 @@ func (e *engine) lineMetrics( //nolint:funlen
 ) (float64, float64) {
 	maxAscent, maxDescent := 0.0, 0.0
 	edgeStyle := block
+
+	// Explicit inline sizing needs the parent's line box even when every
+	// child uses a smaller line height. Keep existing runs on their fast path.
+	if block != nil && hasInlineSizing(line) {
+		ascent, descent := e.inlineFontMetrics("", block)
+		extra := (lineHeightOf(block)*e.scale - ascent - descent) / inlineHalfDivisor
+		maxAscent, maxDescent = e.adjustTextBoxMetrics(block, e.faceFor(block), block.FontSize*e.scale,
+			ascent, descent, extra, trimStart, trimEnd)
+	}
 
 	for i := range line {
 		item := &line[i]

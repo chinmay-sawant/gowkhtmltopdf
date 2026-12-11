@@ -1,7 +1,7 @@
 # Phase 97 - Cascade, boxes and layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** Open. Counts below describe the initial catalog.
+> **Status:** 46 verified, one partial, 68 open. Counts below describe the initial catalog.
 > **Estimated effort:** L across 8 families
 > **Priority:** P1
 
@@ -28,12 +28,12 @@ Override a parent color inside a hidden block, then reset the child. Compare res
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [~] **97.1.1** Implement [`all`](../../../documentation/blinkless-matrix.md#L69) · wave 100.1
-- [ ] **97.1.2** Verify [`color`](../../../documentation/blinkless-matrix.md#L229)
-- [ ] **97.1.3** Verify [`color-adjust`](../../../documentation/blinkless-matrix.md#L230)
-- [ ] **97.1.4** Verify [`color-scheme`](../../../documentation/blinkless-matrix.md#L233)
-- [ ] **97.1.5** Verify [`display`](../../../documentation/blinkless-matrix.md#L314)
-- [ ] **97.1.6** Verify [`print-color-adjust`](../../../documentation/blinkless-matrix.md#L574)
-- [ ] **97.1.7** Verify [`visibility`](../../../documentation/blinkless-matrix.md#L771)
+- [x] **97.1.2** Verify [`color`](../../../documentation/blinkless-matrix.md#L229)
+- [x] **97.1.3** Verify [`color-adjust`](../../../documentation/blinkless-matrix.md#L230)
+- [x] **97.1.4** Verify [`color-scheme`](../../../documentation/blinkless-matrix.md#L233)
+- [x] **97.1.5** Verify [`display`](../../../documentation/blinkless-matrix.md#L314)
+- [x] **97.1.6** Verify [`print-color-adjust`](../../../documentation/blinkless-matrix.md#L574)
+- [x] **97.1.7** Verify [`visibility`](../../../documentation/blinkless-matrix.md#L771)
 - [ ] Record the PDF result for the cascade and visibility control and changed cases, including the test command and observed difference.
 
 #### Phase 96 pilot
@@ -47,65 +47,112 @@ non-inherited fields for `all: inherit` and rollback tests for revert keywords.
 
 [Commands and gate results](../96-canonical-blinkless.md#pilot-evidence-and-production-decision)
 
+#### Color and visibility evidence
+
+[PDF test commands](../96-canonical-blinkless.md#phase-97-verification)
+use [blinkless_box_test.go](../../../internal/convert/blinkless_box_test.go#L213).
+
+- TestPrintColorPolicy checks both aliases under disabled background printing.
+  Exact prints one red fill and economy prints none. Both names enter the same
+  cascade at `internal/layout/style_cascade.go:734`. Invalid values preserve the
+  earlier winner. `background_image.go:27` reads ColorAdjust.
+- TestPrintCascadeInk checks inherited red, child blue, dark root canvas and
+  text channels of 0.91. See `style_properties.go:1226` and `paint.go:182`.
+- TestPrintVisibility checks that hidden keeps 32pt before the next line
+  and none removes that space. TestPrintHiddenContent checks block, table,
+  image and SVG paint while a visible descendant still prints. The background
+  gate at `layout_chrome.go:430` runs after descendant clipping.
+
 ### 97.2 Dimensions and intrinsic sizes
 
 Start at [`internal/layout/style_logical_box.go`](../../../internal/layout/style_logical_box.go).
 Fit a 96px square in a constrained cell. Compare used width and height, intrinsic fallback and the page scale with smart shrinking on and off.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **97.2.1** Verify [`aspect-ratio`](../../../documentation/blinkless-matrix.md#L90) · wave 72.71
-- [ ] **97.2.2** Verify [`block-size`](../../../documentation/blinkless-matrix.md#L115)
-- [ ] **97.2.3** Verify [`box-sizing`](../../../documentation/blinkless-matrix.md#L216)
+- [x] **97.2.1** Verify [`aspect-ratio`](../../../documentation/blinkless-matrix.md#L90) · wave 72.71
+- [x] **97.2.2** Verify [`block-size`](../../../documentation/blinkless-matrix.md#L115)
+- [x] **97.2.3** Verify [`box-sizing`](../../../documentation/blinkless-matrix.md#L216)
 - [ ] **97.2.4** Implement [`field-sizing`](../../../documentation/blinkless-matrix.md#L321)
 - [ ] **97.2.5** Implement [`frame-sizing`](../../../documentation/blinkless-matrix.md#L379)
-- [ ] **97.2.6** Verify [`height`](../../../documentation/blinkless-matrix.md#L398)
-- [ ] **97.2.7** Verify [`inline-size`](../../../documentation/blinkless-matrix.md#L412)
-- [ ] **97.2.8** Implement [`inline-sizing`](../../../documentation/blinkless-matrix.md#L413) · wave 100.8
-- [ ] **97.2.9** Verify [`max-block-size`](../../../documentation/blinkless-matrix.md#L485)
-- [ ] **97.2.10** Verify [`max-height`](../../../documentation/blinkless-matrix.md#L486)
-- [ ] **97.2.11** Verify [`max-inline-size`](../../../documentation/blinkless-matrix.md#L487)
-- [ ] **97.2.12** Resolve and implement [`max-size`](../../../documentation/blinkless-matrix.md#L489)
-- [ ] **97.2.13** Verify [`max-width`](../../../documentation/blinkless-matrix.md#L490)
-- [ ] **97.2.14** Verify [`min-block-size`](../../../documentation/blinkless-matrix.md#L491)
-- [ ] **97.2.15** Verify [`min-height`](../../../documentation/blinkless-matrix.md#L492)
-- [ ] **97.2.16** Verify [`min-inline-size`](../../../documentation/blinkless-matrix.md#L493)
+- [x] **97.2.6** Verify [`height`](../../../documentation/blinkless-matrix.md#L398)
+- [x] **97.2.7** Verify [`inline-size`](../../../documentation/blinkless-matrix.md#L412)
+- [x] **97.2.8** Implement [`inline-sizing`](../../../documentation/blinkless-matrix.md#L413) · wave 100.8
+- [x] **97.2.9** Verify [`max-block-size`](../../../documentation/blinkless-matrix.md#L485)
+- [x] **97.2.10** Verify [`max-height`](../../../documentation/blinkless-matrix.md#L486)
+- [x] **97.2.11** Verify [`max-inline-size`](../../../documentation/blinkless-matrix.md#L487)
+- [x] **97.2.12** Resolve and implement [`max-size`](../../../documentation/blinkless-matrix.md#L489)
+- [x] **97.2.13** Verify [`max-width`](../../../documentation/blinkless-matrix.md#L490)
+- [x] **97.2.14** Verify [`min-block-size`](../../../documentation/blinkless-matrix.md#L491)
+- [x] **97.2.15** Verify [`min-height`](../../../documentation/blinkless-matrix.md#L492)
+- [x] **97.2.16** Verify [`min-inline-size`](../../../documentation/blinkless-matrix.md#L493)
 - [ ] **97.2.17** Implement [`min-intrinsic-sizing`](../../../documentation/blinkless-matrix.md#L494) · wave 100.80
-- [ ] **97.2.18** Resolve and implement [`min-size`](../../../documentation/blinkless-matrix.md#L495)
-- [ ] **97.2.19** Verify [`min-width`](../../../documentation/blinkless-matrix.md#L496)
-- [ ] **97.2.20** Verify [`width`](../../../documentation/blinkless-matrix.md#L784)
+- [x] **97.2.18** Resolve and implement [`min-size`](../../../documentation/blinkless-matrix.md#L495)
+- [x] **97.2.19** Verify [`min-width`](../../../documentation/blinkless-matrix.md#L496)
+- [x] **97.2.20** Verify [`width`](../../../documentation/blinkless-matrix.md#L784)
 - [ ] **97.2.21** Implement [`zoom`](../../../documentation/blinkless-matrix.md#L799) · wave 100.65
 - [ ] Record the PDF result for the dimensions and intrinsic sizes control and changed cases, including the test command and observed difference.
+
+#### Dimension evidence
+
+[TestPrintBoxSizes](../../../internal/convert/blinkless_box_test.go#L46)
+compares each declaration with an unchanged control on A4. The 96px
+border box measures 72pt. A 2:1 box at that width measures 36pt high.
+`style_properties.go:857` maps logical dimensions onto the physical setters.
+
+- `internal/layout/style_size_shorthand.go:24` chooses the physical axes.
+  `style_cascade.go:800` expands a valid pair before winner selection.
+  TestPhysicalSizeShorthands compares both writing modes and malformed pairs.
+  The minimum changed 24 × 20pt to 48 × 32pt. The maximum changed
+  96 × 64pt to 48 × 32pt. TestPrintImageMaxSize found widths of 60pt and
+  30pt in opposite orders. The 3:2 image kept its ratio under both limits.
+- `style_properties.go:177` writes ResolvedStyle.InlineSizing.
+  `style_cascade.go:312` inherits it and `inline_paint.go:1942` computes the
+  decoration rectangle. TestPrintInlineSizing measured a 14pt normal fill
+  and 32pt stretch fill in a 40pt line with 3pt and 5pt margins. Text and
+  baseline matched. The [matrix](../../../documentation/compatibility-matrix.md#21-box-model)
+  and [mapping](../../0.2.6/catalog/mapping.json) record the supported values.
+
+[Commands and results](../96-canonical-blinkless.md#phase-97-verification)
 
 ### 97.3 Logical edges
 
 Start at [`internal/layout/style_logical_box.go`](../../../internal/layout/style_logical_box.go).
 Label all four edges of an asymmetric block. Reverse writing direction and compare the physical content rectangle and adjoining margins.
 
-- [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **97.3.1** Verify [`margin`](../../../documentation/blinkless-matrix.md#L447)
-- [ ] **97.3.2** Verify [`margin-block`](../../../documentation/blinkless-matrix.md#L448)
-- [ ] **97.3.3** Verify [`margin-block-end`](../../../documentation/blinkless-matrix.md#L449)
-- [ ] **97.3.4** Verify [`margin-block-start`](../../../documentation/blinkless-matrix.md#L450)
-- [ ] **97.3.5** Verify [`margin-bottom`](../../../documentation/blinkless-matrix.md#L451)
-- [ ] **97.3.6** Verify [`margin-inline`](../../../documentation/blinkless-matrix.md#L453)
-- [ ] **97.3.7** Verify [`margin-inline-end`](../../../documentation/blinkless-matrix.md#L454)
-- [ ] **97.3.8** Verify [`margin-inline-start`](../../../documentation/blinkless-matrix.md#L455)
-- [ ] **97.3.9** Verify [`margin-left`](../../../documentation/blinkless-matrix.md#L456)
-- [ ] **97.3.10** Verify [`margin-right`](../../../documentation/blinkless-matrix.md#L457)
-- [ ] **97.3.11** Verify [`margin-top`](../../../documentation/blinkless-matrix.md#L458)
-- [ ] **97.3.12** Verify [`margin-trim`](../../../documentation/blinkless-matrix.md#L459)
-- [ ] **97.3.13** Verify [`padding`](../../../documentation/blinkless-matrix.md#L543)
-- [ ] **97.3.14** Verify [`padding-block`](../../../documentation/blinkless-matrix.md#L544)
-- [ ] **97.3.15** Verify [`padding-block-end`](../../../documentation/blinkless-matrix.md#L545)
-- [ ] **97.3.16** Verify [`padding-block-start`](../../../documentation/blinkless-matrix.md#L546)
-- [ ] **97.3.17** Verify [`padding-bottom`](../../../documentation/blinkless-matrix.md#L547)
-- [ ] **97.3.18** Verify [`padding-inline`](../../../documentation/blinkless-matrix.md#L548)
-- [ ] **97.3.19** Verify [`padding-inline-end`](../../../documentation/blinkless-matrix.md#L549)
-- [ ] **97.3.20** Verify [`padding-inline-start`](../../../documentation/blinkless-matrix.md#L550)
-- [ ] **97.3.21** Verify [`padding-left`](../../../documentation/blinkless-matrix.md#L551)
-- [ ] **97.3.22** Verify [`padding-right`](../../../documentation/blinkless-matrix.md#L552)
-- [ ] **97.3.23** Verify [`padding-top`](../../../documentation/blinkless-matrix.md#L553)
-- [ ] Record the PDF result for the logical edges control and changed cases, including the test command and observed difference.
+- [x] Define the accepted values and expected output for this family in a table-driven test.
+- [x] **97.3.1** Verify [`margin`](../../../documentation/blinkless-matrix.md#L447)
+- [x] **97.3.2** Verify [`margin-block`](../../../documentation/blinkless-matrix.md#L448)
+- [x] **97.3.3** Verify [`margin-block-end`](../../../documentation/blinkless-matrix.md#L449)
+- [x] **97.3.4** Verify [`margin-block-start`](../../../documentation/blinkless-matrix.md#L450)
+- [x] **97.3.5** Verify [`margin-bottom`](../../../documentation/blinkless-matrix.md#L451)
+- [x] **97.3.6** Verify [`margin-inline`](../../../documentation/blinkless-matrix.md#L453)
+- [x] **97.3.7** Verify [`margin-inline-end`](../../../documentation/blinkless-matrix.md#L454)
+- [x] **97.3.8** Verify [`margin-inline-start`](../../../documentation/blinkless-matrix.md#L455)
+- [x] **97.3.9** Verify [`margin-left`](../../../documentation/blinkless-matrix.md#L456)
+- [x] **97.3.10** Verify [`margin-right`](../../../documentation/blinkless-matrix.md#L457)
+- [x] **97.3.11** Verify [`margin-top`](../../../documentation/blinkless-matrix.md#L458)
+- [x] **97.3.12** Verify [`margin-trim`](../../../documentation/blinkless-matrix.md#L459)
+- [x] **97.3.13** Verify [`padding`](../../../documentation/blinkless-matrix.md#L543)
+- [x] **97.3.14** Verify [`padding-block`](../../../documentation/blinkless-matrix.md#L544)
+- [x] **97.3.15** Verify [`padding-block-end`](../../../documentation/blinkless-matrix.md#L545)
+- [x] **97.3.16** Verify [`padding-block-start`](../../../documentation/blinkless-matrix.md#L546)
+- [x] **97.3.17** Verify [`padding-bottom`](../../../documentation/blinkless-matrix.md#L547)
+- [x] **97.3.18** Verify [`padding-inline`](../../../documentation/blinkless-matrix.md#L548)
+- [x] **97.3.19** Verify [`padding-inline-end`](../../../documentation/blinkless-matrix.md#L549)
+- [x] **97.3.20** Verify [`padding-inline-start`](../../../documentation/blinkless-matrix.md#L550)
+- [x] **97.3.21** Verify [`padding-left`](../../../documentation/blinkless-matrix.md#L551)
+- [x] **97.3.22** Verify [`padding-right`](../../../documentation/blinkless-matrix.md#L552)
+- [x] **97.3.23** Verify [`padding-top`](../../../documentation/blinkless-matrix.md#L553)
+- [x] Record the PDF result for the logical edges control and changed cases, including the test command and observed difference.
+
+[TestPrintBoxEdges](../../../internal/convert/blinkless_box_test.go#L110)
+checks 22 spellings with and without each declaration in both directions.
+The four physical edges measured 2, 3, 4 and 5pt clockwise from the top.
+Logical inline start and end reversed in RTL. The control measured zero on
+every side. See `internal/layout/style_logical_axes.go:3` and `:30`.
+TestPrintMarginTrim removed the first 5pt top margin while keeping the
+20pt block height via `internal/layout/layout_flow.go:676`.
+[Commands and results](../96-canonical-blinkless.md#phase-97-verification)
 
 ### 97.4 Position and stacking
 

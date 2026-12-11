@@ -34,7 +34,7 @@ Use a short first page and a named second page. Check the exact first and last l
 - [ ] **99.1.5** Verify [`margin-break`](../../../documentation/blinkless-matrix.md#L452)
 - [ ] **99.1.6** Verify [`orphans`](../../../documentation/blinkless-matrix.md#L513)
 - [x] **99.1.7** Verify [`page`](../../../documentation/blinkless-matrix.md#L818)
-- [ ] **99.1.8** Resolve and implement [`size`](../../../documentation/blinkless-matrix.md#L662)
+- [x] **99.1.8** Resolve and implement [`size`](../../../documentation/blinkless-matrix.md#L662)
 - [ ] **99.1.9** Verify [`widows`](../../../documentation/blinkless-matrix.md#L783)
 - [ ] Record the PDF result for the page selection and fragmentation control and changed cases, including the test command and observed difference.
 
@@ -46,6 +46,12 @@ TestBlinklessInvoicePDF produced two pages with `page: details` and one
 without it. TestPageNamedMargins and TestPageNameInherits also passed.
 
 [Commands and gate results](../96-canonical-blinkless.md#pilot-evidence-and-production-decision)
+
+The `size` row means element dimensions in the Blinkless catalog.
+TestPrintBoxSizes sets a 48pt square and separately checks the A4 page width
+of 595.28pt. A 40% width inside 120pt also measures 48pt. See the
+[shorthand evidence](97-properties.md#dimension-evidence) and
+[commands](../96-canonical-blinkless.md#phase-97-verification).
 
 ### 99.2 Counters and generated text
 

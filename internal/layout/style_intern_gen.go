@@ -135,6 +135,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.InitialLetterSink == b.InitialLetterSink &&
 		a.InitialLetterAlign == b.InitialLetterAlign &&
 		a.InitialLetterWrap == b.InitialLetterWrap &&
+		a.InlineSizing == b.InlineSizing &&
 		a.FlexGrow == b.FlexGrow &&
 		a.FlexShrink == b.FlexShrink &&
 		a.FlexBasis == b.FlexBasis &&
@@ -455,6 +456,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashInt(h, s.InitialLetterSink)
 	h = styleInternHashString(h, s.InitialLetterAlign)
 	h = styleInternHashString(h, s.InitialLetterWrap)
+	h = styleInternHashString(h, s.InlineSizing)
 	h = styleInternHashFloat64(h, s.FlexGrow)
 	h = styleInternHashFloat64(h, s.FlexShrink)
 	h = styleInternHashFloat64(h, s.FlexBasis)
@@ -793,6 +795,7 @@ func styleInternFields() []string {
 		"InitialLetterSink",
 		"InitialLetterAlign",
 		"InitialLetterWrap",
+		"InlineSizing",
 		"FlexGrow",
 		"FlexShrink",
 		"FlexBasis",

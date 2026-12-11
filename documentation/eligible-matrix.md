@@ -1,8 +1,9 @@
 # CSS properties eligible for static PDF rendering
 
 These **625 properties** meet the [PDF eligibility criteria](blinkless-pdf.md).
-The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 371 as implemented,
-1 as partial and 249 as unsupported. The remaining 4 have no exact name match.
+The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 372 as implemented,
+1 as partial and 248 as unsupported. The [PDF engine](compatibility-matrix.md#21-box-model)
+also implements 4 names outside that catalog.
 The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 
 | Property | PDF catalog | Blinkless |
@@ -159,7 +160,7 @@ The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 | `box-shadow` | implemented | implemented |
 | `box-shadow-blur` | implemented | implemented |
 | `box-shadow-color` | implemented | implemented |
-| `box-shadow-inset` | absent | implemented |
+| `box-shadow-inset` | implemented (extension) | implemented |
 | `box-shadow-offset` | implemented | implemented |
 | `box-shadow-position` | implemented | implemented |
 | `box-shadow-spread` | implemented | implemented |
@@ -348,7 +349,7 @@ The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 | `initial-letter-align` | implemented | implemented |
 | `initial-letter-wrap` | implemented | implemented |
 | `inline-size` | implemented | implemented |
-| `inline-sizing` | unsupported | implemented |
+| `inline-sizing` | implemented | implemented |
 | `inset` | implemented | implemented |
 | `inset-block` | implemented | implemented |
 | `inset-block-end` | implemented | implemented |
@@ -418,13 +419,13 @@ The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 | `max-height` | implemented | implemented |
 | `max-inline-size` | implemented | implemented |
 | `max-lines` | implemented | implemented |
-| `max-size` | absent | implemented |
+| `max-size` | implemented (extension) | implemented |
 | `max-width` | implemented | implemented |
 | `min-block-size` | implemented | implemented |
 | `min-height` | implemented | implemented |
 | `min-inline-size` | implemented | implemented |
 | `min-intrinsic-sizing` | unsupported | implemented |
-| `min-size` | absent | implemented |
+| `min-size` | implemented (extension) | implemented |
 | `min-width` | implemented | implemented |
 | `mix-blend-mode` | implemented | implemented |
 | `object-fit` | implemented | implemented |
@@ -535,7 +536,7 @@ The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 | `shape-outside` | implemented | implemented |
 | `shape-padding` | unsupported | implemented |
 | `shape-rendering` | unsupported | implemented |
-| `size` | absent | implemented |
+| `size` | implemented (extension) | implemented |
 | `stop-color` | unsupported | implemented |
 | `stop-opacity` | unsupported | implemented |
 | `string-set` | implemented | implemented |

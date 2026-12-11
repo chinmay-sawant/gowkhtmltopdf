@@ -427,6 +427,11 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 		clipOpsSlice(e.ops[insertAt:], e.paddingBoxRect(posX, posY, width, height, sty))
 	}
 
+	// Keep descendant clipping above, including explicitly visible descendants.
+	if hidesPaint(&sty) {
+		return
+	}
+
 	var chrome []Op
 	radii, radiiY := usedBorderRadiiXY(sty, width, height)
 	radius := uniformRadius(radii)

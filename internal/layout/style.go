@@ -148,6 +148,7 @@ type ResolvedStyle struct {
 	InitialLetterSink  int     // sink lines; 0 with size>0 means size (drop)
 	InitialLetterAlign string  // alphabetic | ideographic | hanging | leading
 	InitialLetterWrap  string  // none | first | all | grid | <length>
+	InlineSizing       string  // Explicit normal or stretch uses the parent line metrics.
 	FlexGrow           float64
 	FlexShrink         float64 // default 1; 0 disables shrink
 	FlexBasis          float64 // -1 = auto
