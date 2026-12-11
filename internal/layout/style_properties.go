@@ -59,7 +59,7 @@ func applyDisplayFlowProps(style *ResolvedStyle, prop, value string) bool {
 	switch prop {
 	case "display":
 		setDisplayKeyword(style, value)
-	case "position":
+	case propPosition:
 		setPositionKeyword(style, value)
 	case "float":
 		setFloatKeyword(style, value)
@@ -167,7 +167,7 @@ func setWritingModeKeyword(style *ResolvedStyle, value string) {
 // applyDisplayEffectProps owns z-index, opacity, filter:opacity() and visibility.
 func applyDisplayEffectProps(style *ResolvedStyle, prop, value string) bool {
 	switch prop {
-	case "z-index":
+	case propZIndex:
 		setZIndexValue(style, value)
 	case "opacity":
 		setOpacityValue(style, value)
@@ -224,13 +224,13 @@ func applyPositionGroup(
 
 	switch prop {
 	case cssVerticalAlignTop:
-		style.Top, style.TopAuto = marginLenAuto(value, fsize, ctx.viewportH)
+		style.setInset(insetTop, value, fsize, ctx.viewportH)
 	case floatRight:
-		style.Right, style.RightAuto = marginLenAuto(value, fsize, ctx.viewportW)
+		style.setInset(insetRight, value, fsize, ctx.viewportW)
 	case cssVerticalAlignBottom:
-		style.Bottom, style.BottomAuto = marginLenAuto(value, fsize, ctx.viewportH)
+		style.setInset(insetBottom, value, fsize, ctx.viewportH)
 	case floatLeft:
-		style.Left, style.LeftAuto = marginLenAuto(value, fsize, ctx.viewportW)
+		style.setInset(insetLeft, value, fsize, ctx.viewportW)
 	default:
 		return false
 	}
@@ -895,24 +895,36 @@ func assignLogicalInset(style *ResolvedStyle, prop, value string, fsize, viewpor
 	case cssPropInsetBlock:
 		start, end, parsed := logicalPair(value)
 		if parsed {
-			style.Top, style.TopAuto = marginLenAuto(start, fsize, viewportH)
-			style.Bottom, style.BottomAuto = marginLenAuto(end, fsize, viewportH)
+			style.setInset(insetTop, start, fsize, viewportH)
+			style.setInset(insetBottom, end, fsize, viewportH)
 		}
 	case cssPropInsetInline:
 		start, end, parsed := logicalPair(value)
 		if parsed {
-			style.Left, style.LeftAuto = marginLenAuto(start, fsize, viewportW)
-			style.Right, style.RightAuto = marginLenAuto(end, fsize, viewportW)
+			setInlineInset(style, true, start, fsize, viewportW)
+			setInlineInset(style, false, end, fsize, viewportW)
 		}
 	case "inset-block-start":
-		style.Top, style.TopAuto = marginLenAuto(value, fsize, viewportH)
+		style.setInset(insetTop, value, fsize, viewportH)
 	case "inset-block-end":
-		style.Bottom, style.BottomAuto = marginLenAuto(value, fsize, viewportH)
+		style.setInset(insetBottom, value, fsize, viewportH)
 	case "inset-inline-start":
-		style.Left, style.LeftAuto = marginLenAuto(value, fsize, viewportW)
+		setInlineInset(style, true, value, fsize, viewportW)
 	case "inset-inline-end":
-		style.Right, style.RightAuto = marginLenAuto(value, fsize, viewportW)
+		setInlineInset(style, false, value, fsize, viewportW)
 	}
+}
+
+// setInlineInset writes an inline-start or inline-end inset to the physical
+// side the element's direction selects: left for start in ltr, right in rtl.
+func setInlineInset(style *ResolvedStyle, start bool, value string, fsize, viewportW float64) {
+	if start != (style.Direction == cssDirectionRTL) {
+		style.setInset(insetLeft, value, fsize, viewportW)
+
+		return
+	}
+
+	style.setInset(insetRight, value, fsize, viewportW)
 }
 
 func applyInsetShorthand(style *ResolvedStyle, value string, fsize, viewportW, viewportH float64) {
@@ -934,10 +946,10 @@ func applyInsetShorthand(style *ResolvedStyle, value string, fsize, viewportW, v
 		top, right, bottom, left = val[0], val[1], val[0], val[1]
 	}
 
-	style.Top, style.TopAuto = marginLenAuto(top, fsize, viewportH)
-	style.Right, style.RightAuto = marginLenAuto(right, fsize, viewportW)
-	style.Bottom, style.BottomAuto = marginLenAuto(bottom, fsize, viewportH)
-	style.Left, style.LeftAuto = marginLenAuto(left, fsize, viewportW)
+	style.setInset(insetTop, top, fsize, viewportH)
+	style.setInset(insetRight, right, fsize, viewportW)
+	style.setInset(insetBottom, bottom, fsize, viewportH)
+	style.setInset(insetLeft, left, fsize, viewportW)
 }
 
 func logicalPair(value string) (string, string, bool) {
@@ -1590,7 +1602,7 @@ func applyTableBreakGroup(
 	parent *ResolvedStyle, hasParent bool,
 ) bool {
 	switch prop {
-	case "border-collapse", "border-spacing", "table-layout", "caption-side":
+	case propBorderCollapse, propBorderSpacing, propTableLayout, propCaptionSide:
 		return applyTableProps(style, prop, value, fsize, ctx.viewportW)
 	case "page-break-before", "break-before", "page-break-after", "break-after",
 		"page-break-inside", "break-inside", "margin-break":
@@ -1599,7 +1611,7 @@ func applyTableBreakGroup(
 		return applyPageNameProp(style, value, parent)
 	case "orphans", "widows":
 		return applyOrphansWidowsProps(style, prop, value)
-	case "container-type", "container-name", containerKeyword:
+	case propContainerType, propContainerName, containerKeyword:
 		return applyContainerProps(style, prop, value, parent, hasParent)
 	default:
 		return false
@@ -1608,17 +1620,17 @@ func applyTableBreakGroup(
 
 func applyTableProps(style *ResolvedStyle, prop, value string, fsize, viewportW float64) bool {
 	switch prop {
-	case "border-collapse":
+	case propBorderCollapse:
 		if value == borderCollapseValue || value == "separate" {
 			style.BorderCollapse = value
 		}
-	case "border-spacing":
+	case propBorderSpacing:
 		applyBorderSpacingValue(style, value, fsize, viewportW)
-	case "table-layout":
+	case propTableLayout:
 		if value == positionFixed || value == overflowAuto {
 			style.TableLayout = value
 		}
-	case "caption-side":
+	case propCaptionSide:
 		applyCaptionSideValue(style, value)
 	default:
 		return false

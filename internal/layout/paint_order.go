@@ -44,7 +44,7 @@ func sortPaintIndices(ops []Op, idxs []int) {
 func paintOrderBefore(ops []Op, left, right int) bool {
 	leftOp, rightOp := &ops[left], &ops[right]
 
-	leftZ, rightZ := 0, 0
+	var leftZ, rightZ int32
 	if leftOp.ZIndexSet {
 		leftZ = leftOp.ZIndex
 	}
@@ -59,6 +59,10 @@ func paintOrderBefore(ops []Op, left, right int) bool {
 
 	if leftOp.Positioned != rightOp.Positioned {
 		return !leftOp.Positioned
+	}
+
+	if leftOp.Positioned && leftOp.PositionedSeq != rightOp.PositionedSeq {
+		return leftOp.PositionedSeq < rightOp.PositionedSeq
 	}
 
 	leftLayer, rightLayer := paintLayer(leftOp), paintLayer(rightOp)

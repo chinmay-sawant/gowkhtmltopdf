@@ -269,7 +269,8 @@ func (e *engine) inlineChromeApplies(node *html.Node) bool {
 	}
 
 	pStyle := e.stylePtr(parent)
-	if pStyle.Display != cssDisplayInline || pStyle.Position != "static" || isVerticalWritingMode(pStyle.WritingMode) {
+	if pStyle.Display != cssDisplayInline || pStyle.Position != positionStatic ||
+		isVerticalWritingMode(pStyle.WritingMode) {
 		return false
 	}
 

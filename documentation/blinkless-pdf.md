@@ -3,7 +3,7 @@
 **625 of 785 names (79.6%)** are candidates for static PDF output.
 Of those, 624 are marked implemented in the [Blinkless matrix](blinkless-matrix.md).
 The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 372 as implemented,
-1 as partial and 248 as unsupported. The [PDF engine](compatibility-matrix.md#21-box-model)
+3 as partial and 246 as unsupported. The [PDF engine](compatibility-matrix.md#21-box-model)
 also implements 4 names outside that catalog.
 
 Count each upstream spelling once, including aliases and shorthands. Include properties
@@ -329,7 +329,7 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `event-trigger` | Motion and timing | implemented | unsupported |
 | `event-trigger-name` | Motion and timing | implemented | unsupported |
 | `event-trigger-source` | Motion and timing | implemented | unsupported |
-| `field-sizing` | Candidate | implemented | unsupported |
+| `field-sizing` | Candidate | implemented | partial |
 | `fill` | Candidate | implemented | implemented |
 | `fill-break` | Candidate | implemented | unsupported |
 | `fill-color` | Candidate | implemented | unsupported |
@@ -807,7 +807,7 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `x` | Candidate | implemented | unsupported |
 | `y` | Candidate | implemented | unsupported |
 | `z-index` | Candidate | implemented | implemented |
-| `zoom` | Candidate | implemented | unsupported |
+| `zoom` | Candidate | implemented | partial |
 | `appearance` | Interactive controls and navigation | intentionally ignored | unsupported |
 | `caret-color` | Interactive controls and navigation | intentionally ignored | unsupported |
 | `cursor` | Interactive controls and navigation | intentionally ignored | unsupported |

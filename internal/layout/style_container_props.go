@@ -18,13 +18,13 @@ func applyContainerProps(
 	parentType, parentName := containerParentValues(parent)
 
 	switch prop {
-	case "container-type":
+	case propContainerType:
 		if v, ok := containerWideValue(value, parentType, contentNormal, hasParent); ok {
 			style.ContainerType = v
 		} else if v, ok := normalizeContainerType(value); ok {
 			style.ContainerType = v
 		}
-	case "container-name":
+	case propContainerName:
 		if v, ok := containerWideValue(value, parentName, "", hasParent); ok {
 			style.ContainerName = v
 		} else {

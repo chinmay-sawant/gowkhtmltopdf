@@ -119,6 +119,8 @@ type ResolvedStyle struct {
 	RightAuto          bool
 	BottomAuto         bool
 	LeftAuto           bool
+	TopPct, RightPct   insetPercent // bare percentage insets, resolved against the containing block
+	BottomPct, LeftPct insetPercent
 	FlexDirection      string  // "row" | fxCol | "row-reverse" | "column-reverse"
 	FlexWrap           string  // "nowrap" | "wrap" | "wrap-reverse"
 	JustifyContent     string  // flex-start | flex-end | center | space-between | space-around | space-evenly
@@ -149,6 +151,7 @@ type ResolvedStyle struct {
 	InitialLetterAlign string  // alphabetic | ideographic | hanging | leading
 	InitialLetterWrap  string  // none | first | all | grid | <length>
 	InlineSizing       string  // Explicit normal or stretch uses the parent line metrics.
+	FieldSizing        string  // content sizes an auto textarea to its text; empty or fixed keeps rows.
 	FlexGrow           float64
 	FlexShrink         float64 // default 1; 0 disables shrink
 	FlexBasis          float64 // -1 = auto
@@ -954,6 +957,9 @@ func applyRawToUsed(
 	if raw[allProperty] != resetInitial {
 		inheritUnitlessLineHeight(sty, parent, raw)
 	}
+
+	applyElementZoom(sty, raw)
+	applyFieldSizing(sty, parent, raw)
 
 	// FontFamily is final here (inherited, or parsed by applyFontProps /
 	// parseFontShorthand); fingerprint it once so inline text measurement

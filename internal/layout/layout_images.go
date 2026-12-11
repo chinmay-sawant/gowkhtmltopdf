@@ -444,7 +444,8 @@ func (e *engine) paintReplacedImage(
 
 	inlineLevel := sty.Display == cssDisplayInline || sty.Display == cssDisplayInlineBlock ||
 		sty.Display == displayInlineFlex || sty.Display == displayInlineGrid || sty.Display == ""
-	if sty.Float == cssDisplayNone && inlineLevel && !e.isGridOrFlexItem(boxNode.node) {
+	if sty.Float == cssDisplayNone && !isOutOfFlowPosition(sty.Position) && inlineLevel &&
+		!e.isGridOrFlexItem(boxNode.node) {
 		return
 	}
 

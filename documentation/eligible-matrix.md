@@ -2,7 +2,7 @@
 
 These **625 properties** meet the [PDF eligibility criteria](blinkless-pdf.md).
 The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 372 as implemented,
-1 as partial and 248 as unsupported. The [PDF engine](compatibility-matrix.md#21-box-model)
+3 as partial and 246 as unsupported. The [PDF engine](compatibility-matrix.md#21-box-model)
 also implements 4 names outside that catalog.
 The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 
@@ -259,7 +259,7 @@ The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 | `display` | implemented | implemented |
 | `dominant-baseline` | unsupported | implemented |
 | `empty-cells` | implemented | implemented |
-| `field-sizing` | unsupported | implemented |
+| `field-sizing` | partial | implemented |
 | `fill` | implemented | implemented |
 | `fill-break` | unsupported | implemented |
 | `fill-color` | unsupported | implemented |
@@ -631,5 +631,5 @@ The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 | `x` | unsupported | implemented |
 | `y` | unsupported | implemented |
 | `z-index` | implemented | implemented |
-| `zoom` | unsupported | implemented |
+| `zoom` | partial | implemented |
 | `page` | implemented | intentionally ignored |

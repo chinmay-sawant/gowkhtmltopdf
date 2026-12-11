@@ -311,7 +311,7 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	},
 	{[]string{inlineSizingProperty}, func(dst, src *ResolvedStyle) { dst.InlineSizing = src.InlineSizing }},
 	{[]string{"visibility"}, func(dst, src *ResolvedStyle) { dst.Visibility = src.Visibility }},
-	{[]string{"caption-side"}, func(dst, src *ResolvedStyle) { dst.CaptionSide = src.CaptionSide }},
+	{[]string{propCaptionSide}, func(dst, src *ResolvedStyle) { dst.CaptionSide = src.CaptionSide }},
 	{
 		[]string{"list-style-type", "list-style"},
 		func(dst, src *ResolvedStyle) { dst.ListStyleType = src.ListStyleType },
@@ -329,11 +329,11 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		},
 	},
 	{
-		[]string{"border-collapse"},
+		[]string{propBorderCollapse},
 		func(dst, src *ResolvedStyle) { dst.BorderCollapse = src.BorderCollapse },
 	},
 	{
-		[]string{"border-spacing"},
+		[]string{propBorderSpacing},
 		func(dst, src *ResolvedStyle) {
 			dst.BorderSpacing = src.BorderSpacing
 			dst.BorderSpacingV = src.BorderSpacingV
@@ -749,6 +749,21 @@ func validCascadeValue(prop, value string) bool {
 		return validInlineSizing(value)
 	case printColorAdjust, legacyColorAdjust, colorSchemeProperty:
 		return validPrintColor(prop, value)
+	case propBorderCollapse, propBorderSpacing, propCaptionSide, "empty-cells", propTableLayout:
+		return validTableValue(prop, value)
+	case zoomProperty:
+		return validZoom(value)
+	case fieldSizingProperty:
+		return validFieldSizing(value)
+	case "contain", propContainIntrinsicSize, propContainIntrinsicWidth, propContainIntrinsicHeight,
+		propContainIntrinsicBlock, propContainIntrinsicInl, propContentVisibility,
+		propContainerType, propContainerName, containerKeyword:
+		return validContainCascadeValue(prop, value)
+	case propPosition, propZIndex, "top", "right", "bottom", "left", insetKeyword,
+		cssPropInsetBlock, cssPropInsetInline,
+		cssPropInsetBlockStart, cssPropInsetBlockEnd,
+		cssPropInsetInlineStart, cssPropInsetInlineEnd:
+		return validPositionCascadeValue(prop, value)
 	default:
 		return validBackgroundBox(prop, value)
 	}
@@ -806,6 +821,10 @@ func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 		}
 
 		return []logicalPropDecl{{width, widthValue}, {height, heightValue}}, true
+	}
+
+	if expanded, ok := expandContainDeclaration(prop, value); ok {
+		return expanded, true
 	}
 
 	if expanded, ok := expandFontDeclaration(prop, value); ok {
@@ -1108,6 +1127,8 @@ func expandLogicalMarginPadding(prop, value string) ([]logicalPropDecl, bool) {
 
 func expandLogicalInset(prop, value string) ([]logicalPropDecl, bool) {
 	switch prop {
+	case insetKeyword:
+		return expandInsetShorthand(value)
 	case cssPropInsetBlock:
 		start, end, ok := logicalPair(value)
 		if !ok {
@@ -1115,21 +1136,14 @@ func expandLogicalInset(prop, value string) ([]logicalPropDecl, bool) {
 		}
 
 		return []logicalPropDecl{{"top", start}, {"bottom", end}}, true
-	case cssPropInsetInline:
-		start, end, ok := logicalPair(value)
-		if !ok {
-			return nil, false
-		}
-
-		return []logicalPropDecl{{"left", start}, {"right", end}}, true
+	case cssPropInsetInline, cssPropInsetInlineStart, cssPropInsetInlineEnd:
+		// Inline sides depend on the inherited direction, so the resolved-style
+		// pass maps them (applyLogicalInset) once direction is known.
+		return nil, false
 	case cssPropInsetBlockStart:
 		return []logicalPropDecl{{"top", value}}, true
 	case cssPropInsetBlockEnd:
 		return []logicalPropDecl{{"bottom", value}}, true
-	case cssPropInsetInlineStart:
-		return []logicalPropDecl{{"left", value}}, true
-	case cssPropInsetInlineEnd:
-		return []logicalPropDecl{{"right", value}}, true
 	default:
 		return nil, false
 	}

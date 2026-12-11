@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 58 property checks passed, one is partial and 566 remain open.
+> **Status:** Phase 96 in progress. 83 property checks passed, 6 are partial and 536 remain open.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -178,7 +178,7 @@ Explicit shorthand layers keep their individual positions in either order.
 
 The [eligible matrix](../../documentation/eligible-matrix.md) now reports these
 four extensions separately from the 818-entry catalog. The 376 implemented
-names in that matrix include earlier catalog claims. Only 58 names have
+names in that matrix include earlier catalog claims. Only 83 names have
 passed the current PDF checklist.
 
 The following commands exited 0 on the implementation branch.
@@ -187,6 +187,30 @@ The following commands exited 0 on the implementation branch.
 - `go test ./internal/convert -run '^TestPrint' -count=1`
 - `go build -p 2 ./...`, `make test`, `make golden` (68 fixtures) and `make lint` (v1.64.8)
 - `python3 scripts/css-catalog-map.py --check`, `python3 scripts/blinkless-pdf.py` and `make claim-scan`
+
+#### Phase 97 second batch
+
+Position, containment, table and two sizing names moved from open to proven:
+25 verified, plus `position`, `z-index`, `container-type`, `zoom` and
+`field-sizing` as partial (the missing behavior is written beside each row in
+[97](blinkless/97-properties.md)). `frame-sizing` and `min-intrinsic-sizing`
+stay open.
+
+Absolute boxes now resolve against the padding box, as CSS says. Fixture 47
+was authored around the old behavior, so its CSS and its test measurements
+changed with approval from the owner. Eight committed `output/` PDFs were
+regenerated with the Makefile's flags. Four are pixel identical to the old
+render, three differ by small shifts and 47 now fits one page without
+smart-shrinking.
+
+These commands exited 0 on the working tree:
+
+- `make test`, `make golden` (68 fixtures), `make claim-scan`
+- `make lint` with golangci-lint v1.64.8 (chains `size-check` and the frontend lint)
+- `python3 scripts/css-catalog-map.py --check` and `python3 scripts/blinkless-pdf.py`
+
+`internal/layout/layout.go` shrank from 2365 to 2332 lines when the textarea
+helper moved to `layout_widgets.go`, and its allowlist entry follows.
 
 ## Phases 97 to 102
 

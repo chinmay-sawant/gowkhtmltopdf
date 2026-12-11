@@ -241,7 +241,9 @@ func (e *engine) flowChildren(
 	// Absolute/fixed containing-block origin is the content edge at entry.
 	// Do not use the post-flow cy or deferred boxes sit below in-flow siblings.
 	absOriginY := posY + curY
-	absCBX, absCBW, absOriginY := e.flowAbsCB(sty, children, contentX, contentW, absOriginY)
+
+	absCBX, absCBW, absOriginY, ownCB, releaseCB := e.absContainingBlock(sty, contentX, contentW, absOriginY)
+	defer releaseCB()
 
 	// margin-trim lite: find first/last in-flow block child for trimming.
 	parentTrim := sty.MarginTrim
@@ -281,7 +283,7 @@ func (e *engine) flowChildren(
 	parentHeight := e.applyHeightConstraints(sty, curY+e.scalePt(sty.PaddingBottom))
 	cbHeight := parentHeight - (absOriginY - posY)
 
-	if cbHeight < 0 {
+	if cbHeight < 0 || !ownCB {
 		cbHeight = 0
 	}
 
@@ -302,28 +304,18 @@ func (e *engine) flowChildren(
 }
 
 // flowAbsCB resolves the containing block for absolute/fixed descendants:
-// the padding box when the parent is positioned, transformed, or applies
+// the padding box when the parent is positioned (relative, absolute, fixed or
+// sticky), transformed, or applies
 // layout/paint containment (CSS Containment makes both containment kinds a
 // containing block for absolute and fixed descendants), else the content box.
 // absOriginY is the content edge at flow entry.
 func (e *engine) flowAbsCB(
-	sty ResolvedStyle, children []*html.Node, contentX, contentW, absOriginY float64,
+	sty ResolvedStyle, contentX, contentW, absOriginY float64,
 ) (float64, float64, float64) {
 	absCBX, absCBW := contentX, contentW
 
-	paddingBoxCB := sty.HasTransform || containsLayout(sty) || containsPaint(sty)
-
-	if sty.Position == positionRelative {
-		for _, child := range children {
-			childStyle := e.stylePtr(child)
-			if childStyle.Position == positionAbsolute &&
-				(!childStyle.BottomAuto || (childStyle.Height < 0 && childStyle.HeightPercent < 0)) {
-				paddingBoxCB = true
-
-				break
-			}
-		}
-	}
+	paddingBoxCB := sty.HasTransform || containsLayout(sty) || containsPaint(sty) ||
+		isPositionedValue(sty.Position)
 
 	if paddingBoxCB {
 		// A positioned or transformed element uses its padding box as the
@@ -413,6 +405,8 @@ func (e *engine) flowOneChild(
 		// Defer out-of-flow boxes so they paint above in-flow content
 		// (absolute overlays sit on top of later siblings' text).
 		deferred = append(deferred, node)
+		e.recordAbsStatic(node, contentX, posY+curY+prevBottom)
+
 		idx++
 	case isFlowFloat(node, cst):
 		var childStyle ResolvedStyle

@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
@@ -360,4 +361,48 @@ func (e *engine) paintWidgetControl(
 	case isTextInput(node):
 		e.paintTextInputWidget(node, style, boxNode.x, posY, boxNode.w, boxNode.height)
 	}
+}
+
+// maxTextareaRows caps the rows attribute so malformed HTML cannot size a
+// textarea into a huge page.
+const maxTextareaRows = 30
+
+// textareaAutoContentBottom returns the content-flow endpoint for an
+// auto-sized textarea whose intrinsic height is rows * line-height. The caller
+// has already added top padding/border to curY and will add bottom padding
+// after this call.
+func (e *engine) textareaAutoContentBottom(
+	style ResolvedStyle, node *html.Node, boxStyle *ResolvedStyle, curY float64,
+) float64 {
+	rowsStr := strings.TrimSpace(node.Attribute("rows"))
+	rows := 2
+
+	if n, err := strconv.Atoi(rowsStr); err == nil && n > 0 {
+		rows = n
+		// Cap absurd rows to avoid huge pages from malformed HTML.
+		if rows > maxTextareaRows {
+			rows = maxTextareaRows
+		}
+	}
+
+	if style.FieldSizing == fieldSizingContent {
+		// Content sizing ignores the rows attribute; the flow height decides.
+		rows = 1
+	}
+
+	lineH := lineHeightOf(&style)
+	if lineH <= 0 {
+		lineH = defaultLineHeightRatio * style.FontSize
+	}
+
+	scaledLineH := e.scalePt(lineH)
+	contentH := scaledLineH * float64(rows)
+	topChrome := e.scalePt(boxStyle.PaddingTop) + e.scalePt(borderLayoutWidth(boxStyle, boxStyle.BorderTop))
+	desired := topChrome + contentH
+
+	if curY < desired {
+		return desired
+	}
+
+	return curY
 }

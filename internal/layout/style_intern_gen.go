@@ -109,6 +109,10 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.RightAuto == b.RightAuto &&
 		a.BottomAuto == b.BottomAuto &&
 		a.LeftAuto == b.LeftAuto &&
+		a.TopPct == b.TopPct &&
+		a.RightPct == b.RightPct &&
+		a.BottomPct == b.BottomPct &&
+		a.LeftPct == b.LeftPct &&
 		a.FlexDirection == b.FlexDirection &&
 		a.FlexWrap == b.FlexWrap &&
 		a.JustifyContent == b.JustifyContent &&
@@ -136,6 +140,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.InitialLetterAlign == b.InitialLetterAlign &&
 		a.InitialLetterWrap == b.InitialLetterWrap &&
 		a.InlineSizing == b.InlineSizing &&
+		a.FieldSizing == b.FieldSizing &&
 		a.FlexGrow == b.FlexGrow &&
 		a.FlexShrink == b.FlexShrink &&
 		a.FlexBasis == b.FlexBasis &&
@@ -428,6 +433,10 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashBool(h, s.RightAuto)
 	h = styleInternHashBool(h, s.BottomAuto)
 	h = styleInternHashBool(h, s.LeftAuto)
+	h = styleInternHashInsetPercent(h, s.TopPct)
+	h = styleInternHashInsetPercent(h, s.RightPct)
+	h = styleInternHashInsetPercent(h, s.BottomPct)
+	h = styleInternHashInsetPercent(h, s.LeftPct)
 	h = styleInternHashString(h, s.FlexDirection)
 	h = styleInternHashString(h, s.FlexWrap)
 	h = styleInternHashString(h, s.JustifyContent)
@@ -457,6 +466,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.InitialLetterAlign)
 	h = styleInternHashString(h, s.InitialLetterWrap)
 	h = styleInternHashString(h, s.InlineSizing)
+	h = styleInternHashString(h, s.FieldSizing)
 	h = styleInternHashFloat64(h, s.FlexGrow)
 	h = styleInternHashFloat64(h, s.FlexShrink)
 	h = styleInternHashFloat64(h, s.FlexBasis)
@@ -769,6 +779,10 @@ func styleInternFields() []string {
 		"RightAuto",
 		"BottomAuto",
 		"LeftAuto",
+		"TopPct",
+		"RightPct",
+		"BottomPct",
+		"LeftPct",
 		"FlexDirection",
 		"FlexWrap",
 		"JustifyContent",
@@ -796,6 +810,7 @@ func styleInternFields() []string {
 		"InitialLetterAlign",
 		"InitialLetterWrap",
 		"InlineSizing",
+		"FieldSizing",
 		"FlexGrow",
 		"FlexShrink",
 		"FlexBasis",
@@ -1090,6 +1105,13 @@ func styleInternHashBorder(h uint64, v border) uint64 {
 		h = styleInternHashFloat64(h, e)
 	}
 	h = styleInternHashBool(h, v.Transparent)
+
+	return h
+}
+
+func styleInternHashInsetPercent(h uint64, v insetPercent) uint64 {
+	h = styleInternHashFloat64(h, v.Value)
+	h = styleInternHashBool(h, v.Set)
 
 	return h
 }

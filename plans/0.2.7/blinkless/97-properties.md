@@ -1,7 +1,7 @@
 # Phase 97 - Cascade, boxes and layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 46 verified, one partial, 68 open. Counts below describe the initial catalog.
+> **Status:** 71 verified, 6 partial, 38 open. Counts below describe the initial catalog.
 > **Estimated effort:** L across 8 families
 > **Priority:** P1
 
@@ -72,7 +72,7 @@ Fit a 96px square in a constrained cell. Compare used width and height, intrinsi
 - [x] **97.2.1** Verify [`aspect-ratio`](../../../documentation/blinkless-matrix.md#L90) · wave 72.71
 - [x] **97.2.2** Verify [`block-size`](../../../documentation/blinkless-matrix.md#L115)
 - [x] **97.2.3** Verify [`box-sizing`](../../../documentation/blinkless-matrix.md#L216)
-- [ ] **97.2.4** Implement [`field-sizing`](../../../documentation/blinkless-matrix.md#L321)
+- [~] **97.2.4** Implement [`field-sizing`](../../../documentation/blinkless-matrix.md#L321)
 - [ ] **97.2.5** Implement [`frame-sizing`](../../../documentation/blinkless-matrix.md#L379)
 - [x] **97.2.6** Verify [`height`](../../../documentation/blinkless-matrix.md#L398)
 - [x] **97.2.7** Verify [`inline-size`](../../../documentation/blinkless-matrix.md#L412)
@@ -89,7 +89,7 @@ Fit a 96px square in a constrained cell. Compare used width and height, intrinsi
 - [x] **97.2.18** Resolve and implement [`min-size`](../../../documentation/blinkless-matrix.md#L495)
 - [x] **97.2.19** Verify [`min-width`](../../../documentation/blinkless-matrix.md#L496)
 - [x] **97.2.20** Verify [`width`](../../../documentation/blinkless-matrix.md#L784)
-- [ ] **97.2.21** Implement [`zoom`](../../../documentation/blinkless-matrix.md#L799) · wave 100.65
+- [~] **97.2.21** Implement [`zoom`](../../../documentation/blinkless-matrix.md#L799) · wave 100.65
 - [ ] Record the PDF result for the dimensions and intrinsic sizes control and changed cases, including the test command and observed difference.
 
 #### Dimension evidence
@@ -113,6 +113,25 @@ border box measures 72pt. A 2:1 box at that width measures 36pt high.
   and [mapping](../../0.2.6/catalog/mapping.json) record the supported values.
 
 [Commands and results](../96-canonical-blinkless.md#phase-97-verification)
+
+#### Leftover sizing names
+
+[blinkless_sizing_test.go](../../../internal/convert/blinkless_sizing_test.go),
+command `go test -p 2 ./internal/convert -run 'TestPrintSizing' -count=1`.
+
+- `zoom` is partial. A 40 × 20pt box with a 12pt font becomes 80 × 40 and
+  24pt at `zoom:2` or `200%`, and 20 × 10 and 6pt at `0.5`. Margin, padding
+  and border scale too (52 × 32 at x 6 becomes 104 × 64 at x 12). The factor
+  is not inherited, so a descendant's own absolute lengths stay unscaled,
+  percentages are unchanged and `zoom:inherit` does nothing. Next test:
+  descendant scaling.
+- `field-sizing` is partial. An auto-height `textarea` with `hi` is 28.8pt
+  (two rows) by default and with `fixed`, and 14.4pt with `content`.
+  `rows=4` goes 57.6 to 14.4. Input widths are unchanged because an
+  auto-sized `input` renders as a near-empty box in this engine.
+- `frame-sizing` and `min-intrinsic-sizing` stay open. They are drafts that
+  need iframes or no shipped behavior. `TestPrintSizingDraftNamesDoNotMoveInk`
+  pins that the declarations leave all fills unchanged.
 
 ### 97.3 Logical edges
 
@@ -160,20 +179,67 @@ Start at [`internal/layout/paint_order.go`](../../../internal/layout/paint_order
 Overlap two labelled positioned siblings in a padded containing block. Check offsets, visible top color and link bounds after a page break.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **97.4.1** Verify [`bottom`](../../../documentation/blinkless-matrix.md#L207)
-- [ ] **97.4.2** Verify [`inset`](../../../documentation/blinkless-matrix.md#L415)
-- [ ] **97.4.3** Verify [`inset-block`](../../../documentation/blinkless-matrix.md#L416)
-- [ ] **97.4.4** Verify [`inset-block-end`](../../../documentation/blinkless-matrix.md#L417)
-- [ ] **97.4.5** Verify [`inset-block-start`](../../../documentation/blinkless-matrix.md#L418)
-- [ ] **97.4.6** Verify [`inset-inline`](../../../documentation/blinkless-matrix.md#L419)
-- [ ] **97.4.7** Verify [`inset-inline-end`](../../../documentation/blinkless-matrix.md#L420)
-- [ ] **97.4.8** Verify [`inset-inline-start`](../../../documentation/blinkless-matrix.md#L421)
-- [ ] **97.4.9** Verify [`left`](../../../documentation/blinkless-matrix.md#L431)
-- [ ] **97.4.10** Verify [`position`](../../../documentation/blinkless-matrix.md#L567)
-- [ ] **97.4.11** Verify [`right`](../../../documentation/blinkless-matrix.md#L583)
-- [ ] **97.4.12** Verify [`top`](../../../documentation/blinkless-matrix.md#L747)
-- [ ] **97.4.13** Verify [`z-index`](../../../documentation/blinkless-matrix.md#L798)
+- [x] **97.4.1** Verify [`bottom`](../../../documentation/blinkless-matrix.md#L207)
+- [x] **97.4.2** Verify [`inset`](../../../documentation/blinkless-matrix.md#L415)
+- [x] **97.4.3** Verify [`inset-block`](../../../documentation/blinkless-matrix.md#L416)
+- [x] **97.4.4** Verify [`inset-block-end`](../../../documentation/blinkless-matrix.md#L417)
+- [x] **97.4.5** Verify [`inset-block-start`](../../../documentation/blinkless-matrix.md#L418)
+- [x] **97.4.6** Verify [`inset-inline`](../../../documentation/blinkless-matrix.md#L419)
+- [x] **97.4.7** Verify [`inset-inline-end`](../../../documentation/blinkless-matrix.md#L420)
+- [x] **97.4.8** Verify [`inset-inline-start`](../../../documentation/blinkless-matrix.md#L421)
+- [x] **97.4.9** Verify [`left`](../../../documentation/blinkless-matrix.md#L431)
+- [~] **97.4.10** Verify [`position`](../../../documentation/blinkless-matrix.md#L567)
+- [x] **97.4.11** Verify [`right`](../../../documentation/blinkless-matrix.md#L583)
+- [x] **97.4.12** Verify [`top`](../../../documentation/blinkless-matrix.md#L747)
+- [~] **97.4.13** Verify [`z-index`](../../../documentation/blinkless-matrix.md#L798)
 - [ ] Record the PDF result for the position and stacking control and changed cases, including the test command and observed difference.
+
+#### Position evidence
+
+Tests are in [blinkless_position_test.go](../../../internal/convert/blinkless_position_test.go).
+Command: `go test -p 2 -parallel 2 ./internal/convert -run 'TestPrintPosition' -count=1`.
+Setup: padding box x 10..220 and top 20..130 on A4. The control is an absolute
+30 × 20pt box at its static position, x 15 and top 25, measured from the
+page top.
+
+- Lengths: `left:9pt;top:7pt` gives x 19, top 27. `right` and `bottom` give
+  x 181, top 103. Left beats right and top beats bottom. Negative values
+  and `em` work. `inset` with 1 to 4 values and the logical forms map to the
+  same positions, and a later declaration wins in source order. In rtl,
+  `inset-inline-start` moves from x 19 to 181.
+- Percent: `left:10%` gives x 31 (10% of the 210pt padding box width) and
+  `top:10%` gives top 31 (10% of 110pt). Relative boxes use the content box
+  of the parent, so `left:10%` moves x 15 to 35. Fixed boxes use the page:
+  x 59.528 and top 84.189. A vertical percent with an unknown height is
+  `auto`. See `TestPrintPositionPercent*`.
+- `position`: static ignores offsets. Relative moves 4pt right and 3pt down
+  without moving siblings. Absolute leaves the flow, so the next sibling moves
+  up to top 25. Fixed repeats on both pages. Sticky holds at y 811.89 on page
+  2 against 3.11 for a static control.
+- Containing block: the nearest positioned ancestor wins, through a static
+  wrapper (x 14, top 23), and a 2pt border moves the origin. With no
+  positioned ancestor the page origin is used. Absolute and fixed images
+  now paint, they were deferred into a line box and lost.
+- `z-index`: `z-index:1` on the red box makes red paint last, `-1` on green
+  puts green first, 5 beats 2, and `high` or `1.5` keeps the earlier 1. A
+  static box ignores it and a relative box paints over a later static one.
+- Engine changes: `style_position_stacking.go` (containing block frames,
+  static position, stretch with top and bottom, paint order per element),
+  `style_position_valid.go` (validation, `inset` expansion) and
+  `style_position_percent.go` (percent resolution). Malformed values keep the
+  earlier winner (`TestPrintPositionMalformed`).
+- Gaps, so `position` and `z-index` stay `[~]`: a relative offset on an
+  inline-level box (`span`, inline `img`) is ignored, and stacking is one flat
+  sort by z-index with no nested stacking contexts. Also open: `calc()`
+  mixing percents, sticky percent insets, and a `bottom` offset when the
+  containing block is a non-parent ancestor with auto height.
+- Side effect: absolute boxes now resolve against the padding box. Golden
+  fixture 47 was authored for the old behavior. Its CSS changed from a
+  1123px box with `translate(-111px, -132px)` to 1122px with
+  `translate(-91px, -130px)`, and it now fits on one page at scale 1. Eight
+  committed outputs were regenerated: 31, 57, 59 and 62 are pixel
+  identical, 43, 61 and 64 differ by at most 2,400 pixels at 100 dpi, and 47
+  now renders without smart-shrinking.
 
 ### 97.5 Containment
 
@@ -181,17 +247,49 @@ Start at [`internal/layout/style_containment_props.go`](../../../internal/layout
 Grow an inner paragraph across a query threshold. Check outer dimensions, query selection and whether skipped descendants emit text.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **97.5.1** Verify [`contain`](../../../documentation/blinkless-matrix.md#L257)
-- [ ] **97.5.2** Verify [`contain-intrinsic-block-size`](../../../documentation/blinkless-matrix.md#L258)
-- [ ] **97.5.3** Verify [`contain-intrinsic-height`](../../../documentation/blinkless-matrix.md#L259)
-- [ ] **97.5.4** Verify [`contain-intrinsic-inline-size`](../../../documentation/blinkless-matrix.md#L260)
-- [ ] **97.5.5** Verify [`contain-intrinsic-size`](../../../documentation/blinkless-matrix.md#L261)
-- [ ] **97.5.6** Verify [`contain-intrinsic-width`](../../../documentation/blinkless-matrix.md#L262)
-- [ ] **97.5.7** Verify [`container`](../../../documentation/blinkless-matrix.md#L263)
-- [ ] **97.5.8** Verify [`container-name`](../../../documentation/blinkless-matrix.md#L264)
-- [ ] **97.5.9** Verify [`container-type`](../../../documentation/blinkless-matrix.md#L265)
-- [ ] **97.5.10** Verify [`content-visibility`](../../../documentation/blinkless-matrix.md#L267)
+- [x] **97.5.1** Verify [`contain`](../../../documentation/blinkless-matrix.md#L257)
+- [x] **97.5.2** Verify [`contain-intrinsic-block-size`](../../../documentation/blinkless-matrix.md#L258)
+- [x] **97.5.3** Verify [`contain-intrinsic-height`](../../../documentation/blinkless-matrix.md#L259)
+- [x] **97.5.4** Verify [`contain-intrinsic-inline-size`](../../../documentation/blinkless-matrix.md#L260)
+- [x] **97.5.5** Verify [`contain-intrinsic-size`](../../../documentation/blinkless-matrix.md#L261)
+- [x] **97.5.6** Verify [`contain-intrinsic-width`](../../../documentation/blinkless-matrix.md#L262)
+- [x] **97.5.7** Verify [`container`](../../../documentation/blinkless-matrix.md#L263)
+- [x] **97.5.8** Verify [`container-name`](../../../documentation/blinkless-matrix.md#L264)
+- [~] **97.5.9** Verify [`container-type`](../../../documentation/blinkless-matrix.md#L265)
+- [x] **97.5.10** Verify [`content-visibility`](../../../documentation/blinkless-matrix.md#L267)
 - [ ] Record the PDF result for the containment control and changed cases, including the test command and observed difference.
+
+#### Containment evidence
+
+Tests are in [blinkless_contain_test.go](../../../internal/convert/blinkless_contain_test.go).
+Each case compares a control PDF with a changed one on A4. Command:
+`go test -p 2 -parallel 2 ./internal/convert -run 'TestPrintContain|TestPrintContent' -count=1`.
+
+- `contain:size`, `strict` and `size layout` make a box holding a 60pt child
+  0pt tall. `none`, `content`, `layout`, `paint` and `style` keep 60pt.
+  `contain-intrinsic-height:30pt` then gives a 30pt box. Under `paint`,
+  `content` and `layout paint` a 60pt child is clipped to a 20pt `max-height`.
+  A 60pt float child gives box height 60 with `layout` and 0 without.
+  `contain:style` has no print effect.
+- `content-visibility:hidden` leaves only the next line of text and a 0pt
+  box. `visible` and `auto` keep the inner text and a 26.4pt box. With
+  `contain-intrinsic-size:50pt` the box is 50pt and the next line moves
+  down exactly 50pt.
+- `contain-intrinsic-height`, `-block-size`, `-width`, `-inline-size` and the
+  two-value `contain-intrinsic-size` change a hidden empty box from
+  0 to 25, 35, 70, 80 and 60 × 40pt. Physical longhands beat logical ones in
+  either order. Malformed or negative values keep the earlier value.
+- `container: card / inline-size` at 200pt turns a child fill red to blue
+  through `@container card (min-width:150pt)`. At 100pt, with another name
+  or without a type it stays red. 150pt matches and 149pt does not.
+  `normal` and no type never match. Nested containers pick the nearest match.
+- `style_contain_valid.go` drops malformed values before the cascade chooses.
+  Before this, `container-type:inline-size;container-type:bogus` lost the
+  container, and a later `contain-intrinsic-height` lost to an earlier
+  `contain-intrinsic-size`.
+- Gap, so 97.5.9 stays `[~]`: `container-type:size` only answers width
+  queries. `internal/css` has no height or block-size container features.
+  CSS-wide keywords on these properties are still dropped.
 
 ### 97.6 Flex and alignment
 
@@ -251,12 +349,37 @@ Start at [`internal/layout/layout_tables.go`](../../../internal/layout/layout_ta
 Repeat a header across a page with an empty cell and a spanning row. Measure shared rules, caption position and cell widths.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **97.8.1** Verify [`border-collapse`](../../../documentation/blinkless-matrix.md#L152)
-- [ ] **97.8.2** Verify [`border-spacing`](../../../documentation/blinkless-matrix.md#L194)
-- [ ] **97.8.3** Verify [`caption-side`](../../../documentation/blinkless-matrix.md#L221)
-- [ ] **97.8.4** Verify [`empty-cells`](../../../documentation/blinkless-matrix.md#L317)
-- [ ] **97.8.5** Verify [`table-layout`](../../../documentation/blinkless-matrix.md#L694)
+- [x] **97.8.1** Verify [`border-collapse`](../../../documentation/blinkless-matrix.md#L152)
+- [x] **97.8.2** Verify [`border-spacing`](../../../documentation/blinkless-matrix.md#L194)
+- [x] **97.8.3** Verify [`caption-side`](../../../documentation/blinkless-matrix.md#L221)
+- [x] **97.8.4** Verify [`empty-cells`](../../../documentation/blinkless-matrix.md#L317)
+- [x] **97.8.5** Verify [`table-layout`](../../../documentation/blinkless-matrix.md#L694)
 - [ ] Record the PDF result for the tables control and changed cases, including the test command and observed difference.
+
+#### Table evidence
+
+Tests are in [blinkless_table_test.go](../../../internal/convert/blinkless_table_test.go).
+Command: `go test -p 2 ./internal/convert -run 'TestPrintTable' -count=1`.
+All cases use a 200pt table.
+
+- `border-collapse`: separate cell x 1.5 and width 97.75, next cell x 100.75,
+  row pitch 19.9. Collapse gives x 0, width 100, next x 100, pitch 18.4.
+- `border-spacing`: default x 1.5, pitch 15.9. `6pt` gives x 6, width 91,
+  pitch 20.4. `6pt 2pt` gives pitch 16.4. `0` gives x 0, width 100.
+  Negative, percent and three-value forms keep the earlier value. Collapse
+  ignores it.
+- `caption-side`: top puts the caption baseline at y 830.53 above the cell
+  at 814.63. Bottom (also `block-end`) gives caption 813.13, cell 829.03.
+- `empty-cells`: show prints 2 fills and 8 border strokes, hide prints 1 fill
+  and 4. A whitespace-only cell counts as empty, a no-break space does not.
+- `table-layout`: auto widths 122.32 and 73.18, fixed 97.75 each. Fixed reads
+  hints from the first row only. Fixed with `width:auto` falls back to auto.
+- Fixes: `validTableValue` (`table_values.go`) drops bad values before the
+  cascade. `normalizeTableRowGaps` (`paint_flow_tables.go`) no longer
+  squeezes the `border-spacing` row gap out of separate-border tables.
+  `cellHoldsBlankText` stops a no-break-space cell counting as empty.
+- Not asserted: collapse with `empty-cells:hide` still drops the empty cell
+  background.
 
 ## Dependencies
 

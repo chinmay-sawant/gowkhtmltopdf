@@ -94,6 +94,7 @@ func (e *engine) layoutTableGrid(
 	}
 
 	tableBox.rows = cellData
+	tableBox.rowSpacing = spacingV
 	tableHeight := e.borderBoxBottom(style, curY)
 	tableBox.height = tableY + tableHeight - tableBox.y
 
@@ -1352,7 +1353,7 @@ func isEmptyTableCell(cell *box) bool {
 	if cell == nil {
 		return false
 	}
-	if cell.hasInk {
+	if cell.hasInk || cellHoldsBlankText(cell.node) {
 		return false
 	}
 	if cell.node != nil && len(cell.node.Children) == 0 {

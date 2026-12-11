@@ -12,8 +12,8 @@
     "mapped_properties": 818,
     "properties_by_engine_status": {
       "implemented": 411,
-      "partial": 1,
-      "unsupported": 406,
+      "partial": 3,
+      "unsupported": 404,
       "ignored": 0
     },
     "properties_print_relevant": 818,
@@ -7709,9 +7709,9 @@
       "groups": [
         "CSS Basic User Interface"
       ],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Print PDF has no pointer/caret/form chrome. Left unsupported."
+      "engine_status": "partial",
+      "code_path": "internal/layout/style_zoom.go",
+      "notes": "content makes an auto-height textarea one line tall. Input and select widths are unchanged. TestPrintSizingFieldSizingTextarea."
     },
     {
       "property": "fill",
@@ -18990,9 +18990,9 @@
       "groups": [
         "CSS Viewport"
       ],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Ruby/MathML/rhythmic niche; not implemented for print PDF. Left unsupported."
+      "engine_status": "partial",
+      "code_path": "internal/layout/style_zoom.go",
+      "notes": "Scales the element's own box, margins, padding, borders, font size and line height. Not inherited, so descendant lengths stay unscaled. TestPrintSizingZoom."
     }
   ],
   "atrules": [

@@ -1938,12 +1938,14 @@ func (e *engine) flowFlexColumn(
 // applyRelativeOffset shifts a position:relative box and its ops by top/left
 // (right/bottom when the corresponding auto flags are set). position:sticky
 // uses tagSticky + applyStickyPrint instead (print scrollport clamp).
-func (e *engine) applyRelativeOffset(boxNode *box) {
-	if boxNode == nil || boxNode.style.Position != "relative" {
+// Percentage offsets use the containing block: availW for left and right, the
+// definite parent content height for top and bottom (auto when indefinite).
+func (e *engine) applyRelativeOffset(boxNode *box, availW float64) {
+	if boxNode == nil || boxNode.style.Position != positionRelative {
 		return
 	}
 
-	sty := boxNode.style
+	sty := e.resolveInsetPercents(*boxNode.style, availW, e.containingBlockHeight())
 	deltaX, deltaY := 0.0, 0.0
 
 	if !sty.LeftAuto {
