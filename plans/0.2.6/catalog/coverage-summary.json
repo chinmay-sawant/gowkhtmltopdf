@@ -11,9 +11,9 @@
     "webref_properties": 818,
     "mapped_properties": 818,
     "properties_by_engine_status": {
-      "implemented": 407,
-      "partial": 0,
-      "unsupported": 411,
+      "implemented": 410,
+      "partial": 1,
+      "unsupported": 407,
       "ignored": 0
     },
     "properties_print_relevant": 818,

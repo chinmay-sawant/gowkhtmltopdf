@@ -11,9 +11,9 @@
     "webref_properties": 818,
     "mapped_properties": 818,
     "properties_by_engine_status": {
-      "implemented": 407,
-      "partial": 0,
-      "unsupported": 411,
+      "implemented": 410,
+      "partial": 1,
+      "unsupported": 407,
       "ignored": 0
     },
     "properties_print_relevant": 818,
@@ -377,9 +377,9 @@
       "mdn_url": null,
       "mdn_status": null,
       "groups": [],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Base background-clip/origin/size not yet implemented for print (Phase 80 pending). Left unsupported."
+      "engine_status": "implemented",
+      "code_path": "internal/layout/style_cascade.go",
+      "notes": "Alias competes with background-clip before cascade selection. Box clipping only, without glyph clipping."
     },
     {
       "property": "-webkit-background-origin",
@@ -398,9 +398,9 @@
       "mdn_url": null,
       "mdn_status": null,
       "groups": [],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Base background-clip/origin/size not yet implemented for print (Phase 80 pending). Left unsupported."
+      "engine_status": "implemented",
+      "code_path": "internal/layout/style_cascade.go",
+      "notes": "Alias competes with background-origin before cascade selection. Border, padding or content box for image positioning."
     },
     {
       "property": "-webkit-background-size",
@@ -419,9 +419,9 @@
       "mdn_url": null,
       "mdn_status": null,
       "groups": [],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Base background-clip/origin/size not yet implemented for print (Phase 80 pending). Left unsupported."
+      "engine_status": "implemented",
+      "code_path": "internal/layout/style_cascade.go",
+      "notes": "Alias competes with background-size before cascade selection. Cover, contain, auto and explicit dimensions for image layers."
     },
     {
       "property": "-webkit-border-bottom-left-radius",
@@ -1749,9 +1749,9 @@
       "groups": [
         "CSS Cascading and Inheritance"
       ],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "No CSS all shorthand apply arm; only column-span:all value. Honesty demote 2026-08-28."
+      "engine_status": "partial",
+      "code_path": "internal/layout/style_reset.go",
+      "notes": "Literal unset and initial reset cascade winners. Inherit, revert and revert-layer remain open."
     },
     {
       "property": "anchor-name",

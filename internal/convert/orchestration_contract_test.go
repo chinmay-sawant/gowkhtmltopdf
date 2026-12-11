@@ -48,8 +48,8 @@ func TestLayoutBodyKeepsSmartShrinkAtAReplaceableSeam(t *testing.T) {
 	if result == nil || calls != 2 {
 		t.Fatalf("layout calls = %d, result = %v, want two calls", calls, result != nil)
 	}
-	if len(zooms) != 2 || zooms[1] >= zooms[0] {
-		t.Fatalf("layout zooms = %v, want a reduced second-pass zoom", zooms)
+	if len(zooms) != 2 || zooms[0] != 1 || zooms[1] != 0.5 {
+		t.Fatalf("layout zooms = %v, want exactly one 0.5 scale after a unit first pass", zooms)
 	}
 }
 

@@ -11,8 +11,8 @@ Blinkless module in CSS tests. Its property counts do not change the PDF
 baseline above. The PDF renderer still uses the local layout engine.
 
 The [Blinkless implementation plan](96-canonical-blinkless.md) covers 625
-eligible names in phases 96 to 103. Start with the two-page pilot in phase 96.
-All property checks are open.
+eligible names in phases 96 to 103. The two-page pilot passed. Four property checks passed, one is partial
+and 620 remain open. Phase 96 still has resource, dependency and catalog work.
 
 ## What this folder is
 

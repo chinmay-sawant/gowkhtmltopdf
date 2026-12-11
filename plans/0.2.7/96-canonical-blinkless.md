@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Planned. All 625 output checks are open.
+> **Status:** Phase 96 in progress. Four property checks passed, one is partial and 620 remain open.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -43,18 +43,68 @@ and complex placement. All priorities count toward the same 625-name target.
 
 ### 96.1 Freeze the inputs
 
-- [ ] Run `GOWORK=off go list -m -json github.com/chinmay-sawant/blinkless` and record the revision, Go version and absence of a local replacement.
-- [ ] Rebuild the inventory with `python3 scripts/blinkless-pdf.py` and compare names and statuses with the branch snapshot. Review additions or removals individually.
+- [x] Run `GOWORK=off go list -m -json github.com/chinmay-sawant/blinkless` and record the revision, Go version and absence of a local replacement.
+- [x] Rebuild the inventory with `python3 scripts/blinkless-pdf.py` and compare names and statuses with the branch snapshot. Review additions or removals individually.
 - [ ] Reconcile the existing Brotli import at `internal/fonts/woff2.go:10` with the dependency policy before changing its designation. Record the outcome of `go mod tidy -diff`.
-- [ ] Capture pre-integration output for a two-page invoice, a multilingual paragraph and a masked SVG. Record font files, media, page size, margins, zoom, inputs and expected text order.
-- [ ] Record a pre-change timing sample using the phase 103 command on the same machine that will run the comparison.
+- [x] Capture pre-integration output for a two-page invoice, a multilingual paragraph and a masked SVG. Record font files, media, page size, margins, zoom, inputs and expected text order.
+- [x] Record a pre-change timing sample using the phase 103 command on the same machine that will run the comparison.
+
+#### Baseline evidence from 8f448f9
+
+`GOWORK=off go list -m -json github.com/chinmay-sawant/blinkless` returned
+`v0.1.16-allocfix.3.0.20261211122227-12057074894d` with no Replace field on
+Go 1.26.12. The inventory rebuild left all three tables unchanged before
+the pilot. `go mod tidy -diff` proposed moving Brotli to direct dependencies.
+That policy decision stays open. No dependency changed during this pilot.
+
+Build with `make build` and use the following command on each HTML input in
+[testdata/blinkless](../../testdata/blinkless). Both binaries used the same
+print options, A4 portrait paper, 12pt margins and the bundled
+`internal/pdf/assets/LiberationSans-Regular.ttf`.
+
+```sh
+bin/gowkhtmltopdf --allow-local-files --print-media-type --disable-smart-shrinking --zoom 1 -o "$output" "$input"
+```
+
+| Input | Pre-change observation | Result after the pilot |
+|---|---|---|
+| invoice.html | Page 1 reads Invoice 96 then Total 42 in red. Page 2 reads Details 96 then Receipt. | Same order. Total inherits blue and the fill shrinks from 84 × 36 to 72 × 24 pt. |
+| multilingual.html | One page reads Invoice Καλημέρα Привет café. | Extracted text and page pixels match. |
+| masked-svg.html | Mask start, green rectangle, Mask end. Both halves are green. | Same pixels. The right half should be white. Keep masking open in phase 101. |
+
+Pre-change medians for five runs of `BenchmarkPDFPages/generic` on Linux amd64,
+i7-13700HX, 24 logical CPUs, warm Go build cache. The benchmark uses
+`report.html.tmpl` at `internal/convert/benchmarks_test.go:397`.
+Command exited 0. These are baseline measurements only.
+
+```sh
+GOWORK=off go test -p 1 -parallel 1 ./internal/convert -run '^$' -bench '^BenchmarkPDFPages$' -benchmem -count=5
+```
+
+| Pages | ns/op | Output bytes | B/op | Allocs/op |
+|---:|---:|---:|---:|---:|
+| 2 | 7407134 | 34210 | 3602595 | 15089 |
+| 5 | 15702414 | 42795 | 8078454 | 36151 |
+| 10 | 29265659 | 57239 | 15560138 | 71228 |
+| 20 | 57447677 | 84680 | 30464109 | 141323 |
+| 50 | 140430089 | 167525 | 75158513 | 351978 |
+| 100 | 282728878 | 306321 | 149778438 | 703118 |
+| 200 | 583110972 | 583670 | 299403020 | 1405716 |
+| 250 | 693331458 | 722322 | 374584420 | 1757101 |
+| 500 | 1600882636 | 1420537 | 750648040 | 3513721 |
 
 ### 96.2 Protect input handling
 
 - [ ] Route linked sheets, images, masks, SVG references and fonts through the existing resource policy at `internal/convert/prepare/prepare.go:92`. Reject disallowed references before a fetch.
-- [ ] Test a denied nested URL and a permitted relative asset from the same document. Count fetches and assert no second loader bypasses the restriction.
+- [x] Test a denied nested URL and a permitted relative asset from the same document. Count fetches and assert no second loader bypasses the restriction.
 - [ ] Bound recursive references and off-screen image allocation. Prove a cyclic SVG and an oversized mask terminate without corrupting the next page.
 - [ ] Cancel a conversion during layout and verify that resources are released and the next conversion starts with independent state.
+
+`go test ./internal/convert/prepare -run TestNestedImportsKeepResourcePolicy -count=1`
+passed. The server saw one request each for the main and relative CSS files
+and zero for the denied nested sheet. The warning identified the blocked
+host. See `internal/convert/prepare/import_test.go:228`. This covers imports
+only. The other resource and cancellation cases remain open.
 
 ### 96.3 Prove the integration path
 
@@ -64,15 +114,48 @@ Blinkless exposes [display operations](https://github.com/chinmay-sawant/blinkle
 and a [display list](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/layout/displaylist.go#L329).
 A flat drawing can lose paragraph boundaries needed to move lines between pages.
 
-- [ ] Trace one invoice through both engines with fixed print media. Record which public fields carry boxes, glyphs, links, clips, groups and break opportunities.
-- [ ] Map document units once. Prove 96 CSS pixels become 72 PDF points at unit scale and that the second smart-shrink pass applies the scale once.
-- [ ] Prototype a narrow adapter at the body layout boundary. Translate only public Blinkless types. Preserve local block and line data wherever the upstream list lacks pagination information.
-- [ ] Give each stage one owner. Record which engine resolves a declaration, measures a line and paints an operation. Reject a design that renders a full second document on every conversion.
-- [ ] Exercise list ownership through cancellation and repeated conversion. Copy retained data before [Display.Release](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/layout/displaylist.go#L291) where necessary.
-- [ ] Pilot `all`, `-webkit-background-clip` and `page` in one two-page document. Compare the reset color, clipped pixels and destination page independently. Attach results to their individual rows.
-- [ ] Decide the production boundary from the pilot. If an upstream field is missing, document the exact missing information and keep the local consumer until the public API can carry it.
-- [ ] Run the pilot through the library and a freshly built CLI. Verify selectable text, embedded fonts, link rectangles and the same page count.
-- [ ] Confirm the shared image path at `internal/imageout/frame.go:52` still renders the control image with the expected dimensions and colors.
+- [x] Trace one invoice through both engines with fixed print media. Record which public fields carry boxes, glyphs, links, clips, groups and break opportunities.
+- [x] Map document units once. Prove 96 CSS pixels become 72 PDF points at unit scale and that the second smart-shrink pass applies the scale once.
+- [x] Prototype a narrow adapter at the body layout boundary. Translate only public Blinkless types. Preserve local block and line data wherever the upstream list lacks pagination information.
+- [x] Give each stage one owner. Record which engine resolves a declaration, measures a line and paints an operation. Reject a design that renders a full second document on every conversion.
+- [x] Exercise list ownership through cancellation and repeated conversion. Copy retained data before [Display.Release](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/layout/displaylist.go#L291) where necessary.
+- [x] Pilot `all`, `-webkit-background-clip` and `page` in one two-page document. Compare the reset color, clipped pixels and destination page independently. Attach results to their individual rows.
+- [x] Decide the production boundary from the pilot. If an upstream field is missing, document the exact missing information and keep the local consumer until the public API can carry it.
+- [x] Run the pilot through the library and a freshly built CLI. Verify selectable text, embedded fonts, link rectangles and the same page count.
+- [x] Confirm the shared image path at `internal/imageout/frame.go:52` still renders the control image with the expected dimensions and colors.
+
+#### Pilot evidence and production decision
+
+Keep one production layout pass plus the existing optional smart-shrink retry.
+Local CSS selects winners, local layout measures lines and selects pages, and
+`internal/layout/paint.go:288` paints them. Blinkless runs in separate tests.
+Its [public display](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/layout/displaylist.go#L199)
+provides Boxes in pixels, Ops in points, OpOwners, Order, ForcedBreaks and
+KeepTogether. Text runs carry glyph placement, link operations expose LinkURI,
+boxes carry OverflowClip, and group boundaries use DisplayOpUnknown.
+The invoice returned six boxes, a link and no forced breaks or keep ranges.
+The named page still needs the local box tree at `internal/layout/page_named.go:11`.
+
+- `go test ./internal/convert -run 'Test(BlinklessBodyMeasurement|LayoutBodyKeepsSmartShrink|PageNamedMargins)' -count=1` passed.
+  The test adapter at `internal/convert/blinkless_adapter_test.go:22` copies
+  rectangle coordinates before Release. After cancellation and a narrower
+  layout, the first width remains 72pt. Blinkless fits the next one into
+  36pt with outer zoom 1. The local 200pt to 100pt test observes zoom 1 then 0.5.
+  The adapter is limited to measuring a fill. It cannot paginate arbitrary documents.
+- `go test . -run 'Test(BlinklessInvoice|InvoicePaintControls|InvoiceImageClip|WebkitBackgroundImagePDF)' -count=1` passed.
+  Removing the named page reduced the invoice to one page. The two-page CLI
+  PDF has embedded fonts and an external link overlapping Receipt at
+  (12, 26.897) to (52.688, 40.303) pt from the top left. PyMuPDF found white
+  padding at (14, 14) and yellow content at (26, 39). The PNG test found
+  white padding and yellow content in a 320 × 240 image.
+- `go test ./internal/layout -run 'Test(AllResetCascade|WebkitBackgroundCascade|PageName)' -count=1` passed.
+  See the individual evidence in [97](blinkless/97-properties.md),
+  [99](blinkless/99-properties.md) and [100](blinkless/100-properties.md).
+- `make test`, `make golden` (68 fixtures), `make lint` (v1.64.8),
+  `make claim-scan` and `python3 scripts/css-catalog-map.py --check` exited 0.
+  Fixture 58 initially differed in 12,309 page operations. Moving the live
+  reset before its card rules left one font difference. Restoring the card
+  font after the reset removed it. The original PDF and assertions stayed unchanged.
 
 ### 96.4 Resolve catalog ambiguities
 

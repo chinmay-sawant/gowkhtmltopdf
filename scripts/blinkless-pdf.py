@@ -53,8 +53,8 @@ report = f"""# Blinkless properties for static PDFs
 
 **{len(eligible)} of {len(rows)} names ({len(eligible)/len(rows):.1%})** are candidates for static PDF output.
 Of those, {sum(r[2] == 'implemented' for r in eligible)} are marked implemented in the [Blinkless matrix](blinkless-matrix.md).
-The [local PDF catalog](../plans/0.2.6/catalog/mapping.json) lists {counts['implemented']} candidates as implemented
-and {counts['unsupported']} as unsupported. Another {counts['absent']} have no exact name match.
+The [local PDF catalog](../plans/0.2.6/catalog/mapping.json) lists {counts['implemented']} candidates as implemented,
+{counts['partial']} as partial and {counts['unsupported']} as unsupported. Another {counts['absent']} have no exact name match.
 
 Count each upstream spelling once, including aliases and shorthands. Include properties
 that could change printed layout, ink, SVG, page breaks or document structure.
@@ -85,8 +85,8 @@ report += "".join(f"| `{n}` | {scope} | {up} | {here} |\n" for n, scope, up, her
 summary = f"""# CSS properties eligible for static PDF rendering
 
 These **{len(eligible)} properties** meet the [PDF eligibility criteria](blinkless-pdf.md).
-The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists {counts['implemented']} as implemented
-and {counts['unsupported']} as unsupported. The remaining {counts['absent']} have no exact name match.
+The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists {counts['implemented']} as implemented,
+{counts['partial']} as partial and {counts['unsupported']} as unsupported. The remaining {counts['absent']} have no exact name match.
 The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 
 | Property | PDF catalog | Blinkless |

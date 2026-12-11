@@ -10,7 +10,7 @@
 ## Overview
 
 Review 117 names. The starting [PDF catalog](../../0.2.6/catalog/mapping.json) lists
-111 implemented and 5 unsupported. 1 have no exact match.
+111 implemented and 5 unsupported. One has no exact match.
 
 ## Executive summary
 
@@ -45,10 +45,25 @@ Tile a two-color image with unequal padding and border. Compare tile origin, rep
 - [ ] **100.1.16** Verify [`background-repeat-x`](../../../documentation/blinkless-matrix.md#L108)
 - [ ] **100.1.17** Verify [`background-repeat-y`](../../../documentation/blinkless-matrix.md#L109)
 - [ ] **100.1.18** Verify [`background-size`](../../../documentation/blinkless-matrix.md#L110)
-- [ ] **100.1.19** Implement [`-webkit-background-clip`](../../../documentation/blinkless-matrix.md#L34) · wave 100.2
-- [ ] **100.1.20** Implement [`-webkit-background-origin`](../../../documentation/blinkless-matrix.md#L35) · wave 100.3
-- [ ] **100.1.21** Implement [`-webkit-background-size`](../../../documentation/blinkless-matrix.md#L36) · wave 100.4
+- [x] **100.1.19** Implement [`-webkit-background-clip`](../../../documentation/blinkless-matrix.md#L34) · wave 100.2
+- [x] **100.1.20** Implement [`-webkit-background-origin`](../../../documentation/blinkless-matrix.md#L35) · wave 100.3
+- [x] **100.1.21** Implement [`-webkit-background-size`](../../../documentation/blinkless-matrix.md#L36) · wave 100.4
 - [ ] Record the PDF result for the background layers control and changed cases, including the test command and observed difference.
+
+#### Phase 96 pilot
+
+The aliases compete before winner selection at `internal/layout/style_cascade.go:744`.
+TestWebkitBackgroundCascade passed both declaration orders, invalid values
+and important precedence. The [PDF contract](../../../documentation/compatibility-matrix.md#531-implemented-vendor-aliases-31)
+and [mapping](../../0.2.6/catalog/mapping.json) record the supported subset.
+
+| Property | Apply in style_properties.go | ResolvedStyle field | Consumer in internal/layout | PDF evidence |
+|---|---|---|---|---|
+| -webkit-background-clip | 1291 | BackgroundClip | layout_chrome.go:445 | TestInvoicePaintControls shrank the yellow fill by 6pt on each edge. |
+| -webkit-background-origin | 1293 | BackgroundOrigin | background_image.go:208 | TestWebkitBackgroundImagePDF positioned the image at (22, 22) pt with 10pt padding. |
+| -webkit-background-size | 1279 | BackgroundSize | background_image.go:96 | TestWebkitBackgroundImagePDF measured 30 × 20 pt. Removing the alias changed the image matrix. |
+
+[Commands and gate results](../96-canonical-blinkless.md#pilot-evidence-and-production-decision)
 
 ### 100.2 Border images
 

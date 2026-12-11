@@ -3,7 +3,7 @@
 > **Parent:** `plans/0.1.0/00-canonical-pure-go-rewrite.md` (Phase 0.1); post-MVP updates under `plans/0.2.0/10-canonical-post-mvp-roadmap.md`  
 > **Status:** living contract - amendments go through plan review  
 > **Target:** authored HTML templates → PDF. **Not** a browser.  
-> **Last honesty audit:** 2026-09-21 · catalog 407 Implemented / 0 Partial / 411 Unsupported of 818 (`plans/0.2.6/catalog/mapping.json`) · fidelity guide: [fidelity.md](fidelity.md)
+> **Last honesty audit:** 2026-12-12 · catalog 410 Implemented / 1 Partial / 407 Unsupported of 818 (`plans/0.2.6/catalog/mapping.json`) · fidelity guide: [fidelity.md](fidelity.md)
 > **Phase 21 note:** arbitrary-website / "decent print" work does **not** expand this matrix. CSS remains a **print CSS subset** (Partial flex/grid/position; many properties Not implemented). No new Implemented rows until code + tests ship - see [fidelity.md § Arbitrary websites](fidelity.md#arbitrary-websites-phase-21).
 
 See the [Blinkless matrix](blinkless-matrix.md) and [PDF eligibility breakdown](blinkless-pdf.md)
@@ -57,6 +57,7 @@ Status legend (verified against `applyRestProps` in
 
 | Property | Status | Notes / verified by |
 |----------|--------|---------------------|
+| `all` | Partial | Literal `unset` restores inheritance and resets other properties. Literal `initial` resets inherited values too. Both preserve custom properties, `direction` and `unicode-bidi`. Other reset keywords remain unsupported. See `TestAllResetCascade` and `TestInvoicePaintControls`. |
 | `margin` / `margin-top|right|bottom|left` | Implemented | `setFour` / `marginLen` (`style_values.go:246`, `style_values.go:564`) via `applyRestProps` (`style_cascade.go:666`) and `style_properties.go`; sibling margin collapsing `layout.go:263`; tests `TestBlockWidthsAndMargins`, `TestMarginCollapse` |
 | `margin-block` / `margin-inline` (and start/end longhands) | Implemented | Logical margin shorthands and longhands mapping to physical top/bottom/left/right for horizontal-tb. Tests `TestLogicalMargin` |
 | `padding` / `padding-top|right|bottom|left` | Implemented | `style.go:350-359`; test `TestPaddingBorderBox` |
@@ -435,27 +436,20 @@ Total: 87 properties across three hard-defer categories. All remain Not implemen
 
 ### 5.3 Vendor-prefix aliases (-webkit-) - Phase 69 and Phase 82
 
-This section is the contract for vendor-prefixed alias handling. Alias mechanism is
-`normalizeVendorPrefix` at `internal/layout/style_cascade.go:913` called from
-`applyStyleProp`, plus `display` value remaps at `internal/layout/style_properties.go:81`
-and value remaps in `remapWebkitValue` at `internal/layout/style_cascade.go:1000`.
+The engine recognizes 31 of the 70 tracked aliases. It ignores the remaining 39.
+The three background aliases enter the cascade under their standard names
+at `internal/layout/style_cascade.go:744`. Source order, specificity and
+`!important` decide which spelling wins. See `TestWebkitBackgroundCascade`,
+`TestInvoicePaintControls` and `TestWebkitBackgroundImagePDF`.
 
-- **Total tracked:** 70 `-webkit-` alias names.
-- **Implemented:** 28 aliases that map to an already Implemented unprefixed base.
-- **Unsupported:** 42 aliases whose bases are not Implemented or are print-noop. These are
-  not Implemented and degrade gracefully (ignored declaration).
-
-Do not treat Unsupported aliases as Implemented. Tests for Implemented aliases live in
-`internal/layout/style_cascade_test.go:188` (`TestWebkitPrefixAliases`).
-
-#### 5.3.1 Implemented vendor aliases (28)
-
-28 = 22 from Phase 69 + 6 new in Phase 82 slice A. Each entry has a prefixed-name
-test and a consumer in layout or paint (the unprefixed base is already Implemented).
+#### 5.3.1 Implemented vendor aliases (31)
 
 | Vendor alias | Canonical property | Notes / base |
 |--------------|--------------------|--------------|
-| `-webkit-box-sizing` | `box-sizing` | `normalizeVendorPrefix` `style_cascade.go:913` |
+| `-webkit-background-clip` | `background-clip` | Border, padding and content boxes. Glyph clipping is unavailable. |
+| `-webkit-background-origin` | `background-origin` | Border, padding and content boxes for image placement. |
+| `-webkit-background-size` | `background-size` | Image layers accept `auto`, `cover`, `contain`, lengths and percentages. |
+| `-webkit-box-sizing` | `box-sizing` | `normalizeVendorPrefix` `style_cascade.go:1512` |
 | `-webkit-border-radius` | `border-radius` | same |
 | `-webkit-border-top-left-radius` | `border-top-left-radius` | same |
 | `-webkit-border-top-right-radius` | `border-top-right-radius` | same |
@@ -477,9 +471,9 @@ test and a consumer in layout or paint (the unprefixed base is already Implement
 | `-webkit-order` | `order` | same |
 | `-webkit-box-shadow` | `box-shadow` | alias to `box-shadow` (see `box-shadow` row in 2.4) |
 | `-webkit-filter` | `filter` | alias to `filter` |
-| `-webkit-box-align` | `align-items` | **New in Phase 82 slice A.** Value remap `start`->`flex-start`, `end`->`flex-end`, `center`->`center`, `stretch`->`stretch`, `baseline`->`baseline` via `remapWebkitValue` `style_cascade.go:1000` |
+| `-webkit-box-align` | `align-items` | **New in Phase 82 slice A.** Value remap `start`->`flex-start`, `end`->`flex-end`, `center`->`center`, `stretch`->`stretch`, `baseline`->`baseline` via `remapWebkitValue` `style_cascade.go:1635` |
 | `-webkit-box-flex` | `flex-grow` | **New in Phase 82 slice A.** Direct value pass-through to `flex-grow` |
-| `-webkit-box-ordinal-group` | `order` | **New in Phase 82 slice A.** Value remap `N` -> `N-1` (1-based group to 0-based order) via `remapWebkitValue` `style_cascade.go:1000` |
+| `-webkit-box-ordinal-group` | `order` | **New in Phase 82 slice A.** Value remap `N` -> `N-1` (1-based group to 0-based order) via `remapWebkitValue` `style_cascade.go:1635` |
 | `-webkit-box-orient` | `flex-direction` | **New in Phase 82 slice A.** Value remap `horizontal`/`inline-axis`->`row`, `vertical`/`block-axis`->`column` via `remapWebkitValue` |
 | `-webkit-box-pack` | `justify-content` | **New in Phase 82 slice A.** Value remap `start`->`flex-start`, `end`->`flex-end`, `center`->`center`, `justify`->`space-between` via `remapWebkitValue` |
 | `-webkit-text-fill-color` | `color` | **New in Phase 82 slice A.** Alias to `color` |
@@ -491,21 +485,7 @@ Display value aliases (also Phase 82 slice A, at `internal/layout/style_properti
 | `display: -webkit-box` | `display: flex` |
 | `display: -webkit-inline-box` | `display: inline-flex` |
 
-#### 5.3.2 Still Unsupported vendor aliases (42)
-
-42 aliases remain **Unsupported**. They are not Implemented. Each group notes the
-blocking base. Do not claim Implemented for any of these 42.
-
-**Group B - 3 background longhands:** bases `background-clip`,
-`background-origin`, and `background-size` are Implemented. Their `-webkit-*`
-remaps are not registered, so the aliases stay Unsupported
-(`plans/0.2.6/catalog/mapping.json`).
-
-| Vendor alias | Base | Reason |
-|--------------|------|--------|
-| `-webkit-background-clip` | `background-clip` | remap not registered |
-| `-webkit-background-origin` | `background-origin` | remap not registered |
-| `-webkit-background-size` | `background-size` | remap not registered |
+#### 5.3.2 Unsupported vendor aliases (39)
 
 **Group C - 14 mask family (wait Phase 83 hard defer):** bases `mask` and
 `mask-border` families are hard-deferred. No alias flips until bases are

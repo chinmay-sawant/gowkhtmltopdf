@@ -10,7 +10,7 @@
 ## Overview
 
 Review 61 names. The starting [PDF catalog](../../0.2.6/catalog/mapping.json) lists
-52 implemented and 8 unsupported. 1 have no exact match.
+52 implemented and 8 unsupported. One has no exact match.
 
 ## Executive summary
 
@@ -33,10 +33,19 @@ Use a short first page and a named second page. Check the exact first and last l
 - [ ] **99.1.4** Verify [`break-inside`](../../../documentation/blinkless-matrix.md#L220)
 - [ ] **99.1.5** Verify [`margin-break`](../../../documentation/blinkless-matrix.md#L452)
 - [ ] **99.1.6** Verify [`orphans`](../../../documentation/blinkless-matrix.md#L513)
-- [ ] **99.1.7** Verify [`page`](../../../documentation/blinkless-matrix.md#L818)
+- [x] **99.1.7** Verify [`page`](../../../documentation/blinkless-matrix.md#L818)
 - [ ] **99.1.8** Resolve and implement [`size`](../../../documentation/blinkless-matrix.md#L662)
 - [ ] **99.1.9** Verify [`widows`](../../../documentation/blinkless-matrix.md#L783)
 - [ ] Record the PDF result for the page selection and fragmentation control and changed cases, including the test command and observed difference.
+
+#### Phase 96 pilot
+
+`internal/layout/style_properties.go:1596` assigns ResolvedStyle.PageName.
+`internal/layout/page_named.go:11` starts a page for a sibling name change.
+TestBlinklessInvoicePDF produced two pages with `page: details` and one
+without it. TestPageNamedMargins and TestPageNameInherits also passed.
+
+[Commands and gate results](../96-canonical-blinkless.md#pilot-evidence-and-production-decision)
 
 ### 99.2 Counters and generated text
 

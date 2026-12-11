@@ -921,7 +921,12 @@ func applyRawToUsed(
 	var parentProps map[string]string
 
 	if parent != nil {
-		inheritProps(sty, parent, raw)
+		if raw[allProperty] == resetInitial {
+			sty.Direction = parent.Direction
+		} else {
+			inheritProps(sty, parent, raw)
+		}
+
 		parentProps = parent.CustomProps
 	}
 
@@ -945,7 +950,10 @@ func applyRawToUsed(
 	}
 
 	applyRestProps(sty, raw, ctx, parent)
-	inheritUnitlessLineHeight(sty, parent, raw)
+	if raw[allProperty] != resetInitial {
+		inheritUnitlessLineHeight(sty, parent, raw)
+	}
+
 	// FontFamily is final here (inherited, or parsed by applyFontProps /
 	// parseFontShorthand); fingerprint it once so inline text measurement
 	// does not re-hash the family list per run.

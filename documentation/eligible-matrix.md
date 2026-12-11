@@ -1,16 +1,16 @@
 # CSS properties eligible for static PDF rendering
 
 These **625 properties** meet the [PDF eligibility criteria](blinkless-pdf.md).
-The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 368 as implemented
-and 253 as unsupported. The remaining 4 have no exact name match.
+The [PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 371 as implemented,
+1 as partial and 249 as unsupported. The remaining 4 have no exact name match.
 The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 
 | Property | PDF catalog | Blinkless |
 |---|---|---|
 | `-webkit-backface-visibility` | unsupported | implemented |
-| `-webkit-background-clip` | unsupported | implemented |
-| `-webkit-background-origin` | unsupported | implemented |
-| `-webkit-background-size` | unsupported | implemented |
+| `-webkit-background-clip` | implemented | implemented |
+| `-webkit-background-origin` | implemented | implemented |
+| `-webkit-background-size` | implemented | implemented |
 | `-webkit-mask` | unsupported | implemented |
 | `-webkit-mask-box-image` | unsupported | implemented |
 | `-webkit-mask-box-image-outset` | unsupported | implemented |
@@ -35,7 +35,7 @@ The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 | `align-items` | implemented | implemented |
 | `align-self` | implemented | implemented |
 | `alignment-baseline` | unsupported | implemented |
-| `all` | unsupported | implemented |
+| `all` | partial | implemented |
 | `anchor-name` | unsupported | implemented |
 | `anchor-scope` | unsupported | implemented |
 | `aspect-ratio` | implemented | implemented |

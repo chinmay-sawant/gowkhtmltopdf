@@ -740,6 +740,15 @@ func applyCascadeDeclaration(
 	ids, classes, types, order, layer int,
 	important bool,
 ) {
+	// Aliases compete with their base before specificity and order are resolved.
+	if strings.HasPrefix(prop, "-webkit-background-") {
+		prop = normalizeVendorPrefix(prop)
+	}
+
+	if !validBackgroundBox(prop, value) {
+		return
+	}
+
 	if expanded, ok := expandShorthandDeclaration(prop, value); ok {
 		for _, item := range expanded {
 			applyCascadeDeclaration(wins, item.prop, item.val, ids, classes, types, order, layer, important)
@@ -1202,52 +1211,23 @@ func applyCascadeWin(
 	wins map[string]cascadeWin,
 	prop, value string, ids, classes, types, order, layer int, important bool,
 ) {
-	// prop is already lowercase: sheet and inline declarations are folded by
-	// css.parseDeclarations and the UA table is hard-coded lowercase.
-	cur, ok := wins[prop]
-	if !ok {
-		wins[prop] = cascadeWin{
-			value: value, ids: ids, classes: classes, types: types,
-			order: order, layer: layer, important: important,
-		}
+	candidate := cascadeWin{
+		value: value, ids: ids, classes: classes, types: types,
+		order: order, layer: layer, important: important,
+	}
+
+	if prop == allProperty {
+		applyReset(wins, candidate)
 
 		return
 	}
 
-	// !important is a higher cascade layer than normal (any origin here).
-	if important != cur.important {
-		if !important {
-			return
-		}
-
-		wins[prop] = cascadeWin{
-			value: value, ids: ids, classes: classes, types: types,
-			order: order, layer: layer, important: true,
-		}
-
+	if reset, ok := wins[allProperty]; ok && resetsProperty(prop) && !candidate.beats(reset) {
 		return
 	}
 
-	// Layer order: unlayered (0) beats every ranked layer; among ranked
-	// layers, the later-declared (higher rank) beats the earlier.
-	if layer != cur.layer {
-		if !layerBeats(layer, cur.layer) {
-			return
-		}
-
-		wins[prop] = cascadeWin{
-			value: value, ids: ids, classes: classes, types: types,
-			order: order, layer: layer, important: important,
-		}
-
-		return
-	}
-
-	if specificityBeats([4]int{cur.ids, cur.classes, cur.types, 0}, ids, classes, types, order, cur.order) {
-		wins[prop] = cascadeWin{
-			value: value, ids: ids, classes: classes, types: types,
-			order: order, layer: layer, important: important,
-		}
+	if current, ok := wins[prop]; !ok || candidate.beats(current) {
+		wins[prop] = candidate
 	}
 }
 
@@ -1535,8 +1515,8 @@ func normalizeVendorPrefix(prop string) string {
 	}
 
 	switch prop {
-	case "-webkit-box-sizing":
-		return "box-sizing"
+	case "-webkit-box-sizing", "-webkit-background-clip", "-webkit-background-origin", "-webkit-background-size":
+		return strings.TrimPrefix(prop, "-webkit-")
 	case "-webkit-border-radius":
 		return "border-radius"
 	case "-webkit-border-top-left-radius":
@@ -1624,7 +1604,14 @@ func applyStyleProp(
 // false. The value participates because some groups gate on it before
 // claiming the property.
 func engineSupportsProperty(prop, value string) bool {
+	if prop == allProperty {
+		return resetValue(value) != ""
+	}
+
 	effectiveProp := normalizeVendorPrefix(prop)
+	if !validBackgroundBox(effectiveProp, value) {
+		return false
+	}
 
 	effectiveValue := value
 	if effectiveProp != prop {

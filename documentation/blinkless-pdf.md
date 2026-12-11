@@ -2,8 +2,8 @@
 
 **625 of 785 names (79.6%)** are candidates for static PDF output.
 Of those, 624 are marked implemented in the [Blinkless matrix](blinkless-matrix.md).
-The [local PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 368 candidates as implemented
-and 253 as unsupported. Another 4 have no exact name match.
+The [local PDF catalog](../plans/0.2.6/catalog/mapping.json) lists 371 candidates as implemented,
+1 as partial and 249 as unsupported. Another 4 have no exact name match.
 
 Count each upstream spelling once, including aliases and shorthands. Include properties
 that could change printed layout, ink, SVG, page breaks or document structure.
@@ -41,9 +41,9 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `-webkit-animation-timing-function` | Motion and timing | implemented | unsupported |
 | `-webkit-appearance` | Interactive controls and navigation | implemented | unsupported |
 | `-webkit-backface-visibility` | Candidate | implemented | unsupported |
-| `-webkit-background-clip` | Candidate | implemented | unsupported |
-| `-webkit-background-origin` | Candidate | implemented | unsupported |
-| `-webkit-background-size` | Candidate | implemented | unsupported |
+| `-webkit-background-clip` | Candidate | implemented | implemented |
+| `-webkit-background-origin` | Candidate | implemented | implemented |
+| `-webkit-background-size` | Candidate | implemented | implemented |
 | `-webkit-mask` | Candidate | implemented | unsupported |
 | `-webkit-mask-box-image` | Candidate | implemented | unsupported |
 | `-webkit-mask-box-image-outset` | Candidate | implemented | unsupported |
@@ -76,7 +76,7 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `align-items` | Candidate | implemented | implemented |
 | `align-self` | Candidate | implemented | implemented |
 | `alignment-baseline` | Candidate | implemented | unsupported |
-| `all` | Candidate | implemented | unsupported |
+| `all` | Candidate | implemented | partial |
 | `anchor-name` | Candidate | implemented | unsupported |
 | `anchor-scope` | Candidate | implemented | unsupported |
 | `animation` | Motion and timing | implemented | unsupported |

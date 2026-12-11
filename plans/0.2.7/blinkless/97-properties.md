@@ -27,7 +27,7 @@ Start at [`internal/layout/style_cascade.go`](../../../internal/layout/style_cas
 Override a parent color inside a hidden block, then reset the child. Compare reserved space, painted ink and the winning print declaration.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **97.1.1** Implement [`all`](../../../documentation/blinkless-matrix.md#L69) · wave 100.1
+- [~] **97.1.1** Implement [`all`](../../../documentation/blinkless-matrix.md#L69) · wave 100.1
 - [ ] **97.1.2** Verify [`color`](../../../documentation/blinkless-matrix.md#L229)
 - [ ] **97.1.3** Verify [`color-adjust`](../../../documentation/blinkless-matrix.md#L230)
 - [ ] **97.1.4** Verify [`color-scheme`](../../../documentation/blinkless-matrix.md#L233)
@@ -35,6 +35,17 @@ Override a parent color inside a hidden block, then reset the child. Compare res
 - [ ] **97.1.6** Verify [`print-color-adjust`](../../../documentation/blinkless-matrix.md#L574)
 - [ ] **97.1.7** Verify [`visibility`](../../../documentation/blinkless-matrix.md#L771)
 - [ ] Record the PDF result for the cascade and visibility control and changed cases, including the test command and observed difference.
+
+#### Phase 96 pilot
+
+The `all` row is partial. `internal/layout/style_reset.go:41` drops weaker
+winners for literal `initial` and `unset`. Inheritance at `internal/layout/style.go:925`
+sets ResolvedStyle.Color, read by `internal/layout/inline_paint.go:136`.
+TestAllResetCascade and TestInvoicePaintControls passed. The total changed
+from red to #164a80. The layout package still needs inheritance of explicit
+non-inherited fields for `all: inherit` and rollback tests for revert keywords.
+
+[Commands and gate results](../96-canonical-blinkless.md#pilot-evidence-and-production-decision)
 
 ### 97.2 Dimensions and intrinsic sizes
 
