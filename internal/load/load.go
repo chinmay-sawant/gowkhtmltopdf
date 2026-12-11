@@ -361,7 +361,7 @@ func guessLocalFile(input string) (string, bool) {
 		return "file://" + filepath.ToSlash(input), true
 	}
 
-	return "file://" + filepath.ToSlash(abs), true
+	return localFileURL(abs), true
 }
 
 func isHostPort(s string) bool {
@@ -378,7 +378,7 @@ func isHostPort(s string) bool {
 func isLocalPath(s string) bool {
 	return strings.HasPrefix(s, "/") || strings.HasPrefix(s, "./") ||
 		strings.HasPrefix(s, "../") || strings.HasPrefix(s, "~") ||
-		len(s) == 2 && s[1] == ':' // windows drive
+		hasWindowsDrivePath(s) || len(s) == 2 && s[1] == ':'
 }
 
 // IPResolver looks up host addresses. *net.Resolver implements it;
@@ -1246,39 +1246,16 @@ func (l *Loader) loadFile(ctx context.Context, path string, pageLoad settings.Lo
 		return nil, fmt.Errorf("file %s %w %d", filePath, errBodyTooLarge, l.MaxBodySize)
 	}
 
+	cleanFilePath := filepath.Clean(filePath)
+
 	return &Resource{ //nolint:exhaustruct // intentional zero/partial fields
 		Kind:        KindFile,
-		URL:         "file://" + filepath.ToSlash(filepath.Clean(filePath)),
-		Base:        "file://" + filepath.ToSlash(filepath.Dir(filePath)) + "/",
+		URL:         localFileURL(cleanFilePath),
+		Base:        localFileURL(filepath.Dir(cleanFilePath)) + "/",
 		Body:        body,
 		ContentType: mime.TypeByExtension(filepath.Ext(filePath)),
 		StatusCode:  httpStatusOK,
 	}, nil
-}
-
-// filePathFromURL extracts the local filesystem path from a file:// URL
-// (or passes a plain path through). Remote file hosts - anything other
-// than the empty host and localhost - are refused.
-func filePathFromURL(path string) (string, error) {
-	parsed, err := url.Parse(path)
-	if err != nil {
-		// unparseable strings fall back to the plain path
-		return path, nil //nolint:nilerr // deliberate: parse failure means plain path
-	}
-
-	if parsed.Scheme != "file" {
-		return path, nil
-	}
-
-	if parsed.Host != "" && parsed.Host != "localhost" {
-		return "", fmt.Errorf("%w to %q", errBlockedFileAccess, path)
-	}
-
-	if parsed.Path != "" {
-		return parsed.Path, nil
-	}
-
-	return strings.TrimPrefix(path, "file://"), nil
 }
 
 // fileAccessAllowed implements the frozen security policy: blocked by

@@ -216,7 +216,7 @@ A split that fits this repo:
 - **D - contracts and rationale:** `go.mod`, `go.sum`, `VERSION`, `CHANGELOG.md`, `Makefile`, `.github/`, `documentation/`, `frontend/`, plus the cross-reference scout below
 
 Always keep one agent on the rationale scout: cross-reference `plans/`,
-`plans/PR/`, `knowledge-base/`, and GitHub PR numbers found in commit
+`plans/PR/`, and GitHub PR numbers found in commit
 subjects. A subject like `fix(layout): ... (#61)` means issue or PR 61 may
 hold the full story.
 
@@ -355,14 +355,13 @@ this repo, so also check:
 - `plans/<version>/NN-canonical-*.md` ledgers and `plans/<version>/phases/`
 - PR bodies under `plans/PR/` and `plans/<version>/PR/`
 - performance ledgers `plans/0.2.6/perf-improve/` and `plans/0.2.6/perf-time/`
-- `knowledge-base/wiki/log.md` and concept pages (local only, not in git)
 - `documentation/`, `CHANGELOG.md`, `RELEASE.md`
 
 Keyword search for rationale:
 
 ```bash
 git log --all --grep='<keyword>' --oneline
-rg -i '<keyword>' plans/ knowledge-base/ documentation/
+rg -i '<keyword>' plans/ documentation/
 gh pr view <number> --json title,body   # only if gh is installed and authed
 ```
 
