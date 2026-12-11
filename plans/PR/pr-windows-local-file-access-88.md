@@ -72,8 +72,8 @@ fix branch: exit 0, invoice.pdf generated
 
 ## PR metadata checklist (author)
 
-- [ ] Self-assigned (`--assignee @me`)
-- [ ] Labels applied
+- [x] Self-assigned (`--assignee @me`)
+- [x] Labels applied
 - [x] Related issues filled with real ticket IDs
 - [x] Filled body committed under `plans/PR/pr-windows-local-file-access-88.md`
 
