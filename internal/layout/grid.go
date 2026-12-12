@@ -87,6 +87,8 @@ func (e *engine) buildGrid(node *html.Node, sty ResolvedStyle, availW, posX, pos
 		return boxNode
 	}
 
+	columnGap, contentX = justifyGridColumns(sty.JustifyContent, cols, columnGap, contentX, contentW)
+
 	return e.layoutStandardGrid(
 		boxNode, sty, kids, areas, cols, columnGap, rowGap, contentX, curY, posY, contentH, contentStart,
 	)
@@ -130,6 +132,47 @@ func (e *engine) layoutStandardGrid(
 	e.prependChrome(contentStart, boxNode, sty, boxNode.x, posY, boxNode.w, boxNode.height)
 
 	return boxNode
+}
+
+// justifyGridColumns spends the free inline space of a grid whose tracks do
+// not fill the container (no fr tracks), following justify-content. It returns
+// the column gap and start x to place columns with.
+func justifyGridColumns(justify string, cols []float64, columnGap, startX, contentW float64) (float64, float64) {
+	count := len(cols)
+	if count == 0 {
+		return columnGap, startX
+	}
+
+	total := columnGap * float64(count-1)
+	for _, w := range cols {
+		total += w
+	}
+
+	extra := contentW - total
+	if extra <= 0 {
+		return columnGap, startX
+	}
+
+	n := float64(count)
+
+	switch justify {
+	case fxCenter:
+		startX += extra / two
+	case fxEnd, fxFlexEnd, "right":
+		startX += extra
+	case "space-between":
+		if count > 1 {
+			columnGap += extra / (n - 1)
+		}
+	case "space-around":
+		columnGap += extra / n
+		startX += extra / n / two
+	case "space-evenly":
+		columnGap += extra / (n + 1)
+		startX += extra / (n + 1)
+	}
+
+	return columnGap, startX
 }
 
 // alignGridRows spends the free block space of a grid container that has a

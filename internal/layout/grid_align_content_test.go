@@ -46,3 +46,35 @@ func TestGridBlockAxisAlignment(t *testing.T) {
 		t.Fatalf("align-content:center moved the item by %.2f, want about 20", content-start)
 	}
 }
+
+// TestGridJustifyContentCenter checks that justify-content moves a grid whose
+// tracks do not fill the container.
+func TestGridJustifyContentCenter(t *testing.T) {
+	left := gridItemLeft(t, "")
+	mid := gridItemLeft(t, "justify-content: center")
+
+	if mid-left < 34 || mid-left > 36 {
+		t.Fatalf("justify-content:center moved the item by %.2f, want about 35", mid-left)
+	}
+}
+
+func gridItemLeft(t *testing.T, containerCSS string) float64 {
+	t.Helper()
+
+	css := sheet(t, `
+body { margin: 0 }
+.s { display: grid; grid-template-columns: 30pt; width: 100pt; `+containerCSS+` }
+.c { height: 20pt; background: #cc0000 }
+`)
+	res := layoutHTML(t, `<html><body><div class="s"><div class="c"></div></div></body></html>`, css)
+
+	for _, op := range res.Ops {
+		if op.Kind == OpFillRect && op.R > 0.7 && op.G < 0.2 {
+			return op.X
+		}
+	}
+
+	t.Fatal("grid item fill not found")
+
+	return 0
+}
