@@ -137,7 +137,7 @@
       <tr>
         <td class="idx">134</td>
         <td class="prop"><code>border-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-shape: rect(0 0 100% 100% round 6px)</code> the border is expected to follow the given rounded rectangle shape in print instead of the normal box edge. This box carries the declaration with a label because the shape function has no simple fallback picture.</td>
+        <td class="desc"><code>border-shape</code> would draw the border along a custom shape instead of the plain box edge. Print note: the engine does not draw custom border shapes, so the labelled box keeps its normal rectangle edge. The declaration is valid and ignored.</td>
         <td class="effect"><div class="p27-box" style="border: 3px solid #1f4b99; border-shape: rect(0 0 100% 100% round 6px);">border-shape label</div></td>
       </tr>
       <tr>

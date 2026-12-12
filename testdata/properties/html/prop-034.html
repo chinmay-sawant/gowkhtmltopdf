@@ -132,19 +132,19 @@
       <tr>
         <td class="idx">168</td>
         <td class="prop"><code>color-adjust</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>color-adjust: exact</code> the yellow background is expected to print exactly as shown instead of being dropped to save ink. This is a printer-only limitation: in the screenshot both boxes look identical with the yellow fill kept, because the exact and auto difference only appears when a real printer decides whether to save ink.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">exact</span><div class="p34-box" style="background: #fde68a; color-adjust: exact;">Kept fill</div></div><div><span class="cap">auto</span><div class="p34-box" style="background: #fde68a;">Kept fill</div></div></div></td>
+        <td class="desc"><code>color-adjust</code> is the old name for <code>print-color-adjust</code>: <code>exact</code> keeps backgrounds when printing, <code>economy</code> allows saving ink. Print note: a PDF always stores the fill, so the exact box and the economy box below look the same. Only a printer driver acts on it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">exact</span><div class="p34-box" style="background: #fde68a; color-adjust: exact;">Kept fill</div></div><div><span class="cap">economy</span><div class="p34-box" style="background: #fde68a; color-adjust: economy;">Kept fill</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">169</td>
         <td class="prop"><code>color-interpolation</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>color-interpolation: linearRGB</code> gradient colours in SVG are expected to mix in linear RGB space, which changes the middle shades of a blend. This HTML cell carries the declaration on a labelled gradient box because the mix happens inside SVG paint.</td>
+        <td class="desc"><code>color-interpolation: linearRGB</code> is an SVG property: it changes which colour space SVG gradients and painting mix in. Print note: it has no effect on an HTML box, so the gradient box here is identical with or without it.</td>
         <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #1f4b99, #f2b705); color: #ffffff; color-interpolation: linearRGB;">color-interpolation label</div></td>
       </tr>
       <tr>
         <td class="idx">170</td>
         <td class="prop"><code>color-interpolation-filters</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>color-interpolation-filters: linearRGB</code> filter effects in SVG are expected to work in linear RGB space, which changes how bright edges blend. This HTML cell carries the declaration on a labelled box because the effect happens inside SVG filters.</td>
+        <td class="desc"><code>color-interpolation-filters: linearRGB</code> is an SVG property: it changes the colour space that SVG filter effects calculate in. Print note: it only acts inside an SVG filter, so this HTML box looks the same.</td>
         <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #e4572e, #f2b705); color: #ffffff; color-interpolation-filters: linearRGB;">filter colour label</div></td>
       </tr>
     </tbody>

@@ -121,13 +121,13 @@
       <tr>
         <td class="idx">186</td>
         <td class="prop"><code>column-rule-inset-junction-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-inset-junction-start: 12px</code> the centre rule is expected to start 12px in at its near junction. In print the rule keeps its full height, so the junction inset does not show.</td>
-        <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-junction-start: 12px;">Junction start label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="desc">A <code>column-span: all</code> bar crosses the column rule. With <code>column-rule-inset-junction-start: 12px</code> the rule starts 12px after the bar above it. In print the rule below the "spanner" bar begins late.</td>
+        <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-junction-start: 12px;">Junction start label. River maps show old channels near the mill.<div style="column-span:all;background:#dbeafe;font-size:7pt;padding:1px 3px;">spanner</div> Fields, lanes and bridges follow the water.</div></div></td>
       </tr>
       <tr>
         <td class="idx">187</td>
         <td class="prop"><code>column-rule-inset-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-inset-start: 6px</code> the inset centre rule is expected to start 6px in from the near column edge. This box carries the declaration and a normal rule because the short start is hard to see without an inset rule.</td>
+        <td class="desc"><code>column-rule-inset-start: 6px</code> pushes the start of the centre rule 6px down from the top of the column box. The rule below visibly starts below the box top.</td>
         <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-start: 6px;">Inset start label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
       </tr>
       <tr>
@@ -139,8 +139,8 @@
       <tr>
         <td class="idx">189</td>
         <td class="prop"><code>column-rule-visibility-items</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-visibility-items: all</code> the centre rule is expected to show even where column items would normally hide it. In print three orange rules show, at the left edge, in the centre and at the right edge, and the left rule touches the first letters of the text. The hidden-item case needs a page edge to appear.</td>
-        <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-visibility-items: all; padding-left: 12px; padding-right: 8px;">Visibility label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="desc"><code>column-rule-visibility-items: all</code> is a draft CSS Gaps property that says which gaps get a rule. Left box has no declaration and shows one rule between the columns. Right box sets <code>all</code> and the engine also draws a rule on the outer left and right edges. Browsers have not settled this draft, so treat the edge rules as the engine's reading of it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default</span><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #e4572e;  padding: 0 4px;">Visibility label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div><div><span class="cap">items: all</span><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #e4572e; column-rule-visibility-items: all; padding: 0 4px;">Visibility label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">190</td>

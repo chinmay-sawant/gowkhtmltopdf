@@ -138,7 +138,7 @@
       <tr>
         <td class="idx">625</td>
         <td class="prop"><code>page</code><div class="meta">PDF catalog: implemented · Blinkless: intentionally ignored</div></td>
-        <td class="desc">With <code>page: cover</code> on an element in print, the renderer should place that element on a page using the named page box called cover, so that sheet can have its own size and margins. The box carries the declaration; the named-page effect cannot show inside this one cell and only applies to the printed page the element lands on.</td>
+        <td class="desc"><code>page: cover</code> puts this element on a page named <code>cover</code>, which an <code>@page cover</code> rule can give its own size and margins. Print note: this demo has no <code>@page cover</code> rule, so the box is plain.</td>
         <td class="effect"><div style="height:40px;line-height:40px;border:1px solid #b8c0cc;background:#dbeafe;font-size:10pt;text-align:center;"><span style="page: cover;">page: cover - named page box</span></div></td>
       </tr>
     </tbody>

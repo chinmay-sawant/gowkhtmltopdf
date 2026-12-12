@@ -852,7 +852,7 @@ func (e *engine) writeSVGNode(b *bytes.Buffer, node *html.Node, rootScale float6
 				continue
 			}
 
-			if k == "pathLength" || k == "pathlength" || k == "vector-effect" || k == "marker" {
+			if k == "pathLength" || k == "pathlength" || k == "marker" {
 				continue
 			}
 
@@ -1013,6 +1013,16 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	// stroke-linejoin in the attribute list, so emit the limit first.
 	if st.StrokeMiterLimit >= 1 && !written["stroke-miterlimit"] {
 		fmt.Fprintf(b, ` stroke-miterlimit="%g"`, st.StrokeMiterLimit)
+	}
+
+	// The svg package applies these itself (non-scaling stroke under group
+	// transforms, baseline shifts), so hand over the computed values.
+	if v := strings.TrimSpace(st.SVGVectorEffect); v != "" && !strings.EqualFold(v, "none") && !written["vector-effect"] {
+		fmt.Fprintf(b, ` vector-effect="%s"`, escapeXML(v))
+	}
+
+	if v := strings.TrimSpace(st.DominantBaseline); v != "" && v != "auto" && !written["dominant-baseline"] {
+		fmt.Fprintf(b, ` dominant-baseline="%s"`, escapeXML(v))
 	}
 
 	if st.StrokeLineJoin != "" && !written["stroke-linejoin"] {

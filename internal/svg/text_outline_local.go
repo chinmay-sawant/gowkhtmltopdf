@@ -559,7 +559,7 @@ func (s *toTextState) addText(raw []byte, spec map[string]string) {
 	run := &toRun{
 		text:     text,
 		x0:       s.curX,
-		y:        s.curY,
+		y:        s.curY + toRunBaselineShift(spec, face, size),
 		width:    width,
 		face:     face,
 		size:     size,
@@ -655,6 +655,7 @@ var toSpecProps = []string{ //nolint:gochecknoglobals // fixed property list rea
 	"stroke-linejoin", "stroke-miterlimit",
 	"fill-break", "stroke-break", "text-anchor", "opacity",
 	"letter-spacing", "baseline-shift", "writing-mode",
+	"dominant-baseline", "alignment-baseline",
 }
 
 // toSpecFrom merges parent spec with one element's attributes and
@@ -665,6 +666,9 @@ func toSpecFrom(parent map[string]string, attrs []emulateAttr) map[string]string
 	for k, v := range parent {
 		out[k] = v
 	}
+
+	// alignment-baseline is not inherited: it moves only its own element.
+	delete(out, "alignment-baseline")
 
 	index := sbAttrIndex(attrs)
 

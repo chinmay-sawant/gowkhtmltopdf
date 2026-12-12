@@ -114,14 +114,14 @@
       <tr>
         <td class="idx">581</td>
         <td class="prop"><code>text-fit</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-fit: fill</code> on the box, a supporting renderer should stretch or shrink the text so it fills the box. This PDF catalog entry is unsupported, so expect plain natural-size text here; compare with the unchanged box on the right.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">text-fit: fill</span><div style="height:40px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;line-height:40px;text-fit: fill;">Stretch to fill</div></div><div><span class="cap">natural size</span><div style="height:40px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;line-height:40px;">Stretch to fill</div></div></div></td>
+        <td class="desc">With <code>text-fit: grow</code> the text is scaled up until it fills the line width of its box. In print the left text is visibly larger than the natural-size text on the right. The keyword <code>fill</code> is not in the spec, so the demo uses <code>grow</code>.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">text-fit: grow</span><div style="height:40px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;line-height:40px;width:100px;text-fit: grow;">Stretch to fill</div></div><div><span class="cap">natural size</span><div style="height:40px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;line-height:40px;width:100px;">Stretch to fill</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">582</td>
         <td class="prop"><code>text-group-align</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-group-align: center</code> grouped lines in a supporting renderer should center as a group. The box carries the declaration; expect plain left-aligned text in this PDF output.</td>
-        <td class="effect"><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;padding:5px 7px;"><span style="text-group-align: center;">Group align<br>line two</span></div></td>
+        <td class="desc"><code>text-group-align: center</code> centers a whole block of lines as a group inside its box, the way <code>text-align</code> would for every line. The left box is the default, the right box sets the property on the block and its three lines move to the middle. This property comes from a draft text spec, so other renderers may differ.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:13px;">Short<br>A much longer second line<br>Mid</div></div><div><span class="cap">text-group-align: center</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:13px;text-group-align:center;">Short<br>A much longer second line<br>Mid</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">583</td>

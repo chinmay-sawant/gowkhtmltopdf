@@ -124,11 +124,11 @@
       <tr>
         <td class="idx">506</td>
         <td class="prop"><code>ruby-overhang</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>ruby-overhang: none</code> the small annotation above the base word should stay inside the width of that word and not hang into the neighbouring space. With <code>ruby-overhang: auto</code> it may overhang a little. In print here the annotation is now longer than the base word, but the pair still looks identical, with no overhang difference visible between none and auto.</td>
+        <td class="desc">With <code>ruby-overhang: none</code> the long note widens its column and pushes the neighbouring words away. With <code>auto</code> the note may hang over the words beside it. In print the left sample has wider gaps around "to" than the right one.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">none</span><div class="p102-ruby"><ruby style="ruby-overhang:none;">Tokyo<rt>toh-kyo-note</rt></ruby></div></div>
-            <div><span class="cap">auto</span><div class="p102-ruby"><ruby style="ruby-overhang:auto;">Tokyo<rt>toh-kyo-note</rt></ruby></div></div>
+            <div><span class="cap">none</span><div class="p102-ruby">Hello <ruby style="ruby-overhang:none;">to<rt>toh-kyo-note</rt></ruby> world</div></div>
+            <div><span class="cap">auto</span><div class="p102-ruby">Hello <ruby style="ruby-overhang:auto;">to<rt>toh-kyo-note</rt></ruby> world</div></div>
           </div>
         </td>
       </tr>

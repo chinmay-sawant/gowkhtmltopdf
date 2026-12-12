@@ -133,13 +133,13 @@
       <tr>
         <td class="idx">504</td>
         <td class="prop"><code>ruby-align</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>ruby-align: center</code>, the small note above the base would be centered over the base instead of lined up with its start. In PDF print the note sits centered over the wider base in both boxes, so the default and center look the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="height:40px;border:1px solid #8899aa;background:#e8eef8;padding:6px 9px;font-size:11pt;"><ruby>elephant<rt>note</rt></ruby></div></div><div><span class="cap">center</span><div style="height:40px;border:1px solid #8899aa;background:#e8eef8;padding:6px 9px;font-size:11pt;ruby-align:center;"><ruby>elephant<rt>note</rt></ruby></div></div></div></td>
+        <td class="desc"><code>ruby-align</code> sets how a short ruby note lines up over its base text. Left box uses <code>start</code>, so the note sits at the left end of the base; right box uses <code>center</code>, so the note sits in the middle. The default would also centre a note that is shorter than its base.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">ruby-align: start</span><div style="height:44px;border:1px solid #8899aa;background:#e8eef8;padding:6px 9px;font-size:15pt;ruby-align:start;"><ruby>elephant<rt>note</rt></ruby></div></div><div><span class="cap">ruby-align: center</span><div style="height:40px;border:1px solid #8899aa;background:#e8eef8;padding:6px 9px;font-size:15pt;ruby-align:center;"><ruby>elephant<rt>note</rt></ruby></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">505</td>
         <td class="prop"><code>ruby-merge</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>ruby-merge: merge</code> on adjacent ruby segments, the segments would merge into one wider segment with one note. In PDF print no merge is visible: each segment keeps its own note over aa and over bb.</td>
+        <td class="desc">With <code>ruby-merge: merge</code> two ruby bases share one note. In print the single note "first second" sits over both "aa" and "bb".</td>
         <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;padding:6px 9px;font-size:11pt;ruby-merge:merge;"><ruby>aa<rt>first</rt></ruby><ruby>bb<rt>second</rt></ruby> pair</div></td>
       </tr>
     </tbody>

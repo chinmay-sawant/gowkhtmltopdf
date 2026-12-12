@@ -224,7 +224,7 @@ func (e *engine) emitInlineFaceRuns(
 ) (float64, float64) {
 	var runSpan float64
 
-	if run, ok := e.primaryFaceRun(item.text, item.style); ok {
+	if run, ok := e.primaryFaceRun(item.text, item.style); ok && !spacingTrimAdjacent(item.style) {
 		e.emitInlineTextRun(item, run, leftX, textBaseline, size, ascent, descent)
 		leftX += run.w
 		runSpan = run.w
@@ -232,7 +232,7 @@ func (e *engine) emitInlineFaceRuns(
 		return leftX, runSpan
 	}
 
-	for _, run := range e.splitTextByFace(item.text, item.style) {
+	for _, run := range e.splitTextRuns(item.text, item.style) {
 		e.emitInlineTextRun(item, run, leftX, textBaseline, size, ascent, descent)
 		leftX += run.w
 		runSpan += run.w
@@ -1301,7 +1301,7 @@ func (e *engine) paintEmphasis(item *inlineItem, runStart, runSpan, baseline, as
 	skipSpaces, skipPunct, skipSymbols, skipNarrow := emphasisSkipModes(item.style)
 
 	for _, runic := range item.text {
-		if runic == ' ' || runic == '\t' {
+		if (runic == ' ' || runic == '\t') && skipSpaces {
 			curX += e.measureRuneFace(runic, item.style)
 
 			continue

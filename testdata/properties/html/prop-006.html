@@ -152,7 +152,7 @@
       <tr>
         <td class="idx">28</td>
         <td class="prop"><code>alignment-baseline</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">The red line is the text baseline. In the left box the small word "mid" sits on it. In the right box <code>alignment-baseline: hanging</code> on the <code>tspan</code> should hang the word below the line in a browser. This engine ignores the property on SVG text, so both samples read AmidB on the line and look the same.</td>
+        <td class="desc">The red line is the text baseline. In the left box the small word "mid" sits on it. In the right box <code>alignment-baseline: hanging</code> on the tspan hangs the word below the line. In print the right "mid" sits lower than the left one.</td>
         <td class="effect"><div class="pair"><div><span class="cap">baseline</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="0.5"/><text x="6" y="20" font-size="14" fill="#1a1f24">A<tspan font-size="10" alignment-baseline="baseline">mid</tspan>B</text></svg></div><div><span class="cap">hanging</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="0.5"/><text x="6" y="20" font-size="14" fill="#1a1f24">A<tspan font-size="10" alignment-baseline="hanging">mid</tspan>B</text></svg></div></div></td>
       </tr>
       <tr>
@@ -169,7 +169,7 @@
       <tr>
         <td class="idx">30</td>
         <td class="prop"><code>anchor-name</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>anchor-name: --panel</code> the dashed box is named as an anchor that other elements can be positioned against. By itself it changes no pixels, so print should show the box with no extra effect.</td>
+        <td class="desc"><code>anchor-name: --panel</code> gives this box a name that other boxes can position themselves against with <code>position-anchor</code>. Print note: the name alone paints nothing, so the box looks the same with or without it.</td>
         <td class="effect"><div class="p6-anchored" style="anchor-name:--panel;">anchor: --panel</div></td>
       </tr>
     </tbody>

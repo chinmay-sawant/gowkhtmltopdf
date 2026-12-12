@@ -120,13 +120,13 @@
       <tr>
         <td class="idx">612</td>
         <td class="prop"><code>word-break</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>word-break: break-all</code> the long word snaps at the box edge mid-word and continues on the next line. In print both boxes break the word at the same places, so the break-all and normal boxes look the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">break-all</span><div style="width:92px;height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: break-all;">antidisestablishmentarianism</div></div><div><span class="cap">normal</span><div style="width:92px;height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: normal;">antidisestablishmentarianism</div></div></div></td>
+        <td class="desc">With <code>word-break: break-all</code> a word may break at any letter, so the long word fills the first line right after "go". With <code>normal</code> the word moves to its own line first, and only splits if it is wider than a whole line. In print the two boxes break at different places.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">break-all</span><div style="width:92px;height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: break-all;">go antidisestablishmentarianism</div></div><div><span class="cap">normal</span><div style="width:92px;height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: normal;">go antidisestablishmentarianism</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">613</td>
         <td class="prop"><code>word-space-transform</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>word-space-transform: full-width</code> a supporting renderer converts the spaces between words to full-width spaces, widening the gaps. The line carries the declaration; expect no visible change here, since this PDF entry is unsupported.</td>
+        <td class="desc"><code>word-space-transform: full-width</code> widens the gaps between words to full-width spaces. Print note: it is a draft property and this render shows ordinary spaces, so the line looks plain.</td>
         <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="word-space-transform: full-width;">word space transform</span></div></td>
       </tr>
       <tr>
@@ -138,7 +138,7 @@
       <tr>
         <td class="idx">615</td>
         <td class="prop"><code>wrap-after</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>wrap-after: auto</code> the line takes the automatic break-after choice of its formatting context, such as a flex row. The box carries the declaration; a page value would force a page break in print, but this cell uses auto so the demo page stays on one sheet.</td>
+        <td class="desc"><code>wrap-after: auto</code> is a draft property that decides whether a break is allowed or forced after a box. Print note: auto is the default, so the box looks plain.</td>
         <td class="effect"><div style="height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;display:flex;align-items:center;justify-content:center;"><span style="wrap-after: auto;">wrap-after: auto in a flex row</span></div></td>
       </tr>
     </tbody>

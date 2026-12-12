@@ -117,7 +117,7 @@
       <tr>
         <td class="idx">546</td>
         <td class="prop"><code>stroke-linejoin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-linejoin: round</code> the corner where two thick line segments meet should be filled in with a round join, so the bend looks smooth and curved. With <code>stroke-linejoin: miter</code> the corner comes to a sharp point. In print here both apexes are pointed and look identical, with no round join visible on the left.</td>
+        <td class="desc">With <code>stroke-linejoin: round</code> the corner where two thick segments meet is rounded. With <code>miter</code> it comes to a sharp point. In print the left apex is slightly rounded and the right apex is sharp. The difference is small and easier to see zoomed in.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">round</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="18,30 60,8 102,30" style="stroke-linejoin:round;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
@@ -128,11 +128,11 @@
       <tr>
         <td class="idx">547</td>
         <td class="prop"><code>stroke-miterlimit</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-miterlimit: 2</code> a too-sharp corner on a thick line should be beveled off flat, because the pointed join would stretch more than twice the line width. In print here both corners stay pointed at limit 2, with no bevel visible on the left, so the pair looks identical.</td>
+        <td class="desc">With <code>stroke-miterlimit: 2</code> a very sharp corner on a thick line is cut flat (beveled), because the point would be longer than twice the line width. With limit 10 the point stays sharp. In print the left apex is flat and the right one is pointed.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">2</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="40,34 60,4 80,34" style="stroke-miterlimit:2;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
-            <div><span class="cap">10</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="40,34 60,4 80,34" style="stroke-miterlimit:10;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
+            <div><span class="cap">2</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="50,34 60,4 70,34" style="stroke-miterlimit:2;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
+            <div><span class="cap">10</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="50,34 60,4 70,34" style="stroke-miterlimit:10;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
           </div>
         </td>
       </tr>
@@ -150,14 +150,14 @@
       <tr>
         <td class="idx">549</td>
         <td class="prop"><code>stroke-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both rectangles have a thick stroke with a yellow to blue <code>stroke-image</code>. <code>stroke-origin</code> picks the box the image is laid out against: <code>fill-box</code> on the left, <code>stroke-box</code> on the right. A browser stretches the gradient over a slightly different area in each. This engine does not paint stroke images, so both outlines are the flat orange fallback and look the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">fill-box</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="9" width="92" height="20" style="stroke:#e4572e;stroke-width:6;fill:#dbeafe;stroke-image:linear-gradient(90deg,#f2b705,#1f4b99);stroke-origin:fill-box;"/></svg></div></div><div><span class="cap">stroke-box</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="9" width="92" height="20" style="stroke:#e4572e;stroke-width:6;fill:#dbeafe;stroke-image:linear-gradient(90deg,#f2b705,#1f4b99);stroke-origin:stroke-box;"/></svg></div></div></div></td>
+        <td class="desc">Both rectangles use a gradient from <code>stroke-image: url(#g)</code> and no solid stroke. With <code>stroke-origin: fill-box</code> the gradient spans the fill box, and with <code>stroke-box</code> it spans the whole stroke. In print the two gradients line up differently.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">fill-box</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg549" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2b705"/><stop offset="100%" stop-color="#1f4b99"/></linearGradient></defs><rect x="14" y="9" width="92" height="20" style="stroke-width:6;fill:#dbeafe;stroke-image:url(#sg549);stroke-origin:fill-box;"/></svg></div></div><div><span class="cap">stroke-box</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg549" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2b705"/><stop offset="100%" stop-color="#1f4b99"/></linearGradient></defs><rect x="14" y="9" width="92" height="20" style="stroke-width:6;fill:#dbeafe;stroke-image:url(#sg549);stroke-origin:stroke-box;"/></svg></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">550</td>
         <td class="prop"><code>stroke-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both rectangles have a thick stroke with a yellow to blue <code>stroke-image</code>. <code>stroke-position</code> decides whether the stroke sits inside the edge (left) or centered on it (right), so a browser draws the left outline inside the fill and the right one half outside. This engine does not paint stroke images, so both outlines are the flat orange fallback and look the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">inside</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="9" width="92" height="20" style="stroke:#e4572e;stroke-width:6;fill:#dbeafe;stroke-image:linear-gradient(90deg,#f2b705,#1f4b99);stroke-position:inside;"/></svg></div></div><div><span class="cap">center</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="9" width="92" height="20" style="stroke:#e4572e;stroke-width:6;fill:#dbeafe;stroke-image:linear-gradient(90deg,#f2b705,#1f4b99);stroke-position:center;"/></svg></div></div></div></td>
+        <td class="desc">Both rectangles use a gradient from <code>stroke-image: url(#g)</code>. With <code>stroke-position: inside</code> the image starts at the inner edge, and with <code>center</code> it starts at the middle of the stroke. In print the gradient lines up differently.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">inside</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg550" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2b705"/><stop offset="100%" stop-color="#1f4b99"/></linearGradient></defs><rect x="14" y="9" width="92" height="20" style="stroke-width:6;fill:#dbeafe;stroke-image:url(#sg550);stroke-position:inside;"/></svg></div></div><div><span class="cap">center</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg550" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2b705"/><stop offset="100%" stop-color="#1f4b99"/></linearGradient></defs><rect x="14" y="9" width="92" height="20" style="stroke-width:6;fill:#dbeafe;stroke-image:url(#sg550);stroke-position:center;"/></svg></div></div></div></td>
       </tr>
     </tbody>
   </table>

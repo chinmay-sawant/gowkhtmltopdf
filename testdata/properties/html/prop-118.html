@@ -132,13 +132,13 @@
       <tr>
         <td class="idx">589</td>
         <td class="prop"><code>text-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the Gowk Features test font with full-width brackets next to squares standing in for Chinese characters, then Latin letters. In a browser <code>text-spacing: normal</code> trims the extra space where brackets meet and adds a gap before the letters, while <code>none</code> turns both off. This engine ignores the <code>text-spacing</code> shorthand, so the two boxes look the same.</td>
+        <td class="desc">With <code>text-spacing: normal</code> the engine trims half an em between adjacent fullwidth brackets and stops. With <code>none</code> they keep full width. In print the bracket pair on the left sits tighter than on the right.</td>
         <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing:normal;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div><div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing:none;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">590</td>
         <td class="prop"><code>text-spacing-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the Gowk Features test font with full-width brackets and a full stop. In a browser <code>text-spacing-trim: normal</code> trims the empty half of a bracket that sits next to another bracket, so the brackets pack closer. <code>space-all</code> keeps every full-width space. This engine does not trim, so both boxes space the brackets the same and look the same.</td>
+        <td class="desc">With <code>text-spacing-trim: normal</code> the engine trims half an em between adjacent fullwidth brackets. With <code>space-all</code> they keep full width. In print the left bracket run is tighter than the right one. There is no extra gap before Latin letters after a bracket, because a bracket is not an ideograph.</td>
         <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing-trim:normal;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;&#12290;</div></div><div><span class="cap">space-all</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing-trim:space-all;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;&#12290;</div></div></div></td>
       </tr>
     </tbody>

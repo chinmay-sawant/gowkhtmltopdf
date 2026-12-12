@@ -114,25 +114,25 @@
       <tr>
         <td class="idx">616</td>
         <td class="prop"><code>wrap-before</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>wrap-before: auto</code> the line takes the automatic break-before choice of its formatting context. The box carries the declaration; a page value would force a page break in print, but this cell uses auto so the demo page stays on one sheet.</td>
+        <td class="desc"><code>wrap-before: auto</code> is a draft property that decides whether a break is allowed or forced before a box. Print note: auto is the default, so the box looks plain.</td>
         <td class="effect"><div style="height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;display:flex;align-items:center;justify-content:center;"><span style="wrap-before: auto;">wrap-before: auto in a flex row</span></div></td>
       </tr>
       <tr>
         <td class="idx">617</td>
         <td class="prop"><code>wrap-flow</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>wrap-flow: maximum</code> on a shape that text wraps around, a supporting renderer uses the maximum wrap shape for fitting the text. The box carries the declaration; expect a plain box here, since this PDF entry is unsupported.</td>
+        <td class="desc"><code>wrap-flow</code> is a draft property that makes text flow around an exclusion box on one or both sides. Print note: the engine does not apply it, so the text does not move.</td>
         <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-flow: maximum;">wrap-flow: maximum</span></div></td>
       </tr>
       <tr>
         <td class="idx">618</td>
         <td class="prop"><code>wrap-inside</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>wrap-inside: auto</code> the inside wrap shape of a shaped box sizes itself automatically in a supporting renderer. The box carries the declaration; expect a plain box here, since this PDF entry is unsupported.</td>
+        <td class="desc"><code>wrap-inside</code> is a draft property that controls whether a box may be broken inside. Print note: the engine does not apply it, so the box looks plain.</td>
         <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-inside: auto;">wrap-inside: auto</span></div></td>
       </tr>
       <tr>
         <td class="idx">619</td>
         <td class="prop"><code>wrap-through</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>wrap-through: wrap</code> text is allowed to flow through the inside of a shape in a supporting renderer. The box carries the declaration; expect a plain box here, since this PDF entry is unsupported.</td>
+        <td class="desc"><code>wrap-through: wrap</code> lets text flow through the inside of an exclusion shape. Print note: the engine does not apply it, so the box looks plain.</td>
         <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-through: wrap;">wrap-through: wrap</span></div></td>
       </tr>
       <tr>

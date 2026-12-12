@@ -144,7 +144,7 @@ c  d end</div></div></div></td>
       <tr>
         <td class="idx">610</td>
         <td class="prop"><code>widows</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>widows: 3</code> on a paragraph that breaks across pages, at least three lines must stay together at the top of the next page instead of leaving one or two lines stranded there. The box carries the declaration; the effect only shows at a real page break, which this single cell is too small to force.</td>
+        <td class="desc"><code>widows: 3</code> says a paragraph that splits over a page edge must carry at least three lines to the next page. Print note: this cell never reaches a page edge, and the engine does not apply widows, so the box is plain text. Nothing here is a rendered result of the rule.</td>
         <td class="effect"><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9.5pt;line-height:1.3;padding:5px 7px;widows: 3;">Widows 3 keeps at least 3 lines together at the top of the next page.</div></td>
       </tr>
     </tbody>

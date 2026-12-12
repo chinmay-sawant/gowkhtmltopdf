@@ -132,18 +132,18 @@
       <tr>
         <td class="idx">217</td>
         <td class="prop"><code>corner-bottom-right-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-bottom-right-shape: squircle</code> on a box, the bottom right corner should take a squircle curve. In print the target box looks almost the same as the plain box beside it, because a squircle corner at this radius is hard to tell from a round one.</td>
+        <td class="desc">With <code>corner-bottom-right-shape: squircle</code> the bottom right corner takes a squircle curve, which bulges out more than a plain round corner. The demo uses a 44px radius so the shape is easy to see. In print the left box has a squarer, fuller corner and the plain box beside it has a round one.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">bottom-right-shape</span><div class="p044-box" style="border-radius:16px;corner-bottom-right-shape:squircle;">Bottom-right squircle</div></div>
-            <div><span class="cap">plain</span><div class="p044-box" style="border-radius:16px;">Plain box</div></div>
+            <div><span class="cap">bottom-right-shape</span><div class="p044-box" style="border-radius:44px;corner-bottom-right-shape:squircle;">Bottom-right squircle</div></div>
+            <div><span class="cap">plain</span><div class="p044-box" style="border-radius:44px;">Plain box</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">218</td>
         <td class="prop"><code>corner-bottom-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-bottom-shape: round</code> on a box, the two bottom corners keep a round curve, which is the default corner shape. In print the target box looks the same as the plain box beside it, so this row cannot show a difference.</td>
+        <td class="desc"><code>corner-bottom-shape: round</code> sets the shape of the bottom corners. Round is the default, so it asks for what the box already does. Print note: the box looks the same as a plain one, and this row cannot show a difference.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">bottom-shape: round</span><div class="p044-box" style="border-radius:16px;corner-bottom-shape:round;">Bottom round shape</div></div>

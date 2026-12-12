@@ -121,7 +121,7 @@
       <tr>
         <td class="idx">206</td>
         <td class="prop"><code>continue</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>continue: placed</code> on a box that breaks across pages, the rest of the box continues in the next page fragment instead of starting over. This one-page cell can only show the labelled target box. The PDF catalog lists this property as unsupported, so print paints the plain box.</td>
+        <td class="desc"><code>continue: placed</code> tells a box that breaks across pages or regions how to carry on in the next fragment. Print note: this cell does not break, so the box looks plain. The engine lists this property as unsupported.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">continue: placed</span><div class="p042-box" style="continue:placed;">Placed continuation</div></div>
@@ -132,7 +132,7 @@
       <tr>
         <td class="idx">207</td>
         <td class="prop"><code>copy-into</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>copy-into: margin-top</code> on a heading, a copy of the heading text is placed in the top page margin in print, while the heading itself stays in the flow. This one-page cell can only show the labelled target box. The PDF catalog lists this property as unsupported, so print paints the plain box.</td>
+        <td class="desc"><code>copy-into: margin-top</code> would put a copy of this heading in the top page margin while the heading stays in the flow. Print note: the engine lists this property as unsupported, so only the heading box shows.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">copy-into</span><div class="p042-box" style="copy-into:margin-top;">Copied to top margin</div></div>

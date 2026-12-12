@@ -126,13 +126,13 @@
       <tr>
         <td class="idx">307</td>
         <td class="prop"><code>footnote-display</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>footnote-display: block</code> a footnote float is laid out as a block at the foot of the page in PDF print, on its own line below the body text. This cell shows body text on the first line with the footnote carrying the declaration below it as the in-cell layout, since true page foot placement needs paged context.</td>
+        <td class="desc"><code>footnote-display: block</code> lays a footnote out as its own block at the foot of the page. Print note: this cell is not a page footnote area, so the line below is a plain line of text that carries the declaration.</td>
         <td class="effect"><div style="height:46px;"><div style="font-size:8.5pt;">Body text with a footnote marker here.</div><div style="footnote-display: block;border-top:1px solid #8899aa;padding-top:2px;margin-top:4px;font-size:7.5pt;">1 Footnote shown as a block below the text.</div></div></td>
       </tr>
       <tr>
         <td class="idx">308</td>
         <td class="prop"><code>footnote-policy</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>footnote-policy: line</code> the layout sets the policy for where a footnote that does not fit on the current line is placed in paged PDF output. This cell carries the declaration on the simulated footnote line below the body text, since the policy only shows when a footnote is moved between pages or lines.</td>
+        <td class="desc"><code>footnote-policy: line</code> sets where a footnote that does not fit goes in paged output. Print note: this cell is not a page footnote area, so the line below is a plain line of text that carries the declaration.</td>
         <td class="effect"><div style="height:46px;"><div style="font-size:8.5pt;">Body text with a footnote marker here.</div><div style="footnote-policy: line;border-top:1px solid #8899aa;padding-top:2px;margin-top:4px;font-size:7.5pt;">1 Footnote placed by the line policy.</div></div></td>
       </tr>
       <tr>

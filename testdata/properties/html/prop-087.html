@@ -126,7 +126,7 @@
       <tr>
         <td class="idx">432</td>
         <td class="prop"><code>orphans</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>orphans: 2</code> at least two lines of a paragraph must stay together at the foot of a page when the paragraph splits across pages in PDF output, instead of a single line being stranded. The two mini pages sketch that rule: the left page breaks after one line, the right page keeps two lines together above the break. No page break happens inside this cell, so the effect is shown as a sketch of the print result.</td>
+        <td class="desc"><code>orphans: 2</code> says a paragraph that splits over a page edge must leave at least two lines at the foot of the first page. Print note: this cell never reaches a page edge, and the engine does not apply orphans. The two mini pages are hand-drawn sketches of the rule, not engine output.</td>
         <td class="effect"><div class="pair"><div><span class="cap">orphans: 1 sketch</span><div class="m87page">Line one only, then the page ends - - - break</div></div><div><span class="cap">orphans: 2 sketch</span><div class="m87page" style="orphans:2;">Line one and line two stay, then - - break</div></div></div></td>
       </tr>
       <tr>

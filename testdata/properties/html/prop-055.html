@@ -132,7 +132,7 @@
       <tr>
         <td class="idx">273</td>
         <td class="prop"><code>float-defer</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>float-defer: defer</code> on a floated box, a float that does not fit where it appears is deferred in PDF print and placed later, in a following fragment. This cell carries the declaration on the floated box at its starting position, since the deferral itself needs a page break to show.</td>
+        <td class="desc"><code>float-defer: defer</code> would move a float that does not fit to a later fragment. Print note: this cell does not run out of room, so the float sits at its normal place. The engine lists this property as unsupported.</td>
         <td class="effect"><div style="height:44px;"><div style="float: left;float-defer: defer;width:66px;height:36px;background:#e4572e;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Deferred?</div><span style="font-size:8.5pt;">Body text beside the box that carries the defer declaration for this demo cell.</span></div></td>
       </tr>
       <tr>
@@ -149,7 +149,7 @@
       <tr>
         <td class="idx">275</td>
         <td class="prop"><code>float-reference</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>float-reference: column</code> the floated box is placed relative to its column, so in a multi-column or paged PDF layout it stays with that column. This cell carries the declaration on a left float inside the box.</td>
+        <td class="desc"><code>float-reference: column</code> would place a float relative to its column instead of the page. Print note: this cell has no multi-column or paged context, so the float sits where it normally does.</td>
         <td class="effect"><div style="height:44px;"><div style="float: left;float-reference: column;width:66px;height:36px;background:#3a7d44;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Column</div><span style="font-size:8.5pt;">Text wraps beside the box that is referenced to this column for the demo.</span></div></td>
       </tr>
     </tbody>

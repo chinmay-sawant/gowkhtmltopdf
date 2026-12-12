@@ -116,7 +116,7 @@ func rasterizeCanvas(data []byte, maxSide int) (pngBytes []byte, w, h int, err e
 	data = EmulateSVGStrokeDashCorner(data)
 	data = emulateStrokeAlign(data)
 	data = EmulateSVGStrokeImageTiles(data)
-	data = EmulateSVGStrokeDashJustify(data)
+	data = emulateSVGStrokeJoinVector(EmulateSVGStrokeDashJustify(data))
 
 	svgCanvas, err := canvas.ParseSVG(bytes.NewReader(data))
 	if err != nil {
@@ -134,9 +134,9 @@ func rasterizeCanvas(data []byte, maxSide int) (pngBytes []byte, w, h int, err e
 
 	// Intrinsic CSS-pixel size from viewBox / width / height attributes.
 	targetW, targetH := svgCSSPixelSize(data, maxSide)
-	dpmm := canvasDPMM(canvasW, canvasH, targetW, targetH) * dpmmScaleFactor(targetW, targetH, maxSide)
+	dpmm := canvasDPMM(canvasW, canvasH, targetW, targetH) * svgSuperSample(data, targetW, targetH, maxSide)
 
-	img := rasterizer.Draw(svgCanvas, canvas.DPMM(dpmm), nil)
+	img := svgCrispen(data, rasterizer.Draw(svgCanvas, canvas.DPMM(dpmm), nil))
 	bounds := img.Bounds()
 
 	pixW, pixH := bounds.Dx(), bounds.Dy()

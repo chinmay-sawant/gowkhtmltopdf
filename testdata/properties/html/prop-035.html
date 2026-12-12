@@ -144,7 +144,7 @@
       <tr>
         <td class="idx">175</td>
         <td class="prop"><code>column-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-height: 40px</code> the columns are expected to aim for a 40px tall column block inside the frame. This box carries the declaration with two columns of text, and support for the exact height target varies, so the column split is the visible part here.</td>
+        <td class="desc"><code>column-height: 40px</code> asks a multi-column box to make its columns about 40px tall and fill in extra columns if the content needs them. Print note: the engine splits the text into two columns either way and does not use the height target, so the columns look like plain two-column text.</td>
         <td class="effect"><div class="p35-frame" style="height: 70px;"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-height: 40px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
       </tr>
     </tbody>

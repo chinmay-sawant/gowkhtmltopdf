@@ -127,19 +127,19 @@
       <tr>
         <td class="idx">483</td>
         <td class="prop"><code>reading-flow</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>reading-flow: flex-flow</code> on a flex box laid out in reverse, the reading and focus order for screen readers and keyboard users follows the visual flex order instead of the source order. The boxes appear right-to-left as 3, 2, 1 either way on paper; this order change is not visible in a printed screenshot, and in PDF print the catalog lists the property as unsupported.</td>
+        <td class="desc"><code>reading-flow: flex-flow</code> makes keyboard and screen-reader order follow the visual order of a flex box instead of the source order. Print note: it changes navigation order, not painting, so the boxes look the same.</td>
         <td class="effect"><div style="display:flex;flex-direction:row-reverse;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;reading-flow:flex-flow;"><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">1</span><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">2</span><span style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;">3</span></div></td>
       </tr>
       <tr>
         <td class="idx">484</td>
         <td class="prop"><code>reading-order</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>reading-order: 1</code> on a flex item, sequential reading and focus navigation visits this item first (order 1) even though it sits in the middle visually. The orange middle box carries the declaration. The printed page shows the same three boxes in the same places; the changed navigation order is not visible in a screenshot, and in PDF print the catalog lists the property as unsupported.</td>
+        <td class="desc"><code>reading-order: 1</code> puts this item first in keyboard and screen-reader order. Print note: it changes navigation order, not painting, so the boxes look the same.</td>
         <td class="effect"><div style="display:flex;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;"><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">A</span><span style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;reading-order:1;">B first</span><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">C</span></div></td>
       </tr>
       <tr>
         <td class="idx">485</td>
         <td class="prop"><code>region-fragment</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>region-fragment: break</code> on a box that flows through named regions or pages, the fragment inside this box is forced to break at fragment boundaries instead of continuing. This single cell box carries the declaration and its label; no region break happens inside the cell, so nothing extra shows here. In PDF print the catalog lists the property as unsupported, so no break rule is expected from it.</td>
+        <td class="desc"><code>region-fragment: break</code> forces the content of a CSS region to break at the region edge instead of carrying on. Print note: this cell has no region flow, so the box is plain.</td>
         <td class="effect"><div style="height:40px;border:1px dashed #8899aa;background:#f7f9fc;padding:8px 10px;font-size:8.5pt;text-align:center;region-fragment:break;">region fragment box</div></td>
       </tr>
     </tbody>

@@ -162,3 +162,19 @@ Second engine pass: grid `justify-content` now moves or spaces columns that do n
 Fixed in the engine, with tests: radial gradients (circle vs ellipse, size keywords, pixel stops, two-position stops), `border-style: double` (and the 3D styles draw solid instead of vanishing), `counter-set` now runs after `counter-increment`, `background-position-block/inline: start|end`, and the modern `image-rendering` keywords. Demo fixes: motion-path rows used `path('M 6px ...')`, which is invalid SVG path data, so they now use unitless coordinates; the `direction` demo uses a fixed width so right alignment shows.
 
 Known limit, left alone: the engine does not track declaration order between a physical and a logical property, so `padding: 5px; padding-block: 12px` on one element keeps the physical sides. Fixing it moves fixtures 56 to 58, so the six padding-logical demos set only the physical sides the logical property leaves alone.
+
+### Demo pass four
+
+Demos rebuilt so the pair differs in print:
+
+- Row 153: `box-shadow-inset` is not a real property, so the pair now shows the real `box-shadow: inset` keyword against a normal shadow.
+- Row 168: `color-adjust` (old name of `print-color-adjust`) now compares `exact` with `economy`; both print the same fill.
+- Row 189: pair of default against `column-rule-visibility-items: all`; the engine adds rules on the outer edges.
+- Row 504: `ruby-align: start` against `center`, with a larger font; the note moves.
+- Row 362: `line-height-step: 30px` against a plain 14px line height.
+- Row 382: `margin-trim: block` against no trim, on a bordered box; the child margins are cut.
+- Row 582: `text-group-align: center` against the default.
+
+Descriptions rewritten with a "Print note:" sentence (the demo cannot show a difference in a PDF, or the engine does not apply the property): rows 30, 31, 62 to 64, 134, 158 to 161, 169, 170, 175, 177, 193, 206, 207, 218, 254, 273, 275, 280, 307, 308, 356, 357, 359, 360, 363, 364, 365, 375, 432, 479, 480, 483 to 485, 529, 532, 610, 613, 615 to 619, 625 and 527. Rows 183 and 187 were mislabelled: the inset rule really is shorter, and the text now says so.
+
+Rows 159 to 161, 375, 432 and 610 need a real page edge. The engine did not break boxes inside multi-column boxes in a probe (`break-inside`, `break-before: column` made oversized or unchanged columns), so no in-cell demo was possible. Orphans and widows are parsed but not applied.

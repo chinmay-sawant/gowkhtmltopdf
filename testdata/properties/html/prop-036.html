@@ -126,7 +126,7 @@
       <tr>
         <td class="idx">177</td>
         <td class="prop"><code>column-rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-break: avoid</code> the vertical rule between columns is expected not to break where the columns break across pages. This box carries the declaration beside a normal rule because the break point only appears at a page edge.</td>
+        <td class="desc"><code>column-rule-break: avoid</code> tells the vertical rule between columns not to break where the box breaks over a page edge. Print note: this cell never reaches a page edge, so a single unbroken rule shows with or without it.</td>
         <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #64748b; column-rule-break: avoid;">Rule break label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
       </tr>
       <tr>
@@ -144,7 +144,7 @@
       <tr>
         <td class="idx">180</td>
         <td class="prop"><code>column-rule-inset-cap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-inset-cap: 12px</code> the centre rule is expected to stop 12px short of the box edge at both ends. In print the rule keeps its full height, so the cap inset does not show.</td>
+        <td class="desc">With <code>column-rule-inset-cap: 12px</code> the column rule stops 12px short at both ends instead of running the full height. In print the rule is visibly shorter than the column text on both ends.</td>
         <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap: 12px;">Cap label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
       </tr>
     </tbody>

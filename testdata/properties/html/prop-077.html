@@ -121,8 +121,8 @@
       <tr>
         <td class="idx">382</td>
         <td class="prop"><code>margin-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>margin-trim: block-start</code> the margin at the block start is trimmed when the box breaks across pages. A single cell cannot show a break, so the labeled box carries the declaration; the expected PDF effect is no top margin after a break in print.</td>
-        <td class="effect"><div style="height:38px;background:#dbeafe;border:1px solid #1f4b99;text-align:center;font-size:8.5pt;line-height:38px;margin-trim:block-start;">margin-trim: block-start</div></td>
+        <td class="desc"><code>margin-trim: block</code> on a container cuts the block-axis margins of its first and last child where they touch the container edge, so the child sits flush instead of leaving a gap. Left box trims the 12px margins, right box keeps them. In a browser the full effect is on a box that breaks across pages (the trimmed margin is the one at the break); this cell shows the in-box case.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">margin-trim: block</span><div style="background:#e5e7eb;border:1px solid #94a3b8;margin-trim:block;"><p style="margin:12px 0;background:#dbeafe;font-size:9pt;">Child with 12px margins</p></div></div><div><span class="cap">no margin-trim</span><div style="background:#e5e7eb;border:1px solid #94a3b8;"><p style="margin:12px 0;background:#dbeafe;font-size:9pt;">Child with 12px margins</p></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">383</td>

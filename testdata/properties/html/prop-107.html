@@ -132,7 +132,7 @@
       <tr>
         <td class="idx">532</td>
         <td class="prop"><code>string-set</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>string-set: chapter content(text)</code> on a heading, the heading text is copied into a named string that page margins can show as a running header on each PDF page. In print here no running header appears in this cell or in the PNG page margins, so only the heading text itself is visible in the cell.</td>
+        <td class="desc"><code>string-set: chapter content(text)</code> copies the heading text into a named string that a page margin box can print as a running header. Print note: this demo has no margin box that uses the string, so no header appears.</td>
         <td class="effect"><div class="p107-string" style="string-set:chapter content(text);">Chapter heading text</div></td>
       </tr>
       <tr>
@@ -149,10 +149,10 @@
       <tr>
         <td class="idx">534</td>
         <td class="prop"><code>stroke-align</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-align: inside</code> the thick outline of the shape should sit fully inside the shape edge instead of straddling it. With the default alignment half the outline sits outside the filled area. In print here inside and center look identical: both show the same orange band around the blue shape, with no inside shift visible on the left.</td>
+        <td class="desc">With <code>stroke-align: inset</code> the thick outline sits inside the rectangle edge instead of straddling it. In print the left rectangle has its outline drawn inward, so it looks thinner outside and the blue fill is smaller than in the centred one on the right. The value <code>inside</code> is not valid, so the demo uses <code>inset</code>.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">inside</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-align:inside;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">inset</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-align:inset;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
             <div><span class="cap">center</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-align:center;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
           </div>
         </td>
