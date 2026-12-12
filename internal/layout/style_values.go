@@ -382,7 +382,8 @@ func parseBorder(value string, fsize float64, current [3]float64) (border, bool)
 		}
 
 		switch face {
-		case solidKeyword, borderStyleDashed, borderStyleDotted:
+		case solidKeyword, borderStyleDashed, borderStyleDotted, borderStyleDouble,
+			"groove", "ridge", "inset", outsetKeyword:
 			boxNode.Style = face
 		case cssDisplayNone, overflowHidden:
 			boxNode.Style = cssDisplayNone

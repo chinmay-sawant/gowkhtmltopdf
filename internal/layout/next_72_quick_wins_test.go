@@ -249,9 +249,11 @@ body { margin: 0; font-size: 12pt; }
 <div class="box">A</div>
 </body></html>`, cssSheet)
 
+	// The CSS Working Group resolved (2019) that counter-set applies after
+	// counter-increment on one element, so the set value holds.
 	got := joinedPaintText(res)
-	if got != "6 A" {
-		t.Fatalf("counter-set before increment layout: %q, want %q", got, "6 A")
+	if got != "5 A" {
+		t.Fatalf("counter-set after increment layout: %q, want %q", got, "5 A")
 	}
 }
 

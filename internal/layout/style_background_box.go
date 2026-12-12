@@ -98,9 +98,11 @@ func validBackgroundCascadeValue(prop, value string) bool {
 		return true
 	case backgroundAttachmentProp:
 		return val == overflowScroll || val == backgroundAttachmentLocal || val == fieldSizingFixed
-	case backgroundPositionProp, backgroundPositionXProp, backgroundPositionYProp,
-		backgroundPositionBlockProp, backgroundPositionInlineProp:
+	case backgroundPositionProp, backgroundPositionXProp, backgroundPositionYProp:
 		return validBackgroundPositionValue(val)
+	case backgroundPositionBlockProp, backgroundPositionInlineProp:
+		// The logical longhands also accept the flow-relative start and end.
+		return validBackgroundPositionValue(strings.NewReplacer("start", "left", "end", "right").Replace(val))
 	case backgroundRepeatProp, backgroundRepeatXProp, backgroundRepeatYProp,
 		backgroundRepeatBlockProp, backgroundRepeatInlineProp:
 		return validBackgroundRepeatValue(prop, val)
