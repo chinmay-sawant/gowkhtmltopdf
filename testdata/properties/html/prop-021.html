@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-021 - separate property demo file 21 of 125 (5 properties per file).
-  Properties 101-105 of 625: border-image-source, border-image-width,
-  border-inline, border-inline-clip, border-inline-color.
+  prop-021 - separate property demo file 21 of 50 (13 properties).
+  Properties 261-273 of 625: fill-rule, fill-size, filter, flex, flex-basis, flex-direction, flex-flow, flex-grow, flex-line-count, flex-shrink, flex-wrap, float, float-defer.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 101-105 of 625: border-image-source to border-inline-color</title>
+  <title>CSS property demos 261-273: fill-rule to float-defer</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -90,8 +91,8 @@
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 101 to 105 of 625</h1>
-      <p>Separate property data · file 21 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 261 to 273 of 625</h1>
+      <p>Separate property data · file 21 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -113,55 +114,118 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">101</td>
-        <td class="prop"><code>border-image-source</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-source: linear-gradient(90deg, #1f4b99, #e4572e)</code> the border itself is painted from the gradient image, with slice 1 keeping the whole gradient in the border pieces. The left box shows a plain solid border for comparison.</td>
+        <td class="idx">261</td>
+        <td class="prop"><code>fill-rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-rule: evenodd</code> on an SVG path, the inner square is cut out as a hole because the outline crosses itself. With <code>fill-rule: nonzero</code> the same path fills solid. Compare the holed shape with the solid one.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">solid border</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; ">Border image</div></div>
-            <div><span class="cap">gradient source</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1;">Border image</div></div>
+            <div><span class="cap">evenodd</span><svg width="100%" height="38" viewBox="0 0 100 40"><path d="M8 6 H92 V34 H8 Z M28 14 H72 V26 H28 Z" fill="#1f4b99" style="fill-rule: evenodd"/></svg></div>
+            <div><span class="cap">nonzero</span><svg width="100%" height="38" viewBox="0 0 100 40"><path d="M8 6 H92 V34 H8 Z M28 14 H72 V26 H28 Z" fill="#1f4b99" style="fill-rule: nonzero"/></svg></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">102</td>
-        <td class="prop"><code>border-image-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-width: 12px</code> the gradient border image is painted 12px wide, much thicker than the 6px wide border image in the left box.</td>
+        <td class="idx">262</td>
+        <td class="prop"><code>fill-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-size: 22px 22px</code> on the filled shape, the dot tile would be large, and with <code>fill-size: 11px 11px</code> the same pattern would be packed into smaller tiles. In print here both rectangles show as solid black blocks with no dot pattern visible, so the two sizes look the same.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">width 6px</span><div style="height: 48px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1; border-image-width: 6px;">Border image</div></div>
-            <div><span class="cap">width 12px</span><div style="height: 48px; border: 12px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1; border-image-width: 12px;">Border image</div></div>
+            <div><span class="cap">22px tile</span><svg width="100%" height="38" viewBox="0 0 120 36" preserveAspectRatio="none"><defs><pattern id="p53big" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#dbeafe"/><circle cx="11" cy="11" r="5" fill="#1f4b99"/></pattern></defs><rect x="0" y="0" width="120" height="36" fill="url(#p53big)" style="fill-size: 22px 22px"/></svg></div>
+            <div><span class="cap">11px tile</span><svg width="100%" height="38" viewBox="0 0 120 36" preserveAspectRatio="none"><defs><pattern id="p53small" width="11" height="11" patternUnits="userSpaceOnUse"><rect width="11" height="11" fill="#dbeafe"/><circle cx="5" cy="5" r="2.5" fill="#1f4b99"/></pattern></defs><rect x="0" y="0" width="120" height="36" fill="url(#p53small)" style="fill-size: 11px 11px"/></svg></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">103</td>
-        <td class="prop"><code>border-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline: 4px solid #1f4b99</code> only the left and right edges get a thick blue border in horizontal writing, because the inline sides are the left and right sides.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-inline: 4px solid #1f4b99;">Left and right bars</div></td>
-      </tr>
-      <tr>
-        <td class="idx">104</td>
-        <td class="prop"><code>border-inline-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-clip: 14pt 6pt</code> a 6pt gap is cut into the left and right borders, starting 14pt from the top end of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into the left and right edges in print.</td>
+        <td class="idx">263</td>
+        <td class="prop"><code>filter</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>filter: grayscale(100%)</code> the blue, orange and yellow gradient bar loses all colour and shows as grey shades. The left box has no filter, so its colours stay bright.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-clip: 14pt 6pt;">Edge</div></div>
+            <div><span class="cap">plain</span><div style="height:36px;border-radius:3px;background:linear-gradient(90deg,#1f4b99,#e4572e,#f2b705);"></div></div>
+            <div><span class="cap">grayscale</span><div style="height:36px;border-radius:3px;background:linear-gradient(90deg,#1f4b99,#e4572e,#f2b705);filter: grayscale(100%);"></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">105</td>
-        <td class="prop"><code>border-inline-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-color: #e4572e</code> on a box with solid borders all round, only the left and right edges turn orange in horizontal writing.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-inline-color: #e4572e;">Side edges orange</div></td>
+        <td class="idx">264</td>
+        <td class="prop"><code>flex</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex: 1 1 0px</code> on the middle item, it grows to take the free space and pushes the side boxes apart. The side boxes use <code>flex: 0 0 34px</code> and keep their width.</td>
+        <td class="effect"><div style="display:flex;height:36px;gap:4px;"><div style="flex: 0 0 34px;background:#f2b705;text-align:center;line-height:36px;font-weight:bold;">A</div><div style="flex: 1 1 0px;background:#1f4b99;color:#fff;text-align:center;line-height:36px;font-weight:bold;">Grow wide</div><div style="flex: 0 0 34px;background:#e4572e;color:#fff;text-align:center;line-height:36px;font-weight:bold;">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">265</td>
+        <td class="prop"><code>flex-basis</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-basis: 70px</code> the first item starts 70 pixels wide before grow or shrink runs. The second item uses <code>flex-basis: 30px</code> and stays narrow, so the pair shows the size each item asks for.</td>
+        <td class="effect"><div style="display:flex;height:36px;gap:4px;"><div style="flex-basis: 70px;background:#1f4b99;color:#fff;text-align:center;line-height:36px;font-size:8pt;">Basis 70</div><div style="flex-basis: 30px;background:#e4572e;color:#fff;text-align:center;line-height:36px;font-size:8pt;">30</div><div style="flex:1 1 0px;background:#dbeafe;text-align:center;line-height:36px;font-size:8pt;">Rest</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">266</td>
+        <td class="prop"><code>flex-direction</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-direction: column</code> items stack top to bottom in one column instead of side by side. Compare with <code>flex-direction: row</code> on the left, where the same items sit in a row.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">row</span><div style="display:flex;flex-direction: row;gap:4px;height:36px;"><div style="flex:1;background:#1f4b99;color:#fff;text-align:center;line-height:36px;">1</div><div style="flex:1;background:#e4572e;color:#fff;text-align:center;line-height:36px;">2</div><div style="flex:1;background:#f2b705;text-align:center;line-height:36px;">3</div></div></div>
+            <div><span class="cap">column</span><div style="display:flex;flex-direction: column;gap:2px;height:48px;"><div style="flex:1;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:14px;">1</div><div style="flex:1;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:14px;">2</div><div style="flex:1;background:#f2b705;text-align:center;font-size:8pt;line-height:14px;">3</div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">267</td>
+        <td class="prop"><code>flex-flow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-flow: row wrap</code> items that do not fit move to a second row inside the box. With <code>flex-flow: row nowrap</code> they stay on one line and overflow the box instead.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">row wrap</span><div style="display:flex;flex-flow: row wrap;gap:3px;height:44px;overflow:hidden;align-content:flex-start;"><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 46%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Four</div></div></div>
+            <div><span class="cap">row nowrap</span><div style="display:flex;flex-flow: row nowrap;gap:3px;height:20px;overflow:hidden;"><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 46%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">268</td>
+        <td class="prop"><code>flex-grow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-grow: 2</code> the middle item takes twice the share of free space that a <code>flex-grow: 1</code> item takes. The wide middle box shows the extra growth.</td>
+        <td class="effect"><div style="display:flex;height:36px;gap:4px;"><div style="flex:0 1 0px;flex-grow: 1;background:#dbeafe;text-align:center;line-height:36px;font-size:8pt;">Grow 1</div><div style="flex:0 1 0px;flex-grow: 2;background:#1f4b99;color:#fff;text-align:center;line-height:36px;font-size:8pt;">Grow 2</div><div style="flex:0 1 0px;flex-grow: 1;background:#dbeafe;text-align:center;line-height:36px;font-size:8pt;">Grow 1</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">269</td>
+        <td class="prop"><code>flex-line-count</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">Both wrapping flex boxes hold three items that each take 47% of the width, so they wrap into two rows. The right box adds <code>flex-line-count: 2</code>, a draft hint about how many lines to make. This engine ignores it, so the two boxes wrap the same way and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:flex;flex-wrap:wrap;gap:3px;height:42px;align-content:flex-start;"><div style="flex:0 0 47%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 47%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 47%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div></div></div><div><span class="cap">line-count: 2</span><div style="display:flex;flex-wrap:wrap;gap:3px;height:42px;align-content:flex-start;flex-line-count: 2;"><div style="flex:0 0 47%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 47%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 47%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">270</td>
+        <td class="prop"><code>flex-shrink</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-shrink: 0</code> the first item keeps its full width and the second item with <code>flex-shrink: 1</code> gives up space instead. The squeezed second box has shrunk to fit what is left.</td>
+        <td class="effect"><div style="display:flex;height:36px;gap:4px;"><div style="flex:0 0 130px;flex-shrink: 0;background:#1f4b99;color:#fff;text-align:center;line-height:36px;font-size:8pt;overflow:hidden;white-space:nowrap;">No shrink</div><div style="flex:0 1 130px;flex-shrink: 1;background:#e4572e;color:#fff;text-align:center;line-height:36px;font-size:8pt;overflow:hidden;white-space:nowrap;">Shrinks</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">271</td>
+        <td class="prop"><code>flex-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-wrap: wrap</code> items move to a second row when the box is full. With <code>flex-wrap: nowrap</code> they stay on one line and overflow instead. Compare the two rows of boxes.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">wrap</span><div style="display:flex;flex-wrap: wrap;gap:3px;height:44px;overflow:hidden;align-content:flex-start;"><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Alpha</div><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Beta</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Gamma</div></div></div>
+            <div><span class="cap">nowrap</span><div style="display:flex;flex-wrap: nowrap;gap:3px;height:20px;overflow:hidden;"><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Alpha</div><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Beta</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Gamma</div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">272</td>
+        <td class="prop"><code>float</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>float: left</code> the blue box pulls to the left and the following text wraps around its right side instead of starting below it.</td>
+        <td class="effect"><div style="height:44px;"><div style="float: left;width:66px;height:36px;background:#1f4b99;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8.5pt;">Float</div><span style="font-size:8.5pt;">Text wraps beside the floated box and carries on after it in this narrow cell for the float demo.</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">273</td>
+        <td class="prop"><code>float-defer</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>float-defer: defer</code> would move a float that does not fit to a later fragment. Print note: this cell does not run out of room, so the float sits at its normal place. The engine lists this property as unsupported.</td>
+        <td class="effect"><div style="height:44px;"><div style="float: left;float-defer: defer;width:66px;height:36px;background:#e4572e;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Deferred?</div><span style="font-size:8.5pt;">Body text beside the box that carries the defer declaration for this demo cell.</span></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 21 of 125 in testdata/properties. Properties 101-105 of the 625 in documentation/eligible-matrix.md.
+    File 21 of 50 in testdata/properties. Properties 261-273 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-021.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

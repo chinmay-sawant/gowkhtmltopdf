@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-013 - separate property demo file 13 of 125 (5 properties per file).
-  Properties 61-65 of 625: block-step-size, bookmark-label, bookmark-level,
-  bookmark-state, border.
+  prop-013 - separate property demo file 13 of 50 (13 properties).
+  Properties 157-169 of 625: box-sizing, box-snap, break-after, break-before, break-inside, caption-side, clear, clip, clip-path, clip-rule, color, color-adjust, color-interpolation.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 61 to 65 of 625: block-step-size to border</title>
+  <title>CSS property demos 157-169: box-sizing to color-interpolation</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,25 +87,21 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p13-step {
-      width: 78%; margin: 0 auto; background: #dbeafe; border: 1px solid #1f4b99;
-      font-size: 8pt; text-align: center; padding: 2px;
-    }
-    .p13-heading {
-      font-size: 12pt; color: #1f4b99; margin: 0; padding: 4px 6px;
-      background: #e8eef8; border-left: 4px solid #1f4b99;
-    }
-    .p13-border {
-      height: 40px; border: 1px solid #b8c0cc; text-align: center;
-      line-height: 40px; font-weight: bold; font-size: 9pt;
-    }
+    /* From prop-032 */
+    .p32-card { height: 38px; background: #ffffff; border: 1px solid #b8c0cc; font-size: 8.5pt; text-align: center; padding-top: 10px; margin: 0 10px 10px 0; }
+    .p32-size { display: inline-block; width: 84px; padding: 6px; border: 3px solid #1f4b99; background: #dbeafe; font-size: 8pt; text-align: center; }
+    /* From prop-033 */
+    .p33-frame { position: relative; height: 44px; border: 2px solid #1f4b99; background: #f7f9fc; overflow: hidden; }
+    .p33-card { border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 6px 8px; }
+    /* From prop-034 */
+    .p34-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 61 to 65 of 625</h1>
-      <p>Separate property data · file 13 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 157 to 169 of 625</h1>
+      <p>Separate property data · file 13 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -126,50 +123,91 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">61</td>
-        <td class="prop"><code>block-step-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes are 40px tall with <code>block-step-insert: padding-box</code>. With <code>block-step-size: 16px</code> on the left the height rounds up to 48px. With <code>block-step-size: 32px</code> on the right it rounds up to the next 32px multiple, 64px, so that box is the taller one.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">step-size 16px</span><div class="p13-step" style="height:40px;block-step:16px;block-step-insert:padding-box;block-step-size:16px;">step box</div></div>
-            <div><span class="cap">step-size 32px</span><div class="p13-step" style="height:40px;block-step:16px;block-step-insert:padding-box;block-step-size:32px;">step box</div></div>
-          </div>
-        </td>
+        <td class="idx">157</td>
+        <td class="prop"><code>box-sizing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>box-sizing: content-box</code> the 84px width covers only the text area, so padding and border add about 18px to the total. The border-box box keeps the total at 84px with padding inside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">content-box</span><div class="p32-size" style="box-sizing: content-box;">Content box</div></div><div><span class="cap">border-box</span><div class="p32-size" style="box-sizing: border-box;">Border box</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">62</td>
-        <td class="prop"><code>bookmark-label</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>bookmark-label: 'Chapter One'</code> sets the text of this heading's entry in the PDF viewer outline. Print note: the page shows the heading unchanged; the label only appears in the viewer's bookmark panel.</td>
-        <td class="effect"><div class="p13-heading" style="bookmark-level:1;bookmark-label:'Chapter One';">Chapter One</div></td>
+        <td class="idx">158</td>
+        <td class="prop"><code>box-snap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>box-snap: block-start</code> makes a scroll container snap the top of this box to its edge when the user scrolls. Print note: nothing scrolls in a PDF, so the box looks the same with or without it.</td>
+        <td class="effect"><div style="position: relative; height: 44px; border: 2px solid #1f4b99; background: #f7f9fc;"><div style="position: absolute; top: 8px; left: 8px; background: #f2b705; font-size: 8pt; padding: 3px 7px; border-radius: 3px; box-snap: block-start;">box-snap label</div></div></td>
       </tr>
       <tr>
-        <td class="idx">63</td>
-        <td class="prop"><code>bookmark-level</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>bookmark-level: 2</code> files this heading under a level 1 heading in the PDF outline. Print note: the page shows the heading unchanged; the nesting only appears in the viewer's bookmark panel.</td>
-        <td class="effect"><div class="p13-heading" style="bookmark-level:2;">Chapter One</div></td>
+        <td class="idx">159</td>
+        <td class="prop"><code>break-after</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>break-after: avoid-page</code> asks the printer not to put a page break after this block. Print note: this cell never reaches a page edge, so no break is in question and the two lines look the same either way. The property only matters at a page edge.</td>
+        <td class="effect"><div style="border: 1px solid #b8c0cc; background: #dbeafe; padding: 5px 7px; font-size: 8.5pt;"><div style="break-after: avoid-page;">Stay with next line</div><div>Next line, same page</div></div></td>
       </tr>
       <tr>
-        <td class="idx">64</td>
-        <td class="prop"><code>bookmark-state</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>bookmark-state: closed</code> makes this heading's outline entry start collapsed in the PDF viewer. Print note: the page shows the heading unchanged; the open or closed state only appears in the viewer's bookmark panel.</td>
-        <td class="effect"><div class="p13-heading" style="bookmark-level:1;bookmark-state:closed;">Chapter One</div></td>
+        <td class="idx">160</td>
+        <td class="prop"><code>break-before</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>break-before: avoid-page</code> asks the printer not to put a page break before this block. Print note: this cell never reaches a page edge, so no break is in question and the two lines look the same either way. The property only matters at a page edge.</td>
+        <td class="effect"><div style="border: 1px solid #b8c0cc; background: #dbeafe; padding: 5px 7px; font-size: 8.5pt;"><div>First line of the pair</div><div style="break-before: avoid-page;">Kept with the line above</div></div></td>
       </tr>
       <tr>
-        <td class="idx">65</td>
-        <td class="prop"><code>border</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border: 3px solid #1f4b99</code> as one shorthand, the box gets a thick solid blue border on all four sides. The left box keeps only the thin helper border instead.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">thin</span><div class="p13-border">Border</div></div>
-            <div><span class="cap">3px solid blue</span><div class="p13-border" style="border:3px solid #1f4b99;">Border</div></div>
-          </div>
-        </td>
+        <td class="idx">161</td>
+        <td class="prop"><code>break-inside</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>break-inside: avoid</code> asks the printer to keep this card in one piece instead of splitting it over a page edge. Print note: this cell never reaches a page edge, so the card is whole either way. The property only matters at a page edge.</td>
+        <td class="effect"><div class="p33-card" style="break-inside: avoid;">Keep together: one whole card on one page</div></td>
+      </tr>
+      <tr>
+        <td class="idx">162</td>
+        <td class="prop"><code>caption-side</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>caption-side: bottom</code> the caption text drops below the table instead of sitting on top of it. The top box keeps its caption above the cells.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">caption bottom</span><table style="border-collapse: collapse; font-size: 8pt; caption-side: bottom;"><caption style="font-size: 7pt; color: #64748b;">caption below</caption><tr><td style="border: 1px solid #64748b; padding: 3px 8px; background: #e8eef8;">A</td><td style="border: 1px solid #64748b; padding: 3px 8px; background: #e8eef8;">B</td></tr></table></div><div><span class="cap">caption top</span><table style="border-collapse: collapse; font-size: 8pt; caption-side: top;"><caption style="font-size: 7pt; color: #64748b;">caption above</caption><tr><td style="border: 1px solid #64748b; padding: 3px 8px; background: #e8eef8;">A</td><td style="border: 1px solid #64748b; padding: 3px 8px; background: #e8eef8;">B</td></tr></table></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">163</td>
+        <td class="prop"><code>clear</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>clear: left</code> the cleared line drops below the floated box instead of wrapping beside it. Text before the cleared line still flows next to the float.</td>
+        <td class="effect"><div style="border: 1px solid #b8c0cc; background: #f7f9fc; padding: 5px 7px; font-size: 8.5pt;"><span style="float: left; width: 62px; height: 26px; background: #1f4b99; color: #fff; text-align: center; line-height: 26px; margin-right: 6px;">Float</span>Beside the float.<div style="clear: left;">Cleared line below.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">164</td>
+        <td class="prop"><code>clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>clip: rect(0px 70px 30px 0px)</code> on the positioned blue box, only the top left 70px by 30px part stays visible and the rest is cut away. The unclipped box shows in full.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">clipped</span><div class="p33-frame"><div style="position: absolute; left: 0; top: 0; width: 90px; height: 36px; background: #1f4b99; color: #fff; font-size: 8pt; padding: 4px 5px; clip: rect(0px 70px 30px 0px);">Blue box text</div></div></div><div><span class="cap">unclipped</span><div class="p33-frame"><div style="position: absolute; left: 0; top: 0; width: 90px; height: 36px; background: #1f4b99; color: #fff; font-size: 8pt; padding: 4px 5px;">Blue box text</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">165</td>
+        <td class="prop"><code>clip-path</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>clip-path: polygon(50% 0, 100% 100%, 0 100%)</code> the gradient is cut to a triangle that fills the lower part of the box. The square gradient box keeps its full rectangle.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">triangle</span><div style="height: 40px; background: linear-gradient(90deg, #1f4b99, #e4572e); clip-path: polygon(50% 0, 100% 100%, 0 100%);"></div></div><div><span class="cap">square</span><div style="height: 40px; background: linear-gradient(90deg, #1f4b99, #e4572e);"></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">166</td>
+        <td class="prop"><code>clip-rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">Both stars are drawn from one self-crossing path used as an SVG <code>clipPath</code>. The left one sets <code>clip-rule: evenodd</code>, so the center pentagon is a hole. The right one sets <code>nonzero</code>, so the whole star is filled.</td>
+        <td class="effect"><div class="pair">
+            <div><span class="cap">clip-rule: evenodd</span><svg width="100%" height="60" viewBox="0 0 120 84"><defs><clipPath id="p34eo"><path clip-rule="evenodd" d="M60 4 L98 80 L10 28 L110 28 L22 80 Z"/></clipPath></defs><rect x="0" y="0" width="120" height="84" fill="#1f4b99" clip-path="url(#p34eo)"/></svg></div>
+            <div><span class="cap">clip-rule: nonzero</span><svg width="100%" height="60" viewBox="0 0 120 84"><defs><clipPath id="p34nz"><path clip-rule="nonzero" d="M60 4 L98 80 L10 28 L110 28 L22 80 Z"/></clipPath></defs><rect x="0" y="0" width="120" height="84" fill="#1f4b99" clip-path="url(#p34nz)"/></svg></div>
+          </div></td>
+      </tr>
+      <tr>
+        <td class="idx">167</td>
+        <td class="prop"><code>color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>color: #e4572e</code> the text itself turns orange while the box around it stays plain. The default box keeps dark text.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">orange text</span><div class="p34-box"><span style="color: #e4572e;">Orange text</span></div></div><div><span class="cap">dark text</span><div class="p34-box">Dark text</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">168</td>
+        <td class="prop"><code>color-adjust</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>color-adjust</code> is the old name for <code>print-color-adjust</code>: <code>exact</code> keeps backgrounds when printing, <code>economy</code> allows saving ink. Print note: a PDF always stores the fill, so the exact box and the economy box below look the same. Only a printer driver acts on it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">exact</span><div class="p34-box" style="background: #fde68a; color-adjust: exact;">Kept fill</div></div><div><span class="cap">economy</span><div class="p34-box" style="background: #fde68a; color-adjust: economy;">Kept fill</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">169</td>
+        <td class="prop"><code>color-interpolation</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>color-interpolation: linearRGB</code> is an SVG property: it changes which colour space SVG gradients and painting mix in. Print note: it has no effect on an HTML box, so the gradient box here is identical with or without it.</td>
+        <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #1f4b99, #f2b705); color: #ffffff; color-interpolation: linearRGB;">color-interpolation label</div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 13 of 125 in testdata/properties. Properties 61-65 of the 625 in documentation/eligible-matrix.md.
+    File 13 of 50 in testdata/properties. Properties 157-169 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-013.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

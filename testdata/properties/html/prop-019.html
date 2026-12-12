@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-019 - separate property demo file 19 of 125 (5 properties per file).
-  Properties 91-95 of 625: border-boundary, border-clip, border-collapse,
-  border-color, border-end-end-radius.
+  prop-019 - separate property demo file 19 of 50 (13 properties).
+  Properties 235-247 of 625: corner-start-start-shape, corner-top, corner-top-left, corner-top-left-shape, corner-top-right, corner-top-right-shape, corner-top-shape, counter-increment, counter-reset, counter-set, cx, cy, d.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 91-95 of 625: border-boundary to border-end-end-radius</title>
+  <title>CSS property demos 235-247: corner-start-start-shape to d</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -85,13 +86,46 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-047 */
+    .p047-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+    /* From prop-048 */
+    .p048-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+    /* From prop-049 */
+    .p049-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+    .p049-num { margin: 0; font-size: 9pt; }
+    .p049-num p { margin: 0 0 2px 0; }
+    .p049-num p::before { content: counter(item) ". "; font-weight: bold; color: #1f4b99; }
+    .p049-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
+    /* From prop-050 */
+    .p050-box {
+      height: 40px; border: 2px solid #1f4b99; background: #dbeafe;
+      padding: 6px; font-size: 9pt; border-radius: 3px;
+    }
+    .p050-chip {
+      display: inline-block; background: #1f4b99; color: #fff;
+      padding: 5px 9px; border-radius: 3px; font-weight: bold; font-size: 9pt;
+    }
+    .p050-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 91 to 95 of 625</h1>
-      <p>Separate property data · file 19 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 235 to 247 of 625</h1>
+      <p>Separate property data · file 19 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -113,50 +147,156 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">91</td>
-        <td class="prop"><code>border-boundary</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-boundary: parent</code> the border of the inner box should follow the rounded outline of its parent box instead of staying a plain rectangle. The PDF catalog lists this property as unsupported, so in PDF output the inner border is expected to print as the usual rectangle inside the parent.</td>
-        <td class="effect"><div style="border: 2px dashed #667085; border-radius: 16px; padding: 0;"><div style="height: 34px; background: #dbeafe; border: 3px solid #1f4b99; text-align: center; line-height: 28px; font-size: 8.5pt; border-boundary: parent;">Inner box</div></div></td>
-      </tr>
-      <tr>
-        <td class="idx">92</td>
-        <td class="prop"><code>border-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-clip: 14pt 6pt</code> a 6pt gap is cut into every border edge, starting 14pt from the start of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into every edge in print.</td>
+        <td class="idx">235</td>
+        <td class="prop"><code>corner-start-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-start-start-shape: scoop</code> on a box, the top left corner should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the top left corner, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-clip: 14pt 6pt;">Edge</div></div>
+            <div><span class="cap">start-start-shape: scoop</span><div class="p047-box" style="border-radius:16px;corner-start-start-shape:scoop;">Start-start scoop</div></div>
+            <div><span class="cap">plain</span><div class="p047-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">93</td>
-        <td class="prop"><code>border-collapse</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-collapse: collapse</code> the gaps between table cells disappear and neighboring cells share one border line. The left table keeps the default separate spacing, with a small gap around each cell.</td>
+        <td class="idx">236</td>
+        <td class="prop"><code>corner-top</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-top: 16px notch</code> on a box, the two top corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the two top corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">separate</span><table style="font-size: 8pt; border-collapse: separate; border-spacing: 2px;"><tr><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">A</td><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">B</td></tr><tr><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">C</td><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">D</td></tr></table></div>
-            <div><span class="cap">collapse</span><table style="font-size: 8pt; border-collapse: collapse;"><tr><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">A</td><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">B</td></tr><tr><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">C</td><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">D</td></tr></table></div>
+            <div><span class="cap">top: notch</span><div class="p048-box" style="corner-top:16px notch;">Top notch</div></div>
+            <div><span class="cap">plain</span><div class="p048-box">Plain box</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">94</td>
-        <td class="prop"><code>border-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-color: #1f4b99</code> every border edge of the box turns blue at once. The width and style come from the support border declaration, and only the color is replaced.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-color: #1f4b99;">All edges blue</div></td>
+        <td class="idx">237</td>
+        <td class="prop"><code>corner-top-left</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-top-left: 16px bevel</code> on a box, the top left corner should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the top left corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">top-left: bevel</span><div class="p048-box" style="corner-top-left:16px bevel;">Top-left bevel</div></div>
+            <div><span class="cap">plain</span><div class="p048-box">Plain box</div></div>
+          </div>
+        </td>
       </tr>
       <tr>
-        <td class="idx">95</td>
-        <td class="prop"><code>border-end-end-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-end-end-radius: 16px</code> the corner where the inline end meets the block end curves. In left-to-right horizontal writing that is the bottom right corner, and the other corners stay square.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-end-end-radius: 16px;">Bottom right curves</div></td>
+        <td class="idx">238</td>
+        <td class="prop"><code>corner-top-left-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-top-left-shape: squircle</code> the top left corner takes a squircle curve, which bulges out more than a plain round corner. The demo uses a 44px radius so the shape is easy to see. In print the left box has a squarer, fuller corner and the plain box beside it has a round one.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">top-left-shape: squircle</span><div class="p048-box" style="border-radius:44px;corner-top-left-shape:squircle;">Top-left squircle</div></div>
+            <div><span class="cap">plain</span><div class="p048-box" style="border-radius:44px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">239</td>
+        <td class="prop"><code>corner-top-right</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-top-right: 16px round</code> on a box, the top right corner get a 16px round curve. In print the target box shows the 16px curve at the top right corner, while the plain box beside it keeps its 3px corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">top-right: round</span><div class="p048-box" style="corner-top-right:16px round;">Top-right round</div></div>
+            <div><span class="cap">plain</span><div class="p048-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">240</td>
+        <td class="prop"><code>corner-top-right-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-top-right-shape: scoop</code> on a box, the top right corner should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the top right corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">top-right-shape: scoop</span><div class="p048-box" style="border-radius:16px;corner-top-right-shape:scoop;">Top-right scoop</div></div>
+            <div><span class="cap">plain</span><div class="p048-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">241</td>
+        <td class="prop"><code>corner-top-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-top-shape: notch</code> on a box, the two top corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the two top corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">top-shape: notch</span><div class="p049-box" style="border-radius:16px;corner-top-shape:notch;">Top shape</div></div>
+            <div><span class="cap">plain</span><div class="p049-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">242</td>
+        <td class="prop"><code>counter-increment</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>counter-increment: item</code> on each step, the shared counter steps up by one each time. The group helper resets it as <code>counter-reset: item 0</code> and prints it with <code>content: counter(item)</code>, so the printed numbers run 1, 2, 3.</td>
+        <td class="effect">
+          <div class="p049-num" style="counter-reset:item 0;">
+            <p style="counter-increment:item;">First step</p>
+            <p style="counter-increment:item;">Second step</p>
+            <p style="counter-increment:item;">Third step</p>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">243</td>
+        <td class="prop"><code>counter-reset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>counter-reset: item 4</code> on the group, the counter starts at 4 before the first step. Each step then steps it up with <code>counter-increment: item</code>, so the printed numbers start at 5 and run 5, 6, 7.</td>
+        <td class="effect">
+          <div class="p049-num" style="counter-reset:item 4;">
+            <p style="counter-increment:item;">First step</p>
+            <p style="counter-increment:item;">Second step</p>
+            <p style="counter-increment:item;">Third step</p>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">244</td>
+        <td class="prop"><code>counter-set</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>counter-set: item 7</code> on the middle step, the counter is set to 7 after that step's own increment, so the list reads 1, 7, 8. The set runs after the increment on the same element (CSS Lists, as the working group resolved in 2019).</td>
+        <td class="effect">
+          <div class="p049-num" style="counter-reset:item 0;">
+            <p style="counter-increment:item;">First step</p>
+            <p style="counter-set:item 7;counter-increment:item;">Jump step</p>
+            <p style="counter-increment:item;">Third step</p>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">245</td>
+        <td class="prop"><code>cx</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>cx: 72px</code> on a shape, the center of the shape moves to 72px across its drawing box. The blue circle keeps its plain center near the left, and the orange circle sits far right. The PDF catalog lists this property as unsupported, so print may keep the plain center.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain center</span><svg class="p049-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Plain circle"><circle cx="18" cy="20" r="12" fill="#1f4b99"/></svg></div>
+            <div><span class="cap">cx: 72px</span><svg class="p049-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Circle moved by cx"><circle cx="18" cy="20" r="12" fill="#e4572e" style="cx:72px;"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">246</td>
+        <td class="prop"><code>cy</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>cy: 28px</code> on a shape, the center of the shape moves down to 28px in its drawing box. The blue circle keeps its plain center higher up, and the orange circle sits lower. The PDF catalog lists this property as unsupported, so print may keep the plain center.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain center</span><svg class="p050-svg" width="100%" height="48" viewBox="0 0 100 48" aria-label="Plain circle"><circle cx="50" cy="18" r="10" fill="#1f4b99"/></svg></div>
+            <div><span class="cap">cy: 28px</span><svg class="p050-svg" width="100%" height="48" viewBox="0 0 100 48" aria-label="Circle moved by cy"><circle cx="50" cy="18" r="10" fill="#e4572e" style="cy:28px;"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">247</td>
+        <td class="prop"><code>d</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>d: path("M5 32 L50 8 L95 32")</code> on a path shape, the path takes its outline from that path text. The blue line stays straight across, and the orange line rises to a peak in the middle. The PDF catalog lists this property as unsupported, so print may keep the plain path.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain path</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Plain path"><path d="M5 20 H95" fill="none" stroke="#1f4b99" stroke-width="3"/></svg></div>
+            <div><span class="cap">d: path(...)</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Path set by d"><path d="M5 20 H95" fill="none" stroke="#e4572e" stroke-width="3" style="d:path('M5 32 L50 8 L95 32');"/></svg></div>
+          </div>
+        </td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 19 of 125 in testdata/properties. Properties 91-95 of the 625 in documentation/eligible-matrix.md.
+    File 19 of 50 in testdata/properties. Properties 235-247 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-019.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

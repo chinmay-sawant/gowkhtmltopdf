@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-038 - separate property demo file 38 of 125 (5 properties per file).
-  Properties 186-190 of 625: column-rule-inset-junction-start,
-  column-rule-inset-start, column-rule-style,
-  column-rule-visibility-items, column-rule-width.
+  prop-038 - separate property demo file 38 of 50 (12 properties).
+  Properties 470-481 of 625: place-content, place-items, place-self, position, position-anchor, position-area, position-try, position-try-fallbacks, position-try-order, position-visibility, print-color-adjust, quotes.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -13,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 186-190: column-rule-inset-junction-start to column-rule-width</title>
+  <title>CSS property demos 470-481: place-content to quotes</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -89,15 +87,15 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p38-text { font-size: 8pt; line-height: 1.35; }
-    .p38-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
+    /* From prop-096 */
+    @position-try --p96fb { top: anchor(bottom); left: anchor(left); }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 186 to 190 of 625</h1>
-      <p>Separate property data · file 38 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 470 to 481 of 625</h1>
+      <p>Separate property data · file 38 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -119,40 +117,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">186</td>
-        <td class="prop"><code>column-rule-inset-junction-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">A <code>column-span: all</code> bar crosses the column rule. With <code>column-rule-inset-junction-start: 12px</code> the rule starts 12px after the bar above it. In print the rule below the "spanner" bar begins late.</td>
-        <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-junction-start: 12px;">Junction start label. River maps show old channels near the mill.<div style="column-span:all;background:#dbeafe;font-size:7pt;padding:1px 3px;">spanner</div> Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">470</td>
+        <td class="prop"><code>place-content</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>place-content: center</code> on a grid box with one 50px column, the row and the column are centered as a group, both across and down. In print the orange box sits in the middle of its box in both directions, while the plain box beside it stays at the top left.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">start</span><div style="display:grid;grid-template-columns:50px;height:42px;border:1px solid #8899aa;background:#e8eef8;padding:3px;"><div style="width:38px;height:20px;background:#1f4b99;color:#fff;font-size:7.5pt;text-align:center;line-height:20px;">box</div></div></div><div><span class="cap">centered</span><div style="display:grid;height:42px;border:1px solid #8899aa;background:#e8eef8;padding:3px;grid-template-columns:50px;place-content:center;"><div style="width:38px;height:20px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:20px;">box</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">187</td>
-        <td class="prop"><code>column-rule-inset-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>column-rule-inset-start: 6px</code> pushes the start of the centre rule 6px down from the top of the column box. The rule below visibly starts below the box top.</td>
-        <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-start: 6px;">Inset start label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">471</td>
+        <td class="prop"><code>place-items</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>place-items: center</code> on a grid box, the item is centered both across and down in its cell. In print the orange box sits in the middle of its box in both directions, while the plain box beside it stays at the top left.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">start</span><div style="display:grid;height:42px;border:1px solid #8899aa;background:#e8eef8;padding:3px;"><div style="width:38px;height:20px;background:#1f4b99;color:#fff;font-size:7.5pt;text-align:center;line-height:20px;">box</div></div></div><div><span class="cap">centered</span><div style="display:grid;height:42px;border:1px solid #8899aa;background:#e8eef8;padding:3px;place-items:center;"><div style="width:38px;height:20px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:20px;">box</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">188</td>
-        <td class="prop"><code>column-rule-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-style: dashed</code> the centre line between the columns is drawn as dashes instead of one unbroken line. The solid box keeps a continuous rule.</td>
-        <td class="effect"><div class="pair stack"><div><span class="cap">dashed rule</span><div class="p38-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: dashed; column-rule-color: #1f4b99;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">solid rule</span><div class="p38-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: solid; column-rule-color: #1f4b99;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+        <td class="idx">472</td>
+        <td class="prop"><code>place-self</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>place-self: center</code> on one grid item, that item is centered both across and down in its cell. In print the orange item sits in the middle of its box in both directions, while the plain item beside it stays at the top left.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">start</span><div style="display:grid;height:42px;border:1px solid #8899aa;background:#e8eef8;padding:3px;"><div style="width:38px;height:20px;background:#1f4b99;color:#fff;font-size:7.5pt;text-align:center;line-height:20px;">box</div></div></div><div><span class="cap">self center</span><div style="display:grid;height:42px;border:1px solid #8899aa;background:#e8eef8;padding:3px;"><div style="width:38px;height:20px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:20px;place-self:center;">box</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">189</td>
-        <td class="prop"><code>column-rule-visibility-items</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>column-rule-visibility-items: all</code> is a draft CSS Gaps property that says which gaps get a rule. Left box has no declaration and shows one rule between the columns. Right box sets <code>all</code> and the engine also draws a rule on the outer left and right edges. Browsers have not settled this draft, so treat the edge rules as the engine's reading of it.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">default</span><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #e4572e;  padding: 0 4px;">Visibility label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div><div><span class="cap">items: all</span><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #e4572e; column-rule-visibility-items: all; padding: 0 4px;">Visibility label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div></div></td>
+        <td class="idx">473</td>
+        <td class="prop"><code>position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>position: relative; left: 14px; top: 6px</code> the box stays in the flow of the page but is shifted 14px right and 6px down from where it would normally sit, leaving its old spot empty at the top-left. The plain box on the left is not shifted.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">static</span><div style="height:42px;border:1px dashed #8899aa;background:#f7f9fc;padding:4px;"><span style="display:inline-block;background:#1f4b99;color:#fff;padding:3px 9px;font-size:8.5pt;">shifted?</span></div></div><div><span class="cap">relative shift</span><div style="height:42px;border:1px dashed #8899aa;background:#f7f9fc;padding:4px;"><span style="display:inline-block;background:#e4572e;color:#fff;padding:3px 9px;font-size:8.5pt;position:relative;left:14px;top:6px;">shifted</span></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">190</td>
-        <td class="prop"><code>column-rule-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-width: 5px</code> on a solid orange rule, the centre line between the columns becomes much thicker. The 1px box keeps a hairline rule.</td>
-        <td class="effect"><div class="pair stack"><div><span class="cap">5px rule</span><div class="p38-text" style="min-height: 52px; column-count: 2; column-gap: 14px; column-rule-width: 5px; column-rule-style: solid; column-rule-color: #e4572e;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">1px rule</span><div class="p38-text" style="min-height: 52px; column-count: 2; column-gap: 14px; column-rule-width: 1px; column-rule-style: solid; column-rule-color: #e4572e;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+        <td class="idx">474</td>
+        <td class="prop"><code>position-anchor</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>position-anchor: --p95</code> and <code>top: anchor(bottom); left: anchor(left)</code>, a browser places the blue target directly below the yellow anchor, with their left edges aligned. In print the engine does not resolve anchor positions, so the target is laid out in the normal flow of the box. It happens to sit below the anchor, which is not proof that the anchor was used.</td>
+        <td class="effect"><div style="position:relative;width:104px;height:62px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p95;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p95;top:anchor(bottom);left:anchor(left);background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;">target</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">475</td>
+        <td class="prop"><code>position-area</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>position-area: top right</code> the target is placed above and to the right of its anchor. The box has extra top padding so there is room. In print the blue target sits above and right of the yellow anchor.</td>
+        <td class="effect"><div style="position:relative;height:64px;border:1px solid #8899aa;background:#f7f9fc;padding:30px 5px 5px;"><span style="anchor-name:--p95b;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p95b;position-area:top right;top:6px;right:6px;background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;">target</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">476</td>
+        <td class="prop"><code>position-try</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>position-try: --p96fb</code>, a browser first tries to place the target to the right of the anchor. That spot overflows the 104px box, so it uses the named fallback and puts the target below the anchor. In print the engine does not resolve anchor positions or fallbacks, so the target is laid out in the normal flow, below the anchor.</td>
+        <td class="effect"><div style="position:relative;width:104px;height:62px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:anchor(top);left:anchor(right);background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try:--p96fb;">try target</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">477</td>
+        <td class="prop"><code>position-try-fallbacks</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>position-try-fallbacks: --p96fb</code>, a browser first tries to place the target to the right of the anchor. That spot overflows the 104px box, so it moves the target below the anchor. In print the engine does not resolve fallbacks, so the target is laid out in the normal flow, below the anchor.</td>
+        <td class="effect"><div style="position:relative;width:104px;height:62px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:anchor(top);left:anchor(right);background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try-fallbacks:--p96fb;">fallback target</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">478</td>
+        <td class="prop"><code>position-try-order</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>position-try-order: most-width</code> and a fallback, a browser picks the fallback that leaves the most width. In print the engine does not resolve anchor positions or fallbacks, so the target is laid out in the normal flow, below the anchor.</td>
+        <td class="effect"><div style="position:relative;width:104px;height:62px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:anchor(top);left:anchor(right);background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try-order:most-width;position-try-fallbacks:--p96fb;">order target</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">479</td>
+        <td class="prop"><code>position-visibility</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>position-visibility: anchors-visible</code> hides a positioned box when its anchor has scrolled out of view. Print note: nothing scrolls in a PDF, so the box stays visible with or without it.</td>
+        <td class="effect"><div style="position:relative;height:44px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:6px;right:6px;background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-visibility:anchors-visible;">watch target</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">480</td>
+        <td class="prop"><code>print-color-adjust</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>print-color-adjust: exact</code> asks a printer to keep background colours instead of saving ink; <code>economy</code> allows dropping them. Print note: a PDF always stores the fill, so both boxes look the same here. Only a printer driver acts on it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">economy</span><div style="height:40px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:8px 10px;font-size:8.5pt;text-align:center;print-color-adjust:economy;">keep color</div></div><div><span class="cap">exact</span><div style="height:40px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:8px 10px;font-size:8.5pt;text-align:center;print-color-adjust:exact;">keep color</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">481</td>
+        <td class="prop"><code>quotes</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both lines hold a quotation inside a <code>q</code> element. The left box uses the default quote marks. The right box sets <code>quotes: '«' '»' '“' '”'</code>, so the outer quote is « and » instead of the plain marks.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default quotes</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:7px 9px;font-size:10pt;">She said <q>hello there</q> softly.</div></div><div><span class="cap">custom quotes</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:7px 9px;font-size:10pt;quotes:'«' '»' '“' '”';">She said <q>hello there</q> softly.</div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 38 of 125 in testdata/properties. Properties 186-190 of the 625 in documentation/eligible-matrix.md.
+    File 38 of 50 in testdata/properties. Properties 470-481 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-038.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

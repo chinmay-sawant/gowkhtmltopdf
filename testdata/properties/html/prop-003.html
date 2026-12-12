@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-003 - separate property demo file 3 of 125 (5 properties per file).
-  Properties 11-15 of 625: -webkit-mask-box-image-width, -webkit-mask-clip,
-  -webkit-mask-composite, -webkit-mask-image, -webkit-mask-origin.
+  prop-003 - separate property demo file 3 of 50 (13 properties).
+  Properties 27-39 of 625: align-self, alignment-baseline, all, anchor-name, anchor-scope, aspect-ratio, backdrop-filter, backface-visibility, background, background-attachment, background-blend-mode, background-clip, background-color.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 11 to 15 of 625: -webkit-mask-box-image-width to -webkit-mask-origin</title>
+  <title>CSS property demos 27-39: align-self to background-color</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,31 +87,85 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p3-maskbox {
-      height: 44px; border: 6px solid #334155; text-align: center;
-      background: repeating-linear-gradient(90deg, #1f4b99 0 12px, #dbeafe 12px 24px);
-      -webkit-mask-box-image: linear-gradient(90deg, #000, #000);
-      -webkit-mask-box-image-slice: 25%; -webkit-mask-box-image-width: 8px;
-      -webkit-mask-box-image-repeat: repeat; -webkit-mask-box-image-outset: 0;
-      font-size: 8pt; line-height: 32px;
+    /* From prop-006 */
+    .p6-row {
+      height: 46px; border: 1px solid #b8c0cc; background: #e8eef8;
+      display: flex; gap: 4px; padding: 4px;
     }
-    .p3-stripes {
-      height: 40px; border: 3px solid #12263f; padding: 4px; font-size: 8pt;
-      background: repeating-linear-gradient(90deg, #1f4b99 0 14px, #f2b705 14px 28px);
+    .p6-item {
+      width: 32%; background: #1f4b99; color: #fff; text-align: center;
+      font-size: 8pt; padding: 4px 0;
     }
-    .p3-tile {
-      height: 40px; border: 3px solid #12263f; font-size: 8pt; text-align: center; line-height: 34px;
-      background: repeating-linear-gradient(90deg, #e4572e 0 12px, #f2b705 12px 24px);
-      -webkit-mask-image: linear-gradient(90deg, #000, #000); mask-image: linear-gradient(90deg, #000, #000);
-      -webkit-mask-size: 45% 60%; -webkit-mask-repeat: no-repeat;
+    .p6-baseline {
+      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
+      font-size: 12pt; padding: 8px;
+    }
+    .p6-styled {
+      background: #1f4b99; color: #fff; font-weight: bold;
+      padding: 6px 8px; font-size: 11pt;
+    }
+    .p6-anchored {
+      display: inline-block; border: 2px dashed #1f4b99; background: #dbeafe;
+      padding: 4px 8px; font-size: 8.5pt;
+    }
+    /* From prop-007 */
+    .p7-scope {
+      border: 2px dashed #1f4b99; background: #dbeafe; padding: 6px 8px; font-size: 8.5pt;
+    }
+    .p7-ratio {
+      width: 80%; margin: 0 auto; background: linear-gradient(90deg, #1f4b99, #f2b705);
+      color: #fff; text-align: center; font-size: 8pt;
+    }
+    .p7-backwrap {
+      height: 48px; display: flex; align-items: center; justify-content: center;
+      background: repeating-linear-gradient(90deg, #e4572e 0 12px, #1f4b99 12px 24px);
+    }
+    .p7-backdrop {
+      background: rgba(255, 255, 255, 0.35); border: 1px solid #fff;
+      padding: 4px 8px; font-size: 8pt;
+    }
+    .p7-stage {
+      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .p7-card {
+      height: 32px; width: 60%; background: #1f4b99; color: #fff; text-align: center;
+      line-height: 32px; font-weight: bold; font-size: 9pt; border-radius: 3px;
+      transform: rotateY(180deg);
+    }
+    .p7-bg {
+      height: 40px; border-radius: 3px; color: #fff; text-align: center;
+      line-height: 40px; font-weight: bold; font-size: 9pt;
+    }
+    /* From prop-008 */
+    .p8-attach {
+      height: 40px; border: 1px solid #12263f; color: #fff; text-align: center;
+      line-height: 40px; font-weight: bold; font-size: 9pt;
+      background-image: radial-gradient(circle at 30% 40%, #f2b705 10px, transparent 11px), linear-gradient(90deg, #1f4b99, #12263f);
+      background-repeat: no-repeat;
+    }
+    .p8-blend {
+      height: 40px; border: 1px solid #b8c0cc; background-color: #f2b705;
+      background-image: radial-gradient(circle at 35% 50%, #1f4b99 14px, transparent 15px), radial-gradient(circle at 70% 50%, #e4572e 14px, transparent 15px);
+      background-repeat: no-repeat;
+    }
+    .p8-dots {
+      height: 40px; border: 3px dashed #12263f; padding: 6px; font-size: 8pt;
+      background-color: #dbeafe;
+      background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
+      background-repeat: repeat;
+    }
+    .p8-color {
+      height: 36px; border: 1px solid #b8c0cc; text-align: center;
+      line-height: 36px; font-weight: bold; font-size: 9pt;
     }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 11 to 15 of 625</h1>
-      <p>Separate property data · file 3 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 27 to 39 of 625</h1>
+      <p>Separate property data · file 3 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -132,57 +187,125 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">11</td>
-        <td class="prop"><code>-webkit-mask-box-image-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-width: 14px</code> and the right box sets <code>3px</code>. In print the 14px frame is a wider band than the 3px one. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
+        <td class="idx">27</td>
+        <td class="prop"><code>align-self</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>align-self: flex-end</code> on the middle orange item only, that item drops to the bottom of the flex row. The blue items stay centered by the row rule beside it.</td>
+        <td class="effect"><div class="p6-row" style="align-items:center;"><div class="p6-item">A</div><div class="p6-item" style="align-self:flex-end;background:#e4572e;">B</div><div class="p6-item">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">28</td>
+        <td class="prop"><code>alignment-baseline</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">The red line is the text baseline. In the left box the small word "mid" sits on it. In the right box <code>alignment-baseline: hanging</code> on the tspan hangs the word below the line. In print the right "mid" sits lower than the left one.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">baseline</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="0.5"/><text x="6" y="20" font-size="14" fill="#1a1f24">A<tspan font-size="10" alignment-baseline="baseline">mid</tspan>B</text></svg></div><div><span class="cap">hanging</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="0.5"/><text x="6" y="20" font-size="14" fill="#1a1f24">A<tspan font-size="10" alignment-baseline="hanging">mid</tspan>B</text></svg></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">29</td>
+        <td class="prop"><code>all</code><div class="meta">PDF catalog: partial · Blinkless: implemented</div></td>
+        <td class="desc">With <code>all: unset</code> on the styled box, the bold white-on-blue class styling is removed and the text falls back to plain inherited text. The PDF catalog marks this partial.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">width 14px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-width:14px;">MASK</div></div>
-            <div><span class="cap">width 3px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-width:3px;">MASK</div></div>
+            <div><span class="cap">styled</span><div class="p6-styled">All reset</div></div>
+            <div><span class="cap">all: unset</span><div class="p6-styled" style="all:unset;">All reset</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">12</td>
-        <td class="prop"><code>-webkit-mask-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-clip: border-box</code> the mask also covers the border, so the border fades with the fill. With <code>padding-box</code> the border lies outside the mask and is not painted. In print the border-box bar keeps its dark border and fades on the right, and the padding-box bar shows no border.</td>
+        <td class="idx">30</td>
+        <td class="prop"><code>anchor-name</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>anchor-name: --panel</code> gives this box a name that other boxes can position themselves against with <code>position-anchor</code>. Print note: the name alone paints nothing, so the box looks the same with or without it.</td>
+        <td class="effect"><div class="p6-anchored" style="anchor-name:--panel;">anchor: --panel</div></td>
+      </tr>
+      <tr>
+        <td class="idx">31</td>
+        <td class="prop"><code>anchor-scope</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>anchor-scope: --panel</code> limits where the name <code>--panel</code> can be found: only anchors inside this box count. Print note: it only changes which anchor a lookup finds, never a pixel, so the box looks the same.</td>
+        <td class="effect"><div class="p7-scope" style="anchor-scope:--panel;">scope for --panel <span style="border:1px solid #e4572e;padding:1px 4px;">anchor inside</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">32</td>
+        <td class="prop"><code>aspect-ratio</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>aspect-ratio: 16 / 9</code> the gradient box keeps a 16 to 9 width to height shape at this width. The right box has no ratio, so it collapses to a thin auto-height bar.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">border-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:border-box;mask-clip:border-box;">Clip</div></div>
-            <div><span class="cap">padding-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:padding-box;mask-clip:padding-box;">Clip</div></div>
+            <div><span class="cap">16 / 9</span><div class="p7-ratio" style="aspect-ratio:16 / 9;">16:9</div></div>
+            <div><span class="cap">auto</span><div class="p7-ratio">auto</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">13</td>
-        <td class="prop"><code>-webkit-mask-composite</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-composite: add</code> two mask layers combine into their union, so the box shows wherever either layer is opaque. With <code>subtract</code> the second layer is cut out of the first. In print the add box keeps an L-shaped area and the subtract box keeps only a small block at its top left.</td>
+        <td class="idx">33</td>
+        <td class="prop"><code>backdrop-filter</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>backdrop-filter: blur(3px)</code> set beside it, both panels paint identical orange in this printed screenshot and the frosted labels look the same. No blur shows, so the pair looks the same.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">add</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);-webkit-mask-composite:add;mask-composite:add;">Join</div></div>
-            <div><span class="cap">subtract</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);-webkit-mask-composite:subtract;mask-composite:subtract;">Join</div></div>
+            <div><span class="cap">no filter</span><div class="p7-backwrap"><div class="p7-backdrop">frosted</div></div></div>
+            <div><span class="cap">blur(3px)</span><div class="p7-backwrap"><div class="p7-backdrop" style="-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);">frosted</div></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">14</td>
-        <td class="prop"><code>-webkit-mask-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-image: linear-gradient(0deg, #000 35%, transparent 95%)</code> the box is solid at the bottom and fades out toward the top. In print the masked box fades at the top, so its "Fade" label is faint, and the plain box beside it stays solid.</td>
+        <td class="idx">34</td>
+        <td class="prop"><code>backface-visibility</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>backface-visibility: hidden</code> on a box turned 180 degrees, the box disappears instead of showing its back with mirrored text. The pair shows hidden against the default visible.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">no mask</span><div class="p3-stripes">Fade</div></div>
-            <div><span class="cap">mask-image</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(0deg,#000 35%,transparent 95%);mask-image:linear-gradient(0deg,#000 35%,transparent 95%);">Fade</div></div>
+            <div><span class="cap">hidden</span><div class="p7-stage"><div class="p7-card" style="backface-visibility:hidden;">BACK</div></div></div>
+            <div><span class="cap">visible</span><div class="p7-stage"><div class="p7-card" style="backface-visibility:visible;">BACK</div></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">15</td>
-        <td class="prop"><code>-webkit-mask-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-origin</code> the mask window starts at the border edge (border-box) or at the padding edge (padding-box). In print the border-box box shows part of its dark border and the padding-box box shows only the orange fill, with its window shifted inward by the border width.</td>
+        <td class="idx">35</td>
+        <td class="prop"><code>background</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background: linear-gradient(90deg, #e4572e, #f2b705)</code> as one shorthand, the box gets the orange to yellow gradient in a single declaration. The left box uses a plain solid color instead.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">border-box</span><div class="p3-tile" style="-webkit-mask-origin:border-box;mask-origin:border-box;">Origin</div></div>
-            <div><span class="cap">padding-box</span><div class="p3-tile" style="-webkit-mask-origin:padding-box;mask-origin:padding-box;">Origin</div></div>
+            <div><span class="cap">solid color</span><div class="p7-bg" style="background-color:#1f4b99;">Fill</div></div>
+            <div><span class="cap">shorthand</span><div class="p7-bg" style="background:linear-gradient(90deg,#e4572e,#f2b705);">Fill</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">36</td>
+        <td class="prop"><code>background-attachment</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-attachment: fixed</code> set beside it, both boxes paint identical solid yellow in this printed screenshot. The fixed and scroll attachment difference does not show in print.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">scroll</span><div class="p8-attach" style="background-attachment:scroll;">Fixed?</div></div>
+            <div><span class="cap">fixed</span><div class="p8-attach" style="background-attachment:fixed;">Fixed?</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">37</td>
+        <td class="prop"><code>background-blend-mode</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-blend-mode: multiply</code> the circles are multiplied with the yellow background, so the blue circle turns dark green and the orange circle turns dark orange. The left box has no blend mode, so its circles keep their bright colors.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div class="p8-blend"></div></div>
+            <div><span class="cap">multiply</span><div class="p8-blend" style="background-blend-mode:multiply;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">38</td>
+        <td class="prop"><code>background-clip</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-clip: padding-box</code> set beside it, the blue fill stops at the padding edge and does not run under the dashed border. In print the padding-box box leaves white gaps between the dashes and the border-box box fills blue under them, so the clip difference shows. The dot pattern does not paint, so both fills are solid blue.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">padding-box</span><div class="p8-dots" style="background-clip:padding-box;">Clip</div></div>
+            <div><span class="cap">border-box</span><div class="p8-dots" style="background-clip:border-box;">Clip</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">39</td>
+        <td class="prop"><code>background-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-color: #f2b705</code> the box is filled solid yellow behind the text. The left box has no background color, so the cell shows through unchanged.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">none</span><div class="p8-color">Color</div></div>
+            <div><span class="cap">#f2b705</span><div class="p8-color" style="background-color:#f2b705;">Color</div></div>
           </div>
         </td>
       </tr>
@@ -190,7 +313,7 @@
   </table>
 
   <footer class="note">
-    File 3 of 125 in testdata/properties. Properties 11-15 of the 625 in documentation/eligible-matrix.md.
+    File 3 of 50 in testdata/properties. Properties 27-39 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-003.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

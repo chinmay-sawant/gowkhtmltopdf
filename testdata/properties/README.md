@@ -1,11 +1,13 @@
 # Separate CSS property demo data
 
-One demo per CSS property, grouped 5 properties per HTML file so each file
-screenshots cleanly on a single A4 page. 625 properties, 125 files.
+One demo per CSS property, grouped 12 to 13 properties per HTML file on a tall
+single-column page (210mm by 580mm) so each file screenshots cleanly on a single
+page. 625 properties, 50 files.
 
 - Source list: `documentation/eligible-matrix.md` (625 eligible properties, in order).
-- HTML data: `html/prop-001.html` to `html/prop-125.html`. File N covers global
-  properties `(N-1)*5+1` to `N*5`.
+- HTML data: `html/prop-001.html` to `html/prop-050.html`. Files 1 to 25 hold 13
+  properties each (rows 1 to 325); files 26 to 50 hold 12 properties each (rows
+  326 to 625).
 - PDFs: `pdf/prop-NNN.pdf`, one per HTML file.
 - Screenshots: `img/prop-NNN.png`, one per PDF page (one page per file by design).
 
@@ -24,7 +26,7 @@ fixture, so these demo files live here instead and do not change golden results.
 
 The meta line per row is factual, taken from the PDF catalog and Blinkless
 columns of the eligible matrix for these 625 properties. The count for this
-data is 625 properties in 125 files. The Blinkless matrix count of 777
+data is 625 properties in 50 files. The Blinkless matrix count of 777
 implemented is a different catalog scope and is not used here.
 Descriptions state the expected effect of the declaration, the same approach the
 audit fixtures use. Where the current engine paints a property flat or not at
@@ -56,10 +58,11 @@ PNGs (`prop-NNN-2.png`) and should be treated as a defect to fix in the demo.
 
 ## Check one file by hand
 
-Open the HTML and its PNG side by side. Confirm: 5 rows, global numbers
-consecutive, property names and statuses match `documentation/eligible-matrix.md`,
-the declaration quoted in "What it should do" is the one applied in the Effect
-cell, and nothing in the Effect cell is clipped or overflowing its row.
+Open the HTML and its PNG side by side. Confirm: 13 rows in files 1 to 25 (12
+rows in files 26 to 50), global numbers consecutive, property names and statuses
+match `documentation/eligible-matrix.md`, the declaration quoted in "What it
+should do" is the one applied in the Effect cell, and nothing in the Effect cell
+is clipped or overflowing its row.
 
 ## Validation record
 

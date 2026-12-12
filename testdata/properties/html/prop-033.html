@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-033 - separate property demo file 33 of 125 (5 properties per file).
-  Properties 161-165 of 625: break-inside, caption-side, clear, clip,
-  clip-path.
+  prop-033 - separate property demo file 33 of 50 (12 properties).
+  Properties 410-421 of 625: max-inline-size, max-lines, max-size, max-width, min-block-size, min-height, min-inline-size, min-intrinsic-sizing, min-size, min-width, mix-blend-mode, object-fit.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 161-165: break-inside to clip-path</title>
+  <title>CSS property demos 410-421: max-inline-size to object-fit</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,15 +87,28 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p33-frame { position: relative; height: 44px; border: 2px solid #1f4b99; background: #f7f9fc; overflow: hidden; }
-    .p33-card { border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 6px 8px; }
+    /* From prop-082 */
+    .m82box { background: #1f4b99; color: #fff; border-radius: 3px; padding: 5px 7px; font-size: 8.5pt; overflow: hidden; }
+    .m82math { height: 42px; background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; text-align: center; line-height: 40px; font-size: 12pt; }
+    /* From prop-083 */
+    .m83box { background: #1f4b99; color: #fff; border-radius: 3px; padding: 6px 8px; font-size: 8.5pt; overflow: hidden; line-height: 1.3; }
+    .m83short { background: #1f4b99; color: #fff; border-radius: 3px; padding: 6px 8px; font-size: 8.5pt; text-align: center; }
+    /* From prop-084 */
+    .m84short { display: inline-block; background: #1f4b99; color: #fff; border-radius: 3px; padding: 6px 8px; font-size: 8.5pt; }
+    .m84stage { height: 44px; background: #fff; border: 1px solid #b8c0cc; border-radius: 3px; position: relative; overflow: hidden; }
+    .m84circle { position: absolute; width: 36px; height: 36px; border-radius: 50%; top: 4px; }
+    /* From prop-085 */
+    .m85frame { height: 40px; background: #dbeafe; border: 1px solid #b8c0cc; border-radius: 3px; overflow: hidden; }
+    .m85svg { height: 40px; display: block; }
+    .m85stage { height: 44px; position: relative; background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; overflow: hidden; }
+    .m85dot { position: absolute; left: 0; top: 13px; width: 32px; height: 18px; background: #e4572e; color: #fff; font-size: 7.5pt; text-align: center; line-height: 18px; border-radius: 3px; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 161 to 165 of 625</h1>
-      <p>Separate property data · file 33 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 410 to 421 of 625</h1>
+      <p>Separate property data · file 33 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -116,40 +130,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">161</td>
-        <td class="prop"><code>break-inside</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>break-inside: avoid</code> asks the printer to keep this card in one piece instead of splitting it over a page edge. Print note: this cell never reaches a page edge, so the card is whole either way. The property only matters at a page edge.</td>
-        <td class="effect"><div class="p33-card" style="break-inside: avoid;">Keep together: one whole card on one page</div></td>
+        <td class="idx">410</td>
+        <td class="prop"><code>max-inline-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>max-inline-size: 60px</code> the box width in inline direction stops at 60px, so the text wraps onto more lines instead of running wide. In print the capped box is visibly narrower and taller than the uncapped box beside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wide</span><div class="m82box">Inline size cap makes this text wrap early.</div></div><div><span class="cap">60px</span><div class="m82box" style="max-inline-size:60px;">Inline size cap makes this text wrap early.</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">162</td>
-        <td class="prop"><code>caption-side</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>caption-side: bottom</code> the caption text drops below the table instead of sitting on top of it. The top box keeps its caption above the cells.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">caption bottom</span><table style="border-collapse: collapse; font-size: 8pt; caption-side: bottom;"><caption style="font-size: 7pt; color: #64748b;">caption below</caption><tr><td style="border: 1px solid #64748b; padding: 3px 8px; background: #e8eef8;">A</td><td style="border: 1px solid #64748b; padding: 3px 8px; background: #e8eef8;">B</td></tr></table></div><div><span class="cap">caption top</span><table style="border-collapse: collapse; font-size: 8pt; caption-side: top;"><caption style="font-size: 7pt; color: #64748b;">caption above</caption><tr><td style="border: 1px solid #64748b; padding: 3px 8px; background: #e8eef8;">A</td><td style="border: 1px solid #64748b; padding: 3px 8px; background: #e8eef8;">B</td></tr></table></div></div></td>
+        <td class="idx">411</td>
+        <td class="prop"><code>max-lines</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>max-lines: 2</code> and hidden overflow, the paragraph is cut after two lines instead of showing all four. Compare the full paragraph with the two line version.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">all lines</span><div class="m83box">One two three four five six seven eight nine ten.</div></div><div><span class="cap">2 lines</span><div class="m83box" style="max-lines:2;overflow:hidden;">One two three four five six seven eight nine ten.</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">163</td>
-        <td class="prop"><code>clear</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>clear: left</code> the cleared line drops below the floated box instead of wrapping beside it. Text before the cleared line still flows next to the float.</td>
-        <td class="effect"><div style="border: 1px solid #b8c0cc; background: #f7f9fc; padding: 5px 7px; font-size: 8.5pt;"><span style="float: left; width: 62px; height: 26px; background: #1f4b99; color: #fff; text-align: center; line-height: 26px; margin-right: 6px;">Float</span>Beside the float.<div style="clear: left;">Cleared line below.</div></div></td>
+        <td class="idx">412</td>
+        <td class="prop"><code>max-size</code><div class="meta">PDF catalog: implemented (extension) · Blinkless: implemented</div></td>
+        <td class="desc">With <code>max-size: 150px 38px</code> the box can grow no wider than 150px and no taller than 38px. In print the capped box stops at 38px tall and its last line is cut at the bottom edge, while the uncapped box beside it grows to hold all of its text.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">uncapped</span><div class="m83box">Both caps together limit width and height here.</div></div><div><span class="cap">150px 38px</span><div class="m83box" style="max-size:150px 38px;line-height:1.2;">Both caps together limit width and height here.</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">164</td>
-        <td class="prop"><code>clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>clip: rect(0px 70px 30px 0px)</code> on the positioned blue box, only the top left 70px by 30px part stays visible and the rest is cut away. The unclipped box shows in full.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">clipped</span><div class="p33-frame"><div style="position: absolute; left: 0; top: 0; width: 90px; height: 36px; background: #1f4b99; color: #fff; font-size: 8pt; padding: 4px 5px; clip: rect(0px 70px 30px 0px);">Blue box text</div></div></div><div><span class="cap">unclipped</span><div class="p33-frame"><div style="position: absolute; left: 0; top: 0; width: 90px; height: 36px; background: #1f4b99; color: #fff; font-size: 8pt; padding: 4px 5px;">Blue box text</div></div></div></div></td>
+        <td class="idx">413</td>
+        <td class="prop"><code>max-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>max-width: 60px</code> the box stops growing at 60px wide, so its text wraps onto more lines. In print the capped box is visibly narrower and taller than the wide box beside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wide</span><div class="m83box">Width cap makes this line wrap early.</div></div><div><span class="cap">60px</span><div class="m83box" style="max-width:60px;">Width cap makes this line wrap early.</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">165</td>
-        <td class="prop"><code>clip-path</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>clip-path: polygon(50% 0, 100% 100%, 0 100%)</code> the gradient is cut to a triangle that fills the lower part of the box. The square gradient box keeps its full rectangle.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">triangle</span><div style="height: 40px; background: linear-gradient(90deg, #1f4b99, #e4572e); clip-path: polygon(50% 0, 100% 100%, 0 100%);"></div></div><div><span class="cap">square</span><div style="height: 40px; background: linear-gradient(90deg, #1f4b99, #e4572e);"></div></div></div></td>
+        <td class="idx">414</td>
+        <td class="prop"><code>min-block-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-block-size: 42px</code> the box is at least 42px tall in block direction even though its text needs far less. Compare the short auto box with the tall minimum box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><div class="m83short">Short</div></div><div><span class="cap">42px</span><div class="m83short" style="min-block-size:42px;">Min block</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">415</td>
+        <td class="prop"><code>min-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-height: 42px</code> the box is forced to at least 42px tall even though its content is one short line. Compare the short auto box with the 42px box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><div class="m83short">Short</div></div><div><span class="cap">42px</span><div class="m83short" style="min-height:42px;">Min height</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">416</td>
+        <td class="prop"><code>min-inline-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-inline-size: 100px</code> the box is forced to at least 100px wide in inline direction even though its word is short. Compare the narrow auto box with the forced wide box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">Short</span></div><div><span class="cap">100px</span><span class="m84short" style="min-inline-size:100px;">Short</span></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">417</td>
+        <td class="prop"><code>min-intrinsic-sizing</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-intrinsic-sizing: fit-content</code> the minimum intrinsic size of the box follows its fit content size instead of its longest word. The labelled box carries the declaration. In print this property is unsupported in the PDF catalog, so the box may not shrink to fit its text and the pair may look identical. The difference is a sizing rule, so it shows weakly in a static cell.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">A longer label</span></div><div><span class="cap">fit-content</span><span class="m84short" style="min-intrinsic-sizing:fit-content;">A longer label</span></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">418</td>
+        <td class="prop"><code>min-size</code><div class="meta">PDF catalog: implemented (extension) · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-size: 100px 38px</code> both the minimum width and the minimum height are forced at once on a short box. Compare the small auto box with the box stretched to the minimum size. This is an extension property, so PDF output may treat the two minimums as separate min width and min height limits.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">Short</span></div><div><span class="cap">100px 38px</span><span class="m84short" style="min-size:100px 38px;text-align:center;">Short</span></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">419</td>
+        <td class="prop"><code>min-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-width: 100px</code> the short box is forced to at least 100px wide. Compare the narrow auto box with the forced wide box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">Short</span></div><div><span class="cap">100px</span><span class="m84short" style="min-width:100px;">Short</span></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">420</td>
+        <td class="prop"><code>mix-blend-mode</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mix-blend-mode: multiply</code> the blue circle multiplies with the yellow circle under it, so the overlap turns a darker green brown instead of a plain blend. Compare the normal overlap with the multiply overlap.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div class="m84stage"><div class="m84circle" style="left:18px;background:#f2b705;opacity:0.85;"></div><div class="m84circle" style="left:42px;background:#1f4b99;opacity:0.85;"></div></div></div><div><span class="cap">multiply</span><div class="m84stage"><div class="m84circle" style="left:18px;background:#f2b705;opacity:0.85;"></div><div class="m84circle" style="left:42px;background:#1f4b99;opacity:0.85;mix-blend-mode:multiply;"></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">421</td>
+        <td class="prop"><code>object-fit</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>object-fit: cover</code> the picture is scaled to fill the 60 by 40 frame and is cropped at the sides. With <code>contain</code> it is scaled to fit inside the frame, so the frame colour shows beside it. In print the cover frame is filled by the middle of the picture, and the contain frame shows the whole picture, smaller, with empty space on one side.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">cover</span><div class="m85frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAyCAYAAACqNX6+AAAA+ElEQVR42u3asQ3CQAxA0XBCdLAJzMEGtAyVYdiEBbIBHQ1UkSigibicnbxfRjkl8j9bydmb4XJ6dUE4XO9Nnnvs+ygh6EqHUBBCCAghBIQQAkIIASGEIBLbzC+/Pz+/Xn/cdoS0lvDrnmxyytJk/GONDKkc1HF9hmwpS5eRLVt8ZRHSdkdHz5KyJhkZpChZhCCdkDlKStSyJUMIASGEgBBC6jHHIWDUg0YZQghSCqlZUiL3RUJnSI3ARW9SKVmEtNvRGVq4KXrqYyCnHghmmjxJVbKmBDbbGFC6uazPABuUW+EfvZLlKwuEgBBCQAghIIQQEEIIwvAGjh06I/pZITwAAAAASUVORK5CYII=" style="width:60px;height:40px;object-fit:cover;" alt=""></div></div><div><span class="cap">contain</span><div class="m85frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAyCAYAAACqNX6+AAAA+ElEQVR42u3asQ3CQAxA0XBCdLAJzMEGtAyVYdiEBbIBHQ1UkSigibicnbxfRjkl8j9bydmb4XJ6dUE4XO9Nnnvs+ygh6EqHUBBCCAghBIQQAkIIASGEIBLbzC+/Pz+/Xn/cdoS0lvDrnmxyytJk/GONDKkc1HF9hmwpS5eRLVt8ZRHSdkdHz5KyJhkZpChZhCCdkDlKStSyJUMIASGEgBBC6jHHIWDUg0YZQghSCqlZUiL3RUJnSI3ARW9SKVmEtNvRGVq4KXrqYyCnHghmmjxJVbKmBDbbGFC6uazPABuUW+EfvZLlKwuEgBBCQAghIIQQEEIIwvAGjh06I/pZITwAAAAASUVORK5CYII=" style="width:60px;height:40px;object-fit:contain;" alt=""></div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 33 of 125 in testdata/properties. Properties 161-165 of the 625 in documentation/eligible-matrix.md.
+    File 33 of 50 in testdata/properties. Properties 410-421 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-033.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

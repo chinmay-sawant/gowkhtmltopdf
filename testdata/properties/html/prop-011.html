@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-011 - separate property demo file 11 of 125 (5 properties per file).
-  Properties 51-55 of 625: background-repeat-y, background-size, baseline-shift,
-  baseline-source, block-ellipsis.
+  prop-011 - separate property demo file 11 of 50 (13 properties).
+  Properties 131-143 of 625: border-right-radius, border-right-style, border-right-width, border-shape, border-spacing, border-start-end-radius, border-start-start-radius, border-style, border-top, border-top-clip, border-top-color, border-top-left-radius, border-top-radius.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 51 to 55 of 625: background-repeat-y to block-ellipsis</title>
+  <title>CSS property demos 131-143: border-right-radius to border-top-radius</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,34 +87,21 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p11-tile {
-      height: 44px; border: 1px solid #12263f; background-color: #dbeafe;
-      background-image: radial-gradient(circle at 8px 8px, #e4572e 5px, transparent 6px);
-      background-size: 22px 22px; background-repeat: repeat;
-    }
-    .p11-size {
-      height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
-      background-image: radial-gradient(circle, #e4572e 42%, transparent 46%);
-      background-repeat: no-repeat;
-    }
-    .p11-text {
-      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8; padding: 8px; font-size: 11pt;
-    }
-    .p11-flexbase {
-      height: 58px; border: 1px solid #b8c0cc; background: #e8eef8;
-      display: flex; align-items: baseline; gap: 6px; padding: 6px; font-size: 11pt;
-    }
-    .p11-ellipsis {
-      height: 40px; border: 1px solid #b8c0cc; background: #e8eef8;
-      padding: 6px; font-size: 9pt; overflow: hidden;
-    }
+    /* From prop-027 */
+    .p27-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+    .p27-tbl { border-collapse: separate; font-size: 8pt; }
+    .p27-tbl td { border: 1px solid #64748b; padding: 3px 6px; background: #e8eef8; }
+    /* From prop-028 */
+    .p28-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+    /* From prop-029 */
+    .p29-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 51 to 55 of 625</h1>
-      <p>Separate property data · file 11 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 131 to 143 of 625</h1>
+      <p>Separate property data · file 11 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -135,60 +123,88 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">51</td>
-        <td class="prop"><code>background-repeat-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-repeat-y: repeat</code> the solid orange blocks repeat down the vertical axis, but only in the first column because horizontal repeat is set to no-repeat beside it. With <code>background-repeat-y: no-repeat</code> only one small solid orange block shows.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">y repeat</span><div class="p11-tile" style="background-repeat-x:no-repeat;background-repeat-y:repeat;"></div></div>
-            <div><span class="cap">y no-repeat</span><div class="p11-tile" style="background-repeat-x:no-repeat;background-repeat-y:no-repeat;"></div></div>
-          </div>
-        </td>
+        <td class="idx">131</td>
+        <td class="prop"><code>border-right-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-radius: 14px</code> the two right corners of the thick right edge are expected to curve instead of meeting at sharp points. In print the rounded box shows its thick orange right edge curving around both right corners, and the square box keeps a straight edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">rounded right</span><div class="p27-box" style="border-right: 6px solid #e4572e; border-right-radius: 14px;">Right edge</div></div><div><span class="cap">square right</span><div class="p27-box" style="border-right: 6px solid #e4572e; border-right-radius: 0px;">Right edge</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">52</td>
-        <td class="prop"><code>background-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-size: 90% 90%</code> the single solid orange block image is scaled up to fill most of the box. With <code>background-size: 20px 20px</code> it stays a small solid orange square at the top left.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">20px 20px</span><div class="p11-size" style="background-size:20px 20px;"></div></div>
-            <div><span class="cap">90% 90%</span><div class="p11-size" style="background-size:90% 90%;"></div></div>
-          </div>
-        </td>
+        <td class="idx">132</td>
+        <td class="prop"><code>border-right-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-style: double</code> the thick right edge is drawn as two thin lines with a gap between them. The solid box beside it shows one thick right edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">double</span><div class="p27-box" style="border-right-width: 6px; border-right-style: double; border-right-color: #1f4b99;">Right edge</div></div><div><span class="cap">solid</span><div class="p27-box" style="border-right-width: 6px; border-right-style: solid; border-right-color: #1f4b99;">Right edge</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">53</td>
-        <td class="prop"><code>baseline-shift</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>baseline-shift: 6px</code> on the small middle word, the word is lifted 6px above the normal text baseline. The left box keeps the word on the baseline.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">baseline</span><div class="p11-text">A<span style="font-size:8.5pt;">up</span>B</div></div>
-            <div><span class="cap">shift 6px</span><div class="p11-text">A<span style="font-size:8.5pt;baseline-shift:6px;">up</span>B</div></div>
-          </div>
-        </td>
+        <td class="idx">133</td>
+        <td class="prop"><code>border-right-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-width: 8px</code> the right edge is visibly thicker than the other edges. The thin box keeps a 2px right edge for comparison.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">8px</span><div class="p27-box" style="border-right-width: 8px;">Right edge</div></div><div><span class="cap">2px</span><div class="p27-box" style="border-right-width: 2px;">Right edge</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">54</td>
-        <td class="prop"><code>baseline-source</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>baseline-source: last</code> on the two-line middle item, the row aligns <code>Ag</code> to the middle item's second line instead of its first line (left box uses <code>first</code>).</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">first</span><div class="p11-flexbase"><span>Ag</span><span style="font-size:11pt;line-height:20px;baseline-source:first;">Qq<br>Qq</span><span>Ag</span></div></div>
-            <div><span class="cap">last</span><div class="p11-flexbase"><span>Ag</span><span style="font-size:11pt;line-height:20px;baseline-source:last;">Qq<br>Qq</span><span>Ag</span></div></div>
-          </div>
-        </td>
+        <td class="idx">134</td>
+        <td class="prop"><code>border-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>border-shape</code> would draw the border along a custom shape instead of the plain box edge. Print note: the engine does not draw custom border shapes, so the labelled box keeps its normal rectangle edge. The declaration is valid and ignored.</td>
+        <td class="effect"><div class="p27-box" style="border: 3px solid #1f4b99; border-shape: rect(0 0 100% 100% round 6px);">border-shape label</div></td>
       </tr>
       <tr>
-        <td class="idx">55</td>
-        <td class="prop"><code>block-ellipsis</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>block-ellipsis: ellipsis</code> on a fixed-height <code>overflow: hidden</code> box, overflowing lines are clamped to the box height and an ellipsis marker ends the last visible line.</td>
-        <td class="effect"><div class="p11-ellipsis" style="block-ellipsis:ellipsis;">First line of long text that keeps going past the bottom of this small fixed height box and past the next line too.</div></td>
+        <td class="idx">135</td>
+        <td class="prop"><code>border-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-spacing: 8px 4px</code> the table cells are pushed apart with an 8px gap sideways and a 4px gap up and down. The zero-spacing table packs its cells edge to edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><table class="p27-tbl" style="border-spacing: 0px;"><tr><td>A</td><td>B</td></tr></table></div><div><span class="cap">8px 4px</span><table class="p27-tbl" style="border-spacing: 8px 4px;"><tr><td>A</td><td>B</td></tr></table></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">136</td>
+        <td class="prop"><code>border-start-end-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-start-end-radius: 16px</code> the top right corner curves in left-to-right writing, where start is the left side and end is the top. The square box keeps a sharp corner there.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">start-end 16px</span><div class="p28-box" style="border-start-end-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p28-box" style="border-start-end-radius: 0px;">Corner</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">137</td>
+        <td class="prop"><code>border-start-start-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-start-start-radius: 16px</code> the top left corner curves in left-to-right writing. The square box keeps a sharp corner there.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">start-start 16px</span><div class="p28-box" style="border-start-start-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p28-box" style="border-start-start-radius: 0px;">Corner</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">138</td>
+        <td class="prop"><code>border-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-style: dashed</code> every edge of the box is drawn as short dashes with gaps. The solid box draws one unbroken line on every edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">dashed</span><div class="p28-box" style="border-width: 3px; border-style: dashed; border-color: #1f4b99;">Dashed border</div></div><div><span class="cap">solid</span><div class="p28-box" style="border-width: 3px; border-style: solid; border-color: #1f4b99;">Solid border</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">139</td>
+        <td class="prop"><code>border-top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top: 4px solid #e4572e</code> only the top edge becomes a thick orange line, while the side and bottom edges stay thin blue. The plain box keeps all edges the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">thick top</span><div class="p28-box" style="border-top: 4px solid #e4572e;">Top edge</div></div><div><span class="cap">plain</span><div class="p28-box">Top edge</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">140</td>
+        <td class="prop"><code>border-top-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-clip: 14pt 6pt</code> a 6pt gap is cut into the top border, starting 14pt from the left end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the top edge in print.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">whole edge</span><div class="p28-box" style="border-top: 8px solid #e4572e; background: #fef3c7; padding-top: 2px;">Top clip</div></div><div><span class="cap">with clip</span><div class="p28-box" style="border-top: 8px solid #e4572e; border-top-clip: 14pt 6pt; background: #fef3c7; padding-top: 2px;">Top clip</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">141</td>
+        <td class="prop"><code>border-top-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-color: #e4572e</code> only the top edge turns orange, while the other edges stay blue. The blue-top box keeps every edge blue.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">#e4572e top</span><div class="p29-box" style="border-top-width: 5px; border-top-style: solid; border-top-color: #e4572e;">Top color</div></div><div><span class="cap">#1f4b99 top</span><div class="p29-box" style="border-top-width: 5px; border-top-style: solid; border-top-color: #1f4b99;">Top color</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">142</td>
+        <td class="prop"><code>border-top-left-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-left-radius: 16px</code> the top left corner curves and the fill follows the curve. The square box keeps a sharp top left corner.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">16px</span><div class="p29-box" style="border-top-left-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p29-box" style="border-top-left-radius: 0px;">Corner</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">143</td>
+        <td class="prop"><code>border-top-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-radius: 14px</code> both top corners curve together, so the top edge looks like a shallow arch. The square box keeps both top corners sharp.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">top radius</span><div class="p29-box" style="border-top-radius: 14px;">Top corners</div></div><div><span class="cap">square</span><div class="p29-box" style="border-top-radius: 0px;">Top corners</div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 11 of 125 in testdata/properties. Properties 51-55 of the 625 in documentation/eligible-matrix.md.
+    File 11 of 50 in testdata/properties. Properties 131-143 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-011.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

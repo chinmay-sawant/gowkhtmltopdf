@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-008 - separate property demo file 8 of 125 (5 properties per file).
-  Properties 36-40 of 625: background-attachment, background-blend-mode,
-  background-clip, background-color, background-image.
+  prop-008 - separate property demo file 8 of 50 (13 properties).
+  Properties 92-104 of 625: border-clip, border-collapse, border-color, border-end-end-radius, border-end-start-radius, border-image, border-image-outset, border-image-repeat, border-image-slice, border-image-source, border-image-width, border-inline, border-inline-clip.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 36 to 40 of 625: background-attachment to background-image</title>
+  <title>CSS property demos 92-104: border-clip to border-inline-clip</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -85,35 +86,13 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
-    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p8-attach {
-      height: 40px; border: 1px solid #12263f; color: #fff; text-align: center;
-      line-height: 40px; font-weight: bold; font-size: 9pt;
-      background-image: radial-gradient(circle at 30% 40%, #f2b705 10px, transparent 11px), linear-gradient(90deg, #1f4b99, #12263f);
-      background-repeat: no-repeat;
-    }
-    .p8-blend {
-      height: 40px; border: 1px solid #b8c0cc; background-color: #f2b705;
-      background-image: radial-gradient(circle at 35% 50%, #1f4b99 14px, transparent 15px), radial-gradient(circle at 70% 50%, #e4572e 14px, transparent 15px);
-      background-repeat: no-repeat;
-    }
-    .p8-dots {
-      height: 40px; border: 3px dashed #12263f; padding: 6px; font-size: 8pt;
-      background-color: #dbeafe;
-      background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
-      background-repeat: repeat;
-    }
-    .p8-color {
-      height: 36px; border: 1px solid #b8c0cc; text-align: center;
-      line-height: 36px; font-weight: bold; font-size: 9pt;
-    }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 36 to 40 of 625</h1>
-      <p>Separate property data · file 8 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 92 to 104 of 625</h1>
+      <p>Separate property data · file 8 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -135,57 +114,120 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">36</td>
-        <td class="prop"><code>background-attachment</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-attachment: fixed</code> set beside it, both boxes paint identical solid yellow in this printed screenshot. The fixed and scroll attachment difference does not show in print.</td>
+        <td class="idx">92</td>
+        <td class="prop"><code>border-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-clip: 14pt 6pt</code> a 6pt gap is cut into every border edge, starting 14pt from the start of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into every edge in print.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">scroll</span><div class="p8-attach" style="background-attachment:scroll;">Fixed?</div></div>
-            <div><span class="cap">fixed</span><div class="p8-attach" style="background-attachment:fixed;">Fixed?</div></div>
+            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-clip: 14pt 6pt;">Edge</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">37</td>
-        <td class="prop"><code>background-blend-mode</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-blend-mode: multiply</code> the circles are multiplied with the yellow background, so the blue circle turns dark green and the orange circle turns dark orange. The left box has no blend mode, so its circles keep their bright colors.</td>
+        <td class="idx">93</td>
+        <td class="prop"><code>border-collapse</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-collapse: collapse</code> the gaps between table cells disappear and neighboring cells share one border line. The left table keeps the default separate spacing, with a small gap around each cell.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">normal</span><div class="p8-blend"></div></div>
-            <div><span class="cap">multiply</span><div class="p8-blend" style="background-blend-mode:multiply;"></div></div>
+            <div><span class="cap">separate</span><table style="font-size: 8pt; border-collapse: separate; border-spacing: 2px;"><tr><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">A</td><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">B</td></tr><tr><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">C</td><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">D</td></tr></table></div>
+            <div><span class="cap">collapse</span><table style="font-size: 8pt; border-collapse: collapse;"><tr><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">A</td><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">B</td></tr><tr><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">C</td><td style="border: 1px solid #1f4b99; padding: 3px 7px; background: #ffffff;">D</td></tr></table></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">38</td>
-        <td class="prop"><code>background-clip</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-clip: padding-box</code> set beside it, the blue fill stops at the padding edge and does not run under the dashed border. In print the padding-box box leaves white gaps between the dashes and the border-box box fills blue under them, so the clip difference shows. The dot pattern does not paint, so both fills are solid blue.</td>
+        <td class="idx">94</td>
+        <td class="prop"><code>border-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-color: #1f4b99</code> every border edge of the box turns blue at once. The width and style come from the support border declaration, and only the color is replaced.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-color: #1f4b99;">All edges blue</div></td>
+      </tr>
+      <tr>
+        <td class="idx">95</td>
+        <td class="prop"><code>border-end-end-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-end-end-radius: 16px</code> the corner where the inline end meets the block end curves. In left-to-right horizontal writing that is the bottom right corner, and the other corners stay square.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-end-end-radius: 16px;">Bottom right curves</div></td>
+      </tr>
+      <tr>
+        <td class="idx">96</td>
+        <td class="prop"><code>border-end-start-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-end-start-radius: 16px</code> the corner where the inline start meets the block end curves. In left-to-right horizontal writing that is the bottom left corner, and the other corners stay square.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-end-start-radius: 16px;">Bottom left curves</div></td>
+      </tr>
+      <tr>
+        <td class="idx">97</td>
+        <td class="prop"><code>border-image</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-image: linear-gradient(90deg, #1f4b99, #e4572e) 1</code> the border is painted with a blue to orange gradient instead of a flat color. The slice value 1 keeps the whole gradient in the border pieces, so the gradient runs along the border.</td>
+        <td class="effect"><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image: linear-gradient(90deg, #1f4b99, #e4572e) 1;">Border image</div></td>
+      </tr>
+      <tr>
+        <td class="idx">98</td>
+        <td class="prop"><code>border-image-outset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-image-outset: 8px</code> the gradient border image is pushed 8px outside the box edge, so the gradient sits away from the box like a halo. The left box keeps the border image on the edge itself.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">padding-box</span><div class="p8-dots" style="background-clip:padding-box;">Clip</div></div>
-            <div><span class="cap">border-box</span><div class="p8-dots" style="background-clip:border-box;">Clip</div></div>
+            <div><span class="cap">on the edge</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1;">Border image</div></div>
+            <div><span class="cap">outset 8px</span><div style="height: 28px; margin: 10px 10px 12px 10px; white-space: nowrap; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 16px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1; border-image-outset: 8px;">Border image</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">39</td>
-        <td class="prop"><code>background-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-color: #f2b705</code> the box is filled solid yellow behind the text. The left box has no background color, so the cell shows through unchanged.</td>
+        <td class="idx">99</td>
+        <td class="prop"><code>border-image-repeat</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-image-repeat: repeat</code> the small striped gradient tile is set to repeat along each side of the border instead of being stretched to fill the side. In print the repeat box shows visible tile steps along its border and the stretch box is smooth, so the difference shows. The yellow stripes do not paint, so both borders read as a blue grey fade.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">none</span><div class="p8-color">Color</div></div>
-            <div><span class="cap">#f2b705</span><div class="p8-color" style="background-color:#f2b705;">Color</div></div>
+            <div><span class="cap">stretch</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: repeating-linear-gradient(90deg, #1f4b99 0 7px, #f2b705 7px 14px); border-image-slice: 12; border-image-repeat: stretch;">Border image</div></div>
+            <div><span class="cap">repeat</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: repeating-linear-gradient(90deg, #1f4b99 0 7px, #f2b705 7px 14px); border-image-slice: 12; border-image-repeat: repeat;">Border image</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">40</td>
-        <td class="prop"><code>background-image</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-image: radial-gradient(circle, #1f4b99 4px, transparent 5px)</code> tiled by <code>background-size: 14px 14px</code>, the right box is covered in a grid of small blue dots on its pale color. The left box has no image and stays a plain pale fill.</td>
+        <td class="idx">100</td>
+        <td class="prop"><code>border-image-slice</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-image-slice: 33%</code> the gradient source is cut one third in from each edge and the middle part is thrown away, so the border pieces take color from the outer bands of the gradient. The left box slices at 10% instead.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">no image</span><div class="p8-color" style="background-color:#dbeafe;color:#1a1f24;">Dots</div></div>
-            <div><span class="cap">dot image</span><div class="p8-color" style="background-color:#dbeafe;background-image:radial-gradient(circle,#1f4b99 4px,transparent 5px);background-size:14px 14px;background-repeat:repeat;color:#fff;">Dots</div></div>
+            <div><span class="cap">slice 10%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e, #f2b705); border-image-slice: 10%;">Border image</div></div>
+            <div><span class="cap">slice 33%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e, #f2b705); border-image-slice: 33%;">Border image</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">101</td>
+        <td class="prop"><code>border-image-source</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-image-source: linear-gradient(90deg, #1f4b99, #e4572e)</code> the border itself is painted from the gradient image, with slice 1 keeping the whole gradient in the border pieces. The left box shows a plain solid border for comparison.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">solid border</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; ">Border image</div></div>
+            <div><span class="cap">gradient source</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1;">Border image</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">102</td>
+        <td class="prop"><code>border-image-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-image-width: 12px</code> the gradient border image is painted 12px wide, much thicker than the 6px wide border image in the left box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">width 6px</span><div style="height: 48px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1; border-image-width: 6px;">Border image</div></div>
+            <div><span class="cap">width 12px</span><div style="height: 48px; border: 12px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1; border-image-width: 12px;">Border image</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">103</td>
+        <td class="prop"><code>border-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline: 4px solid #1f4b99</code> only the left and right edges get a thick blue border in horizontal writing, because the inline sides are the left and right sides.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-inline: 4px solid #1f4b99;">Left and right bars</div></td>
+      </tr>
+      <tr>
+        <td class="idx">104</td>
+        <td class="prop"><code>border-inline-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-clip: 14pt 6pt</code> a 6pt gap is cut into the left and right borders, starting 14pt from the top end of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into the left and right edges in print.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-clip: 14pt 6pt;">Edge</div></div>
           </div>
         </td>
       </tr>
@@ -193,7 +235,7 @@
   </table>
 
   <footer class="note">
-    File 8 of 125 in testdata/properties. Properties 36-40 of the 625 in documentation/eligible-matrix.md.
+    File 8 of 50 in testdata/properties. Properties 92-104 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-008.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

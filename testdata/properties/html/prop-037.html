@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-037 - separate property demo file 37 of 125 (5 properties per file).
-  Properties 181-185 of 625: column-rule-inset-cap-end,
-  column-rule-inset-cap-start, column-rule-inset-end,
-  column-rule-inset-junction, column-rule-inset-junction-end.
+  prop-037 - separate property demo file 37 of 50 (12 properties).
+  Properties 458-469 of 625: padding-block-start, padding-bottom, padding-inline, padding-inline-end, padding-inline-start, padding-left, padding-right, padding-top, paint-order, path-length, perspective, perspective-origin.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -13,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 181-185: column-rule-inset-cap-end to column-rule-inset-junction-end</title>
+  <title>CSS property demos 458-469: padding-block-start to perspective-origin</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -78,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,16 +86,13 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
-    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p37-text { font-size: 8pt; line-height: 1.35; }
-    .p37-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 181 to 185 of 625</h1>
-      <p>Separate property data · file 37 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 458 to 469 of 625</h1>
+      <p>Separate property data · file 37 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -117,40 +114,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">181</td>
-        <td class="prop"><code>column-rule-inset-cap-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-inset-cap-end: 12px</code> the centre rule is expected to stop 12px short at its far end. In print the rule ends about 8px above the bottom of the text, so the end inset shows.</td>
-        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap-end: 12px;">Cap end label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">458</td>
+        <td class="prop"><code>padding-block-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-block-start: 16px</code> space is added inside the box at the block start (the top in left-to-right text), so the word is pushed down and the dark box grows 16px taller at the top. The plain box has only the small base padding. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">block-start 16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-left:8px;padding-right:8px;padding-bottom:5px;font-size:8.5pt;padding-block-start:16px;">Pad</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">182</td>
-        <td class="prop"><code>column-rule-inset-cap-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-inset-cap-start: 12px</code> the centre rule is expected to start 12px in from its near end. In print the rule starts about 9px below the top of the text, so the start inset shows.</td>
-        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap-start: 12px;">Cap start label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">459</td>
+        <td class="prop"><code>padding-bottom</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-bottom: 16px</code> space is added inside the box at the bottom, so the word is pushed up and the dark box grows 16px taller at the bottom. The plain box has only the small base padding.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">bottom 16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding-bottom:16px;">Pad</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">183</td>
-        <td class="prop"><code>column-rule-inset-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>column-rule-inset-end: 6px</code> pulls the end of the centre rule 6px back from the bottom of the column box. The rule below visibly stops short of the box end.</td>
-        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-end: 6px;">Inset end label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">460</td>
+        <td class="prop"><code>padding-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-inline: 18px</code> space is added inside the box at both inline sides (left and right in left-to-right text), so the word is pushed right and the dark box grows wider on both sides. The plain box has only the small base padding. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">inline 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-top:5px;padding-bottom:5px;font-size:8.5pt;padding-inline:18px;">Pad</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">184</td>
-        <td class="prop"><code>column-rule-inset-junction</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">A <code>column-span: all</code> bar crosses the column rule. With <code>column-rule-inset-junction: 12px</code> the rule stops 12px short where it meets that bar, instead of touching it. In print the orange rule ends before the "spanner" bar on both sides.</td>
-        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-junction: 12px;">Junction label. River maps show old channels near the mill.<div style="column-span:all;background:#dbeafe;font-size:7pt;padding:1px 3px;">spanner</div> Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">461</td>
+        <td class="prop"><code>padding-inline-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-inline-end: 18px</code> space is added inside the box at the inline end (the right side in left-to-right text), so the dark box stretches 18px wider to the right of the word while the word keeps its small left offset. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">inline-end 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-top:5px;padding-bottom:5px;padding-left:8px;font-size:8.5pt;padding-inline-end:18px;">Pad</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">185</td>
-        <td class="prop"><code>column-rule-inset-junction-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">A <code>column-span: all</code> bar crosses the column rule. With <code>column-rule-inset-junction-end: 12px</code> the rule stops 12px short of the bar below it. In print the rule above the "spanner" bar ends early.</td>
-        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-junction-end: 12px;">Junction end label. River maps show old channels near the mill.<div style="column-span:all;background:#dbeafe;font-size:7pt;padding:1px 3px;">spanner</div> Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">462</td>
+        <td class="prop"><code>padding-inline-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-inline-start: 18px</code> space is added inside the box at the inline start (the left side in left-to-right text), so the word is pushed 18px right inside the dark box and the box grows wider on the left. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">inline-start 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-top:5px;padding-bottom:5px;padding-right:8px;font-size:8.5pt;padding-inline-start:18px;">Pad</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">463</td>
+        <td class="prop"><code>padding-left</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-left: 18px</code> space is added inside the box at the left, so the word is pushed 18px right inside the dark box and the box grows wider on the left.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">left 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding-left:18px;">Pad</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">464</td>
+        <td class="prop"><code>padding-right</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-right: 18px</code> space is added inside the box at the right, so the dark box stretches 18px wider to the right of the word while the word keeps its small left offset.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">right 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding-right:18px;">Pad</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">465</td>
+        <td class="prop"><code>padding-top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-top: 16px</code> space is added inside the box at the top, so the word is pushed 16px down inside the dark box and the box grows 16px taller at the top.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">top 16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding-top:16px;">Pad</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">466</td>
+        <td class="prop"><code>paint-order</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>paint-order: stroke fill</code> on SVG text, the stroke is painted first and the fill on top of it, so a thick blue stroke shows as an outline around a yellow fill instead of covering the middle of the letters. Compare with the default order on the left, where the stroke paints last and eats into the fill.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">fill stroke</span><svg width="100%" height="40" viewBox="0 0 200 40"><text x="100" y="29" text-anchor="middle" font-family="Liberation Sans" font-size="24" font-weight="bold" fill="#f2b705" stroke="#1f4b99" stroke-width="8">Paint</text></svg></div><div><span class="cap">stroke fill</span><svg width="100%" height="40" viewBox="0 0 200 40"><text x="100" y="29" text-anchor="middle" font-family="Liberation Sans" font-size="24" font-weight="bold" fill="#f2b705" stroke="#1f4b99" stroke-width="8" style="paint-order:stroke fill;">Paint</text></svg></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">467</td>
+        <td class="prop"><code>path-length</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>path-length: 100</code> on an SVG path, the author says the path is 100 units long no matter its real pixel length, so a dash pattern of 30 on and 70 off covers the first 30 percent of the line. The plain line on the left uses raw pixels, so the same pattern reaches only part way.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">raw pixels</span><svg width="100%" height="36" viewBox="0 0 200 36"><line x1="8" y1="18" x2="192" y2="18" stroke="#b8c0cc" stroke-width="9"/><line x1="8" y1="18" x2="192" y2="18" stroke="#1f4b99" stroke-width="9" stroke-dasharray="30 70"/></svg></div><div><span class="cap">path-length 100</span><svg width="100%" height="36" viewBox="0 0 200 36"><line x1="8" y1="18" x2="192" y2="18" stroke="#b8c0cc" stroke-width="9"/><line x1="8" y1="18" x2="192" y2="18" stroke="#e4572e" stroke-width="9" style="path-length:100;" stroke-dasharray="30 70"/></svg></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">468</td>
+        <td class="prop"><code>perspective</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>perspective: 280px</code> on a parent box, a child turned with rotateY would look squeezed on one side, as if seen from an angle. In PDF print both turned boxes are flat rectangles with no squeeze or slant visible, and the two sides look identical apart from color.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no perspective</span><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;padding:5px;text-align:center;"><div style="display:inline-block;background:#1f4b99;color:#fff;padding:4px 12px;font-size:9pt;transform:rotateY(38deg);">Turned</div></div></div><div><span class="cap">perspective</span><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;padding:5px;text-align:center;perspective:280px;"><div style="display:inline-block;background:#e4572e;color:#fff;padding:4px 12px;font-size:9pt;transform:rotateY(38deg);">Turned</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">469</td>
+        <td class="prop"><code>perspective-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>perspective-origin: 10% 50%</code> on a parent box that also sets perspective, a child turned with rotateY would slant as if viewed from near the left edge. In PDF print both turned boxes are flat rectangles with no slant, but the right box is drawn narrower than the left, so the pair differs in width, not in perspective.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">origin 50% 50%</span><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;padding:5px;text-align:center;perspective:280px;perspective-origin:50% 50%;"><div style="display:inline-block;background:#1f4b99;color:#fff;padding:4px 12px;font-size:9pt;transform:rotateY(40deg);">Turned</div></div></div><div><span class="cap">origin 10% 50%</span><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;padding:5px;text-align:center;perspective:280px;perspective-origin:10% 50%;"><div style="display:inline-block;background:#e4572e;color:#fff;padding:4px 12px;font-size:9pt;transform:rotateY(40deg);">Turned</div></div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 37 of 125 in testdata/properties. Properties 181-185 of the 625 in documentation/eligible-matrix.md.
+    File 37 of 50 in testdata/properties. Properties 458-469 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-037.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

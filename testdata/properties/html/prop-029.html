@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-029 - separate property demo file 29 of 125 (5 properties per file).
-  Properties 141-145 of 625: border-top-color, border-top-left-radius,
-  border-top-radius, border-top-right-radius, border-top-style.
+  prop-029 - separate property demo file 29 of 50 (12 properties).
+  Properties 362-373 of 625: line-height-step, line-padding, line-snap, link-parameters, list-style, list-style-image, list-style-position, list-style-type, margin, margin-block, margin-block-end, margin-block-start.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 141-145: border-top-color to border-top-style</title>
+  <title>CSS property demos 362-373: line-height-step to margin-block-start</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,14 +87,15 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p29-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+    /* From prop-074 */
+    .p74-host { background: #f8fafc; border: 1px solid #94a3b8; padding: 4px 6px; font-size: 8.5pt; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 141 to 145 of 625</h1>
-      <p>Separate property data · file 29 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 362 to 373 of 625</h1>
+      <p>Separate property data · file 29 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -115,40 +117,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">141</td>
-        <td class="prop"><code>border-top-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-top-color: #e4572e</code> only the top edge turns orange, while the other edges stay blue. The blue-top box keeps every edge blue.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">#e4572e top</span><div class="p29-box" style="border-top-width: 5px; border-top-style: solid; border-top-color: #e4572e;">Top color</div></div><div><span class="cap">#1f4b99 top</span><div class="p29-box" style="border-top-width: 5px; border-top-style: solid; border-top-color: #1f4b99;">Top color</div></div></div></td>
+        <td class="idx">362</td>
+        <td class="prop"><code>line-height-step</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>line-height-step: 30px</code> rounds each line box up to a multiple of 30px, so lines land on a regular rhythm. Left box uses a plain 14px line height, right box adds the step and its lines are spaced 30px apart.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">line-height: 14px</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:14px;">Line one<br>Line two<br>Line three</div></div><div><span class="cap">line-height-step: 30px</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:14px;line-height-step:30px;">Line one<br>Line two<br>Line three</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">142</td>
-        <td class="prop"><code>border-top-left-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-top-left-radius: 16px</code> the top left corner curves and the fill follows the curve. The square box keeps a sharp top left corner.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">16px</span><div class="p29-box" style="border-top-left-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p29-box" style="border-top-left-radius: 0px;">Corner</div></div></div></td>
+        <td class="idx">363</td>
+        <td class="prop"><code>line-padding</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>line-padding: 4px</code> adds extra padding at the start and end of each line, inside the line box. The yellow highlight stays tight to the text here, so this render looks the same with or without it.</td>
+        <td class="effect"><div style="font-size:10pt;background:#f8fafc;border:1px solid #94a3b8;padding:6px 7px;line-padding:4px;"><span style="background:#fde68a;">Padded line text</span></div></td>
       </tr>
       <tr>
-        <td class="idx">143</td>
-        <td class="prop"><code>border-top-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-top-radius: 14px</code> both top corners curve together, so the top edge looks like a shallow arch. The square box keeps both top corners sharp.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">top radius</span><div class="p29-box" style="border-top-radius: 14px;">Top corners</div></div><div><span class="cap">square</span><div class="p29-box" style="border-top-radius: 0px;">Top corners</div></div></div></td>
+        <td class="idx">364</td>
+        <td class="prop"><code>line-snap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>line-snap: baseline</code> would snap line baselines to a grid. Print note: the engine lists this property as unsupported, so the two lines look the same.</td>
+        <td class="effect"><div style="font-size:9pt;line-height:1.4;background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;line-snap:baseline;">Baseline snap one<br>Baseline snap two</div></td>
       </tr>
       <tr>
-        <td class="idx">144</td>
-        <td class="prop"><code>border-top-right-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-top-right-radius: 16px</code> the top right corner curves and the fill follows the curve. The square box keeps a sharp top right corner.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">16px</span><div class="p29-box" style="border-top-right-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p29-box" style="border-top-right-radius: 0px;">Corner</div></div></div></td>
+        <td class="idx">365</td>
+        <td class="prop"><code>link-parameters</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>link-parameters: payment</code> adds extra data to a link, not a visible style. Print note: the link looks the same either way.</td>
+        <td class="effect"><div style="height:38px;background:#f8fafc;border:1px solid #94a3b8;text-align:center;padding-top:10px;"><a href="#" style="color:#1f4b99;link-parameters:payment;">Link with parameters</a></div></td>
       </tr>
       <tr>
-        <td class="idx">145</td>
-        <td class="prop"><code>border-top-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-top-style: double</code> the thick orange top edge is drawn as two thin orange lines with a gap between them. The solid box shows one thick orange top edge.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">double top</span><div class="p29-box" style="border-top-width: 6px; border-top-style: double; border-top-color: #e4572e;">Top edge</div></div><div><span class="cap">solid top</span><div class="p29-box" style="border-top-width: 6px; border-top-style: solid; border-top-color: #e4572e;">Top edge</div></div></div></td>
+        <td class="idx">366</td>
+        <td class="prop"><code>list-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>list-style: square inside</code> each item gets a small square marker placed inside the text block, on the first line. The text starts after the square, with a small gap, instead of the square hanging in the left margin.</td>
+        <td class="effect"><ul class="p74-host" style="list-style:square inside;margin:0;padding-left:18px;"><li style="padding-left:12px;">Square item one</li><li style="padding-left:12px;">Square item two</li></ul></td>
+      </tr>
+      <tr>
+        <td class="idx">367</td>
+        <td class="prop"><code>list-style-image</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>list-style-image: linear-gradient(#1f4b99,#f2b705)</code> each marker is meant to be that gradient image instead of a disc. No external image file is used, so the gradient declaration is carried on the list as the expected PDF marker image.</td>
+        <td class="effect"><ul class="p74-host" style="list-style-image:linear-gradient(#1f4b99,#f2b705);margin:0;padding-left:22px;"><li>Gradient marker one</li><li>Gradient marker two</li></ul></td>
+      </tr>
+      <tr>
+        <td class="idx">368</td>
+        <td class="prop"><code>list-style-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both items show a dot before the text. The left item sets <code>list-style-position: inside</code>, so its dot is part of the text line. The right list sets <code>outside</code> and its dot hangs in the left padding. The padding was chosen so both dots land in the same place, so the two boxes look alike.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">inside</span><ul class="p74-host" style="margin:0;padding-left:6px;"><li style="list-style-position:inside;margin:0;padding:0;">Inside item</li></ul></div><div><span class="cap">outside</span><ul class="p74-host" style="list-style-position:outside;margin:0;padding-left:20px;"><li>Outside item</li></ul></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">369</td>
+        <td class="prop"><code>list-style-type</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>list-style-type: lower-roman</code> the ordered list is numbered i, ii, iii in small roman numerals. The three items show i. ii. iii. markers.</td>
+        <td class="effect"><ol class="p74-host" style="list-style-type:lower-roman;margin:0;padding-left:22px;"><li>First roman item</li><li>Second roman item</li><li>Third roman item</li></ol></td>
+      </tr>
+      <tr>
+        <td class="idx">370</td>
+        <td class="prop"><code>margin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin: 8px 18px</code> the inner blue box is pushed 8px from top and bottom and 18px from left and right inside the grey host. A clear gap shows on all four sides.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin:8px 18px;height:26px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:26px;">margin 8px 18px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">371</td>
+        <td class="prop"><code>margin-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-block: 10px 6px</code> the box gets a 10px margin above (block start) and 6px below (block end). The gaps inside the grey host are bigger at the top than the bottom.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-block:10px 6px;height:22px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:22px;">margin-block 10px 6px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">372</td>
+        <td class="prop"><code>margin-block-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-block-end: 14px</code> the box gets a 14px margin below it (block end). A tall clear gap shows under the blue box inside the host.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-block-end:14px;height:24px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:24px;">block-end gap below</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">373</td>
+        <td class="prop"><code>margin-block-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-block-start: 14px</code> the box gets a 14px margin above it (block start). A tall clear gap shows above the blue box inside the host.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-block-start:14px;height:24px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:24px;">block-start gap above</div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 29 of 125 in testdata/properties. Properties 141-145 of the 625 in documentation/eligible-matrix.md.
+    File 29 of 50 in testdata/properties. Properties 362-373 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-029.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

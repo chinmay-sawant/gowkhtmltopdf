@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-010 - separate property demo file 10 of 125 (5 properties per file).
-  Properties 46-50 of 625: background-position-y, background-repeat,
-  background-repeat-block, background-repeat-inline, background-repeat-x.
+  prop-010 - separate property demo file 10 of 50 (13 properties).
+  Properties 118-130 of 625: border-inline-style, border-inline-width, border-left, border-left-clip, border-left-color, border-left-radius, border-left-style, border-left-width, border-limit, border-radius, border-right, border-right-clip, border-right-color.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 46 to 50 of 625: background-position-y to background-repeat-x</title>
+  <title>CSS property demos 118-130: border-inline-style to border-right-color</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -85,24 +86,13 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
-    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p10-tile {
-      height: 44px; border: 1px solid #12263f; background-color: #dbeafe;
-      background-image: radial-gradient(circle at 8px 8px, #e4572e 5px, transparent 6px);
-      background-size: 22px 22px; background-repeat: repeat;
-    }
-    .p10-dot {
-      height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
-      background-image: radial-gradient(circle, #e4572e 7px, transparent 8px);
-      background-repeat: no-repeat; background-size: 24px 24px;
-    }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 46 to 50 of 625</h1>
-      <p>Separate property data · file 10 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 118 to 130 of 625</h1>
+      <p>Separate property data · file 10 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -124,65 +114,108 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">46</td>
-        <td class="prop"><code>background-position-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-position-y: 90%</code> set beside it, the orange dot sits near the bottom instead of near the top. In print the dot paints as an orange square higher in the 10% box and lower in the 90% box.</td>
+        <td class="idx">118</td>
+        <td class="prop"><code>border-inline-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-style: dashed</code> the left and right borders become rows of dashes in horizontal writing, while the top and bottom edges stay solid.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-style: dashed;">Side edges dashed</div></td>
+      </tr>
+      <tr>
+        <td class="idx">119</td>
+        <td class="prop"><code>border-inline-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-width: 5px</code> the left and right borders become thick in horizontal writing, while the top and bottom edges stay thin.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-inline-width: 5px;">Side edges thick</div></td>
+      </tr>
+      <tr>
+        <td class="idx">120</td>
+        <td class="prop"><code>border-left</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-left: 4px solid #1f4b99</code> only the left edge gets a thick blue border, like a bar down the left side of the box.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-left: 4px solid #1f4b99;">Left bar</div></td>
+      </tr>
+      <tr>
+        <td class="idx">121</td>
+        <td class="prop"><code>border-left-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-left-clip: 14pt 6pt</code> a 6pt gap is cut into the left border, starting 14pt from the top end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the left edge in print.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">10%</span><div class="p10-dot" style="background-position-y:10%;background-position-x:center;"></div></div>
-            <div><span class="cap">90%</span><div class="p10-dot" style="background-position-y:90%;background-position-x:center;"></div></div>
+            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-left-clip: 14pt 6pt;">Edge</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">47</td>
-        <td class="prop"><code>background-repeat</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-repeat: repeat</code> the tile renders as solid orange blocks that fill the whole box. With <code>background-repeat: no-repeat</code> only one small solid orange block shows at the top left.</td>
+        <td class="idx">122</td>
+        <td class="prop"><code>border-left-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-left-color: #e4572e</code> on a box with solid borders all round, only the left edge turns orange.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-left-color: #e4572e;">Left edge orange</div></td>
+      </tr>
+      <tr>
+        <td class="idx">123</td>
+        <td class="prop"><code>border-left-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-left-radius: 14px</code> the two left corners of the bordered box curve away, while the right corners stay square.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-left-radius: 14px;">Left corners curve</div></td>
+      </tr>
+      <tr>
+        <td class="idx">124</td>
+        <td class="prop"><code>border-left-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-left-style: dashed</code> only the left edge becomes a row of dashes, while the other three edges stay solid.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-left-style: dashed;">Left edge dashed</div></td>
+      </tr>
+      <tr>
+        <td class="idx">125</td>
+        <td class="prop"><code>border-left-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-left-width: 5px</code> only the left edge becomes thick, while the other three edges stay thin.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-left-width: 5px;">Left edge thick</div></td>
+      </tr>
+      <tr>
+        <td class="idx">126</td>
+        <td class="prop"><code>border-limit</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-limit: left 40pt</code> only the first 40pt of the top and bottom borders, measured from the left side, keep painting, and the rest of those two edges are trimmed away. Compared with the whole edges box on the left, the box with the limit shows the top and bottom borders trimmed after 40pt in print.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">repeat</span><div class="p10-tile" style="background-repeat:repeat;"></div></div>
-            <div><span class="cap">no-repeat</span><div class="p10-tile" style="background-repeat:no-repeat;"></div></div>
+            <div><span class="cap">whole edges</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">left 40pt</span><div style="height: 36px; width: 76px; max-width: 100%; margin-right: 6px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-limit: left 40pt;">Edge</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">48</td>
-        <td class="prop"><code>background-repeat-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-repeat-block: no-repeat</code> and inline repeating set beside it, the solid orange blocks form one solid orange row across the top only. With <code>background-repeat-block: repeat</code> the solid orange blocks stack down and fill the whole box.</td>
+        <td class="idx">127</td>
+        <td class="prop"><code>border-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-radius: 14px</code> all four corners of the bordered box curve away at once. The left box keeps square corners for comparison.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">block no-repeat</span><div class="p10-tile" style="background-repeat-inline:repeat;background-repeat-block:no-repeat;"></div></div>
-            <div><span class="cap">block repeat</span><div class="p10-tile" style="background-repeat-inline:repeat;background-repeat-block:repeat;"></div></div>
+            <div><span class="cap">square</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99;">Square corners</div></div>
+            <div><span class="cap">rounded</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-radius: 14px;">Rounded corners</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">49</td>
-        <td class="prop"><code>background-repeat-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-repeat-inline: no-repeat</code> and block repeating set beside it, the solid orange blocks form one solid orange column down the left side only. With <code>background-repeat-inline: repeat</code> the solid orange blocks fill the whole box.</td>
+        <td class="idx">128</td>
+        <td class="prop"><code>border-right</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right: 4px solid #1f4b99</code> only the right edge gets a thick blue border, like a bar down the right side of the box.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-right: 4px solid #1f4b99;">Right bar</div></td>
+      </tr>
+      <tr>
+        <td class="idx">129</td>
+        <td class="prop"><code>border-right-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-clip: 14pt 6pt</code> a 6pt gap is cut into the right border, starting 14pt from the top end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the right edge in print.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">inline no-repeat</span><div class="p10-tile" style="background-repeat-block:repeat;background-repeat-inline:no-repeat;"></div></div>
-            <div><span class="cap">inline repeat</span><div class="p10-tile" style="background-repeat-block:repeat;background-repeat-inline:repeat;"></div></div>
+            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-right-clip: 14pt 6pt;">Edge</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">50</td>
-        <td class="prop"><code>background-repeat-x</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-repeat-x: repeat</code> the solid orange blocks repeat along the horizontal axis, but only in the first row because the vertical repeat is set to no-repeat beside it. With <code>background-repeat-x: no-repeat</code> only one small solid orange block shows.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">x repeat</span><div class="p10-tile" style="background-repeat-y:no-repeat;background-repeat-x:repeat;"></div></div>
-            <div><span class="cap">x no-repeat</span><div class="p10-tile" style="background-repeat-y:no-repeat;background-repeat-x:no-repeat;"></div></div>
-          </div>
-        </td>
+        <td class="idx">130</td>
+        <td class="prop"><code>border-right-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-color: #e4572e</code> on a box with solid borders all round, only the right edge turns orange.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-right-color: #e4572e;">Right edge orange</div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 10 of 125 in testdata/properties. Properties 46-50 of the 625 in documentation/eligible-matrix.md.
+    File 10 of 50 in testdata/properties. Properties 118-130 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-010.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

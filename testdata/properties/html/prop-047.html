@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-047 - separate property demo file 47 of 125 (5 properties per file).
-  Properties 231-235 of 625: corner-shape, corner-start-end,
-  corner-start-end-shape, corner-start-start, corner-start-start-shape.
+  prop-047 - separate property demo file 47 of 50 (12 properties).
+  Properties 578-589 of 625: text-emphasis-position, text-emphasis-skip, text-emphasis-style, text-fit, text-group-align, text-indent, text-justify, text-orientation, text-overflow, text-rendering, text-shadow, text-spacing.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 231-235: corner-shape to corner-start-start-shape</title>
+  <title>CSS property demos 578-589: text-emphasis-position to text-spacing</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -85,19 +86,13 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
-    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p047-box {
-      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
-      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
-      text-align: center; line-height: 13px;
-    }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 231 to 235 of 625</h1>
-      <p>Separate property data · file 47 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 578 to 589 of 625</h1>
+      <p>Separate property data · file 47 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -119,65 +114,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">231</td>
-        <td class="prop"><code>corner-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-shape: notch</code> on a box, all four corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at all four corners, and the plain box beside it keeps its round corners.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">corner-shape: notch</span><div class="p047-box" style="border-radius:16px;corner-shape:notch;">All corners notch</div></div>
-            <div><span class="cap">plain</span><div class="p047-box" style="border-radius:16px;">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">578</td>
+        <td class="prop"><code>text-emphasis-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis-position: under</code> the dots sit below the letters instead of above them. Compare with the dots on top on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">under</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:13pt;"><span style="text-emphasis-style: filled circle; text-emphasis-position: under;">Under dots</span></div></div><div><span class="cap">over</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:13pt;"><span style="text-emphasis-style: filled circle; text-emphasis-position: over;">Over dots</span></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">232</td>
-        <td class="prop"><code>corner-start-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-start-end: 16px bevel</code> on a box, the top right corner should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the top right corner, and the plain box beside it keeps its round corners.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">start-end: bevel</span><div class="p047-box" style="corner-start-end:16px bevel;">Start-end bevel</div></div>
-            <div><span class="cap">plain</span><div class="p047-box">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">579</td>
+        <td class="prop"><code>text-emphasis-skip</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis-skip: spaces</code> the emphasis dots skip over spaces. With <code>none</code> a dot is drawn over every space too. In print the right sample has extra dots over the gaps between words.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">skip spaces</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-emphasis-style: filled circle; text-emphasis-skip: spaces;">Skip spaces here</span></div></div><div><span class="cap">skip none</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-emphasis-style: filled circle; text-emphasis-skip: none;">Skip spaces here</span></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">233</td>
-        <td class="prop"><code>corner-start-end-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-start-end-shape: squircle</code> the top right corner takes a squircle curve, which bulges out more than a plain round corner. The demo uses a 44px radius so the shape is easy to see. In print the left box has a squarer, fuller corner and the plain box beside it has a round one.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">start-end-shape: squircle</span><div class="p047-box" style="border-radius:44px;corner-start-end-shape:squircle;">Start-end squircle</div></div>
-            <div><span class="cap">plain</span><div class="p047-box" style="border-radius:44px;">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">580</td>
+        <td class="prop"><code>text-emphasis-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis-style: filled triangle</code> solid triangles print above the letters instead of round dots. At this size the marks are small and can read as dots in the screenshot.</td>
+        <td class="effect"><div style="height:52px;line-height:52px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:18pt;letter-spacing:2px;"><span style="text-emphasis-style: filled triangle;">Triangles</span></div></td>
       </tr>
       <tr>
-        <td class="idx">234</td>
-        <td class="prop"><code>corner-start-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-start-start: 16px round</code> on a box, the top left corner get a 16px round curve. In print the target box shows the 16px curve at the top left corner, while the plain box beside it keeps its 3px corners.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">start-start: round</span><div class="p047-box" style="corner-start-start:16px round;">Start-start round</div></div>
-            <div><span class="cap">plain</span><div class="p047-box">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">581</td>
+        <td class="prop"><code>text-fit</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-fit: grow</code> the text is scaled up until it fills the line width of its box. In print the left text is visibly larger than the natural-size text on the right. The keyword <code>fill</code> is not in the spec, so the demo uses <code>grow</code>.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">text-fit: grow</span><div style="height:40px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;line-height:40px;width:100px;text-fit: grow;">Stretch to fill</div></div><div><span class="cap">natural size</span><div style="height:40px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;line-height:40px;width:100px;">Stretch to fill</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">235</td>
-        <td class="prop"><code>corner-start-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-start-start-shape: scoop</code> on a box, the top left corner should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the top left corner, and the plain box beside it keeps its round corners.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">start-start-shape: scoop</span><div class="p047-box" style="border-radius:16px;corner-start-start-shape:scoop;">Start-start scoop</div></div>
-            <div><span class="cap">plain</span><div class="p047-box" style="border-radius:16px;">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">582</td>
+        <td class="prop"><code>text-group-align</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>text-group-align: center</code> centers a whole block of lines as a group inside its box, the way <code>text-align</code> would for every line. The left box is the default, the right box sets the property on the block and its three lines move to the middle. This property comes from a draft text spec, so other renderers may differ.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:13px;">Short<br>A much longer second line<br>Mid</div></div><div><span class="cap">text-group-align: center</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:13px;text-group-align:center;">Short<br>A much longer second line<br>Mid</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">583</td>
+        <td class="prop"><code>text-indent</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-indent: 24px</code> the first line of the paragraph starts 24px in from the left edge, while the wrapped lines after it start flush at the edge.</td>
+        <td class="effect"><div style="border:1px solid #b8c0cc;background:#fff;font-size:9.5pt;line-height:1.3;padding:5px 7px;text-indent: 24px;">First line indented, then the rest of the paragraph wraps back to the left edge for the following lines.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">584</td>
+        <td class="prop"><code>text-justify</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-justify: inter-character</code> the extra space on each full line is spread between letters instead of between words. In print the inter-character box shows visibly wider letter gaps than the inter-word box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">inter-word</span><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.25;padding:4px 6px;text-align:justify;text-justify: inter-word;">Justified text spreads the spare space between the words on each full line.</div></div><div><span class="cap">inter-character</span><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.25;padding:4px 6px;text-align:justify;text-justify: inter-character;">Justified text spreads the spare space between the words on each full line.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">585</td>
+        <td class="prop"><code>text-orientation</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-orientation: sideways</code> the Latin letters turn sideways and read along the vertical line. In print the sideways box turns SIDE on its side, and the upright box stacks U over P upright, with the two letters cramped and touching.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">sideways</span><div style="height:44px;width:34px;margin:0 auto;border:1px solid #b8c0cc;background:#fff;font-size:9pt;text-align:center;line-height:1.1;"><span style="writing-mode: vertical-rl; text-orientation: sideways;">SIDE</span></div></div><div><span class="cap">upright</span><div style="height:44px;width:34px;margin:0 auto;border:1px solid #b8c0cc;background:#fff;font-size:8pt;text-align:center;line-height:1.1;"><span style="writing-mode: vertical-rl; text-orientation: upright;">UP</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">586</td>
+        <td class="prop"><code>text-overflow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes hold the same long single line with hidden overflow. The left box sets <code>text-overflow: ellipsis</code>, so the line ends in three dots inside the box. The right box sets <code>clip</code>, so the line is cut hard at the padding edge, in the middle of a letter if need be.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">ellipsis</span><div style="width:98px;height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow: ellipsis;">A long line past the edge of the box</div></div><div><span class="cap">clip</span><div style="width:98px;height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow: clip;">A long line past the edge of the box</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">587</td>
+        <td class="prop"><code>text-rendering</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-rendering: optimizeLegibility</code> a supporting renderer may enable kerning and ligatures, so pairs like ffi can join. Compare with optimizeSpeed on the right. In print both boxes look identical.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">optimizeLegibility</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-rendering: optimizeLegibility;">ffi office</span></div></div><div><span class="cap">optimizeSpeed</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-rendering: optimizeSpeed;">ffi office</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">588</td>
+        <td class="prop"><code>text-shadow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-shadow: 2px 2px 0 #f2b705</code> a solid yellow copy of the letters shows shifted two pixels right and down behind the dark text, with no blur.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">shadow</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:14pt;font-weight:bold;"><span style="text-shadow: 2px 2px 0 #f2b705;">Shadow</span></div></div><div><span class="cap">plain</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:14pt;font-weight:bold;">Shadow</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">589</td>
+        <td class="prop"><code>text-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-spacing: normal</code> the engine trims half an em between adjacent fullwidth brackets and stops. With <code>none</code> they keep full width. In print the bracket pair on the left sits tighter than on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing:normal;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div><div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing:none;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 47 of 125 in testdata/properties. Properties 231-235 of the 625 in documentation/eligible-matrix.md.
+    File 47 of 50 in testdata/properties. Properties 578-589 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-047.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

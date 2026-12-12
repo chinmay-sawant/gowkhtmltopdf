@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-004 - separate property demo file 4 of 125 (5 properties per file).
-  Properties 16-20 of 625: -webkit-mask-position, -webkit-mask-repeat,
-  -webkit-mask-size, -webkit-perspective, -webkit-perspective-origin.
+  prop-004 - separate property demo file 4 of 50 (13 properties).
+  Properties 40-52 of 625: background-image, background-origin, background-position, background-position-block, background-position-inline, background-position-x, background-position-y, background-repeat, background-repeat-block, background-repeat-inline, background-repeat-x, background-repeat-y, background-size.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 16 to 20 of 625: -webkit-mask-position to -webkit-perspective-origin</title>
+  <title>CSS property demos 40-52: background-image to background-size</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,35 +87,80 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p4-tile {
-      height: 40px; border: 3px solid #12263f; font-size: 8pt; text-align: center; line-height: 34px;
-      background: repeating-linear-gradient(90deg, #e4572e 0 12px, #f2b705 12px 24px);
-      -webkit-mask-image: linear-gradient(90deg, #000, #000); mask-image: linear-gradient(90deg, #000, #000);
-      -webkit-mask-size: 45% 60%; -webkit-mask-repeat: no-repeat;
+    /* From prop-008 */
+    .p8-attach {
+      height: 40px; border: 1px solid #12263f; color: #fff; text-align: center;
+      line-height: 40px; font-weight: bold; font-size: 9pt;
+      background-image: radial-gradient(circle at 30% 40%, #f2b705 10px, transparent 11px), linear-gradient(90deg, #1f4b99, #12263f);
+      background-repeat: no-repeat;
     }
-    .p4-dotmask {
-      height: 40px; border: 3px solid #12263f;
-      background: repeating-linear-gradient(90deg, #1f4b99 0 12px, #f2b705 12px 24px);
-      -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 31%);
-      mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 31%);
-      -webkit-mask-repeat: no-repeat;
+    .p8-blend {
+      height: 40px; border: 1px solid #b8c0cc; background-color: #f2b705;
+      background-image: radial-gradient(circle at 35% 50%, #1f4b99 14px, transparent 15px), radial-gradient(circle at 70% 50%, #e4572e 14px, transparent 15px);
+      background-repeat: no-repeat;
     }
-    .p4-stage {
-      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
-      display: flex; align-items: center; justify-content: center;
+    .p8-dots {
+      height: 40px; border: 3px dashed #12263f; padding: 6px; font-size: 8pt;
+      background-color: #dbeafe;
+      background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
+      background-repeat: repeat;
     }
-    .p4-card {
-      height: 32px; width: 58%; background: #1f4b99; color: #fff; text-align: center;
-      line-height: 32px; font-weight: bold; font-size: 9pt; border-radius: 3px;
-      transform: rotateY(38deg);
+    .p8-color {
+      height: 36px; border: 1px solid #b8c0cc; text-align: center;
+      line-height: 36px; font-weight: bold; font-size: 9pt;
+    }
+    /* From prop-009 */
+    .p9-origin {
+      height: 44px; border: 4px dashed #12263f; padding: 10px; font-size: 8pt;
+      background-color: #f2b705;
+      background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
+      background-repeat: repeat; background-size: 16px 16px;
+    }
+    .p9-pos {
+      height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
+      background-image: radial-gradient(circle, #e4572e 7px, transparent 8px);
+      background-repeat: no-repeat; background-size: 24px 24px;
+    }
+    /* From prop-010 */
+    .p10-tile {
+      height: 44px; border: 1px solid #12263f; background-color: #dbeafe;
+      background-image: radial-gradient(circle at 8px 8px, #e4572e 5px, transparent 6px);
+      background-size: 22px 22px; background-repeat: repeat;
+    }
+    .p10-dot {
+      height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
+      background-image: radial-gradient(circle, #e4572e 7px, transparent 8px);
+      background-repeat: no-repeat; background-size: 24px 24px;
+    }
+    /* From prop-011 */
+    .p11-tile {
+      height: 44px; border: 1px solid #12263f; background-color: #dbeafe;
+      background-image: radial-gradient(circle at 8px 8px, #e4572e 5px, transparent 6px);
+      background-size: 22px 22px; background-repeat: repeat;
+    }
+    .p11-size {
+      height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
+      background-image: radial-gradient(circle, #e4572e 42%, transparent 46%);
+      background-repeat: no-repeat;
+    }
+    .p11-text {
+      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8; padding: 8px; font-size: 11pt;
+    }
+    .p11-flexbase {
+      height: 58px; border: 1px solid #b8c0cc; background: #e8eef8;
+      display: flex; align-items: baseline; gap: 6px; padding: 6px; font-size: 11pt;
+    }
+    .p11-ellipsis {
+      height: 40px; border: 1px solid #b8c0cc; background: #e8eef8;
+      padding: 6px; font-size: 9pt; overflow: hidden;
     }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 16 to 20 of 625</h1>
-      <p>Separate property data · file 4 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 40 to 52 of 625</h1>
+      <p>Separate property data · file 4 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -136,57 +182,145 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">16</td>
-        <td class="prop"><code>-webkit-mask-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-position: 0 0</code> the mask window sits at the top left of the box, and with <code>100% 100%</code> it sits at the bottom right. In print each box shows only the part inside its window: a block at the top left in the first box and a block at the bottom right in the second.</td>
+        <td class="idx">40</td>
+        <td class="prop"><code>background-image</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-image: radial-gradient(circle, #1f4b99 4px, transparent 5px)</code> tiled by <code>background-size: 14px 14px</code>, the right box is covered in a grid of small blue dots on its pale color. The left box has no image and stays a plain pale fill.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">0 0</span><div class="p4-tile" style="-webkit-mask-position:0 0;mask-position:0 0;">Pos</div></div>
-            <div><span class="cap">100% 100%</span><div class="p4-tile" style="-webkit-mask-position:100% 100%;mask-position:100% 100%;">Pos</div></div>
+            <div><span class="cap">no image</span><div class="p8-color" style="background-color:#dbeafe;color:#1a1f24;">Dots</div></div>
+            <div><span class="cap">dot image</span><div class="p8-color" style="background-color:#dbeafe;background-image:radial-gradient(circle,#1f4b99 4px,transparent 5px);background-size:14px 14px;background-repeat:repeat;color:#fff;">Dots</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">17</td>
-        <td class="prop"><code>-webkit-mask-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-repeat: repeat</code> copies of the mask window fill the whole box, so all of it shows. With <code>no-repeat</code> there is one copy, so only one block shows. In print the repeat box is filled with orange and the no-repeat box shows a single block.</td>
+        <td class="idx">41</td>
+        <td class="prop"><code>background-origin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes have a dotted background, a thick dashed border and padding. With <code>background-origin: padding-box</code> the dot grid starts at the inner edge of the border, and with <code>content-box</code> it starts further in, at the text area, so the two grids sit at different offsets.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">repeat</span><div class="p4-tile" style="-webkit-mask-repeat:repeat;mask-repeat:repeat;">Tile</div></div>
-            <div><span class="cap">no-repeat</span><div class="p4-tile" style="-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;">Tile</div></div>
+            <div><span class="cap">content-box</span><div class="p9-origin" style="background-origin:content-box;">Origin</div></div>
+            <div><span class="cap">padding-box</span><div class="p9-origin" style="background-origin:padding-box;">Origin</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">18</td>
-        <td class="prop"><code>-webkit-mask-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-size: cover</code> the mask image is scaled to cover the whole box, and with <code>contain</code> it is scaled to fit inside the box. In print the cover box is fully visible, and the contain box is narrower with empty space at its left end.</td>
+        <td class="idx">42</td>
+        <td class="prop"><code>background-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-position: right center</code> a single orange dot sits at the right edge instead of the left. In print the dot paints as an orange square: it sits at the left edge in the left box and at the right edge in the right box.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">cover</span><div class="p4-dotmask" style="-webkit-mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);-webkit-mask-position:center;mask-position:center;-webkit-mask-size:cover;mask-size:cover;"></div></div>
-            <div><span class="cap">contain</span><div class="p4-dotmask" style="-webkit-mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;"></div></div>
+            <div><span class="cap">left center</span><div class="p9-pos" style="background-position:left center;"></div></div>
+            <div><span class="cap">right center</span><div class="p9-pos" style="background-position:right center;"></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">19</td>
-        <td class="prop"><code>-webkit-perspective</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-perspective: 350px</code> on the stage, both cards paint flat and identical in this printed screenshot. The perspective turn does not show, so the pair looks the same.</td>
+        <td class="idx">43</td>
+        <td class="prop"><code>background-position-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-position-block: end</code> the orange dot moves to the bottom edge of its box, while <code>start</code> leaves it at the top. Both boxes center the dot across with <code>background-position-inline: center</code>.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">350px</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;"><div class="p4-card">3D</div></div></div>
-            <div><span class="cap">none</span><div class="p4-stage"><div class="p4-card">3D</div></div></div>
+            <div><span class="cap">start</span><div class="p9-pos" style="background-position-block:start;background-position-inline:center;"></div></div>
+            <div><span class="cap">end</span><div class="p9-pos" style="background-position-block:end;background-position-inline:center;"></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">20</td>
-        <td class="prop"><code>-webkit-perspective-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-perspective-origin: left center</code> set beside it, a card turned in 3D would slant toward the left. In print both cards are flat with no slant, but the left center card is drawn narrower than the center center card, so the pair differs in width, not in perspective.</td>
+        <td class="idx">44</td>
+        <td class="prop"><code>background-position-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-position-inline: end</code> the orange dot moves to the right edge of its box, while <code>start</code> leaves it at the left. Both boxes center the dot down with <code>background-position-block: center</code>.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">left center</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;-webkit-perspective-origin:left center;perspective-origin:left center;"><div class="p4-card">3D</div></div></div>
-            <div><span class="cap">center center</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;-webkit-perspective-origin:center center;perspective-origin:center center;"><div class="p4-card">3D</div></div></div>
+            <div><span class="cap">start</span><div class="p9-pos" style="background-position-inline:start;background-position-block:center;"></div></div>
+            <div><span class="cap">end</span><div class="p9-pos" style="background-position-inline:end;background-position-block:center;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">45</td>
+        <td class="prop"><code>background-position-x</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-position-x: 90%</code> set beside it, the orange dot sits near the right edge instead of near the left. In print the dot paints as an orange square near the left in the 10% box and near the right in the 90% box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">10%</span><div class="p9-pos" style="background-position-x:10%;background-position-y:center;"></div></div>
+            <div><span class="cap">90%</span><div class="p9-pos" style="background-position-x:90%;background-position-y:center;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">46</td>
+        <td class="prop"><code>background-position-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-position-y: 90%</code> set beside it, the orange dot sits near the bottom instead of near the top. In print the dot paints as an orange square higher in the 10% box and lower in the 90% box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">10%</span><div class="p10-dot" style="background-position-y:10%;background-position-x:center;"></div></div>
+            <div><span class="cap">90%</span><div class="p10-dot" style="background-position-y:90%;background-position-x:center;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">47</td>
+        <td class="prop"><code>background-repeat</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-repeat: repeat</code> the tile renders as solid orange blocks that fill the whole box. With <code>background-repeat: no-repeat</code> only one small solid orange block shows at the top left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">repeat</span><div class="p10-tile" style="background-repeat:repeat;"></div></div>
+            <div><span class="cap">no-repeat</span><div class="p10-tile" style="background-repeat:no-repeat;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">48</td>
+        <td class="prop"><code>background-repeat-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-repeat-block: no-repeat</code> and inline repeating set beside it, the solid orange blocks form one solid orange row across the top only. With <code>background-repeat-block: repeat</code> the solid orange blocks stack down and fill the whole box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">block no-repeat</span><div class="p10-tile" style="background-repeat-inline:repeat;background-repeat-block:no-repeat;"></div></div>
+            <div><span class="cap">block repeat</span><div class="p10-tile" style="background-repeat-inline:repeat;background-repeat-block:repeat;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">49</td>
+        <td class="prop"><code>background-repeat-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-repeat-inline: no-repeat</code> and block repeating set beside it, the solid orange blocks form one solid orange column down the left side only. With <code>background-repeat-inline: repeat</code> the solid orange blocks fill the whole box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">inline no-repeat</span><div class="p10-tile" style="background-repeat-block:repeat;background-repeat-inline:no-repeat;"></div></div>
+            <div><span class="cap">inline repeat</span><div class="p10-tile" style="background-repeat-block:repeat;background-repeat-inline:repeat;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">50</td>
+        <td class="prop"><code>background-repeat-x</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-repeat-x: repeat</code> the solid orange blocks repeat along the horizontal axis, but only in the first row because the vertical repeat is set to no-repeat beside it. With <code>background-repeat-x: no-repeat</code> only one small solid orange block shows.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">x repeat</span><div class="p10-tile" style="background-repeat-y:no-repeat;background-repeat-x:repeat;"></div></div>
+            <div><span class="cap">x no-repeat</span><div class="p10-tile" style="background-repeat-y:no-repeat;background-repeat-x:no-repeat;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">51</td>
+        <td class="prop"><code>background-repeat-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-repeat-y: repeat</code> the solid orange blocks repeat down the vertical axis, but only in the first column because horizontal repeat is set to no-repeat beside it. With <code>background-repeat-y: no-repeat</code> only one small solid orange block shows.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">y repeat</span><div class="p11-tile" style="background-repeat-x:no-repeat;background-repeat-y:repeat;"></div></div>
+            <div><span class="cap">y no-repeat</span><div class="p11-tile" style="background-repeat-x:no-repeat;background-repeat-y:no-repeat;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">52</td>
+        <td class="prop"><code>background-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-size: 90% 90%</code> the single solid orange block image is scaled up to fill most of the box. With <code>background-size: 20px 20px</code> it stays a small solid orange square at the top left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">20px 20px</span><div class="p11-size" style="background-size:20px 20px;"></div></div>
+            <div><span class="cap">90% 90%</span><div class="p11-size" style="background-size:90% 90%;"></div></div>
           </div>
         </td>
       </tr>
@@ -194,7 +328,7 @@
   </table>
 
   <footer class="note">
-    File 4 of 125 in testdata/properties. Properties 16-20 of the 625 in documentation/eligible-matrix.md.
+    File 4 of 50 in testdata/properties. Properties 40-52 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-004.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

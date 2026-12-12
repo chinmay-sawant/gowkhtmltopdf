@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-022 - separate property demo file 22 of 125 (5 properties per file).
-  Properties 106-110 of 625: border-inline-end, border-inline-end-clip,
-  border-inline-end-color, border-inline-end-radius,
-  border-inline-end-style.
+  prop-022 - separate property demo file 22 of 50 (13 properties).
+  Properties 274-286 of 625: float-offset, float-reference, flood-color, flood-opacity, flow-from, flow-into, flow-tolerance, font, font-family, font-feature-settings, font-kerning, font-language-override, font-optical-sizing.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -13,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 106-110 of 625: border-inline-end to border-inline-end-style</title>
+  <title>CSS property demos 274-286: float-offset to font-optical-sizing</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -78,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -91,8 +91,8 @@
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 106 to 110 of 625</h1>
-      <p>Separate property data · file 22 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 274 to 286 of 625</h1>
+      <p>Separate property data · file 22 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -114,45 +114,132 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">106</td>
-        <td class="prop"><code>border-inline-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-end: 4px solid #1f4b99</code> only the right edge gets a thick blue border in left-to-right horizontal writing, because the inline end is the right side there.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-inline-end: 4px solid #1f4b99;">Right edge only</div></td>
-      </tr>
-      <tr>
-        <td class="idx">107</td>
-        <td class="prop"><code>border-inline-end-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-end-clip: 14pt 6pt</code> a 6pt gap is cut into the right border, starting 14pt from the top end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the right edge in print.</td>
+        <td class="idx">274</td>
+        <td class="prop"><code>float-offset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>float-offset: 16px 4px</code> the floated box would be shifted along its float path by 16 pixels. In print here no 16px shift is visible and the offset box sits in the same place as the plain float on the left, so the pair looks the same.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-end-clip: 14pt 6pt;">Edge</div></div>
+            <div><span class="cap">plain float</span><div style="height:44px;overflow:hidden;"><div style="float:left;width:44px;height:32px;background:#1f4b99;color:#fff;text-align:center;line-height:32px;font-size:8pt;margin-right:4px;">Box</div><span style="font-size:7.5pt;">Wrap text here beside the plain floated box.</span></div></div>
+            <div><span class="cap">offset float</span><div style="height:44px;overflow:hidden;"><div style="float:left;float-offset: 16px 4px;width:44px;height:32px;background:#e4572e;color:#fff;text-align:center;line-height:32px;font-size:8pt;margin-right:4px;">Box</div><span style="font-size:7.5pt;">Wrap text here beside the shifted floated box.</span></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">108</td>
-        <td class="prop"><code>border-inline-end-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-end-color: #e4572e</code> on a box with solid borders all round, only the right edge turns orange in left-to-right horizontal writing.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-inline-end-color: #e4572e;">Right edge orange</div></td>
+        <td class="idx">275</td>
+        <td class="prop"><code>float-reference</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>float-reference: column</code> would place a float relative to its column instead of the page. Print note: this cell has no multi-column or paged context, so the float sits where it normally does.</td>
+        <td class="effect"><div style="height:44px;"><div style="float: left;float-reference: column;width:66px;height:36px;background:#3a7d44;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Column</div><span style="font-size:8.5pt;">Text wraps beside the box that is referenced to this column for the demo.</span></div></td>
       </tr>
       <tr>
-        <td class="idx">109</td>
-        <td class="prop"><code>border-inline-end-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-end-radius: 14px</code> the two right corners of the bordered box curve away in left-to-right horizontal writing, while the left corners stay square.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-inline-end-radius: 14px;">Right corners curve</div></td>
+        <td class="idx">276</td>
+        <td class="prop"><code>flood-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">The left bar is a plain blue rounded rect. The right bar uses a filter holding a single <code>feFlood</code> with <code>flood-color: #e4572e</code>, so the filter region fills with orange-red instead of the blue source.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">no filter</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99"/></svg></div>
+            <div><span class="cap">flood-color #e4572e</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56flood" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 1"/></filter></defs><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99" filter="url(#p56flood)"/></svg></div>
+          </div>
+        </td>
       </tr>
       <tr>
-        <td class="idx">110</td>
-        <td class="prop"><code>border-inline-end-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-end-style: dashed</code> only the right edge becomes a row of dashes in left-to-right horizontal writing, while the other edges stay solid.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-end-style: dashed;">Right edge dashed</div></td>
+        <td class="idx">277</td>
+        <td class="prop"><code>flood-opacity</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">Both bars use a single <code>feFlood</code> with <code>flood-color: #e4572e</code>. At <code>flood-opacity: 1</code> the bar is solid orange-red. At <code>0.45</code> it is a pale orange-red that lets the light blue backdrop show through.</td>
+        <td class="effect"><div class="pair">
+            <div><span class="cap">flood-opacity 1</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56solid" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 1"/></filter></defs><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99" filter="url(#p56solid)"/></svg></div>
+            <div><span class="cap">flood-opacity 0.45</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56half" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 0.45"/></filter></defs><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99" filter="url(#p56half)"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">278</td>
+        <td class="prop"><code>flow-from</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flow-from: sample-region</code> on a box, the box becomes a region that shows the text poured in by the matching <code>flow-into</code> source. In print the region shows the text poured in from the flow-into box in the next row, not its own text.</td>
+        <td class="effect"><div style="border:2px solid #1f4b99;background:#dbeafe;padding:6px;text-align:center;font-size:8.5pt;flow-from: sample-region;">Source for sample-region</div></td>
+      </tr>
+      <tr>
+        <td class="idx">279</td>
+        <td class="prop"><code>flow-into</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flow-into: sample-region</code> this box would become the target region that receives text poured from a flow-from source. In print here the dashed box paints empty and its own text is gone, because the text moves into the named flow and no region receives it. The caption above the box names the declaration.</td>
+        <td class="effect"><span class="cap">flow-into: sample-region</span><div style="border:2px dashed #e4572e;background:#fdeee7;padding:6px;text-align:center;font-size:8.5pt;flow-into: sample-region;">Target: sample-region</div></td>
+      </tr>
+      <tr>
+        <td class="idx">280</td>
+        <td class="prop"><code>flow-tolerance</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>flow-tolerance: 6px</code> would let a region accept text that overflows by a few pixels. Print note: this cell has no region flow, so the dashed box shows only its own text.</td>
+        <td class="effect"><div style="border:2px dashed #3a7d44;background:#e8f3e9;padding:6px;text-align:center;font-size:8.5pt;flow-tolerance: 6px;">Region with 6px tolerance</div></td>
+      </tr>
+      <tr>
+        <td class="idx">281</td>
+        <td class="prop"><code>font</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font: italic bold 13pt/1.2 Liberation Sans, sans-serif</code> one shorthand sets the style, weight, size and line height at once, so the text on the right is slanted and bold. In this narrow box that larger text wraps onto two lines. The left box is plain.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;">Shorthand text</div></div>
+            <div><span class="cap">font shorthand</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font: italic bold 13pt/1.2 Liberation Sans, sans-serif;">Shorthand text</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">282</td>
+        <td class="prop"><code>font-family</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-family: "Liberation Mono", monospace</code> the letters switch to a fixed width mono face where every character takes the same width. Compare with the sans face on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">sans</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:10pt;white-space:nowrap;">Mono 123 ii</div></div>
+            <div><span class="cap">mono</span><div style='height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:10pt;white-space:nowrap;font-family: "Liberation Mono", monospace;'>Mono 123 ii</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">283</td>
+        <td class="prop"><code>font-feature-settings</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-feature-settings: "liga" 0, "kern" 0</code> ligatures and kerning would be turned off, so the fi in official would stay as two separate letters and AV pairs would keep even spacing. In print here with Liberation Sans both boxes look identical, with no difference in the fi pair or the AV spacing, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">official AV</div></div>
+            <div><span class="cap">features off</span><div style='height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-feature-settings: "liga" 0, "kern" 0;'>official AV</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">284</td>
+        <td class="prop"><code>font-kerning</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-kerning: none</code> pairs such as AV and To would not be tucked closer together, so the gaps between those letters would stay even. In print the two boxes differ: the letter spacing in AVATAR changes when kerning is turned off.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:16pt;font-kerning: normal;">AVATAR To</div></div>
+            <div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:16pt;font-kerning: none;">AVATAR To</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">285</td>
+        <td class="prop"><code>font-language-override</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes use the Gowk Features test font, which swaps the letter a for an upside-down a only under the Turkish language tag. The right box sets <code>font-language-override: "TRK"</code>, so every a in "Language" flips. The left box keeps the document language and shows the normal a.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:10pt;white-space:nowrap;">Language 123</div></div>
+            <div><span class="cap">TRK</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:10pt;white-space:nowrap;font-language-override:'TRK';">Language 123</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">286</td>
+        <td class="prop"><code>font-optical-sizing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-optical-sizing: auto</code> a variable font with an optical-size axis changes its shapes to suit the text size, and <code>none</code> keeps the default shapes. The demo uses the test font Gowk Var, which has such an axis and draws the letter A as a bar. In print the auto bars are a little taller and spaced wider than the none bars.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">auto</span><div style="height:56px;background:#eef2f8;text-align:center;line-height:56px;white-space:nowrap;font-family:'Gowk Var';font-size:34px;font-optical-sizing:auto;">AAA</div></div>
+            <div><span class="cap">none</span><div style="height:56px;background:#eef2f8;text-align:center;line-height:56px;white-space:nowrap;font-family:'Gowk Var';font-size:34px;font-optical-sizing:none;">AAA</div></div>
+          </div>
+        </td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 22 of 125 in testdata/properties. Properties 106-110 of the 625 in documentation/eligible-matrix.md.
+    File 22 of 50 in testdata/properties. Properties 274-286 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-022.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

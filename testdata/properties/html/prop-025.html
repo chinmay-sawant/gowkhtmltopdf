@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-025 - separate property demo file 25 of 125 (5 properties per file).
-  Properties 121-125 of 625: border-left-clip, border-left-color,
-  border-left-radius, border-left-style, border-left-width.
+  prop-025 - separate property demo file 25 of 50 (13 properties).
+  Properties 313-325 of 625: grid-area, grid-auto-columns, grid-auto-flow, grid-auto-rows, grid-column, grid-column-end, grid-column-start, grid-row, grid-row-end, grid-row-start, grid-template, grid-template-areas, grid-template-columns.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 121-125 of 625: border-left-clip to border-left-width</title>
+  <title>CSS property demos 313-325: grid-area to grid-template-columns</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -90,8 +91,8 @@
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 121 to 125 of 625</h1>
-      <p>Separate property data · file 25 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 313 to 325 of 625</h1>
+      <p>Separate property data · file 25 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -113,45 +114,88 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">121</td>
-        <td class="prop"><code>border-left-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-left-clip: 14pt 6pt</code> a 6pt gap is cut into the left border, starting 14pt from the top end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the left edge in print.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-left-clip: 14pt 6pt;">Edge</div></div>
-          </div>
-        </td>
+        <td class="idx">313</td>
+        <td class="prop"><code>grid-area</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-area: 1 / 2 / 2 / 4</code> the wide item starts at row 1 column 2 and ends at row 2 column 4, so it spans columns 2 and 3 on the top row. The three numbered boxes fill the cells that are left on row 2, and the top-left cell stays empty.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:30px 1fr 30px;grid-template-rows:20px 20px;gap:3px;height:44px;background:#dbeafe;"><div style="grid-area: 1 / 2 / 2 / 4;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Wide area</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">1</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">2</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">3</div></div></td>
       </tr>
       <tr>
-        <td class="idx">122</td>
-        <td class="prop"><code>border-left-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-left-color: #e4572e</code> on a box with solid borders all round, only the left edge turns orange.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-left-color: #e4572e;">Left edge orange</div></td>
+        <td class="idx">314</td>
+        <td class="prop"><code>grid-auto-columns</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-auto-columns: 30px</code> columns created implicitly beyond the explicit template would be 30 pixels wide. In print here the items stack vertically in a single column instead of creating new 30px columns to the right of the 40px first column, and the container height grows to fit the stack with no overflow.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:40px;grid-auto-columns: 30px;grid-auto-flow:column;gap:3px;"><div style="background:#1f4b99;color:#fff;text-align:center;line-height:18px;font-size:8pt;">40</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:18px;font-size:8pt;">30</div><div style="background:#f2b705;text-align:center;line-height:18px;font-size:8pt;">30</div></div></td>
       </tr>
       <tr>
-        <td class="idx">123</td>
-        <td class="prop"><code>border-left-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-left-radius: 14px</code> the two left corners of the bordered box curve away, while the right corners stay square.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-left-radius: 14px;">Left corners curve</div></td>
+        <td class="idx">315</td>
+        <td class="prop"><code>grid-auto-flow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-auto-flow: dense</code> later small items are packed back into gaps left by larger items instead of leaving holes. The last small box fills the top right gap that the two wide boxes skip over.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:20px;gap:3px;height:44px;grid-auto-flow: dense;"><div style="grid-column:span 2;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Wide A</div><div style="grid-column:span 2;background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Wide B</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">Fills gap</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Last</div></div></td>
       </tr>
       <tr>
-        <td class="idx">124</td>
-        <td class="prop"><code>border-left-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-left-style: dashed</code> only the left edge becomes a row of dashes, while the other three edges stay solid.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-left-style: dashed;">Left edge dashed</div></td>
+        <td class="idx">316</td>
+        <td class="prop"><code>grid-auto-rows</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-auto-rows: 14px</code> rows created implicitly beyond the explicit template are 14 pixels tall. The container sets one explicit 24px row, so the second row of boxes is visibly shorter than the first.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:24px;grid-auto-rows: 14px;gap:3px;height:42px;"><div style="background:#1f4b99;color:#fff;text-align:center;line-height:24px;font-size:8pt;">Row 24</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:24px;font-size:8pt;">Row 24</div><div style="background:#f2b705;text-align:center;line-height:24px;font-size:8pt;">Row 24</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:14px;font-size:8pt;">Row 14</div></div></td>
       </tr>
       <tr>
-        <td class="idx">125</td>
-        <td class="prop"><code>border-left-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-left-width: 5px</code> only the left edge becomes thick, while the other three edges stay thin.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-left-width: 5px;">Left edge thick</div></td>
+        <td class="idx">317</td>
+        <td class="prop"><code>grid-column</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-column: 2 / span 2</code> the wide item starts at column 2 and spans 2 columns on the first row, leaving the first cell to the box before it. The second row is filled underneath.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;background:#dbeafe;"><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">First</div><div style="grid-column: 2 / span 2;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Span 2</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">318</td>
+        <td class="prop"><code>grid-column-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-column-end: 4</code> on an item that starts at column 1, the item runs to line 4 and spans all three columns on the top row. The three small boxes sit underneath it.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;"><div style="grid-column-start:1;grid-column-end: 4;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">To line 4</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">319</td>
+        <td class="prop"><code>grid-column-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-column-start: 2</code> the marked item starts at the second column line, so it sits in column 2 and leaves the first cell on its row empty. The pale gap at the top left is that empty cell.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;background:#dbeafe;"><div style="grid-row:1;grid-column-start: 2;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Start 2</div><div style="grid-row:1;grid-column:3;background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">End</div><div style="grid-row:2;grid-column:1;background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="grid-row:2;grid-column:2;background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="grid-row:2;grid-column:3;background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">320</td>
+        <td class="prop"><code>grid-row</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-row: 1 / span 2</code> the tall item starts at row 1 and spans both rows in its column, so it stands twice as tall as the boxes beside it.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;"><div style="grid-row: 1 / span 2;background:#1f4b99;color:#fff;text-align:center;line-height:43px;font-size:8pt;">Tall</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div><div style="background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">D</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">321</td>
+        <td class="prop"><code>grid-row-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-row-end: 3</code> on an item that starts at row 1, the item runs to line 3 and spans both rows in its column. The tall box on the left stands twice as tall as the boxes beside it.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;"><div style="grid-row-start:1;grid-row-end: 3;background:#e4572e;color:#fff;text-align:center;line-height:43px;font-size:8pt;">Tall</div><div style="background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div><div style="background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">D</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">322</td>
+        <td class="prop"><code>grid-row-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-row-start: 2</code> the marked item starts at the second row line, so it sits in row 2 and leaves the cell above it empty. The pale gap at the top right is that empty cell.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;background:#dbeafe;"><div style="grid-row:1;grid-column:1;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="grid-row:1;grid-column:2;background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="grid-row-start: 2;grid-column:3;background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Lower</div><div style="grid-row:2;grid-column:1;background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div><div style="grid-row:2;grid-column:2;background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">D</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">323</td>
+        <td class="prop"><code>grid-template</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-template: 18px 18px / 34px 1fr 34px</code> the shorthand sets two 18px rows, a fixed 34px column on each side and a flexible middle column that takes the rest.</td>
+        <td class="effect"><div style="display:grid;grid-template: 18px 18px / 34px 1fr 34px;gap:3px;height:40px;"><div style="background:#1f4b99;color:#fff;text-align:center;line-height:18px;font-size:8pt;">L</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:18px;font-size:8pt;">Middle grows</div><div style="background:#f2b705;text-align:center;line-height:18px;font-size:8pt;">R</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:18px;font-size:8pt;">L</div><div style="background:#7a4ba3;color:#fff;text-align:center;line-height:18px;font-size:8pt;">Middle</div><div style="background:#8899aa;color:#fff;text-align:center;line-height:18px;font-size:8pt;">R</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">324</td>
+        <td class="prop"><code>grid-template-areas</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-template-areas: "head head head" "side main main"</code> named areas lay out a header across the top with a side box and a main box below. The items take their places by the names head, side and main.</td>
+        <td class="effect"><div style='display:grid;grid-template-areas: "head head head" "side main main";grid-template-columns:34px 1fr 1fr;grid-template-rows:19px 19px;gap:3px;height:42px;'><div style="grid-area:head;background:#1f4b99;color:#fff;text-align:center;line-height:19px;font-size:8pt;">Head</div><div style="grid-area:side;background:#e4572e;color:#fff;text-align:center;line-height:19px;font-size:8pt;">Side</div><div style="grid-area:main;background:#f2b705;text-align:center;line-height:19px;font-size:8pt;">Main</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">325</td>
+        <td class="prop"><code>grid-template-columns</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-template-columns: 34px 1fr 60px</code> the first column is fixed at 34px, the middle column takes the remaining space and the last column is fixed at 60px. The middle box is visibly the widest.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns: 34px 1fr 60px;gap:3px;height:38px;"><div style="background:#1f4b99;color:#fff;text-align:center;line-height:38px;font-size:8pt;">34</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:38px;font-size:8pt;">Middle grows</div><div style="background:#f2b705;text-align:center;line-height:38px;font-size:8pt;">60</div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 25 of 125 in testdata/properties. Properties 121-125 of the 625 in documentation/eligible-matrix.md.
+    File 25 of 50 in testdata/properties. Properties 313-325 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-025.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

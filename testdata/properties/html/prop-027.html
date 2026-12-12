@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-027 - separate property demo file 27 of 125 (5 properties per file).
-  Properties 131-135 of 625: border-right-radius, border-right-style,
-  border-right-width, border-shape, border-spacing.
+  prop-027 - separate property demo file 27 of 50 (12 properties).
+  Properties 338-349 of 625: initial-letter, initial-letter-align, initial-letter-wrap, inline-size, inline-sizing, inset, inset-block, inset-block-end, inset-block-start, inset-inline, inset-inline-end, inset-inline-start.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 131-135: border-right-radius to border-spacing</title>
+  <title>CSS property demos 338-349: initial-letter to inset-inline-start</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,16 +87,21 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p27-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
-    .p27-tbl { border-collapse: separate; font-size: 8pt; }
-    .p27-tbl td { border: 1px solid #64748b; padding: 3px 6px; background: #e8eef8; }
+    /* From prop-068 */
+    .p68-check { height: 42px; border: 1px solid #1f4b99; background: repeating-conic-gradient(#1f4b99 0% 25%, #f2b705 0% 50%) 0 0/14px 14px; }
+    /* From prop-069 */
+    .p69-host { position: relative; height: 44px; background: #f1f5f9; border: 1px solid #94a3b8; }
+    .p69-chip { position: absolute; background: #1f4b99; color: #fff; font-size: 8pt; padding: 3px 6px; }
+    /* From prop-070 */
+    .p70-host { position: relative; height: 44px; background: #f1f5f9; border: 1px solid #94a3b8; }
+    .p70-chip { position: absolute; background: #1f4b99; color: #fff; font-size: 8pt; padding: 3px 6px; text-align: center; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 131 to 135 of 625</h1>
-      <p>Separate property data · file 27 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 338 to 349 of 625</h1>
+      <p>Separate property data · file 27 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -117,40 +123,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">131</td>
-        <td class="prop"><code>border-right-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-right-radius: 14px</code> the two right corners of the thick right edge are expected to curve instead of meeting at sharp points. In print the rounded box shows its thick orange right edge curving around both right corners, and the square box keeps a straight edge.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">rounded right</span><div class="p27-box" style="border-right: 6px solid #e4572e; border-right-radius: 14px;">Right edge</div></div><div><span class="cap">square right</span><div class="p27-box" style="border-right: 6px solid #e4572e; border-right-radius: 0px;">Right edge</div></div></div></td>
+        <td class="idx">338</td>
+        <td class="prop"><code>initial-letter</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>initial-letter: 3</code> the first letter grows to span three lines, like a drop cap, and the next lines run beside it before returning to full width. The box on the left has an ordinary small first letter.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no initial-letter</span><div style="font-size:8pt;line-height:1.3;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;width:96px;"><span style="color:#1f4b99;font-weight:bold;margin-right:4px;">D</span>rop cap text runs beside a tall first letter before returning to full width.</div></div><div><span class="cap">initial-letter: 3</span><div style="font-size:8pt;line-height:1.3;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;width:96px;"><span style="color:#1f4b99;font-weight:bold;margin-right:4px;initial-letter:3;">D</span>rop cap text runs beside a tall first letter before returning to full width.</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">132</td>
-        <td class="prop"><code>border-right-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-right-style: double</code> the thick right edge is drawn as two thin lines with a gap between them. The solid box beside it shows one thick right edge.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">double</span><div class="p27-box" style="border-right-width: 6px; border-right-style: double; border-right-color: #1f4b99;">Right edge</div></div><div><span class="cap">solid</span><div class="p27-box" style="border-right-width: 6px; border-right-style: solid; border-right-color: #1f4b99;">Right edge</div></div></div></td>
+        <td class="idx">339</td>
+        <td class="prop"><code>initial-letter-align</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes use <code>initial-letter: 3</code>. With <code>initial-letter-align: alphabetic</code> the big letter sits on the baseline of the third line; <code>hanging</code> raises it slightly so its top meets the hanging line. In this engine the two placements differ by only a point or two.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">alphabetic</span><div style="font-size:8pt;line-height:1.3;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;width:96px;"><span style="color:#1f4b99;font-weight:bold;margin-right:4px;initial-letter:3;initial-letter-align:alphabetic;">D</span>rop cap text runs beside a tall first letter before returning to full width.</div></div><div><span class="cap">hanging</span><div style="font-size:8pt;line-height:1.3;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;width:96px;"><span style="color:#1f4b99;font-weight:bold;margin-right:4px;initial-letter:3;initial-letter-align:hanging;">D</span>rop cap text runs beside a tall first letter before returning to full width.</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">133</td>
-        <td class="prop"><code>border-right-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-right-width: 8px</code> the right edge is visibly thicker than the other edges. The thin box keeps a 2px right edge for comparison.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">8px</span><div class="p27-box" style="border-right-width: 8px;">Right edge</div></div><div><span class="cap">2px</span><div class="p27-box" style="border-right-width: 2px;">Right edge</div></div></div></td>
+        <td class="idx">340</td>
+        <td class="prop"><code>initial-letter-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes use <code>initial-letter: 3</code>. A browser with <code>initial-letter-wrap: first</code> lets only the first line hug the letter shape, while <code>none</code> does no contour wrapping. This engine wraps text in a rectangle beside the letter for either value, so the two boxes look alike.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wrap: none</span><div style="font-size:8pt;line-height:1.3;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;width:96px;"><span style="color:#1f4b99;font-weight:bold;margin-right:4px;initial-letter:3;initial-letter-wrap:none;">D</span>rop cap text runs beside a tall first letter before returning to full width.</div></div><div><span class="cap">wrap: first</span><div style="font-size:8pt;line-height:1.3;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;width:96px;"><span style="color:#1f4b99;font-weight:bold;margin-right:4px;initial-letter:3;initial-letter-wrap:first;">D</span>rop cap text runs beside a tall first letter before returning to full width.</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">134</td>
-        <td class="prop"><code>border-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>border-shape</code> would draw the border along a custom shape instead of the plain box edge. Print note: the engine does not draw custom border shapes, so the labelled box keeps its normal rectangle edge. The declaration is valid and ignored.</td>
-        <td class="effect"><div class="p27-box" style="border: 3px solid #1f4b99; border-shape: rect(0 0 100% 100% round 6px);">border-shape label</div></td>
+        <td class="idx">341</td>
+        <td class="prop"><code>inline-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inline-size: 170px</code> the box width along the writing direction is fixed at 170px, so the blue bar stops well short of the cell edge. The auto box below stretches full width for comparison.</td>
+        <td class="effect"><div><span class="cap">inline-size 170px</span><div style="inline-size:170px;height:30px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:30px;margin-bottom:6px;">170px wide</div><span class="cap">auto</span><div style="height:30px;background:#dbeafe;border:1px solid #1f4b99;text-align:center;font-size:8.5pt;line-height:30px;">Full width</div></div></td>
       </tr>
       <tr>
-        <td class="idx">135</td>
-        <td class="prop"><code>border-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-spacing: 8px 4px</code> the table cells are pushed apart with an 8px gap sideways and a 4px gap up and down. The zero-spacing table packs its cells edge to edge.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">0px</span><table class="p27-tbl" style="border-spacing: 0px;"><tr><td>A</td><td>B</td></tr></table></div><div><span class="cap">8px 4px</span><table class="p27-tbl" style="border-spacing: 8px 4px;"><tr><td>A</td><td>B</td></tr></table></div></div></td>
+        <td class="idx">342</td>
+        <td class="prop"><code>inline-sizing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inline-sizing: stretch</code> an inline box accepts <code>width</code> like a block box does, while <code>normal</code> ignores it. Both spans have <code>width: 90px</code>. In print both spans are only as wide as their text, so the property does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="line-height:30px;"><span style="display:inline;background:#1f4b99;color:#fff;font-size:8.5pt;width:90px;inline-sizing:normal;">inline text</span></div></div><div><span class="cap">stretch</span><div style="line-height:30px;"><span style="display:inline;background:#1f4b99;color:#fff;font-size:8.5pt;width:90px;inline-sizing:stretch;">inline text</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">343</td>
+        <td class="prop"><code>inset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset: 6px 12px</code> on an absolutely positioned box, it is pulled 6px from top and bottom and 12px from left and right inside the grey host. The blue box floats inset on all four sides.</td>
+        <td class="effect"><div class="p69-host"><div class="p69-chip" style="inset:6px 12px;text-align:center;line-height:26px;">inset 6px 12px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">344</td>
+        <td class="prop"><code>inset-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset-block: 6px</code> the box is pulled 6px from the block start and block end (top and bottom here). It leaves a 6px gap above and below inside the host.</td>
+        <td class="effect"><div class="p69-host"><div class="p69-chip" style="inset-block:6px;left:20px;right:20px;text-align:center;line-height:26px;">inset-block 6px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">345</td>
+        <td class="prop"><code>inset-block-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset-block-end: 4px</code> the box is held 4px from the block end (bottom here). It sits near the bottom of the host with only a small gap below.</td>
+        <td class="effect"><div class="p69-host"><div class="p69-chip" style="inset-block-end:4px;left:20px;right:20px;text-align:center;">block-end 4px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">346</td>
+        <td class="prop"><code>inset-block-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset-block-start: 6px</code> the box is held 6px from the block start (top here). It sits near the top of the host with a small gap above.</td>
+        <td class="effect"><div class="p70-host"><div class="p70-chip" style="inset-block-start:6px;left:20px;right:20px;">block-start 6px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">347</td>
+        <td class="prop"><code>inset-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset-inline: 16px</code> the box is pulled 16px from the inline start and end (left and right here). It leaves a 16px gap on both sides.</td>
+        <td class="effect"><div class="p70-host"><div class="p70-chip" style="inset-inline:16px;top:8px;bottom:8px;line-height:22px;">inset-inline 16px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">348</td>
+        <td class="prop"><code>inset-inline-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset-inline-end: 6px</code> the box is held 6px from the inline end (right here). It sits near the right edge of the host with a small gap on the right.</td>
+        <td class="effect"><div class="p70-host"><div class="p70-chip" style="inset-inline-end:6px;top:12px;">inline-end 6px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">349</td>
+        <td class="prop"><code>inset-inline-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset-inline-start: 18px</code> the box is pushed 18px from the inline start (left here). It leaves a clear 18px gap on the left inside the host.</td>
+        <td class="effect"><div class="p70-host"><div class="p70-chip" style="inset-inline-start:18px;top:12px;">inline-start 18px</div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 27 of 125 in testdata/properties. Properties 131-135 of the 625 in documentation/eligible-matrix.md.
+    File 27 of 50 in testdata/properties. Properties 338-349 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-027.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

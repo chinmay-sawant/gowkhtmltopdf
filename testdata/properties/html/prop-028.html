@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-028 - separate property demo file 28 of 125 (5 properties per file).
-  Properties 136-140 of 625: border-start-end-radius,
-  border-start-start-radius, border-style, border-top, border-top-clip.
+  prop-028 - separate property demo file 28 of 50 (12 properties).
+  Properties 350-361 of 625: isolation, justify-content, justify-items, justify-self, left, letter-spacing, lighting-color, line-break, line-clamp, line-fit-edge, line-grid, line-height.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 136-140: border-start-end-radius to border-top-clip</title>
+  <title>CSS property demos 350-361: isolation to line-height</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,14 +87,22 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p28-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+    /* From prop-070 */
+    .p70-host { position: relative; height: 44px; background: #f1f5f9; border: 1px solid #94a3b8; }
+    .p70-chip { position: absolute; background: #1f4b99; color: #fff; font-size: 8pt; padding: 3px 6px; text-align: center; }
+    /* From prop-071 */
+    .p71-flex { display: flex; height: 40px; background: #f1f5f9; border: 1px solid #94a3b8; }
+    .p71-item { background: #1f4b99; color: #fff; font-size: 8.5pt; text-align: center; padding: 4px 8px; }
+    .p71-grid { display: grid; grid-template-columns: 1fr 1fr; height: 42px; background: #f1f5f9; border: 1px solid #94a3b8; }
+    /* From prop-072 */
+    .p72-clamp { font-size: 8.5pt; line-height: 1.3; height: 36px; overflow: hidden; background: #f8fafc; border: 1px solid #94a3b8; padding: 3px 6px; display: -webkit-box; -webkit-box-orient: vertical; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 136 to 140 of 625</h1>
-      <p>Separate property data · file 28 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 350 to 361 of 625</h1>
+      <p>Separate property data · file 28 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -115,40 +124,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">136</td>
-        <td class="prop"><code>border-start-end-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-start-end-radius: 16px</code> the top right corner curves in left-to-right writing, where start is the left side and end is the top. The square box keeps a sharp corner there.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">start-end 16px</span><div class="p28-box" style="border-start-end-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p28-box" style="border-start-end-radius: 0px;">Corner</div></div></div></td>
+        <td class="idx">350</td>
+        <td class="prop"><code>isolation</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>isolation: isolate</code> the group is blended on its own, so a circle with <code>mix-blend-mode: multiply</code> only blends inside the group. With <code>auto</code> the circle multiplies with the orange behind it. In print the auto circle is almost black and the isolated circle stays blue.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><div style="background:#e4572e;padding:6px;"><div style=""><div style="width:34px;height:34px;border-radius:50%;background:#1f4b99;mix-blend-mode:multiply;"></div></div></div></div><div><span class="cap">isolate</span><div style="background:#e4572e;padding:6px;"><div style="isolation:isolate;"><div style="width:34px;height:34px;border-radius:50%;background:#1f4b99;mix-blend-mode:multiply;"></div></div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">137</td>
-        <td class="prop"><code>border-start-start-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-start-start-radius: 16px</code> the top left corner curves in left-to-right writing. The square box keeps a sharp corner there.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">start-start 16px</span><div class="p28-box" style="border-start-start-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p28-box" style="border-start-start-radius: 0px;">Corner</div></div></div></td>
+        <td class="idx">351</td>
+        <td class="prop"><code>justify-content</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>justify-content: space-between</code> flex items are pushed to the two ends with a gap in the middle. The two blue boxes sit at the left and right edges.</td>
+        <td class="effect"><div class="p71-flex" style="justify-content:space-between;align-items:center;"><span class="p71-item">Left</span><span class="p71-item">Right</span></div></td>
       </tr>
       <tr>
-        <td class="idx">138</td>
-        <td class="prop"><code>border-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-style: dashed</code> every edge of the box is drawn as short dashes with gaps. The solid box draws one unbroken line on every edge.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">dashed</span><div class="p28-box" style="border-width: 3px; border-style: dashed; border-color: #1f4b99;">Dashed border</div></div><div><span class="cap">solid</span><div class="p28-box" style="border-width: 3px; border-style: solid; border-color: #1f4b99;">Solid border</div></div></div></td>
+        <td class="idx">352</td>
+        <td class="prop"><code>justify-items</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>justify-items: center</code> grid items are centered in their columns. The two blue boxes sit in the middle of each half of the grid.</td>
+        <td class="effect"><div class="p71-grid" style="justify-items:center;align-items:center;"><span class="p71-item">Center</span><span class="p71-item">Center</span></div></td>
       </tr>
       <tr>
-        <td class="idx">139</td>
-        <td class="prop"><code>border-top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-top: 4px solid #e4572e</code> only the top edge becomes a thick orange line, while the side and bottom edges stay thin blue. The plain box keeps all edges the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">thick top</span><div class="p28-box" style="border-top: 4px solid #e4572e;">Top edge</div></div><div><span class="cap">plain</span><div class="p28-box">Top edge</div></div></div></td>
+        <td class="idx">353</td>
+        <td class="prop"><code>justify-self</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>justify-self: end</code> the single grid item is pushed to the end (right) of its column. It hugs the right edge instead of stretching or centering.</td>
+        <td class="effect"><div class="p71-grid" style="grid-template-columns:1fr;align-items:center;"><span class="p71-item" style="justify-self:end;">End</span></div></td>
       </tr>
       <tr>
-        <td class="idx">140</td>
-        <td class="prop"><code>border-top-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-top-clip: 14pt 6pt</code> a 6pt gap is cut into the top border, starting 14pt from the left end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the top edge in print.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">whole edge</span><div class="p28-box" style="border-top: 8px solid #e4572e; background: #fef3c7; padding-top: 2px;">Top clip</div></div><div><span class="cap">with clip</span><div class="p28-box" style="border-top: 8px solid #e4572e; border-top-clip: 14pt 6pt; background: #fef3c7; padding-top: 2px;">Top clip</div></div></div></td>
+        <td class="idx">354</td>
+        <td class="prop"><code>left</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>left: 22px</code> on an absolutely positioned box, the box is placed 22px from the left edge of its host. It leaves a 22px gap on the left.</td>
+        <td class="effect"><div style="position:relative;height:40px;background:#f1f5f9;border:1px solid #94a3b8;"><div style="position:absolute;left:22px;top:8px;background:#1f4b99;color:#fff;font-size:8.5pt;padding:5px 8px;">left 22px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">355</td>
+        <td class="prop"><code>letter-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>letter-spacing: 5px</code> extra space is added between letters, so the word spreads out wide. Compare with the normal spacing word beside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">letter-spacing 5px</span><div style="font-size:11pt;font-weight:bold;text-align:center;background:#dbeafe;padding:6px 0;letter-spacing:5px;">SPACED</div></div><div><span class="cap">normal</span><div style="font-size:11pt;font-weight:bold;text-align:center;background:#f1f5f9;padding:6px 0;">NORMAL</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">356</td>
+        <td class="prop"><code>lighting-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>lighting-color: #f2b705</code> sets the colour of the light in an SVG lighting filter. Print note: it only acts inside an SVG filter (<code>feDiffuseLighting</code> and friends), so the box here looks the same with or without it.</td>
+        <td class="effect"><svg width="100%" height="40" viewBox="0 0 160 40" style="background:#1e293b;border:1px solid #94a3b8;"><circle cx="50" cy="20" r="14" fill="#94a3b8" style="lighting-color:#f2b705;"/><text x="72" y="24" fill="#1f4b99" font-size="9">lighting #f2b705</text></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">357</td>
+        <td class="prop"><code>line-break</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>line-break: strict</code> picks how strict the line-breaking rules are for punctuation, mostly for Chinese, Japanese and Korean text. Print note: this English sentence breaks at the same spaces with strict, loose or anywhere (a probe showed no difference), so the demo cannot show it.</td>
+        <td class="effect"><div style="font-size:9pt;line-height:1.3;background:#f8fafc;border:1px solid #94a3b8;padding:5px 7px;line-break:strict;">Strict breaks keep punctuation with its word: done, signed, and filed at 10:30 today.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">358</td>
+        <td class="prop"><code>line-clamp</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-clamp: 2</code> the long text is cut off after two lines. Only two lines show in the 36px box and the rest is hidden.</td>
+        <td class="effect"><div class="p72-clamp" style="line-clamp:2;-webkit-line-clamp:2;">This long sentence keeps going with extra words that should be clamped after the second line so only two lines stay visible in this small box.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">359</td>
+        <td class="prop"><code>line-fit-edge</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>line-fit-edge: trim-start</code> is a draft property for which edge of a line box is used when fitting it. Print note: the lines look the same here with or without it.</td>
+        <td class="effect"><div style="font-size:9pt;line-height:1.35;background:#f8fafc;border:1px solid #94a3b8;padding:5px 7px;line-fit-edge:trim-start;">Line fit edge label</div></td>
+      </tr>
+      <tr>
+        <td class="idx">360</td>
+        <td class="prop"><code>line-grid</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>line-grid: all</code> would align the baselines of text to a shared grid across columns. Print note: the engine lists this property as unsupported, so the two lines look the same.</td>
+        <td class="effect"><div style="font-size:9pt;line-height:18px;background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;line-grid:all;">First grid line<br>Second grid line</div></td>
+      </tr>
+      <tr>
+        <td class="idx">361</td>
+        <td class="prop"><code>line-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-height: 2</code> the gap between the two text lines doubles, so the lines sit far apart in a tall box. Compare with the tight normal leading beside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">line-height 2</span><div style="font-size:9pt;line-height:2;background:#dbeafe;text-align:center;">Line one<br>Line two</div></div><div><span class="cap">normal</span><div style="font-size:9pt;line-height:1.2;background:#f1f5f9;text-align:center;">Line one<br>Line two</div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 28 of 125 in testdata/properties. Properties 136-140 of the 625 in documentation/eligible-matrix.md.
+    File 28 of 50 in testdata/properties. Properties 350-361 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-028.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

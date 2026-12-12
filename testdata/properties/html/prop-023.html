@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-023 - separate property demo file 23 of 125 (5 properties per file).
-  Properties 111-115 of 625: border-inline-end-width, border-inline-start,
-  border-inline-start-clip, border-inline-start-color,
-  border-inline-start-radius.
+  prop-023 - separate property demo file 23 of 50 (13 properties).
+  Properties 287-299 of 625: font-palette, font-size, font-size-adjust, font-style, font-synthesis, font-synthesis-position, font-synthesis-small-caps, font-synthesis-style, font-synthesis-weight, font-variant, font-variant-alternates, font-variant-caps, font-variant-east-asian.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -13,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 111-115 of 625: border-inline-end-width to border-inline-start-radius</title>
+  <title>CSS property demos 287-299: font-palette to font-variant-east-asian</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -78,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -91,8 +91,8 @@
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 111 to 115 of 625</h1>
-      <p>Separate property data · file 23 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 287 to 299 of 625</h1>
+      <p>Separate property data · file 23 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -114,45 +114,148 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">111</td>
-        <td class="prop"><code>border-inline-end-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-end-width: 5px</code> only the right edge becomes thick in left-to-right horizontal writing, while the other edges stay thin.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-inline-end-width: 5px;">Right edge thick</div></td>
-      </tr>
-      <tr>
-        <td class="idx">112</td>
-        <td class="prop"><code>border-inline-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-start: 4px solid #1f4b99</code> only the left edge gets a thick blue border in left-to-right horizontal writing, because the inline start is the left side there.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-inline-start: 4px solid #1f4b99;">Left edge only</div></td>
-      </tr>
-      <tr>
-        <td class="idx">113</td>
-        <td class="prop"><code>border-inline-start-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-start-clip: 14pt 6pt</code> a 6pt gap is cut into the left border, starting 14pt from the top end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the left edge in print.</td>
+        <td class="idx">287</td>
+        <td class="prop"><code>font-palette</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-palette: dark</code> a colour font draws its glyphs with the font's dark palette instead of its default one. The demo uses the test font Palette Demo, which carries two palettes. In print the default text is black and the dark palette text is orange.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-start-clip: 14pt 6pt;">Edge</div></div>
+            <div><span class="cap">default</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;white-space:nowrap;font-family:'Palette Demo';font-size:15pt;">Palette Ag</div></div>
+            <div><span class="cap">dark</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;white-space:nowrap;font-family:'Palette Demo';font-size:15pt;font-palette:dark;">Palette Ag</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">114</td>
-        <td class="prop"><code>border-inline-start-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-start-color: #e4572e</code> on a box with solid borders all round, only the left edge turns orange in left-to-right horizontal writing.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-inline-start-color: #e4572e;">Left edge orange</div></td>
+        <td class="idx">288</td>
+        <td class="prop"><code>font-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-size: 18pt</code> the text is set almost twice the normal body size, so the word on the right stands large. The left box uses a smaller size for comparison.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">9pt</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:9pt;">Settlement</div></div>
+            <div><span class="cap">18pt</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size: 18pt;">Settlement</div></div>
+          </div>
+        </td>
       </tr>
       <tr>
-        <td class="idx">115</td>
-        <td class="prop"><code>border-inline-start-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-start-radius: 14px</code> the two left corners of the bordered box curve away in left-to-right horizontal writing, while the right corners stay square.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-inline-start-radius: 14px;">Left corners curve</div></td>
+        <td class="idx">289</td>
+        <td class="prop"><code>font-size-adjust</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-size-adjust: 0.7</code> the font is scaled so its lower case letters take up 0.7 of the font size, which makes them larger. In print the adjusted text is visibly larger than the default text beside it.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:12pt;white-space:nowrap;">x-height Ag</div></div>
+            <div><span class="cap">adjust 0.7</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:12pt;white-space:nowrap;font-size-adjust: 0.7;">x-height Ag</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">290</td>
+        <td class="prop"><code>font-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-style: italic</code> the text slants and uses the italic forms of the letters. Compare with upright text on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">Italic text</div></div>
+            <div><span class="cap">italic</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;font-style: italic;">Italic text</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">291</td>
+        <td class="prop"><code>font-synthesis</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis: none</code> the engine must not fake a bold or italic face when the font has none. The demo uses Palette Demo, which has one regular face. In print the left text is faked bold and italic, and the right text stays in the regular upright face.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">synthesis allowed</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;white-space:nowrap;font-family:'Palette Demo';font-size:13pt;font-weight:700;font-style:italic;">Synthesis</div></div>
+            <div><span class="cap">synthesis none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;white-space:nowrap;font-family:'Palette Demo';font-size:13pt;font-weight:700;font-style:italic;font-synthesis:none;">Synthesis</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">292</td>
+        <td class="prop"><code>font-synthesis-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes ask for subscript and superscript digits with <code>font-variant-position</code>. The font has no sub or sup glyphs, so the left box fakes them by shrinking and shifting the digit. The right box sets <code>font-synthesis-position: none</code>, which stops the faking, so its digits stay full size on the baseline.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">synthesis auto</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">H<span style="font-variant-position:sub;">2</span>O x<span style="font-variant-position:super;">2</span></div></div><div><span class="cap">position none</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">H<span style="font-variant-position:sub;font-synthesis-position:none;">2</span>O x<span style="font-variant-position:super;font-synthesis-position:none;">2</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">293</td>
+        <td class="prop"><code>font-synthesis-small-caps</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis-small-caps: none</code> the engine must not fake small caps when the font has no small cap face. Both boxes use <code>font-variant-caps: small-caps</code>. In print the left box shows lower case letters replaced by capitals, and the right box keeps the mixed case as typed, so the two boxes differ.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">small caps</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-caps: small-caps;">Small Caps Text</div></div>
+            <div><span class="cap">no synthesis</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-caps: small-caps;font-synthesis-small-caps: none;">Small Caps Text</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">294</td>
+        <td class="prop"><code>font-synthesis-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis-style: none</code> the engine must not fake an italic face when the font has none. The demo uses Palette Demo, which has one regular face. In print the left text is slanted by synthesis and the right text stays upright.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">italic</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;white-space:nowrap;font-family:'Palette Demo';font-size:13pt;font-style:italic;">Slanted Text</div></div>
+            <div><span class="cap">no synthesis</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;white-space:nowrap;font-family:'Palette Demo';font-size:13pt;font-style:italic;font-synthesis-style:none;">Slanted Text</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">295</td>
+        <td class="prop"><code>font-synthesis-weight</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis-weight: none</code> the engine must not fake a bold face when the font has none. The demo uses Palette Demo, which has one regular face. In print the left text is faked bold and the right text stays in regular weight.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">weight 700</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;white-space:nowrap;font-family:'Palette Demo';font-size:13pt;font-weight:700;">Heavy Text</div></div>
+            <div><span class="cap">no synthesis</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;white-space:nowrap;font-family:'Palette Demo';font-size:13pt;font-weight:700;font-synthesis-weight:none;">Heavy Text</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">296</td>
+        <td class="prop"><code>font-variant</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-variant: small-caps</code> the shorthand turns on small capital forms, so lower case letters show as smaller capitals next to full height capitals. Compare with normal text on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">Variant Text AB</div></div>
+            <div><span class="cap">small-caps</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant: small-caps;">Variant Text AB</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">297</td>
+        <td class="prop"><code>font-variant-alternates</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes use the Gowk Features test font, which has an upside-down alternate for a and g. The right box sets <code>font-variant-alternates: stylistic(1)</code>, so the a and the g in "Stylistic a g" switch to the alternates. The left box keeps the normal letters.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:12pt;white-space:nowrap;">Stylistic a g</div></div>
+            <div><span class="cap">stylistic 1</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:12pt;white-space:nowrap;font-variant-alternates: stylistic(1);">Stylistic a g</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">298</td>
+        <td class="prop"><code>font-variant-caps</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-variant-caps: small-caps</code> lower case letters become smaller capitals while true capitals stay full height. Compare with normal text on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">Caps Text AB</div></div>
+            <div><span class="cap">small-caps</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-caps: small-caps;">Caps Text AB</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">299</td>
+        <td class="prop"><code>font-variant-east-asian</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes use the Gowk Features test font, which has em-wide forms for 1, 2, 3, A, B and C. The right box sets <code>font-variant-east-asian: full-width</code>, so those characters spread out to about one em each. The left box keeps the normal narrow digits and letters.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal width</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:10pt;white-space:nowrap;">123 ABC</div></div>
+            <div><span class="cap">full-width</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:10pt;white-space:nowrap;font-variant-east-asian: full-width;">123 ABC</div></div>
+          </div>
+        </td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 23 of 125 in testdata/properties. Properties 111-115 of the 625 in documentation/eligible-matrix.md.
+    File 23 of 50 in testdata/properties. Properties 287-299 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-023.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

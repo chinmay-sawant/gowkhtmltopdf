@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-018 - separate property demo file 18 of 125 (5 properties per file).
-  Properties 86-90 of 625: border-bottom-left-radius,
-  border-bottom-radius, border-bottom-right-radius, border-bottom-style,
-  border-bottom-width.
+  prop-018 - separate property demo file 18 of 50 (13 properties).
+  Properties 222-234 of 625: corner-end-start-shape, corner-inline-end, corner-inline-end-shape, corner-inline-start, corner-inline-start-shape, corner-left, corner-left-shape, corner-right, corner-right-shape, corner-shape, corner-start-end, corner-start-end-shape, corner-start-start.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -13,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 86-90 of 625: border-bottom-left-radius to border-bottom-width</title>
+  <title>CSS property demos 222-234: corner-end-start-shape to corner-start-start</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -78,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,13 +86,32 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-045 */
+    .p045-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+    /* From prop-046 */
+    .p046-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+    /* From prop-047 */
+    .p047-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 86 to 90 of 625</h1>
-      <p>Separate property data · file 18 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 222 to 234 of 625</h1>
+      <p>Separate property data · file 18 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -114,40 +133,153 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">86</td>
-        <td class="prop"><code>border-bottom-left-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-bottom-left-radius: 16px</code> only the bottom left corner of the bordered box curves away. The other three corners stay square.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-bottom-left-radius: 16px;">Bottom left curves</div></td>
+        <td class="idx">222</td>
+        <td class="prop"><code>corner-end-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-end-start-shape: squircle</code> the bottom left corner takes a squircle curve, which bulges out more than a plain round corner. The demo uses a 44px radius so the shape is easy to see. In print the left box has a squarer, fuller corner and the plain box beside it has a round one.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">end-start-shape: squircle</span><div class="p045-box" style="border-radius:44px;corner-end-start-shape:squircle;">End-start squircle</div></div>
+            <div><span class="cap">plain</span><div class="p045-box" style="border-radius:44px;">Plain box</div></div>
+          </div>
+        </td>
       </tr>
       <tr>
-        <td class="idx">87</td>
-        <td class="prop"><code>border-bottom-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-bottom-radius: 14px</code> the two bottom corners of the bordered box curve away, while the top corners stay square.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-bottom-radius: 14px;">Bottom corners curve</div></td>
+        <td class="idx">223</td>
+        <td class="prop"><code>corner-inline-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-inline-end: 16px round</code> on a box, the two right corners get a 16px round curve. In print the target box shows the 16px curve at the two right corners, while the plain box beside it keeps its 3px corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">inline-end: round</span><div class="p045-box" style="corner-inline-end:16px round;">Inline-end round</div></div>
+            <div><span class="cap">plain</span><div class="p045-box">Plain box</div></div>
+          </div>
+        </td>
       </tr>
       <tr>
-        <td class="idx">88</td>
-        <td class="prop"><code>border-bottom-right-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-bottom-right-radius: 16px</code> only the bottom right corner of the bordered box curves away. The other three corners stay square.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-bottom-right-radius: 16px;">Bottom right curves</div></td>
+        <td class="idx">224</td>
+        <td class="prop"><code>corner-inline-end-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-inline-end-shape: notch</code> on a box, the two right corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the two right corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">inline-end-shape: notch</span><div class="p045-box" style="border-radius:16px;corner-inline-end-shape:notch;">End notch</div></div>
+            <div><span class="cap">plain</span><div class="p045-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
       </tr>
       <tr>
-        <td class="idx">89</td>
-        <td class="prop"><code>border-bottom-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-bottom-style: dashed</code> only the bottom edge becomes a row of dashes, while the other three edges stay solid.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-bottom-style: dashed;">Bottom edge dashed</div></td>
+        <td class="idx">225</td>
+        <td class="prop"><code>corner-inline-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-inline-start: 16px scoop</code> on a box, the two left corners should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the two left corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">inline-start: scoop</span><div class="p045-box" style="corner-inline-start:16px scoop;">Inline-start scoop</div></div>
+            <div><span class="cap">plain</span><div class="p045-box">Plain box</div></div>
+          </div>
+        </td>
       </tr>
       <tr>
-        <td class="idx">90</td>
-        <td class="prop"><code>border-bottom-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-bottom-width: 5px</code> only the bottom edge becomes thick, while the other three edges stay thin.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-bottom-width: 5px;">Bottom edge thick</div></td>
+        <td class="idx">226</td>
+        <td class="prop"><code>corner-inline-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-inline-start-shape: bevel</code> on a box, the two left corners should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the two left corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">inline-start-shape: bevel</span><div class="p046-box" style="border-radius:16px;corner-inline-start-shape:bevel;">Inline-start bevel</div></div>
+            <div><span class="cap">plain</span><div class="p046-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">227</td>
+        <td class="prop"><code>corner-left</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-left: 16px round</code> on a box, the two left corners get a 16px round curve. In print the target box shows the 16px curve at the two left corners, while the plain box beside it keeps its 3px corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">left: round</span><div class="p046-box" style="corner-left:16px round;">Left round</div></div>
+            <div><span class="cap">plain</span><div class="p046-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">228</td>
+        <td class="prop"><code>corner-left-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-left-shape: squircle</code> the two left corner takes a squircle curve, which bulges out more than a plain round corner. The demo uses a 44px radius so the shape is easy to see. In print the left box has a squarer, fuller corner and the plain box beside it has a round one.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">left-shape: squircle</span><div class="p046-box" style="border-radius:44px;corner-left-shape:squircle;">Left squircle</div></div>
+            <div><span class="cap">plain</span><div class="p046-box" style="border-radius:44px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">229</td>
+        <td class="prop"><code>corner-right</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-right: 16px bevel</code> on a box, the two right corners should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the two right corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">right: bevel</span><div class="p046-box" style="corner-right:16px bevel;">Right bevel</div></div>
+            <div><span class="cap">plain</span><div class="p046-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">230</td>
+        <td class="prop"><code>corner-right-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-right-shape: scoop</code> on a box, the two right corners should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the two right corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">right-shape: scoop</span><div class="p046-box" style="border-radius:16px;corner-right-shape:scoop;">Right scoop</div></div>
+            <div><span class="cap">plain</span><div class="p046-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">231</td>
+        <td class="prop"><code>corner-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-shape: notch</code> on a box, all four corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at all four corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">corner-shape: notch</span><div class="p047-box" style="border-radius:16px;corner-shape:notch;">All corners notch</div></div>
+            <div><span class="cap">plain</span><div class="p047-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">232</td>
+        <td class="prop"><code>corner-start-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-start-end: 16px bevel</code> on a box, the top right corner should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the top right corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">start-end: bevel</span><div class="p047-box" style="corner-start-end:16px bevel;">Start-end bevel</div></div>
+            <div><span class="cap">plain</span><div class="p047-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">233</td>
+        <td class="prop"><code>corner-start-end-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-start-end-shape: squircle</code> the top right corner takes a squircle curve, which bulges out more than a plain round corner. The demo uses a 44px radius so the shape is easy to see. In print the left box has a squarer, fuller corner and the plain box beside it has a round one.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">start-end-shape: squircle</span><div class="p047-box" style="border-radius:44px;corner-start-end-shape:squircle;">Start-end squircle</div></div>
+            <div><span class="cap">plain</span><div class="p047-box" style="border-radius:44px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">234</td>
+        <td class="prop"><code>corner-start-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-start-start: 16px round</code> on a box, the top left corner get a 16px round curve. In print the target box shows the 16px curve at the top left corner, while the plain box beside it keeps its 3px corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">start-start: round</span><div class="p047-box" style="corner-start-start:16px round;">Start-start round</div></div>
+            <div><span class="cap">plain</span><div class="p047-box">Plain box</div></div>
+          </div>
+        </td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 18 of 125 in testdata/properties. Properties 86-90 of the 625 in documentation/eligible-matrix.md.
+    File 18 of 50 in testdata/properties. Properties 222-234 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-018.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

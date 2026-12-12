@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-043 - separate property demo file 43 of 125 (5 properties per file).
-  Properties 211-215 of 625: corner-block-start, corner-block-start-shape,
-  corner-bottom, corner-bottom-left, corner-bottom-left-shape.
+  prop-043 - separate property demo file 43 of 50 (12 properties).
+  Properties 530-541 of 625: stop-color, stop-opacity, string-set, stroke, stroke-align, stroke-alignment, stroke-break, stroke-color, stroke-dash-corner, stroke-dash-justify, stroke-dashadjust, stroke-dasharray.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 211-215: corner-block-start to corner-bottom-left-shape</title>
+  <title>CSS property demos 530-541: stop-color to stroke-dasharray</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,18 +87,36 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p043-box {
-      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
-      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
-      text-align: center; line-height: 13px;
+    /* From prop-106 */
+    .p106-wrap {
+      height: 46px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
+      font-size: 8pt; border-radius: 3px; overflow: hidden;
     }
+    .p106-float {
+      float: left; width: 42px; height: 42px; margin-right: 6px; background: #1f4b99;
+    }
+    .p106-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    .p106-page {
+      height: 40px; border: 2px solid #1f4b99; background: #eef3fb; border-radius: 3px;
+      text-align: center; padding-top: 10px; font-size: 8.5pt;
+    }
+    /* From prop-107 */
+    .p107-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    .p107-string {
+      height: 40px; border: 1px solid #b8c0cc; background: #eef3fb; border-radius: 3px;
+      text-align: center; padding-top: 10px; font-size: 9pt;
+    }
+    /* From prop-108 */
+    .p108-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    /* From prop-109 */
+    .p109-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 211 to 215 of 625</h1>
-      <p>Separate property data · file 43 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 530 to 541 of 625</h1>
+      <p>Separate property data · file 43 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -119,57 +138,124 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">211</td>
-        <td class="prop"><code>corner-block-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-block-start: 16px squircle</code> on a box, the two top corners should take a squircle curve. In print the target box shows 16px curved top corners and the plain box beside it keeps its 3px corners. The two differ in radius; a squircle and a round curve at 16px are hard to tell apart.</td>
+        <td class="idx">530</td>
+        <td class="prop"><code>stop-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stop-color: #e4572e</code> on the middle stop of a gradient, that part of the gradient is orange, so the bar runs from blue through orange to yellow. In print the bar shows all three colours blending across its width.</td>
+        <td class="effect"><svg width="100%" height="38" viewBox="0 0 200 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p106g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#1f4b99;"/><stop offset="0.5" style="stop-color:#e4572e;"/><stop offset="1" style="stop-color:#f2b705;"/></linearGradient></defs><rect x="2" y="4" width="196" height="30" rx="3" fill="url(#p106g)"/><text x="100" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Blue orange yellow</text></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">531</td>
+        <td class="prop"><code>stop-opacity</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stop-opacity: 0.2</code> on the middle stop of a gradient, the middle turns mostly see-through, so the bar fades pale in the middle and deepens again at both ends. In print the left bar fades to a pale middle and the right bar (opacity 1) stays solid blue.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">block-start: squircle</span><div class="p043-box" style="corner-block-start:16px squircle;">Block-start squircle</div></div>
-            <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
+            <div><span class="cap">0.2</span><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p107a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#1f4b99;"/><stop offset="0.5" style="stop-color:#1f4b99;stop-opacity:0.2;"/><stop offset="1" style="stop-color:#1f4b99;"/></linearGradient></defs><rect x="2" y="7" width="116" height="24" fill="url(#p107a)"/></svg></div>
+            <div><span class="cap">1</span><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p107b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#1f4b99;"/><stop offset="0.5" style="stop-color:#1f4b99;stop-opacity:1;"/><stop offset="1" style="stop-color:#1f4b99;"/></linearGradient></defs><rect x="2" y="7" width="116" height="24" fill="url(#p107b)"/></svg></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">212</td>
-        <td class="prop"><code>corner-block-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-block-start-shape: bevel</code> on a box, the two top corners should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the two top corners, and the plain box beside it keeps its round corners.</td>
+        <td class="idx">532</td>
+        <td class="prop"><code>string-set</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>string-set: chapter content(text)</code> copies the heading text into a named string that a page margin box can print as a running header. Print note: this demo has no margin box that uses the string, so no header appears.</td>
+        <td class="effect"><div class="p107-string" style="string-set:chapter content(text);">Chapter heading text</div></td>
+      </tr>
+      <tr>
+        <td class="idx">533</td>
+        <td class="prop"><code>stroke</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke: #e4572e</code> on a shape, an orange outline is drawn around the edge of the shape. With no stroke the shape has no coloured outline. The pair shows the same pale blue shape with an orange outline on the left and none on the right. In the PDF the orange outline is the expected result.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">block-start-shape</span><div class="p043-box" style="border-radius:16px;corner-block-start-shape:bevel;">Block-start bevel</div></div>
-            <div><span class="cap">plain</span><div class="p043-box" style="border-radius:16px;">Plain box</div></div>
+            <div><span class="cap">stroke</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="7" width="104" height="24" style="stroke:#e4572e;stroke-width:3;fill:#dbeafe;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Box</text></svg></div></div>
+            <div><span class="cap">no stroke</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="7" width="104" height="24" style="stroke:none;fill:#dbeafe;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Box</text></svg></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">213</td>
-        <td class="prop"><code>corner-bottom</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-bottom: 16px round</code> on a box, the two bottom corners get a 16px round curve. In print the target box shows the 16px curve at the two bottom corners, while the plain box beside it keeps its 3px corners.</td>
+        <td class="idx">534</td>
+        <td class="prop"><code>stroke-align</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-align: inset</code> the thick outline sits inside the rectangle edge instead of straddling it. In print the left rectangle has its outline drawn inward, so it looks thinner outside and the blue fill is smaller than in the centred one on the right. The value <code>inside</code> is not valid, so the demo uses <code>inset</code>.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">bottom: round</span><div class="p043-box" style="corner-bottom:16px round;">Bottom round</div></div>
-            <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
+            <div><span class="cap">inset</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-align:inset;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">center</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-align:center;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">214</td>
-        <td class="prop"><code>corner-bottom-left</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-bottom-left: 16px scoop</code> on a box, the bottom left corner should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the bottom left corner, and the plain box beside it keeps its round corners.</td>
+        <td class="idx">535</td>
+        <td class="prop"><code>stroke-alignment</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-alignment: inner</code> the thick outline of the shape should sit fully on the inner side of the shape edge, so the outer size of the filled shape does not grow. In print the inner shape is drawn smaller than the center one, so the alignment is applied and the pair differs.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">bottom-left: scoop</span><div class="p043-box" style="corner-bottom-left:16px scoop;">Bottom-left scoop</div></div>
-            <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
+            <div><span class="cap">inner</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-alignment:inner;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">center</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-alignment:center;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">215</td>
-        <td class="prop"><code>corner-bottom-left-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-bottom-left-shape: notch</code> on a box, the bottom left corner should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the bottom left corner, and the plain box beside it keeps its round corners.</td>
+        <td class="idx">536</td>
+        <td class="prop"><code>stroke-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-break: none</code> the dashed outline of the shape should run on through its corners without restarting the dash pattern at each corner, so the dashes stay even all the way round. In print here both dashed outlines look identical, with no corner restart difference visible between the left shape and the default on the right.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">bottom-left-shape</span><div class="p043-box" style="border-radius:16px;corner-bottom-left-shape:notch;">Bottom-left notch</div></div>
-            <div><span class="cap">plain</span><div class="p043-box" style="border-radius:16px;">Plain box</div></div>
+            <div><span class="cap">none</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-break:none;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">537</td>
+        <td class="prop"><code>stroke-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-color: #e4572e</code> the outline of the shape should be painted orange instead of blue. The pair sets the same outline to orange on the left and to blue on the right so the colour change can be checked by eye. In the PDF the orange outline is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">#e4572e</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-color:#e4572e;stroke-width:3;fill:none;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Outline</text></svg></div></div>
+            <div><span class="cap">#1f4b99</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-color:#1f4b99;stroke-width:3;fill:none;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Outline</text></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">538</td>
+        <td class="prop"><code>stroke-dash-corner</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-dash-corner: none</code> the dashes on the outline should not be specially clipped or joined at the corners, so a dash runs through each corner in the ordinary way. In print here both dashed outlines look identical, with no corner handling difference visible.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">none</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dash-corner:none;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">539</td>
+        <td class="prop"><code>stroke-dash-justify</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-dash-justify: stretch</code> the dash pattern should stretch so the dashes spread evenly along the whole outline and end cleanly at the far corner. In print the two outlines differ: the left one has no dash at its top left corner and its dashes start at a different place than the right one, but the dashes are not visibly stretched to end evenly.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">stretch</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dash-justify:stretch;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">540</td>
+        <td class="prop"><code>stroke-dashadjust</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-dashadjust: stretch</code> the dash gaps are adjusted so a whole number of dashes fits the outline. With <code>compress</code> the dashes are squeezed instead. In print the dash spacing differs slightly between the two rectangles.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">stretch</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashadjust:stretch;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">compress</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashadjust:compress;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">541</td>
+        <td class="prop"><code>stroke-dasharray</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-dasharray: 7 4</code> the outline is drawn as 7px long dashes separated by 4px gaps, repeating all the way round the shape. With no dash pattern the outline is one solid line. The pair compares the dashed outline with the solid one. In the PDF the repeating dashes are the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">7 4</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dasharray:7 4;stroke:#1f4b99;stroke-width:3;fill:none;"/></svg></div></div>
+            <div><span class="cap">solid</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;fill:none;"/></svg></div></div>
           </div>
         </td>
       </tr>
@@ -177,7 +263,7 @@
   </table>
 
   <footer class="note">
-    File 43 of 125 in testdata/properties. Properties 211-215 of the 625 in documentation/eligible-matrix.md.
+    File 43 of 50 in testdata/properties. Properties 530-541 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-043.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

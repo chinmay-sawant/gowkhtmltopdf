@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-036 - separate property demo file 36 of 125 (5 properties per file).
-  Properties 176-180 of 625: column-rule, column-rule-break,
-  column-rule-color, column-rule-inset, column-rule-inset-cap.
+  prop-036 - separate property demo file 36 of 50 (12 properties).
+  Properties 446-457 of 625: overflow-clip-margin-inline-end, overflow-clip-margin-inline-start, overflow-clip-margin-left, overflow-clip-margin-right, overflow-clip-margin-top, overflow-inline, overflow-wrap, overflow-x, overflow-y, padding, padding-block, padding-block-end.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 176-180: column-rule to column-rule-inset-cap</title>
+  <title>CSS property demos 446-457: overflow-clip-margin-inline-end to padding-block-end</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -88,15 +87,15 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p36-text { font-size: 8pt; line-height: 1.35; }
-    .p36-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
+    /* From prop-091 */
+    tr.src-prop-091 .pair > div { min-width: 0; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 176 to 180 of 625</h1>
-      <p>Separate property data · file 36 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 446 to 457 of 625</h1>
+      <p>Separate property data · file 36 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -118,40 +117,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">176</td>
-        <td class="prop"><code>column-rule</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule: 2px solid #e4572e</code> a 2px orange line is drawn in the gutter between the two columns. The effect cell shows only the ruled box, with no plain box beside it for comparison.</td>
-        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #e4572e;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">446</td>
+        <td class="prop"><code>overflow-clip-margin-inline-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-inline-end: 18px</code> on a box with <code>overflow: clip</code>, the clip edge on the right moves 18px past the padding edge. In print the chip is cut flush at the right border in the left box and shows its overhang past the border in the right box.</td>
+        <td class="effect"><div class="pair" style="padding-right:30px;"><div><span class="cap">clipped at edge</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;right:-12px;top:9px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-inline-end:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;right:-12px;top:9px;">chip</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">177</td>
-        <td class="prop"><code>column-rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>column-rule-break: avoid</code> tells the vertical rule between columns not to break where the box breaks over a page edge. Print note: this cell never reaches a page edge, so a single unbroken rule shows with or without it.</td>
-        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #64748b; column-rule-break: avoid;">Rule break label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">447</td>
+        <td class="prop"><code>overflow-clip-margin-inline-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-inline-start: 18px</code> on a clipped box, the clip edge on the left moves 18px past the padding edge. In print the chip is cut flush at the left border in the left box and shows its overhang past the border in the right box.</td>
+        <td class="effect"><div class="pair" style="padding-right:30px;gap:26px;"><div><span class="cap">clipped at edge</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;left:-12px;top:9px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-inline-start:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;left:-12px;top:9px;">chip</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">178</td>
-        <td class="prop"><code>column-rule-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-color: #e4572e</code> only the colour of the centre line changes to orange. The grey box beside it keeps a grey centre line.</td>
-        <td class="effect"><div class="pair stack"><div><span class="cap">orange rule</span><div class="p36-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: solid; column-rule-color: #e4572e;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">grey rule</span><div class="p36-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: solid; column-rule-color: #64748b;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+        <td class="idx">448</td>
+        <td class="prop"><code>overflow-clip-margin-left</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-left: 18px</code> on a clipped box, the clip edge on the physical left moves 18px past the padding edge. In print the chip is cut flush at the left border in the left box and shows its overhang past the border in the right box.</td>
+        <td class="effect"><div class="pair" style="padding-right:30px;gap:26px;"><div><span class="cap">clipped at edge</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;left:-12px;top:9px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-left:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;left:-12px;top:9px;">chip</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">179</td>
-        <td class="prop"><code>column-rule-inset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-inset: 5px</code> the centre rule should stop 5px short of the column edges at both ends. In print the rule is shortened at both ends, as expected. No full length rule sits beside it for comparison.</td>
-        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset: 5px;">Inset label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">449</td>
+        <td class="prop"><code>overflow-clip-margin-right</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-right: 18px</code> on a clipped box, the clip edge on the physical right moves 18px past the padding edge. In print the chip is cut flush at the right border in the left box and shows its overhang past the border in the right box.</td>
+        <td class="effect"><div class="pair" style="padding-right:30px;"><div><span class="cap">clipped at edge</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;right:-12px;top:9px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-right:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;right:-12px;top:9px;">chip</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">180</td>
-        <td class="prop"><code>column-rule-inset-cap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-rule-inset-cap: 12px</code> the column rule stops 12px short at both ends instead of running the full height. In print the rule is visibly shorter than the column text on both ends.</td>
-        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap: 12px;">Cap label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">450</td>
+        <td class="prop"><code>overflow-clip-margin-top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-top: 18px</code> on a clipped box, the clip edge on the top moves 18px past the padding edge. In print the chip is cut flush at the top border in the left box and shows its overhang above the border in the right box.</td>
+        <td class="effect"><div class="pair" style="padding-right:30px;"><div><span class="cap">clipped at edge</span><div style="position:relative;margin-top:12px;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;top:-10px;left:34px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;margin-top:12px;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-top:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;top:-10px;left:34px;">chip</div></div></div></div></td>
+      </tr>
+      <tr class="src-prop-091">
+        <td class="idx">451</td>
+        <td class="prop"><code>overflow-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-inline: hidden</code> on a one-line box, text past the inline edges is clipped instead of spilling out. The left box has no overflow rule and the long line spills past its right edge. The right box sets <code>hidden</code> and the line is cut off at the box edge.</td>
+        <td class="effect"><div class="pair" style="gap:28px;"><div><span class="cap">visible</span><div style="width:70px;height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;white-space:nowrap;">text wider than box</div></div><div><span class="cap">hidden</span><div style="width:70px;height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;overflow-inline:hidden;white-space:nowrap;">text wider than box</div></div></div></td>
+      </tr>
+      <tr class="src-prop-091">
+        <td class="idx">452</td>
+        <td class="prop"><code>overflow-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-wrap: anywhere</code>, a long word with no spaces would break at any point needed to fit the box. In PDF print both words break onto a second line after the same letters, with only the final c dropping down, so the pair looks the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:40px;border:1px solid #8899aa;background:#e8eef8;padding:4px 6px;font-size:8.5pt;word-break:normal;">supercalifragilistic</div></div><div><span class="cap">anywhere</span><div style="height:40px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:4px 6px;font-size:8.5pt;overflow-wrap:anywhere;">supercalifragilistic</div></div></div></td>
+      </tr>
+      <tr class="src-prop-091">
+        <td class="idx">453</td>
+        <td class="prop"><code>overflow-x</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-x: hidden</code> on a one-line box, text past the right edge is cut off instead of spilling out. The left box has no overflow rule and the long line spills past its right edge. The right box sets <code>hidden</code> and the line is cut off at the box edge.</td>
+        <td class="effect"><div class="pair" style="gap:28px;"><div><span class="cap">visible</span><div style="width:70px;height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;white-space:nowrap;">text wider than box</div></div><div><span class="cap">hidden</span><div style="width:70px;height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;overflow-x:hidden;white-space:nowrap;">text wider than box</div></div></div></td>
+      </tr>
+      <tr class="src-prop-091">
+        <td class="idx">454</td>
+        <td class="prop"><code>overflow-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-y: hidden</code> on a short box, lines past the bottom edge would be cut off instead of spilling below. In PDF print the short box grows to fit both lines, so it is as tall as the plain box and nothing is cut.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">tall plain</span><div style="height:44px;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;font-size:8pt;line-height:15px;">Line one<br>Line two</div></div><div><span class="cap">short + hidden</span><div style="height:22px;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;font-size:8pt;line-height:15px;overflow-y:hidden;">Line one<br>Line two</div></div></div></td>
+      </tr>
+      <tr class="src-prop-091">
+        <td class="idx">455</td>
+        <td class="prop"><code>padding</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding: 10px 16px</code> space is added inside the box, 10px at top and bottom and 16px at left and right, pushing the word away from every border. The dark box on the right is larger on all sides than the plain light box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">10px 16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding:10px 16px;">Pad</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">456</td>
+        <td class="prop"><code>padding-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-block: 12px 16px</code> space is added inside the box at the block start and block end (top and bottom in left-to-right text), 12px at the top and 16px at the bottom, so the word sits lower and the dark box grows taller. The plain box has only the small base padding. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">block 12/16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-left:8px;padding-right:8px;font-size:8.5pt;padding-block:12px 16px;">Pad</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">457</td>
+        <td class="prop"><code>padding-block-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>padding-block-end: 16px</code> space is added inside the box at the block end (the bottom in left-to-right text), so the word is pushed up and the dark box grows 16px taller at the bottom. The plain box has only the small base padding. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">block-end 16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-left:8px;padding-right:8px;padding-top:5px;font-size:8.5pt;padding-block-end:16px;">Pad</div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 36 of 125 in testdata/properties. Properties 176-180 of the 625 in documentation/eligible-matrix.md.
+    File 36 of 50 in testdata/properties. Properties 446-457 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-036.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

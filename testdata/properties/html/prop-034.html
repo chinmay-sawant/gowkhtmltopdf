@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-034 - separate property demo file 34 of 125 (5 properties per file).
-  Properties 166-170 of 625: clip-rule, color, color-adjust,
-  color-interpolation, color-interpolation-filters.
+  prop-034 - separate property demo file 34 of 50 (12 properties).
+  Properties 422-433 of 625: object-position, object-view-box, offset, offset-anchor, offset-distance, offset-path, offset-position, offset-rotate, opacity, order, orphans, outline.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 166-170: clip-rule to color-interpolation-filters</title>
+  <title>CSS property demos 422-433: object-position to outline</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -86,14 +87,27 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p34-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+    /* From prop-085 */
+    .m85frame { height: 40px; background: #dbeafe; border: 1px solid #b8c0cc; border-radius: 3px; overflow: hidden; }
+    .m85svg { height: 40px; display: block; }
+    .m85stage { height: 44px; position: relative; background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; overflow: hidden; }
+    .m85dot { position: absolute; left: 0; top: 13px; width: 32px; height: 18px; background: #e4572e; color: #fff; font-size: 7.5pt; text-align: center; line-height: 18px; border-radius: 3px; }
+    /* From prop-086 */
+    .m86stage { height: 44px; position: relative; background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; overflow: hidden; }
+    .m86dot { position: absolute; left: 0; top: 13px; width: 32px; height: 18px; color: #fff; font-size: 7.5pt; text-align: center; line-height: 18px; border-radius: 3px; }
+    .m86box { height: 36px; background: #1f4b99; color: #fff; border-radius: 3px; text-align: center; line-height: 36px; font-size: 9pt; }
+    /* From prop-087 */
+    .m87box { height: 36px; background: #1f4b99; color: #fff; border-radius: 3px; text-align: center; line-height: 36px; font-size: 9pt; }
+    .m87flex { display: flex; gap: 5px; height: 38px; }
+    .m87item { flex: 1; background: #dbeafe; border: 1px solid #1f4b99; text-align: center; line-height: 36px; font-weight: bold; border-radius: 3px; }
+    .m87page { height: 44px; border: 1px solid #12263f; background: #fff; border-radius: 3px; padding: 4px 6px; font-size: 7.5pt; line-height: 1.25; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 166 to 170 of 625</h1>
-      <p>Separate property data · file 34 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 422 to 433 of 625</h1>
+      <p>Separate property data · file 34 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -115,43 +129,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">166</td>
-        <td class="prop"><code>clip-rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both stars are drawn from one self-crossing path used as an SVG <code>clipPath</code>. The left one sets <code>clip-rule: evenodd</code>, so the center pentagon is a hole. The right one sets <code>nonzero</code>, so the whole star is filled.</td>
-        <td class="effect"><div class="pair">
-            <div><span class="cap">clip-rule: evenodd</span><svg width="100%" height="60" viewBox="0 0 120 84"><defs><clipPath id="p34eo"><path clip-rule="evenodd" d="M60 4 L98 80 L10 28 L110 28 L22 80 Z"/></clipPath></defs><rect x="0" y="0" width="120" height="84" fill="#1f4b99" clip-path="url(#p34eo)"/></svg></div>
-            <div><span class="cap">clip-rule: nonzero</span><svg width="100%" height="60" viewBox="0 0 120 84"><defs><clipPath id="p34nz"><path clip-rule="nonzero" d="M60 4 L98 80 L10 28 L110 28 L22 80 Z"/></clipPath></defs><rect x="0" y="0" width="120" height="84" fill="#1f4b99" clip-path="url(#p34nz)"/></svg></div>
-          </div></td>
+        <td class="idx">422</td>
+        <td class="prop"><code>object-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>object-position</code> on a picture cropped by <code>object-fit: cover</code>, the visible part follows the position. In print the left center frame shows the orange left stripe of the picture, and the right center frame shows more of the blue right stripe.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">left center</span><div class="m85frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAyCAYAAACqNX6+AAAA+ElEQVR42u3asQ3CQAxA0XBCdLAJzMEGtAyVYdiEBbIBHQ1UkSigibicnbxfRjkl8j9bydmb4XJ6dUE4XO9Nnnvs+ygh6EqHUBBCCAghBIQQAkIIASGEIBLbzC+/Pz+/Xn/cdoS0lvDrnmxyytJk/GONDKkc1HF9hmwpS5eRLVt8ZRHSdkdHz5KyJhkZpChZhCCdkDlKStSyJUMIASGEgBBC6jHHIWDUg0YZQghSCqlZUiL3RUJnSI3ARW9SKVmEtNvRGVq4KXrqYyCnHghmmjxJVbKmBDbbGFC6uazPABuUW+EfvZLlKwuEgBBCQAghIIQQEEIIwvAGjh06I/pZITwAAAAASUVORK5CYII=" style="width:60px;height:40px;object-fit:cover;object-position:left center;" alt=""></div></div><div><span class="cap">right center</span><div class="m85frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAyCAYAAACqNX6+AAAA+ElEQVR42u3asQ3CQAxA0XBCdLAJzMEGtAyVYdiEBbIBHQ1UkSigibicnbxfRjkl8j9bydmb4XJ6dUE4XO9Nnnvs+ygh6EqHUBBCCAghBIQQAkIIASGEIBLbzC+/Pz+/Xn/cdoS0lvDrnmxyytJk/GONDKkc1HF9hmwpS5eRLVt8ZRHSdkdHz5KyJhkZpChZhCCdkDlKStSyJUMIASGEgBBC6jHHIWDUg0YZQghSCqlZUiL3RUJnSI3ARW9SKVmEtNvRGVq4KXrqYyCnHghmmjxJVbKmBDbbGFC6uazPABuUW+EfvZLlKwuEgBBCQAghIIQQEEIIwvAGjh06I/pZITwAAAAASUVORK5CYII=" style="width:60px;height:40px;object-fit:cover;object-position:right center;" alt=""></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">167</td>
-        <td class="prop"><code>color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>color: #e4572e</code> the text itself turns orange while the box around it stays plain. The default box keeps dark text.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">orange text</span><div class="p34-box"><span style="color: #e4572e;">Orange text</span></div></div><div><span class="cap">dark text</span><div class="p34-box">Dark text</div></div></div></td>
+        <td class="idx">423</td>
+        <td class="prop"><code>object-view-box</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>object-view-box: inset(0% 25% 0% 25%)</code> on a replaced element, the view box is cropped by 25% on both sides before fitting, so the side bars of the scene are cut away. In print both frames show the same uncropped SVG scene: the side inset does not cut the side bars away, so the object-view-box difference is not readable in this output.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div class="m85frame"><svg class="m85svg" width="96" height="40" viewBox="0 0 200 100" style="object-fit:contain;object-view-box:none;" role="img" ><rect width="70" height="100" fill="#e4572e"/><rect x="70" width="60" height="100" fill="#f2b705"/><rect x="130" width="70" height="100" fill="#1f4b99"/><circle cx="100" cy="50" r="26" fill="#fff"/></svg></div></div><div><span class="cap">inset sides</span><div class="m85frame"><svg class="m85svg" width="96" height="40" viewBox="0 0 200 100" style="object-fit:contain;object-view-box:inset(0% 25% 0% 25%);" role="img" ><rect width="70" height="100" fill="#e4572e"/><rect x="70" width="60" height="100" fill="#f2b705"/><rect x="130" width="70" height="100" fill="#1f4b99"/><circle cx="100" cy="50" r="26" fill="#fff"/></svg></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">168</td>
-        <td class="prop"><code>color-adjust</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>color-adjust</code> is the old name for <code>print-color-adjust</code>: <code>exact</code> keeps backgrounds when printing, <code>economy</code> allows saving ink. Print note: a PDF always stores the fill, so the exact box and the economy box below look the same. Only a printer driver acts on it.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">exact</span><div class="p34-box" style="background: #fde68a; color-adjust: exact;">Kept fill</div></div><div><span class="cap">economy</span><div class="p34-box" style="background: #fde68a; color-adjust: economy;">Kept fill</div></div></div></td>
+        <td class="idx">424</td>
+        <td class="prop"><code>offset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With the <code>offset</code> shorthand holding <code>path('M 6 22 L 134 22')</code> and a 60% offset distance, the orange label is carried off its static corner onto the dashed line and sits 60% of the way along it.</td>
+        <td class="effect"><span class="cap">60% label only</span><div class="m85stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m85dot" style="offset:path('M 6 22 L 134 22');offset-distance:60%;offset-rotate:0deg;">Go</div></div></td>
       </tr>
       <tr>
-        <td class="idx">169</td>
-        <td class="prop"><code>color-interpolation</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>color-interpolation: linearRGB</code> is an SVG property: it changes which colour space SVG gradients and painting mix in. Print note: it has no effect on an HTML box, so the gradient box here is identical with or without it.</td>
-        <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #1f4b99, #f2b705); color: #ffffff; color-interpolation: linearRGB;">color-interpolation label</div></td>
+        <td class="idx">425</td>
+        <td class="prop"><code>offset-anchor</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes sit at the 50% point of the same dashed path. With <code>offset-anchor: top left</code> the box's top left corner is the point on the path, so the box hangs below and to the right of the line. With <code>bottom right</code> that corner is on the path, so the box sits above and to the left of it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">top left</span><div class="m85stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m85dot" style="offset:path('M 6 22 L 134 22');offset-distance:50%;offset-anchor:top left;offset-rotate:0deg;">Go</div></div></div><div><span class="cap">bottom right</span><div class="m85stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m85dot" style="offset:path('M 6 22 L 134 22');offset-distance:50%;offset-anchor:bottom right;offset-rotate:0deg;">Go</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">170</td>
-        <td class="prop"><code>color-interpolation-filters</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>color-interpolation-filters: linearRGB</code> is an SVG property: it changes the colour space that SVG filter effects calculate in. Print note: it only acts inside an SVG filter, so this HTML box looks the same.</td>
-        <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #e4572e, #f2b705); color: #ffffff; color-interpolation-filters: linearRGB;">filter colour label</div></td>
+        <td class="idx">426</td>
+        <td class="prop"><code>offset-distance</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>offset-distance: 25%</code> the blue label sits a quarter of the way along the dashed path and with <code>75%</code> the orange label sits three quarters along it. Both are carried off their static corner onto the line.</td>
+        <td class="effect"><div class="m86stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m86dot" style="background:#1f4b99;top:3px;left:2px;offset:path('M 6 22 L 134 22');offset-distance:25%;offset-rotate:0deg;">25%</div><div class="m86dot" style="background:#e4572e;top:23px;left:2px;offset:path('M 6 22 L 134 22');offset-distance:75%;offset-rotate:0deg;">75%</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">427</td>
+        <td class="prop"><code>offset-path</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>offset-path: path('M 6 22 L 134 22')</code> and a 50% distance, the orange box on the right is carried off the left corner onto the middle of the dashed line. The box on the left has no path and stays at its static corner.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">static</span><div class="m86stage"><div class="m86dot" style="background:#e4572e;">Go</div></div></div><div><span class="cap">on path</span><div class="m86stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m86dot" style="background:#e4572e;offset-path:path('M 6 22 L 134 22');offset-distance:50%;offset-rotate:0deg;">Go</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">428</td>
+        <td class="prop"><code>offset-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">Both stages hold the same box on a <code>ray(90deg)</code> path at distance 0, so the box is centered on the path start. That start is <code>offset-position</code>. The left box uses <code>left center</code> and is centered on the left edge of its stage. The right box uses <code>right center</code> and is centered on the right edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">left center</span><div class="m86stage"><div class="m86dot" style="background:#e4572e;offset-path:ray(90deg);offset-position:left center;offset-distance:0px;offset-rotate:0deg;">Go</div></div></div><div><span class="cap">right center</span><div class="m86stage"><div class="m86dot" style="background:#e4572e;offset-path:ray(90deg);offset-position:right center;offset-distance:0px;offset-rotate:0deg;">Go</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">429</td>
+        <td class="prop"><code>offset-rotate</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>offset-rotate: 45deg</code> the box on the right is tilted 45 degrees as it sits at the middle of the path. The <code>0deg</code> box on the left stays level.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0deg</span><div class="m86stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m86dot" style="background:#e4572e;offset-path:path('M 6 22 L 134 22');offset-distance:50%;offset-rotate:0deg;">Go</div></div></div><div><span class="cap">45deg</span><div class="m86stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m86dot" style="background:#e4572e;offset-path:path('M 6 22 L 134 22');offset-distance:50%;offset-rotate:45deg;">Go</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">430</td>
+        <td class="prop"><code>opacity</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>opacity: 0.35</code> the whole blue box, text included, is drawn faded at 35 percent strength instead of solid. Compare the solid box with the faded box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">solid</span><div class="m86box">Opacity</div></div><div><span class="cap">0.35</span><div class="m86box" style="opacity:0.35;">Opacity</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">431</td>
+        <td class="prop"><code>order</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>order: -1</code> on the middle flex item, that item jumps to the front of the row, so the row reads 2, 1, 3. Compare the natural order row with the reordered row.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">natural</span><div class="m87flex"><div class="m87item">1</div><div class="m87item">2</div><div class="m87item">3</div></div></div><div><span class="cap">order -1</span><div class="m87flex"><div class="m87item">1</div><div class="m87item" style="order:-1;">2</div><div class="m87item">3</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">432</td>
+        <td class="prop"><code>orphans</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>orphans: 2</code> says a paragraph that splits over a page edge must leave at least two lines at the foot of the first page. Print note: this cell never reaches a page edge, and the engine does not apply orphans. The two mini pages are hand-drawn sketches of the rule, not engine output.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">orphans: 1 sketch</span><div class="m87page">Line one only, then the page ends - - - break</div></div><div><span class="cap">orphans: 2 sketch</span><div class="m87page" style="orphans:2;">Line one and line two stay, then - - break</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">433</td>
+        <td class="prop"><code>outline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>outline: 3px solid #e4572e</code> an orange outline ring is drawn 3px wide just outside the blue box. Compare the box with no outline against the outlined box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no outline</span><div class="m87box">Outline</div></div><div><span class="cap">3px solid</span><div class="m87box" style="outline:3px solid #e4572e;">Outline</div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 34 of 125 in testdata/properties. Properties 166-170 of the 625 in documentation/eligible-matrix.md.
+    File 34 of 50 in testdata/properties. Properties 422-433 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-034.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

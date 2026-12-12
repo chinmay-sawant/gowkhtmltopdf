@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-014 - separate property demo file 14 of 125 (5 properties per file).
-  Properties 66-70 of 625: border-block, border-block-clip,
-  border-block-color, border-block-end, border-block-end-clip.
+  prop-014 - separate property demo file 14 of 50 (13 properties).
+  Properties 170-182 of 625: color-interpolation-filters, color-scheme, column-count, column-fill, column-gap, column-height, column-rule, column-rule-break, column-rule-color, column-rule-inset, column-rule-inset-cap, column-rule-inset-cap-end, column-rule-inset-cap-start.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 66-70 of 625: border-block to border-block-end-clip</title>
+  <title>CSS property demos 170-182: color-interpolation-filters to column-rule-inset-cap-start</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -85,13 +86,25 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-034 */
+    .p34-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+    /* From prop-035 */
+    .p35-text { font-size: 8pt; line-height: 1.35; }
+    .p35-frame { height: 56px; border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; overflow: hidden; }
+    /* From prop-036 */
+    .p36-text { font-size: 8pt; line-height: 1.35; }
+    .p36-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
+    /* From prop-037 */
+    .p37-text { font-size: 8pt; line-height: 1.35; }
+    .p37-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 66 to 70 of 625</h1>
-      <p>Separate property data · file 14 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 170 to 182 of 625</h1>
+      <p>Separate property data · file 14 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -113,50 +126,88 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">66</td>
-        <td class="prop"><code>border-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-block: 3px solid #1f4b99</code> on a pale blue box, only the top and bottom edges get a thick blue border in normal horizontal writing. The left and right edges stay thin gray, so the box looks like two horizontal bars.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-block: 3px solid #1f4b99;">Top and bottom only</div></td>
+        <td class="idx">170</td>
+        <td class="prop"><code>color-interpolation-filters</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>color-interpolation-filters: linearRGB</code> is an SVG property: it changes the colour space that SVG filter effects calculate in. Print note: it only acts inside an SVG filter, so this HTML box looks the same.</td>
+        <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #e4572e, #f2b705); color: #ffffff; color-interpolation-filters: linearRGB;">filter colour label</div></td>
       </tr>
       <tr>
-        <td class="idx">67</td>
-        <td class="prop"><code>border-block-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-block-clip: 14pt 6pt</code> a 6pt gap is cut into the top and bottom borders, starting 14pt from the left end of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into the top and bottom edges in print.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-block-clip: 14pt 6pt;">Edge</div></div>
-          </div>
-        </td>
+        <td class="idx">171</td>
+        <td class="prop"><code>color-scheme</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>color-scheme: light</code> on the form controls, the drop-down list is drawn with light controls even if the page prefers dark, and <code>color-scheme: dark</code> draws it dark. In print both drop-downs look the same light control, so the dark scheme does not show. The text field does not appear in the screenshot.</td>
+        <td class="effect"><div style="border: 1px solid #b8c0cc; background: #f7f9fc; padding: 7px; font-size: 8.5pt;"><span class="cap">light</span>Light controls <select style="color-scheme: light; font-size: 8pt;"><option>Pick one</option></select></div><div style="border: 1px solid #b8c0cc; background: #f7f9fc; padding: 7px; font-size: 8.5pt; margin-top: 6px;"><span class="cap">dark</span>Dark controls <select style="color-scheme: dark; font-size: 8pt;"><option>Pick one</option></select></div></td>
       </tr>
       <tr>
-        <td class="idx">68</td>
-        <td class="prop"><code>border-block-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-block-color: #e4572e</code> on a box with solid borders all round, only the top and bottom edges turn orange. The left and right edges keep the gray support color.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-block-color: #e4572e;">Top and bottom orange</div></td>
+        <td class="idx">172</td>
+        <td class="prop"><code>column-count</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-count: 2</code> the paragraph is split into two side-by-side columns instead of one wide block. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</td>
+        <td class="effect"><div class="p35-text" style="column-count: 2; column-gap: 12px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></td>
       </tr>
       <tr>
-        <td class="idx">69</td>
-        <td class="prop"><code>border-block-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-block-end: 4px solid #1f4b99</code> only the bottom edge gets a thick blue border in horizontal writing, because the block end is the bottom side.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-block-end: 4px solid #1f4b99;">Bottom edge only</div></td>
+        <td class="idx">173</td>
+        <td class="prop"><code>column-fill</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-fill: auto</code> on a box with a set height, the first column is filled before the second one starts. With <code>balance</code> the text is split evenly. In print the balance box shows two even columns, and the auto box fills the first column and leaves only "follow the water." in the second.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">balance</span><div class="p35-frame"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-fill: balance; height: 56px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div><div><span class="cap">auto</span><div class="p35-frame"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-fill: auto; height: 56px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">70</td>
-        <td class="prop"><code>border-block-end-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-block-end-clip: 14pt 6pt</code> a 6pt gap is cut into the bottom border, starting 14pt from the left end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the bottom edge in print.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-block-end-clip: 14pt 6pt;">Edge</div></div>
-          </div>
-        </td>
+        <td class="idx">174</td>
+        <td class="prop"><code>column-gap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-gap: 18px</code> the gutter between the two columns is wide and easy to see. The 4px box squeezes the columns close together.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">gap 18px</span><div class="p35-text" style="min-height: 52px; column-count: 2; column-gap: 18px;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">gap 4px</span><div class="p35-text" style="min-height: 52px; column-count: 2; column-gap: 4px;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">175</td>
+        <td class="prop"><code>column-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>column-height: 40px</code> asks a multi-column box to make its columns about 40px tall and fill in extra columns if the content needs them. Print note: the engine splits the text into two columns either way and does not use the height target, so the columns look like plain two-column text.</td>
+        <td class="effect"><div class="p35-frame" style="height: 70px;"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-height: 40px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">176</td>
+        <td class="prop"><code>column-rule</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule: 2px solid #e4572e</code> a 2px orange line is drawn in the gutter between the two columns. The effect cell shows only the ruled box, with no plain box beside it for comparison.</td>
+        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #e4572e;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">177</td>
+        <td class="prop"><code>column-rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>column-rule-break: avoid</code> tells the vertical rule between columns not to break where the box breaks over a page edge. Print note: this cell never reaches a page edge, so a single unbroken rule shows with or without it.</td>
+        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #64748b; column-rule-break: avoid;">Rule break label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">178</td>
+        <td class="prop"><code>column-rule-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-color: #e4572e</code> only the colour of the centre line changes to orange. The grey box beside it keeps a grey centre line.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">orange rule</span><div class="p36-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: solid; column-rule-color: #e4572e;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">grey rule</span><div class="p36-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: solid; column-rule-color: #64748b;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">179</td>
+        <td class="prop"><code>column-rule-inset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset: 5px</code> the centre rule should stop 5px short of the column edges at both ends. In print the rule is shortened at both ends, as expected. No full length rule sits beside it for comparison.</td>
+        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset: 5px;">Inset label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">180</td>
+        <td class="prop"><code>column-rule-inset-cap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-cap: 12px</code> the column rule stops 12px short at both ends instead of running the full height. In print the rule is visibly shorter than the column text on both ends.</td>
+        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap: 12px;">Cap label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">181</td>
+        <td class="prop"><code>column-rule-inset-cap-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-cap-end: 12px</code> the centre rule is expected to stop 12px short at its far end. In print the rule ends about 8px above the bottom of the text, so the end inset shows.</td>
+        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap-end: 12px;">Cap end label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">182</td>
+        <td class="prop"><code>column-rule-inset-cap-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-cap-start: 12px</code> the centre rule is expected to start 12px in from its near end. In print the rule starts about 9px below the top of the text, so the start inset shows.</td>
+        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap-start: 12px;">Cap start label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 14 of 125 in testdata/properties. Properties 66-70 of the 625 in documentation/eligible-matrix.md.
+    File 14 of 50 in testdata/properties. Properties 170-182 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-014.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

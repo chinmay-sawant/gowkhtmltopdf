@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-039 - separate property demo file 39 of 125 (5 properties per file).
-  Properties 191-195 of 625: column-span, column-width, column-wrap,
-  columns, contain.
+  prop-039 - separate property demo file 39 of 50 (12 properties).
+  Properties 482-493 of 625: r, reading-flow, reading-order, region-fragment, right, rotate, row-gap, row-rule, row-rule-break, row-rule-color, row-rule-inset, row-rule-inset-cap.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 191-195: column-span to contain</title>
+  <title>CSS property demos 482-493: r to row-rule-inset-cap</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -85,16 +86,13 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
-    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p39-text { font-size: 8pt; line-height: 1.35; }
-    .p39-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 191 to 195 of 625</h1>
-      <p>Separate property data · file 39 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 482 to 493 of 625</h1>
+      <p>Separate property data · file 39 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -116,40 +114,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">191</td>
-        <td class="prop"><code>column-span</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-span: all</code> the heading box stretches across both columns instead of sitting inside the first one. The text below it still flows in two columns.</td>
-        <td class="effect"><div class="p39-frame"><div class="p39-text" style="column-count: 2; column-gap: 12px;"><div style="column-span: all; font-weight: bold; background: #e8eef8; padding: 3px 5px; margin-bottom: 4px;">Spanning heading</div>River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">482</td>
+        <td class="prop"><code>r</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>r: 16px</code> on an SVG circle, the radius would be set by this CSS property alone. The r attribute was removed from the right circle. In print the right circle is drawn larger than the small left circle, so the CSS r value is applied.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">small circle</span><svg width="100%" height="40" viewBox="0 0 100 40"><circle cx="50" cy="20" r="8" fill="#1f4b99"/></svg></div><div><span class="cap">r: 16px</span><svg width="100%" height="40" viewBox="0 0 100 40"><circle cx="50" cy="20" fill="#e4572e" style="r:16px;"/></svg></div></div></td>
       </tr>
       <tr>
-        <td class="idx">192</td>
-        <td class="prop"><code>column-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-width: 85px</code> the text is split into columns about 85px wide, which gives two narrow columns here. A single wide block would read as one column.</td>
-        <td class="effect"><div class="p39-text" style="column-width: 85px; column-gap: 10px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></td>
+        <td class="idx">483</td>
+        <td class="prop"><code>reading-flow</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>reading-flow: flex-flow</code> makes keyboard and screen-reader order follow the visual order of a flex box instead of the source order. Print note: it changes navigation order, not painting, so the boxes look the same.</td>
+        <td class="effect"><div style="display:flex;flex-direction:row-reverse;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;reading-flow:flex-flow;"><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">1</span><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">2</span><span style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;">3</span></div></td>
       </tr>
       <tr>
-        <td class="idx">193</td>
-        <td class="prop"><code>column-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>column-wrap: balance</code> controls how columns wrap onto the next fragment when they run out of room. Print note: a one-page cell never runs out of columns, so this looks like plain balanced two-column text.</td>
-        <td class="effect"><div class="p39-frame"><div class="p39-text" style="column-count: 2; column-gap: 12px; column-wrap: balance;">Wrap label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="idx">484</td>
+        <td class="prop"><code>reading-order</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>reading-order: 1</code> puts this item first in keyboard and screen-reader order. Print note: it changes navigation order, not painting, so the boxes look the same.</td>
+        <td class="effect"><div style="display:flex;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;"><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">A</span><span style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;reading-order:1;">B first</span><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">C</span></div></td>
       </tr>
       <tr>
-        <td class="idx">194</td>
-        <td class="prop"><code>columns</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>columns: 2</code> the shorthand asks for two columns and the text splits side by side in the effect box.</td>
-        <td class="effect"><div class="p39-text" style="columns: 2; column-gap: 12px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></td>
+        <td class="idx">485</td>
+        <td class="prop"><code>region-fragment</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>region-fragment: break</code> forces the content of a CSS region to break at the region edge instead of carrying on. Print note: this cell has no region flow, so the box is plain.</td>
+        <td class="effect"><div style="height:40px;border:1px dashed #8899aa;background:#f7f9fc;padding:8px 10px;font-size:8.5pt;text-align:center;region-fragment:break;">region fragment box</div></td>
       </tr>
       <tr>
-        <td class="idx">195</td>
-        <td class="prop"><code>contain</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>contain: layout paint</code> the orange chip is clipped at the bottom edge of its frame even though it hangs lower. In print the chip is cut off at the bottom edge, so only a thin orange strip shows above the border.</td>
-        <td class="effect"><div style="position: relative; height: 48px; border: 2px solid #1f4b99; background: #f7f9fc; contain: layout paint;"><div style="position: absolute; left: 8px; top: 38px; background: #e4572e; color: #ffffff; font-size: 8pt; padding: 3px 7px; border-radius: 3px;">Cut off here</div></div></td>
+        <td class="idx">486</td>
+        <td class="prop"><code>right</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>right: 14px</code> on an absolutely placed box, the box is held 14px in from the right edge of its nearest positioned ancestor, the stage here. The orange chip sits 14px from the right border; the plain chip on the left is pinned to the left instead.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">left pinned</span><div style="position:relative;height:40px;border:1px solid #8899aa;background:#e8eef8;"><span style="position:absolute;left:6px;top:9px;background:#1f4b99;color:#fff;padding:3px 8px;font-size:8.5pt;">chip</span></div></div><div><span class="cap">right 14px</span><div style="position:relative;height:40px;border:1px solid #8899aa;background:#e8eef8;"><span style="position:absolute;right:14px;top:9px;background:#e4572e;color:#fff;padding:3px 8px;font-size:8.5pt;">chip</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">487</td>
+        <td class="prop"><code>rotate</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rotate: 12deg</code> the box turns 12 degrees clockwise around its own center by this one property, tilting the orange box. The plain box on the left stays straight.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">straight</span><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;text-align:center;padding-top:10px;"><span style="display:inline-block;background:#1f4b99;color:#fff;padding:4px 10px;font-size:9pt;">tilt me</span></div></div><div><span class="cap">rotated 12deg</span><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;text-align:center;padding-top:10px;"><span style="display:inline-block;background:#e4572e;color:#fff;padding:4px 10px;font-size:9pt;rotate:12deg;">tilt me</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">488</td>
+        <td class="prop"><code>row-gap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>row-gap: 10px</code> on a grid, 10px of empty space is left between each pair of rows, pushing the second row down and spreading the boxes apart vertically. Compare the tight plain grid on the left with the spaced demo grid.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">gap 2px</span><div style="display:grid;grid-template-columns:1fr 1fr;row-gap:2px;border:1px solid #8899aa;background:#e8eef8;padding:3px;"><span style="background:#1f4b99;color:#fff;text-align:center;font-size:8pt;padding:3px;">A</span><span style="background:#e4572e;color:#fff;text-align:center;font-size:8pt;padding:3px;">B</span><span style="background:#1f4b99;color:#fff;text-align:center;font-size:8pt;padding:3px;">C</span><span style="background:#e4572e;color:#fff;text-align:center;font-size:8pt;padding:3px;">D</span></div></div><div><span class="cap">row-gap 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;row-gap:10px;border:1px solid #8899aa;background:#e8eef8;padding:3px;"><span style="background:#1f4b99;color:#fff;text-align:center;font-size:8pt;padding:3px;">A</span><span style="background:#e4572e;color:#fff;text-align:center;font-size:8pt;padding:3px;">B</span><span style="background:#1f4b99;color:#fff;text-align:center;font-size:8pt;padding:3px;">C</span><span style="background:#e4572e;color:#fff;text-align:center;font-size:8pt;padding:3px;">D</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">489</td>
+        <td class="prop"><code>row-rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>row-rule: 2px solid #e4572e</code> on a grid with two rows, a line is drawn in the gap between the rows. Without it the gap is empty. In print the right grid shows an orange line between its two rows and the left grid shows none.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">row-rule</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">490</td>
+        <td class="prop"><code>row-rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>row-rule-break: intersection</code> the row line stops where it meets a column line, instead of running through it as <code>none</code> does. In print the left grid's orange line passes through the grey column line, and the right grid's line breaks at the column line with a gap on each side.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;row-rule-break:none;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">intersection</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;row-rule-break:intersection;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">491</td>
+        <td class="prop"><code>row-rule-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>row-rule-color: #e4572e</code> the row line turns orange, while without it the line keeps the blue from the <code>row-rule</code> shorthand. In print the left grid's line is blue and the right grid's line is orange.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #1f4b99;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">#e4572e</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #1f4b99;row-rule-color:#e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">492</td>
+        <td class="prop"><code>row-rule-inset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>row-rule-inset: 10px</code> the row line is pulled in by 10px at both ends. In print the right grid's line is shorter than the left grid's, with a gap at each end.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">inset 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;row-rule-inset:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">493</td>
+        <td class="prop"><code>row-rule-inset-cap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>row-rule-inset-cap: 10px</code> the row line ends are pulled in by 10px. In print the right grid's line starts later and ends earlier than the left grid's line.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">cap 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;row-rule-inset-cap:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 39 of 125 in testdata/properties. Properties 191-195 of the 625 in documentation/eligible-matrix.md.
+    File 39 of 50 in testdata/properties. Properties 482-493 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-039.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

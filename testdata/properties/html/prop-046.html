@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-046 - separate property demo file 46 of 125 (5 properties per file).
-  Properties 226-230 of 625: corner-inline-start-shape, corner-left,
-  corner-left-shape, corner-right, corner-right-shape.
+  prop-046 - separate property demo file 46 of 50 (12 properties).
+  Properties 566-577 of 625: text-decoration-color, text-decoration-inset, text-decoration-line, text-decoration-skip, text-decoration-skip-box, text-decoration-skip-ink, text-decoration-skip-self, text-decoration-skip-spaces, text-decoration-style, text-decoration-thickness, text-emphasis, text-emphasis-color.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 226-230: corner-inline-start-shape to corner-right-shape</title>
+  <title>CSS property demos 566-577: text-decoration-color to text-emphasis-color</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -85,19 +86,13 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
-    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p046-box {
-      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
-      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
-      text-align: center; line-height: 13px;
-    }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 226 to 230 of 625</h1>
-      <p>Separate property data · file 46 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 566 to 577 of 625</h1>
+      <p>Separate property data · file 46 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -119,65 +114,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">226</td>
-        <td class="prop"><code>corner-inline-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-inline-start-shape: bevel</code> on a box, the two left corners should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the two left corners, and the plain box beside it keeps its round corners.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">inline-start-shape: bevel</span><div class="p046-box" style="border-radius:16px;corner-inline-start-shape:bevel;">Inline-start bevel</div></div>
-            <div><span class="cap">plain</span><div class="p046-box" style="border-radius:16px;">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">566</td>
+        <td class="prop"><code>text-decoration-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-color: #c0392b</code> the underline under the words takes the red-brown color while the letters stay dark. Compare with the blue line on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">#c0392b</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-color: #c0392b;">Invoice total</span></div></div><div><span class="cap">#1f4b99</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-color: #1f4b99;">Invoice total</span></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">227</td>
-        <td class="prop"><code>corner-left</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-left: 16px round</code> on a box, the two left corners get a 16px round curve. In print the target box shows the 16px curve at the two left corners, while the plain box beside it keeps its 3px corners.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">left: round</span><div class="p046-box" style="corner-left:16px round;">Left round</div></div>
-            <div><span class="cap">plain</span><div class="p046-box">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">567</td>
+        <td class="prop"><code>text-decoration-inset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-inset: 8px 14px</code> the underline is inset from the ends of the text box by those amounts, so the line does not start and end exactly flush with the words. Compare with no inset on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">inset 8px 14px</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-inset: 8px 14px;">Inset line</span></div></div><div><span class="cap">no inset</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline;">Inset line</span></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">228</td>
-        <td class="prop"><code>corner-left-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-left-shape: squircle</code> the two left corner takes a squircle curve, which bulges out more than a plain round corner. The demo uses a 44px radius so the shape is easy to see. In print the left box has a squarer, fuller corner and the plain box beside it has a round one.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">left-shape: squircle</span><div class="p046-box" style="border-radius:44px;corner-left-shape:squircle;">Left squircle</div></div>
-            <div><span class="cap">plain</span><div class="p046-box" style="border-radius:44px;">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">568</td>
+        <td class="prop"><code>text-decoration-line</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-line: underline line-through</code> both lines draw at once, one below the letters and one straight through their middle.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline line-through;">Both lines at once</span></div></td>
       </tr>
       <tr>
-        <td class="idx">229</td>
-        <td class="prop"><code>corner-right</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-right: 16px bevel</code> on a box, the two right corners should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the two right corners, and the plain box beside it keeps its round corners.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">right: bevel</span><div class="p046-box" style="corner-right:16px bevel;">Right bevel</div></div>
-            <div><span class="cap">plain</span><div class="p046-box">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">569</td>
+        <td class="prop"><code>text-decoration-skip</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-skip: ink</code> the underline breaks where the tails of g, y and p dip down, so the line does not cross the letter tails. Compare with the solid line on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">skip: ink</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-skip: ink;">gypsy jump</span></div></div><div><span class="cap">skip: none</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-skip: none;">gypsy jump</span></div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">230</td>
-        <td class="prop"><code>corner-right-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-right-shape: scoop</code> on a box, the two right corners should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the two right corners, and the plain box beside it keeps its round corners.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">right-shape: scoop</span><div class="p046-box" style="border-radius:16px;corner-right-shape:scoop;">Right scoop</div></div>
-            <div><span class="cap">plain</span><div class="p046-box" style="border-radius:16px;">Plain box</div></div>
-          </div>
-        </td>
+        <td class="idx">570</td>
+        <td class="prop"><code>text-decoration-skip-box</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-skip-box: all</code> the underline is expected to skip over the padding and border of an inline box inside the underlined text. In print the underline stops under the bordered "box" in both samples, so the two look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line:underline;text-decoration-skip-box:none;">Skip <span style="padding:0 10px;border:1px solid #1f4b99;background:#fff;">box</span> end</span></div></div><div><span class="cap">all</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line:underline;text-decoration-skip-box:all;">Skip <span style="padding:0 10px;border:1px solid #1f4b99;background:#fff;">box</span> end</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">571</td>
+        <td class="prop"><code>text-decoration-skip-ink</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-skip-ink: auto</code> the underline breaks around letter parts that dip below the line, such as the tails of g, p and y. With <code>none</code> the line runs straight through. In print the left underline is unbroken and the right one has gaps. This engine keeps plain underlines straight unless <code>auto</code> is set, so the default looks like <code>none</code>.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">skip-ink: none</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-skip-ink: none;">gypsy jumps</span></div></div><div><span class="cap">skip-ink: auto</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-skip-ink: auto;">gypsy jumps</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">572</td>
+        <td class="prop"><code>text-decoration-skip-self</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-skip-self: skip-all</code> the box does not draw its own underline. In print the left box keeps its underlines and the right box draws none.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no-skip</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="padding:2px 14px;text-decoration-line:underline;text-decoration-skip-self:no-skip;background:#fff;">Skip self</span></div></div><div><span class="cap">skip-all</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="padding:2px 14px;text-decoration-line:underline;text-decoration-skip-self:skip-all;background:#fff;">Skip self</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">573</td>
+        <td class="prop"><code>text-decoration-skip-spaces</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-skip-spaces: all</code> the underline breaks at every space between words, leaving a short separate line under each word. In print the left box shows three separate underlines, and the right box with <code>none</code> shows one unbroken line under the same text.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">skip spaces</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9pt;"><span style="text-decoration-line: underline; text-decoration-skip-spaces: all;">three short words</span></div></div><div><span class="cap">none</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9pt;"><span style="text-decoration-line: underline; text-decoration-skip-spaces: none;">three short words</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">574</td>
+        <td class="prop"><code>text-decoration-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-style: wavy</code> the underline waves up and down instead of running straight. Compare with the straight line on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wavy</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-style: wavy;">Wavy underline</span></div></div><div><span class="cap">solid</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline;">Wavy underline</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">575</td>
+        <td class="prop"><code>text-decoration-thickness</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration-thickness: 3px</code> the underline is drawn about three pixels thick, much heavier than a normal hairline. Compare with the thin line on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">3px thick</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-thickness: 3px;">Thick line</span></div></div><div><span class="cap">1px thick</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-decoration-thickness: 1px;">Thick line</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">576</td>
+        <td class="prop"><code>text-emphasis</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis: filled circle #c0392b</code> small solid red-brown dots print above the letters, one over each character.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:14pt;letter-spacing:2px;"><span style="text-emphasis: filled circle #c0392b;">Emphasis</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">577</td>
+        <td class="prop"><code>text-emphasis-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis-color: #e4572e</code> together with a filled circle style, the emphasis dots print orange-red while the letters stay dark.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:14pt;letter-spacing:2px;"><span style="text-emphasis-style: filled circle; text-emphasis-color: #e4572e;">Emphasis</span></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 46 of 125 in testdata/properties. Properties 226-230 of the 625 in documentation/eligible-matrix.md.
+    File 46 of 50 in testdata/properties. Properties 566-577 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-046.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-050 - separate property demo file 50 of 125 (5 properties per file).
-  Properties 246-250 of 625: cy, d, direction, display, dominant-baseline.
+  prop-050 - separate property demo file 50 of 50 (12 properties).
+  Properties 614-625 of 625: word-spacing, wrap-after, wrap-before, wrap-flow, wrap-inside, wrap-through, writing-mode, x, y, z-index, zoom, page.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -11,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 246-250: cy to dominant-baseline</title>
+  <title>CSS property demos 614-625: word-spacing to page</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -76,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -84,23 +86,13 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
-    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p050-box {
-      height: 40px; border: 2px solid #1f4b99; background: #dbeafe;
-      padding: 6px; font-size: 9pt; border-radius: 3px;
-    }
-    .p050-chip {
-      display: inline-block; background: #1f4b99; color: #fff;
-      padding: 5px 9px; border-radius: 3px; font-weight: bold; font-size: 9pt;
-    }
-    .p050-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 246 to 250 of 625</h1>
-      <p>Separate property data · file 50 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 614 to 625 of 625</h1>
+      <p>Separate property data · file 50 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -122,67 +114,82 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">246</td>
-        <td class="prop"><code>cy</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>cy: 28px</code> on a shape, the center of the shape moves down to 28px in its drawing box. The blue circle keeps its plain center higher up, and the orange circle sits lower. The PDF catalog lists this property as unsupported, so print may keep the plain center.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">plain center</span><svg class="p050-svg" width="100%" height="48" viewBox="0 0 100 48" aria-label="Plain circle"><circle cx="50" cy="18" r="10" fill="#1f4b99"/></svg></div>
-            <div><span class="cap">cy: 28px</span><svg class="p050-svg" width="100%" height="48" viewBox="0 0 100 48" aria-label="Circle moved by cy"><circle cx="50" cy="18" r="10" fill="#e4572e" style="cy:28px;"/></svg></div>
-          </div>
-        </td>
+        <td class="idx">614</td>
+        <td class="prop"><code>word-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>word-spacing: 6px</code> on the left sample, six extra pixels open up after each space, so the three words sit further apart than in the box beside it. The right box keeps the normal word gaps.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">6px gaps</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10pt;"><span style="word-spacing: 6px;">one two three</span></div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10pt;">one two three</div></div></div></td>
       </tr>
       <tr>
-        <td class="idx">247</td>
-        <td class="prop"><code>d</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>d: path("M5 32 L50 8 L95 32")</code> on a path shape, the path takes its outline from that path text. The blue line stays straight across, and the orange line rises to a peak in the middle. The PDF catalog lists this property as unsupported, so print may keep the plain path.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">plain path</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Plain path"><path d="M5 20 H95" fill="none" stroke="#1f4b99" stroke-width="3"/></svg></div>
-            <div><span class="cap">d: path(...)</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Path set by d"><path d="M5 20 H95" fill="none" stroke="#e4572e" stroke-width="3" style="d:path('M5 32 L50 8 L95 32');"/></svg></div>
-          </div>
-        </td>
+        <td class="idx">615</td>
+        <td class="prop"><code>wrap-after</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>wrap-after: auto</code> is a draft property that decides whether a break is allowed or forced after a box. Print note: auto is the default, so the box looks plain.</td>
+        <td class="effect"><div style="height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;display:flex;align-items:center;justify-content:center;"><span style="wrap-after: auto;">wrap-after: auto in a flex row</span></div></td>
       </tr>
       <tr>
-        <td class="idx">248</td>
-        <td class="prop"><code>direction</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>direction: rtl</code> on a box wider than its text, the line starts at the right edge instead of the left. In print the rtl box has its text pushed to the right edge while the ltr box keeps it at the left.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">ltr</span><div class="p050-box" style="direction:ltr;width:104px;">Invoice 42</div></div>
-            <div><span class="cap">rtl</span><div class="p050-box" style="direction:rtl;width:104px;">Invoice 42</div></div>
-          </div>
-        </td>
+        <td class="idx">616</td>
+        <td class="prop"><code>wrap-before</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>wrap-before: auto</code> is a draft property that decides whether a break is allowed or forced before a box. Print note: auto is the default, so the box looks plain.</td>
+        <td class="effect"><div style="height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;display:flex;align-items:center;justify-content:center;"><span style="wrap-before: auto;">wrap-before: auto in a flex row</span></div></td>
       </tr>
       <tr>
-        <td class="idx">249</td>
-        <td class="prop"><code>display</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>display: none</code> on the middle chip, that chip makes no box at all, so the other two chips sit side by side with no gap where it was. Shown chips use <code>display: inline-block</code>.</td>
-        <td class="effect">
-          <div style="height:40px;padding:6px 0;">
-            <span class="p050-chip" style="display:inline-block;">A</span>
-            <span class="p050-chip" style="display:none;">B hidden</span>
-            <span class="p050-chip" style="display:inline-block;">C</span>
-            <span style="font-size:8pt;color:#445;">B removed</span>
-          </div>
-        </td>
+        <td class="idx">617</td>
+        <td class="prop"><code>wrap-flow</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>wrap-flow</code> is a draft property that makes text flow around an exclusion box on one or both sides. Print note: the engine does not apply it, so the text does not move.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-flow: maximum;">wrap-flow: maximum</span></div></td>
       </tr>
       <tr>
-        <td class="idx">250</td>
-        <td class="prop"><code>dominant-baseline</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>dominant-baseline: central</code> the text centres on its anchor line instead of resting its baseline on it. In print the left text sits on the red line and the right text is centred across it.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">plain baseline</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Text on plain baseline"><line x1="0" y1="20" x2="100" y2="20" stroke="#e4572e" stroke-width="1"/><text x="6" y="20" font-size="11" fill="#1a1f24">Baseline</text></svg></div>
-            <div><span class="cap">central</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Text centered on line"><line x1="0" y1="20" x2="100" y2="20" stroke="#e4572e" stroke-width="1"/><text x="6" y="20" font-size="11" fill="#1a1f24" style="dominant-baseline:central;">Central</text></svg></div>
-          </div>
-        </td>
+        <td class="idx">618</td>
+        <td class="prop"><code>wrap-inside</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>wrap-inside</code> is a draft property that controls whether a box may be broken inside. Print note: the engine does not apply it, so the box looks plain.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-inside: auto;">wrap-inside: auto</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">619</td>
+        <td class="prop"><code>wrap-through</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>wrap-through: wrap</code> lets text flow through the inside of an exclusion shape. Print note: the engine does not apply it, so the box looks plain.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-through: wrap;">wrap-through: wrap</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">620</td>
+        <td class="prop"><code>writing-mode</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>writing-mode: vertical-rl</code> the line runs top to bottom and successive lines stack right to left, so the sample reads down the side of the box. Compare with the normal horizontal line on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">vertical-rl</span><div style="height:74px;width:38px;margin:0 auto;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;line-height:1.2;padding:4px 0;"><span style="writing-mode: vertical-rl;">Vertical</span></div></div><div><span class="cap">horizontal</span><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;line-height:44px;">Vertical</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">621</td>
+        <td class="prop"><code>x</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>x: 14px</code> on the SVG rect, the left edge of the rect sits 14px from the SVG origin instead of at the edge. The dashed line marks the origin; the blue block prints shifted right from the dashed origin line in this output.</td>
+        <td class="effect"><svg width="100%" height="36" viewBox="0 0 120 36" style="border:1px solid #b8c0cc;background:#fff;"><line x1="1" y1="2" x2="1" y2="34" stroke="#e4572e" stroke-width="1" stroke-dasharray="3 2"/><rect y="6" width="44" height="24" style="x: 14px; fill: #1f4b99;"/></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">622</td>
+        <td class="prop"><code>y</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>y: 10px</code> on the SVG rect, the top edge of the rect sits 10px down from the SVG origin instead of at the edge. The dashed line marks the origin; the blue block prints shifted down from the dashed origin line in this output.</td>
+        <td class="effect"><svg width="100%" height="36" viewBox="0 0 120 36" style="border:1px solid #b8c0cc;background:#fff;"><line x1="2" y1="1" x2="118" y2="1" stroke="#e4572e" stroke-width="1" stroke-dasharray="3 2"/><rect x="20" width="44" height="24" style="y: 10px; fill: #1f4b99;"/></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">623</td>
+        <td class="prop"><code>z-index</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>z-index: 2</code> on the orange box, the orange box paints on top where the two positioned boxes overlap. Compare with the orange box behind on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">orange on top</span><div style="position:relative;height:48px;border:1px solid #b8c0cc;background:#fff;"><div style="position:absolute;left:6px;top:6px;width:58px;height:24px;background:#1f4b99;"></div><div style="position:absolute;left:34px;top:14px;width:58px;height:24px;background:#e4572e;z-index: 2;"></div></div></div><div><span class="cap">orange behind</span><div style="position:relative;height:48px;border:1px solid #b8c0cc;background:#fff;"><div style="position:absolute;left:6px;top:6px;width:58px;height:24px;background:#1f4b99;z-index: 2;"></div><div style="position:absolute;left:34px;top:14px;width:58px;height:24px;background:#e4572e;z-index: 1;"></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">624</td>
+        <td class="prop"><code>zoom</code><div class="meta">PDF catalog: partial · Blinkless: implemented</div></td>
+        <td class="desc">With <code>zoom: 150%</code> the text inside prints one and a half times larger than normal. Compare with the normal-size sample on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">zoom 150%</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="zoom: 150%;">Zoomed</span></div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;">Normal</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">625</td>
+        <td class="prop"><code>page</code><div class="meta">PDF catalog: implemented · Blinkless: intentionally ignored</div></td>
+        <td class="desc"><code>page: cover</code> puts this element on a page named <code>cover</code>, which an <code>@page cover</code> rule can give its own size and margins. Print note: this demo has no <code>@page cover</code> rule, so the box is plain.</td>
+        <td class="effect"><div style="height:40px;line-height:40px;border:1px solid #b8c0cc;background:#dbeafe;font-size:10pt;text-align:center;"><span style="page: cover;">page: cover - named page box</span></div></td>
       </tr>
     </tbody>
   </table>
 
   <footer class="note">
-    File 50 of 125 in testdata/properties. Properties 246-250 of the 625 in documentation/eligible-matrix.md.
+    File 50 of 50 in testdata/properties. Properties 614-625 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-050.png. Regeneration steps are in ../README.md.
   </footer>
 </body>

@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  prop-020 - separate property demo file 20 of 125 (5 properties per file).
-  Properties 96-100 of 625: border-end-start-radius, border-image,
-  border-image-outset, border-image-repeat, border-image-slice.
+  prop-020 - separate property demo file 20 of 50 (13 properties).
+  Properties 248-260 of 625: direction, display, dominant-baseline, empty-cells, field-sizing, fill, fill-break, fill-color, fill-image, fill-opacity, fill-origin, fill-position, fill-repeat.
   Source list: documentation/eligible-matrix.md. Meta line per row shows the
   PDF catalog and Blinkless status from that list.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
@@ -12,9 +11,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>CSS property demos 96-100 of 625: border-end-start-radius to border-image-slice</title>
+  <title>CSS property demos 248-260: direction to fill-repeat</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: 210mm 580mm; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
@@ -77,6 +76,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -85,13 +86,51 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-050 */
+    .p050-box {
+      height: 40px; border: 2px solid #1f4b99; background: #dbeafe;
+      padding: 6px; font-size: 9pt; border-radius: 3px;
+    }
+    .p050-chip {
+      display: inline-block; background: #1f4b99; color: #fff;
+      padding: 5px 9px; border-radius: 3px; font-weight: bold; font-size: 9pt;
+    }
+    .p050-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
+    /* From prop-051 */
+    .p051-table { border-collapse: separate; border-spacing: 2px; font-size: 8pt; }
+    .p051-table td { border: 1px solid #667; padding: 3px 8px; background: #fff; }
+    .p051-input { height: 22px; font-size: 7pt; padding: 1px 3px; }
+    .p051-box {
+      height: 40px; background: #dbeafe; color: #1a1f24; border: 2px solid #1f4b99;
+      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 26px;
+    }
+    .p051-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
+    /* From prop-052 */
+    .p052-box {
+      height: 40px; background: #dbeafe; color: #1a1f24; border: 2px solid #1f4b99;
+      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 26px;
+    }
+    .p052-dots {
+      height: 40px; border: 3px dashed #12263f; padding: 6px; background-color: #dbeafe;
+      background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
+      background-repeat: repeat; background-size: 18px 18px; font-size: 8pt;
+    }
+    .p052-blob {
+      height: 40px; border: 1px solid #12263f; border-radius: 3px; background-color: #dbeafe;
+      background-image: radial-gradient(circle at 30% 50%, #e4572e 10px, transparent 11px);
+      background-size: 24px 24px; background-repeat: no-repeat; font-size: 8pt; padding: 6px; text-align: right;
+    }
+    .p052-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
   </style>
 </head>
 <body>
   <header class="masthead">
     <div class="titles">
-      <h1>CSS property demos 96 to 100 of 625</h1>
-      <p>Separate property data · file 20 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+      <h1>CSS property demos 248 to 260 of 625</h1>
+      <p>Separate property data · file 20 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
     </div>
   </header>
 
@@ -113,47 +152,147 @@
     </thead>
     <tbody>
       <tr>
-        <td class="idx">96</td>
-        <td class="prop"><code>border-end-start-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-end-start-radius: 16px</code> the corner where the inline start meets the block end curves. In left-to-right horizontal writing that is the bottom left corner, and the other corners stay square.</td>
-        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-end-start-radius: 16px;">Bottom left curves</div></td>
-      </tr>
-      <tr>
-        <td class="idx">97</td>
-        <td class="prop"><code>border-image</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image: linear-gradient(90deg, #1f4b99, #e4572e) 1</code> the border is painted with a blue to orange gradient instead of a flat color. The slice value 1 keeps the whole gradient in the border pieces, so the gradient runs along the border.</td>
-        <td class="effect"><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image: linear-gradient(90deg, #1f4b99, #e4572e) 1;">Border image</div></td>
-      </tr>
-      <tr>
-        <td class="idx">98</td>
-        <td class="prop"><code>border-image-outset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-outset: 8px</code> the gradient border image is pushed 8px outside the box edge, so the gradient sits away from the box like a halo. The left box keeps the border image on the edge itself.</td>
+        <td class="idx">248</td>
+        <td class="prop"><code>direction</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>direction: rtl</code> on a box wider than its text, the line starts at the right edge instead of the left. In print the rtl box has its text pushed to the right edge while the ltr box keeps it at the left.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">on the edge</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1;">Border image</div></div>
-            <div><span class="cap">outset 8px</span><div style="height: 28px; margin: 10px 10px 12px 10px; white-space: nowrap; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 16px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e); border-image-slice: 1; border-image-outset: 8px;">Border image</div></div>
+            <div><span class="cap">ltr</span><div class="p050-box" style="direction:ltr;width:104px;">Invoice 42</div></div>
+            <div><span class="cap">rtl</span><div class="p050-box" style="direction:rtl;width:104px;">Invoice 42</div></div>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">99</td>
-        <td class="prop"><code>border-image-repeat</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-repeat: repeat</code> the small striped gradient tile is set to repeat along each side of the border instead of being stretched to fill the side. In print the repeat box shows visible tile steps along its border and the stretch box is smooth, so the difference shows. The yellow stripes do not paint, so both borders read as a blue grey fade.</td>
+        <td class="idx">249</td>
+        <td class="prop"><code>display</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>display: none</code> on the middle chip, that chip makes no box at all, so the other two chips sit side by side with no gap where it was. Shown chips use <code>display: inline-block</code>.</td>
         <td class="effect">
-          <div class="pair">
-            <div><span class="cap">stretch</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: repeating-linear-gradient(90deg, #1f4b99 0 7px, #f2b705 7px 14px); border-image-slice: 12; border-image-repeat: stretch;">Border image</div></div>
-            <div><span class="cap">repeat</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: repeating-linear-gradient(90deg, #1f4b99 0 7px, #f2b705 7px 14px); border-image-slice: 12; border-image-repeat: repeat;">Border image</div></div>
+          <div style="height:40px;padding:6px 0;">
+            <span class="p050-chip" style="display:inline-block;">A</span>
+            <span class="p050-chip" style="display:none;">B hidden</span>
+            <span class="p050-chip" style="display:inline-block;">C</span>
+            <span style="font-size:8pt;color:#445;">B removed</span>
           </div>
         </td>
       </tr>
       <tr>
-        <td class="idx">100</td>
-        <td class="prop"><code>border-image-slice</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-slice: 33%</code> the gradient source is cut one third in from each edge and the middle part is thrown away, so the border pieces take color from the outer bands of the gradient. The left box slices at 10% instead.</td>
+        <td class="idx">250</td>
+        <td class="prop"><code>dominant-baseline</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>dominant-baseline: central</code> the text centres on its anchor line instead of resting its baseline on it. In print the left text sits on the red line and the right text is centred across it.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">slice 10%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e, #f2b705); border-image-slice: 10%;">Border image</div></div>
-            <div><span class="cap">slice 33%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e, #f2b705); border-image-slice: 33%;">Border image</div></div>
+            <div><span class="cap">plain baseline</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Text on plain baseline"><line x1="0" y1="20" x2="100" y2="20" stroke="#e4572e" stroke-width="1"/><text x="6" y="20" font-size="11" fill="#1a1f24">Baseline</text></svg></div>
+            <div><span class="cap">central</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Text centered on line"><line x1="0" y1="20" x2="100" y2="20" stroke="#e4572e" stroke-width="1"/><text x="6" y="20" font-size="11" fill="#1a1f24" style="dominant-baseline:central;">Central</text></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">251</td>
+        <td class="prop"><code>empty-cells</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>empty-cells: hide</code> on a table, a cell with nothing in it draws no border or background. In print the hide table leaves the empty cell with no border, while the show table keeps its bordered empty cell.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">show</span><table class="p051-table" style="empty-cells:show;"><tr><td>A</td><td>B</td></tr><tr><td>C</td><td></td></tr></table></div>
+            <div><span class="cap">hide</span><table class="p051-table" style="empty-cells:hide;"><tr><td>A</td><td>B</td></tr><tr><td>C</td><td></td></tr></table></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">252</td>
+        <td class="prop"><code>field-sizing</code><div class="meta">PDF catalog: partial · Blinkless: implemented</div></td>
+        <td class="desc">With <code>field-sizing: content</code> on a text field, the field grows to fit the text inside it. The fixed field has the same text and a 60px width. In print the content field shows the whole text, "Grows with text", and the fixed field cuts it off after "Grows w".</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fixed</span><input class="p051-input" style="width:60px;" value="Grows with text"></div>
+            <div><span class="cap">field-sizing: content</span><input class="p051-input" style="field-sizing:content;" value="Grows with text"></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">253</td>
+        <td class="prop"><code>fill</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill: #f2b705</code> on a shape, the inside of the shape is painted amber. The blue bar keeps its plain fill, and the amber bar shows the new fill color. Compare the two bars.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain fill</span><svg class="p051-svg" width="100%" height="36" viewBox="0 0 100 36" aria-label="Plain filled bar"><rect x="4" y="8" width="92" height="20" fill="#1f4b99"/></svg></div>
+            <div><span class="cap">fill: #f2b705</span><svg class="p051-svg" width="100%" height="36" viewBox="0 0 100 36" aria-label="Amber filled bar"><rect x="4" y="8" width="92" height="20" style="fill:#f2b705;"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">254</td>
+        <td class="prop"><code>fill-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>fill-break: clone</code> would repeat the background on every page fragment when the box breaks over a page. Print note: this cell does not break, so the box is plain. The engine lists this property as unsupported.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fill-break: clone</span><div class="p051-box" style="fill-break:clone;">Fill cloned at break</div></div>
+            <div><span class="cap">plain</span><div class="p051-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">255</td>
+        <td class="prop"><code>fill-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes hold the words "Text with fill". In the left box the word "fill" has <code>fill-color: #e4572e</code> and paints orange-red. In the plain box beside it the same word stays dark. Only the glyph color changes, not the box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fill-color: #e4572e</span><div class="p051-box">Text with <span style="font-size:20px;font-weight:bold;fill-color:#e4572e;">fill</span></div></div>
+            <div><span class="cap">plain</span><div class="p051-box">Text with <span style="font-size:20px;font-weight:bold;">fill</span></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">256</td>
+        <td class="prop"><code>fill-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">The left word "fill" has <code>fill-image</code> set to a yellow to red gradient. A browser that supports it paints the glyphs with the gradient. This engine does not paint a gradient into text, so both words render in the same dark color and the two samples look alike.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fill-image gradient</span><div class="p052-box">Text with <span style="font-size:20px;font-weight:bold;fill-image:linear-gradient(90deg,#f2b705,#e4572e);">fill</span></div></div>
+            <div><span class="cap">plain</span><div class="p052-box">Text with <span style="font-size:20px;font-weight:bold;">fill</span></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">257</td>
+        <td class="prop"><code>fill-opacity</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-opacity: 0.3</code> on a shape, the inside color of the shape turns mostly see-through, so the pale background shows through it. The orange bar stays solid at full opacity. Compare the two bars.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">full opacity</span><svg class="p052-svg" width="100%" height="36" viewBox="0 0 100 36" aria-label="Solid bar"><rect x="4" y="8" width="92" height="20" fill="#e4572e"/></svg></div>
+            <div><span class="cap">fill-opacity: 0.3</span><svg class="p052-svg" width="100%" height="36" viewBox="0 0 100 36" aria-label="See-through bar"><rect x="4" y="8" width="92" height="20" fill="#e4572e" style="fill-opacity:0.3;"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">258</td>
+        <td class="prop"><code>fill-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-origin: border-box</code> on a box, the fill pattern should be placed from the outer border edge. With <code>fill-origin: padding-box</code> it should be placed from inside the border. In print here both boxes are identical solid dark-blue blocks with no dot pattern at all. The border-box and padding-box boxes look the same, so fill-origin has no visible effect here.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">border-box</span><div class="p052-dots" style="fill-origin:border-box;background-origin:border-box;">Origin</div></div>
+            <div><span class="cap">padding-box</span><div class="p052-dots" style="fill-origin:padding-box;background-origin:padding-box;">Origin</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">259</td>
+        <td class="prop"><code>fill-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-position: right center</code> on a box, the fill picture should be placed at the right side instead of the left. In print the dot paints as an orange square at the left edge of the left box and at the right edge of the right box, so the position shows.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">left center</span><div class="p052-blob" style="fill-position:left center;background-position:left center;">Dot</div></div>
+            <div><span class="cap">right center</span><div class="p052-blob" style="fill-position:right center;background-position:right center;">Dot</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">260</td>
+        <td class="prop"><code>fill-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-repeat: no-repeat</code> on a box, the fill picture should be drawn once and should not tile across the box. With <code>fill-repeat: repeat</code> it should tile everywhere. In print the no-repeat box shows one orange square and the repeat box fills solid orange, so the repeat difference shows.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">no-repeat</span><div class="p052-blob" style="fill-repeat:no-repeat;background-repeat:no-repeat;">Once</div></div>
+            <div><span class="cap">repeat</span><div class="p052-blob" style="fill-repeat:repeat;background-repeat:repeat;">Tiled</div></div>
           </div>
         </td>
       </tr>
@@ -161,7 +300,7 @@
   </table>
 
   <footer class="note">
-    File 20 of 125 in testdata/properties. Properties 96-100 of the 625 in documentation/eligible-matrix.md.
+    File 20 of 50 in testdata/properties. Properties 248-260 of the 625 in documentation/eligible-matrix.md.
     Screenshot: testdata/properties/img/prop-020.png. Regeneration steps are in ../README.md.
   </footer>
 </body>
