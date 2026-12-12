@@ -536,8 +536,29 @@ func (e *engine) preserveTrailingGap(node *html.Node, out *[]inlineItem) {
 	item.w = e.inlineTextWidth(item.text, e.stylePtr(node), item.chrome)
 }
 
-// collectInlineElement flattens one element node into inline items.
+// collectInlineElement flattens one element node into inline items and
+// applies the wrap-before / wrap-after line breaks and the wrap-inside
+// glue flags around its items (flow_wrap_wire.go).
 func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[]inlineItem) {
+	if strings.EqualFold(sty.WrapBefore, namedFlowKeywordLine) {
+		*out = append(*out, inlineItem{forceBreak: true}) //nolint:exhaustruct // intentional zero fields
+	}
+
+	start := len(*out)
+
+	e.collectInlineElementInner(node, sty, out)
+
+	if hasFlowWrapProps(&sty) {
+		e.applyFlowWrapFlags(&sty, *out, start)
+	}
+
+	if strings.EqualFold(sty.WrapAfter, namedFlowKeywordLine) {
+		*out = append(*out, inlineItem{forceBreak: true}) //nolint:exhaustruct // intentional zero fields
+	}
+}
+
+// collectInlineElementInner is the unwrapped element collection.
+func (e *engine) collectInlineElementInner(node *html.Node, sty ResolvedStyle, out *[]inlineItem) {
 	if sty.Display == cssDisplayNone {
 		return
 	}
@@ -562,6 +583,18 @@ func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[
 
 	if node.Name == cssTagSVG {
 		e.collectInlineSVGItem(node, sty, out)
+
+		return
+	}
+
+	if node.Name == "iframe" {
+		e.collectInlineBlockItem(node, sty, out)
+
+		return
+	}
+
+	if node.Name == "math" {
+		e.collectMathItem(node, sty, out)
 
 		return
 	}

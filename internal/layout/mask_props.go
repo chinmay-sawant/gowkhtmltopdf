@@ -24,9 +24,15 @@
 package layout
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/svg"
 )
 
 // maskStyleValues carries the resolved mask longhands. Field names and
@@ -942,6 +948,17 @@ type resolvedMaskLayer struct {
 
 // resolveMaskLayers fetches each layer through engine.resolveImage
 // (cached, one fetch per source). It allocates no new decode path.
+//
+// Fragment sources (mask-image:url(...#id)) take the SVG mask branch
+// instead, mirroring upstream resolveMaskLayer (mask_paint.go:243-259
+// there): splitMaskSourceURL separates the fragment, and a non-empty
+// fragment resolves through svg.RasterizeMask by mask element id.
+// The effective mode already encodes the precedence upstream applies
+// in resolveSVGMaskLayer (mask_paint.go:261-295 there): an explicit
+// mask-mode wins, a specified CSS mask-type replaces match-source,
+// and an empty result passes match-source through to the SVG
+// rasterizer, where the mask element itself decides. Non-fragment
+// sources keep the raster path above byte-identical.
 func (e *engine) resolveMaskLayers(values maskStyleValues) []resolvedMaskLayer {
 	layers := maskLayersFromValues(values)
 	if len(layers) == 0 {
@@ -958,8 +975,16 @@ func (e *engine) resolveMaskLayers(values maskStyleValues) []resolvedMaskLayer {
 		}
 
 		if e != nil && !isGradientFunc(layer.Source) {
-			if target := backgroundImageSrc(layer.Source); target != "" {
-				if ref := e.resolveImage(target); ref != nil {
+			target := backgroundImageSrc(layer.Source)
+
+			if target != "" {
+				resource, fragment := splitMaskSourceFragment(target)
+
+				if fragment != "" {
+					if data, w, h, ok := e.resolveSVGMaskLayerData(resource, fragment, entry.Mode); ok {
+						entry.Data, entry.Width, entry.Height = data, w, h
+					}
+				} else if ref := e.resolveImage(target); ref != nil {
 					entry.Data = ref.data
 					entry.Width = ref.w
 					entry.Height = ref.h
@@ -971,6 +996,245 @@ func (e *engine) resolveMaskLayers(values maskStyleValues) []resolvedMaskLayer {
 	}
 
 	return resolved
+}
+
+// splitMaskSourceFragment splits a mask source target at the first
+// # into resource and fragment, mirroring upstream
+// splitMaskSourceURL (mask_paint.go:315-325 there). A missing or
+// trailing bare # yields no fragment, so the raster path handles it
+// exactly as before.
+func splitMaskSourceFragment(target string) (string, string) {
+	idx := strings.IndexByte(target, '#')
+	if idx < 0 || idx+1 >= len(target) {
+		return target, ""
+	}
+
+	return target[:idx], target[idx+1:]
+}
+
+// resolveSVGMaskLayerData rasterizes one SVG mask element source.
+// An empty resource is a same-document reference: the mask element
+// is collected from an inline <svg> in the document (serialized by
+// serializeInlineSVG, the same bytes buildInlineSVG rasterizes) and
+// the sampled result feeds the normal decoded-layer sampling in
+// mask_place.go. When no mask element carries the id, upstream
+// leaves the layer unresolved and the group paints unmasked
+// (resolveSVGMaskLayer returns the layer with no raster); the local
+// pipeline always emits a mask raster once mask-image is enabled,
+// so this branch returns a 1x1 opaque carrier instead, which keeps
+// the observable result unmasked (every sample is 1) without
+// touching mask_place.go. A non-empty resource is fetched raw
+// through the image resolver (resolveImage would hand back the
+// rasterized PNG, not the SVG source upstream reads from
+// ref.sourceData); a fetch or rasterize failure there keeps the
+// local legacy outcome (nil data, transparent layer).
+func (e *engine) resolveSVGMaskLayerData(resource, fragment, mode string) ([]byte, int, int, bool) {
+	if resource == "" {
+		if data, w, h, found := e.sameDocSVGMask(fragment, mode); found {
+			return data, w, h, true
+		}
+
+		if data := svgMaskUnmaskedPNG(); data != nil {
+			return data, 1, 1, true
+		}
+
+		return nil, 0, 0, false
+	}
+
+	if e == nil || !e.hasImageResolver() || e.checkContext() {
+		return nil, 0, 0, false
+	}
+
+	raw, err := e.resolveImageData(resource)
+	if err != nil || len(raw) == 0 {
+		return nil, 0, 0, false
+	}
+
+	data, w, h, err := svg.RasterizeMask(raw, fragment, 0, 0, mode)
+	if err != nil {
+		return nil, 0, 0, false
+	}
+
+	return data, w, h, true
+}
+
+// sameDocSVGMask rasterizes the inline <mask> element with the
+// given id for a mode already resolved by effectiveMaskSampleMode.
+// Under match-source the element mask-type decides: the cascaded
+// mask-type of the mask node (stylesheet or inline style), then its
+// style attribute, then its mask-type attribute, mirroring upstream
+// svgMaskProperty precedence. Results memoize in the engine image
+// cache under a NUL-prefixed key no CSS source can collide with.
+func (e *engine) sameDocSVGMask(fragment, mode string) ([]byte, int, int, bool) {
+	if e == nil {
+		return nil, 0, 0, false
+	}
+
+	svgNode, maskNode := e.findSameDocMask(fragment)
+	if maskNode == nil {
+		return nil, 0, 0, false
+	}
+
+	finalMode := strings.ToLower(strings.TrimSpace(mode))
+
+	if finalMode != maskModeAlpha && finalMode != maskModeLuminance {
+		if elemMode := e.svgMaskElementMode(maskNode); elemMode != "" {
+			finalMode = elemMode
+		} else {
+			finalMode = maskModeMatchSource
+		}
+	}
+
+	cacheKey := "\x00svgmask#" + fragment + "|" + finalMode
+
+	if e.imgCache == nil {
+		e.imgCache = map[string]*imageRef{}
+	}
+
+	if ref, ok := e.imgCache[cacheKey]; ok && ref != nil && len(ref.data) > 0 {
+		return ref.data, ref.w, ref.h, true
+	}
+
+	data, w, h, err := svg.RasterizeMask(e.serializeInlineSVG(svgNode), fragment, 0, 0, finalMode)
+	if err != nil {
+		return nil, 0, 0, false
+	}
+
+	e.imgCache[cacheKey] = &imageRef{src: cacheKey, data: data, w: w, h: h} //nolint:exhaustruct // intentional zero fields
+
+	return data, w, h, true
+}
+
+// findSameDocMask locates the first <mask> element carrying the
+// fragment id in document order and its enclosing <svg> node. The
+// walk starts at every distinct tree root reachable from the
+// resolved style map: climbing from one arbitrary map node is not
+// enough, because the map also holds nodes of detached subtrees
+// (parser-cloned fragments) whose climb never reaches the document
+// root that owns the inline <svg>.
+func (e *engine) findSameDocMask(fragment string) (*html.Node, *html.Node) {
+	roots := make([]*html.Node, 0, 4)
+	seen := map[*html.Node]bool{}
+
+	for node := range e.styles {
+		root := node
+
+		for root.Parent != nil {
+			root = root.Parent
+		}
+
+		if !seen[root] {
+			seen[root] = true
+			roots = append(roots, root)
+		}
+	}
+
+	var stray *html.Node
+
+	for _, root := range roots {
+		svgNode, maskNode := findMaskInTree(root, fragment)
+		if maskNode == nil {
+			continue
+		}
+
+		if svgNode != nil {
+			return svgNode, maskNode
+		}
+
+		if stray == nil {
+			stray = maskNode
+		}
+	}
+
+	return nil, stray
+}
+
+// findMaskInTree walks one tree in document order for a <mask>
+// element with the fragment id and returns it with its enclosing
+// <svg> node (nil svg when the mask sits outside any svg).
+func findMaskInTree(root *html.Node, fragment string) (*html.Node, *html.Node) {
+	stack := []*html.Node{root}
+
+	for len(stack) > 0 {
+		node := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+
+		if node.Type == html.ElementNode && node.Name == "mask" && node.Attribute("id") == fragment {
+			for anc := node.Parent; anc != nil; anc = anc.Parent {
+				if anc.Name == cssTagSVG {
+					return anc, node
+				}
+			}
+
+			return nil, node
+		}
+
+		for idx := len(node.Children) - 1; idx >= 0; idx-- {
+			stack = append(stack, node.Children[idx])
+		}
+	}
+
+	return nil, nil
+}
+
+// svgMaskElementMode reads the mask-type an inline <mask> element
+// declares for itself: the cascaded MaskType field first (this
+// covers stylesheet rules the upstream raw-XML reader cannot see),
+// then the style attribute declaration, then the mask-type
+// attribute. Empty means the element declares nothing.
+func (e *engine) svgMaskElementMode(maskNode *html.Node) string {
+	if st := e.stylePtr(maskNode); st != nil {
+		switch strings.ToLower(strings.TrimSpace(st.MaskType)) {
+		case maskModeAlpha, maskModeLuminance:
+			return strings.ToLower(strings.TrimSpace(st.MaskType))
+		}
+	}
+
+	if value := svgNodeStyleProp(maskNode.Attribute("style"), maskTypeProperty); value != "" {
+		switch strings.ToLower(value) {
+		case maskModeAlpha, maskModeLuminance:
+			return strings.ToLower(value)
+		}
+	}
+
+	switch strings.ToLower(strings.TrimSpace(maskNode.Attribute(maskTypeProperty))) {
+	case maskModeAlpha, maskModeLuminance:
+		return strings.ToLower(strings.TrimSpace(maskNode.Attribute(maskTypeProperty)))
+	default:
+		return ""
+	}
+}
+
+// svgNodeStyleProp returns the last declaration value for prop in
+// one inline style attribute, or "" when absent.
+func svgNodeStyleProp(styleAttr, prop string) string {
+	value := ""
+
+	for _, declaration := range strings.Split(styleAttr, ";") {
+		name, item, ok := strings.Cut(declaration, ":")
+		if ok && strings.EqualFold(strings.TrimSpace(name), prop) {
+			value = strings.TrimSpace(item)
+		}
+	}
+
+	return value
+}
+
+// svgMaskUnmaskedPNG encodes the 1x1 opaque white carrier a missing
+// same-document mask element resolves to (see
+// resolveSVGMaskLayerData): every placed sample reads alpha 1, so
+// the element paints exactly as if it carried no mask.
+func svgMaskUnmaskedPNG() []byte {
+	var buf bytes.Buffer
+
+	img := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	img.SetNRGBA(0, 0, color.NRGBA{R: 255, G: 255, B: 255, A: 255})
+
+	if err := png.Encode(&buf, img); err != nil {
+		return nil
+	}
+
+	return buf.Bytes()
 }
 
 // maskSampleAlpha converts one decoded pixel (0..1 channels) to a

@@ -56,12 +56,11 @@ func resetsProperty(prop string) bool {
 // target, and properties with no UA declaration fall back to unset
 // behavior in applyRawToUsed (inherit when the property inherits, initial
 // otherwise, because their author winners are gone). revert-layer keeps
-// UA winners and winners from other layers: a winner from a lower layer
-// is the rollback target and stays in the map. The one case this cannot
-// do is a same-layer winner hiding a lower-layer value for the same
-// property: the winner map stores only the top declaration per property,
-// so the lower-layer loser is already gone. Exact revert-layer there
-// needs the cascade to retain per-layer losers (see the phase 97 report).
+// UA winners and winners from other layers here; the same-layer case is
+// finished after the fold by applyRevertLayerRollback (cascade_contexts.go),
+// which reinstalls the best retained lower-layer loser for each property
+// this reset deleted. Retention is bounded: the loser table is built only
+// when a pre-scan of the element's declarations sees all:revert-layer.
 func applyReset(wins map[string]cascadeWin, reset cascadeWin) {
 	reset.value = resetValue(reset.value)
 	if reset.value == "" {

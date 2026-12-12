@@ -1,7 +1,7 @@
 # Phase 98 - Text, fonts and inline layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 104 verified, 8 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
+> **Status:** 111 verified, 1 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
 > **Priority:** P1
 
 ---
@@ -138,20 +138,20 @@ Start at [`internal/layout/inline_text_box.go`](../../../internal/layout/inline_
 Set an oversized initial next to two text sizes. Measure line top, baseline step, trim and clear space after the initial.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [~] **98.6.1** Implement [`block-step`](../../../documentation/blinkless-matrix.md#L116) - partial: stored and validated; no layout consumer (upstream storage-only)
-- [~] **98.6.2** Implement [`block-step-align`](../../../documentation/blinkless-matrix.md#L117) - partial: stored and validated; no layout consumer (upstream storage-only)
-- [~] **98.6.3** Implement [`block-step-insert`](../../../documentation/blinkless-matrix.md#L118) - partial: stored and validated; no layout consumer (upstream storage-only)
-- [~] **98.6.4** Implement [`block-step-round`](../../../documentation/blinkless-matrix.md#L119) - partial: stored and validated; no layout consumer (upstream storage-only)
-- [~] **98.6.5** Implement [`block-step-size`](../../../documentation/blinkless-matrix.md#L120) - partial: stored and validated; no layout consumer (upstream storage-only)
+- [x] **98.6.1** Implement [`block-step`](../../../documentation/blinkless-matrix.md#L116) - partial: stored and validated; no layout consumer (upstream storage-only) · batch 7 `TestPrintBlockStepSizeRoundsOuterHeight` (spec self-box model past upstream storage-only)
+- [x] **98.6.2** Implement [`block-step-align`](../../../documentation/blinkless-matrix.md#L117) - partial: stored and validated; no layout consumer (upstream storage-only) · batch 7 `TestPrintBlockStepAlign`
+- [x] **98.6.3** Implement [`block-step-insert`](../../../documentation/blinkless-matrix.md#L118) - partial: stored and validated; no layout consumer (upstream storage-only) · batch 7 `TestPrintBlockStepInsert` (content-box shares padding-box geometry; normal-flow children only)
+- [x] **98.6.4** Implement [`block-step-round`](../../../documentation/blinkless-matrix.md#L119) - partial: stored and validated; no layout consumer (upstream storage-only) · batch 7 `TestPrintBlockStepRoundModes`
+- [x] **98.6.5** Implement [`block-step-size`](../../../documentation/blinkless-matrix.md#L120) - partial: stored and validated; no layout consumer (upstream storage-only) · batch 7 `TestPrintBlockStepSizeRoundsOuterHeight`
 - [x] **98.6.6** Verify [`initial-letter`](../../../documentation/blinkless-matrix.md#L409) · wave 72.62
 - [x] **98.6.7** Verify [`initial-letter-align`](../../../documentation/blinkless-matrix.md#L410) · wave 72.63
 - [x] **98.6.8** Verify [`initial-letter-wrap`](../../../documentation/blinkless-matrix.md#L411) · wave 72.64
 - [x] **98.6.9** Implement [`line-fit-edge`](../../../documentation/blinkless-matrix.md#L436) · wave 100.77
-- [~] **98.6.10** Implement [`line-grid`](../../../documentation/blinkless-matrix.md#L437) - partial: stored and validated; no layout consumer (upstream storage-only)
+- [x] **98.6.10** Implement [`line-grid`](../../../documentation/blinkless-matrix.md#L437) - partial: stored and validated; no layout consumer (upstream storage-only) · batch 7 `TestPrintLineGridSnap` (direct-parent creator, first baseline only)
 - [x] **98.6.11** Verify [`line-height`](../../../documentation/blinkless-matrix.md#L438)
 - [x] **98.6.12** Implement [`line-height-step`](../../../documentation/blinkless-matrix.md#L439)
 - [x] **98.6.13** Implement [`line-padding`](../../../documentation/blinkless-matrix.md#L440) · wave 100.76
-- [~] **98.6.14** Implement [`line-snap`](../../../documentation/blinkless-matrix.md#L441) - partial: stored and validated; no layout consumer (upstream storage-only)
+- [x] **98.6.14** Implement [`line-snap`](../../../documentation/blinkless-matrix.md#L441) - partial: stored and validated; no layout consumer (upstream storage-only) · batch 7 `TestPrintLineGridSnap`
 - [x] **98.6.15** Verify [`text-box`](../../../documentation/blinkless-matrix.md#L700) · wave 72.37
 - [x] **98.6.16** Verify [`text-box-edge`](../../../documentation/blinkless-matrix.md#L701) · wave 72.38
 - [x] **98.6.17** Verify [`text-box-trim`](../../../documentation/blinkless-matrix.md#L702) · wave 72.39
@@ -179,7 +179,7 @@ Underline descenders across two lines. Isolate the requested ink layer, measure 
 - [x] **98.7.14** Verify [`text-emphasis-position`](../../../documentation/blinkless-matrix.md#L717)
 - [x] **98.7.15** Verify [`text-emphasis-skip`](../../../documentation/blinkless-matrix.md#L718)
 - [x] **98.7.16** Verify [`text-emphasis-style`](../../../documentation/blinkless-matrix.md#L719)
-- [~] **98.7.17** Implement [`text-rendering`](../../../documentation/blinkless-matrix.md#L726) · wave 100.40 - partial: stored, validated and inherited; no PDF paint effect upstream or locally (upstream only bakes the keyword into serialized SVG text and pins byte-identical raster). `TestPrintTextRenderingHonesty` proves all four values render identical ops.
+- [~] **98.7.17** Implement [`text-rendering`](../../../documentation/blinkless-matrix.md#L726) · wave 100.40 - partial: stored, validated and inherited; no PDF paint effect upstream or locally (upstream only bakes the keyword into serialized SVG text and pins byte-identical raster). `TestPrintTextRenderingHonesty` proves all four values render identical ops. Batch 7 update: serializer bake added at upstream parity (`TestSVGTextRenderingBake`); the canvas ignores the attribute and raster stays byte-identical upstream and locally, so no visible effect exists to prove.
 - [x] **98.7.18** Verify [`text-shadow`](../../../documentation/blinkless-matrix.md#L727)
 - [x] **98.7.19** Verify [`text-underline-offset`](../../../documentation/blinkless-matrix.md#L732)
 - [x] **98.7.20** Verify [`text-underline-position`](../../../documentation/blinkless-matrix.md#L733)

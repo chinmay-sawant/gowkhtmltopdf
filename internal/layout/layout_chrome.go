@@ -564,6 +564,7 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 		chrome[i].ZIndexSet = e.zIndexSet
 		chrome[i].Positioned = e.positioned
 		chrome[i].PositionedSeq = opSeq(e.posSeq)
+		chrome[i].stampStackCtx(e)
 		if e.blendGroup != nil {
 			chrome[i].setBlendGroup(e.blendGroup)
 		} else if chrome[i].BlendMode == "" || chrome[i].BlendMode == blendNormal {

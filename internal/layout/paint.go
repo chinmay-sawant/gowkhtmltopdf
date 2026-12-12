@@ -360,6 +360,12 @@ func PaintContext(ctx context.Context, doc *pdf.Document, res *Result, opts Pain
 	applyStickyPrint(res, contentH)
 	stretchPaginatedChrome(res)
 
+	// Fixed background layers become per-page tiles only now, after every
+	// pagination shift has settled (background_fixed.go). Expansion
+	// rewrites the slice, so the position:fixed index list is recollected.
+	expandFixedBackgroundLayers(res, contentH)
+	fixedIdx = fixedOpIndices(res)
+
 	if err := validatePaintPageIndices(res.Ops, contentH); err != nil {
 		return err
 	}

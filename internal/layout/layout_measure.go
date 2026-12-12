@@ -141,6 +141,10 @@ func (e *engine) measureCellMinMax(node *html.Node, style ResolvedStyle) (float6
 	}
 
 	minW = e.compressedMinContentWidth(style, minW)
+	// Vertical block axis (physical width) compression, the width
+	// half of min_intrinsic_vertical.go. Self-gates on vertical
+	// writing, so horizontal measures are unchanged.
+	minW = e.compressedMinContentWidthVertical(style, minW)
 
 	return minW, maxW
 }
@@ -395,6 +399,9 @@ func (m *cellMeasure) measureElement(nodeN *html.Node, childCS ResolvedStyle, no
 		return
 	}
 	if m.measureCompressedMinIntrinsic(nodeN, childCS, nowrap) {
+		return
+	}
+	if m.measureCompressedMinIntrinsicVertical(nodeN, childCS, nowrap) {
 		return
 	}
 	m.walkBlockChildren(nodeN, childCS, nowrap, blockish)

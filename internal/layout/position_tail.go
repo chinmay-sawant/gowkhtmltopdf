@@ -1,7 +1,6 @@
 package layout
 
 import (
-	"math"
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
@@ -9,9 +8,8 @@ import (
 
 // Position-tail helpers for phase 102.1.6/102.1.8 and the preserve-3d
 // composition step of 102.2.10: @position-try dashed-ident resolution
-// against the css rule store, nominal-page-band evaluation of
-// position-visibility anchor-visible, and absolute-bake 3D chain helpers
-// the stamp walk threads through preserve-3d subtrees.
+// against the css rule store, and absolute-bake 3D chain helpers the
+// stamp walk threads through preserve-3d subtrees.
 
 // lookupPositionTryRule finds the last @position-try rule with the given
 // dashed-ident name across sheets in order. Later sheets win, matching
@@ -57,53 +55,6 @@ func resolvePositionTryIdentArea(ident string, sheets []*css.Stylesheet) (string
 func anchorVisibilityRequiresAnchor(visibility string) bool {
 	return anchorVisibilityHas(visibility, "anchor-valid") ||
 		anchorVisibilityHas(visibility, "anchor-visible")
-}
-
-// anchorVisibleOnPlacedPage reports whether anchor and the placed target
-// share one nominal page band. Bands are pageH-tall slices of document
-// space starting at y=0 (pageH is Options.Height, which convert sets to
-// the @page content height). The anchor is visible on the target's page
-// when both intervals intersect a common band. A non-positive pageH
-// cannot be evaluated and reports visible so placement keeps painting.
-//
-// Bounded scope: bands ignore forced page breaks, named pages and
-// break-avoid snapping, because the true page assignment is only built
-// later by paginateOps (paint_pagination_fixpoint.go) and is not
-// reachable from placeAnchorTarget, which runs in finalizeResult before
-// pagination. Fixing that residual needs the paginate-time page index
-// handed to the anchor pass, or the hide decision deferred to paginate.
-func anchorVisibleOnPlacedPage(anchorY, anchorH, placedY, placedH, pageH float64) bool {
-	if pageH <= 0 || math.IsNaN(pageH) || math.IsInf(pageH, 0) {
-		return true
-	}
-
-	intervalsShareBand := func(y0, h0, y1, h1 float64) bool {
-		if h0 < 0 {
-			h0 = 0
-		}
-
-		if h1 < 0 {
-			h1 = 0
-		}
-
-		first := math.Floor(y0 / pageH)
-		last := first
-
-		if h0 > 0 {
-			last = math.Floor((y0 + h0 - 1e-9) / pageH)
-		}
-
-		otherFirst := math.Floor(y1 / pageH)
-		otherLast := otherFirst
-
-		if h1 > 0 {
-			otherLast = math.Floor((y1 + h1 - 1e-9) / pageH)
-		}
-
-		return first <= otherLast && otherFirst <= last
-	}
-
-	return intervalsShareBand(anchorY, anchorH, placedY, placedH)
 }
 
 // --- preserve-3d chain helpers (102.2.10) ---

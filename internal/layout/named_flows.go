@@ -11,13 +11,15 @@ import (
 // region-fragment, wrap-after, wrap-before, wrap-flow, wrap-inside and
 // wrap-through.
 //
-// This file is the storage, validation and planning layer only. It has no
-// local layout consumer today: ResolvedStyle (style.go) carries none of
-// these fields, the cascade does not route these names, and no layout,
-// inline or paint code reads them. A valid declaration therefore changes
-// no PDF output yet, and the convert tests pin that invariant instead of
-// claiming an effect. Counted as Verified only after the hooks below
-// land; until then every row in this family stays Open here.
+// This file is the storage, validation and planning layer. The layout
+// consumers live in flow_wrap_wire.go: the continue line clamp in the
+// inline packer, the wrap-before / wrap-after line hooks and the
+// wrap-inside glue in inline collection, exclusion placement for
+// wrap-flow and the wrap-through bypass in block flow, the
+// flow-tolerance read in masonry packing, and the named-flow
+// begin/finish relocation for flow-into, flow-from and
+// region-fragment in flowChildren. box-snap and copy-into stay
+// storage only, matching upstream.
 //
 // Upstream Blinkless at 12057074894d (module
 // github.com/chinmay-sawant/blinkless) already has real consumers for
@@ -37,20 +39,18 @@ import (
 // EqualFold and return interned constants instead of a lowered copy,
 // and custom idents are returned as subslices of the declared value.
 //
-// Wiring the integrator asked for, in shared files this change must not
-// touch:
-//
-//  1. style.go: add the NamedFlowStyle fields (strings only, plus the
-//     existing intern and equality handling for the style group).
-//  2. style_cascade.go: route the 12 names in validCascadeValue to
+// Wiring that landed after this layer:
+//  1. style.go carries the 12 named-flow fields on ResolvedStyle.
+//  2. style_cascade.go routes the 12 names to
 //     ValidNamedFlowCascadeValue, so a malformed later declaration
 //     cannot win over an earlier valid one.
-//  3. style_properties.go: route the 12 names to ApplyNamedFlowProps.
-//  4. Layout consumers: a named-flow relocation pass modelled on
-//     upstream named_flow.go, wrap-break hooks in inline collection,
-//     exclusion sides in float placement, masonry slack in grid
-//     placement, and the continue line clamp. PlanNamedFlows below is
-//     the reference semantics for the fragment order those hooks need.
+//  3. style_properties.go routes the 12 names to ApplyNamedFlowProps.
+//  4. Layout consumers in flow_wrap_wire.go: a named-flow relocation
+//     pass modelled on upstream named_flow.go, wrap-break hooks in
+//     inline collection, exclusion sides in float placement, masonry
+//     slack in grid placement, and the continue line clamp.
+//     PlanNamedFlows below is the reference semantics for the fragment
+//     order the relocation pass follows at op granularity.
 //
 // Allocation rules for this file: validators scan the value in place and
 // store interned keywords or subslices, never a rebuilt string. The
@@ -872,9 +872,9 @@ func AppendNamedFlowCopies(dst []NamedFlowCopy, blocks []NamedFlowBlock) []Named
 //
 // scratch holds remaining region space and is overwritten. dst is
 // appended to; give it spare capacity to keep the call allocation
-// free. This planner is a reference for the layout hook in the header:
-// nothing calls it from layout or pagination today, so it adds no
-// per-fragment work to any hot path.
+// free. The layout hook in flow_wrap_wire.go performs the same chain
+// walk at op granularity during flowChildren, so this planner stays a
+// pure reference the tests pin fragment order against.
 func PlanNamedFlows(
 	dst []NamedFlowFragment, scratch []float64, blocks []NamedFlowBlock, regions []NamedFlowRegion,
 ) ([]NamedFlowFragment, NamedFlowPlan) {

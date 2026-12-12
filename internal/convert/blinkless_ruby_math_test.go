@@ -746,9 +746,11 @@ func TestPrintRubyMathPDFControls(t *testing.T) {
 }
 
 // PDF math control: nested script-like content inside <math> with the three
-// math properties. No local math layout exists, so the control and changed
-// cases paint the same flattened runs today; this pins text presence and
-// one page, and records that script sizing and shift are still open.
+// math properties. Batch 7 landed bounded math layout
+// (internal/layout/frame_math_layout.go): math-depth scales script size
+// (depth 2 halves the 12pt base to 6pt and raises the baseline), while
+// shift/style compact do not move a depth-0 leaf. Full stacking proof
+// lives in blinkless_frame_math_test.go.
 func TestPrintRubyMathPDFMathControl(t *testing.T) {
 	t.Parallel()
 
@@ -767,19 +769,32 @@ func TestPrintRubyMathPDFMathControl(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		style string
+		depth bool
 	}{
-		{"depth add", "math-depth:add(2)"},
-		{"depth bare", "math-depth:2"},
-		{"shift compact", "math-shift:compact"},
-		{"style compact", "math-style:compact"},
-		{"malformed depth", "math-depth:1.5"},
+		{"depth add", "math-depth:add(2)", true},
+		{"depth bare", "math-depth:2", true},
+		{"shift compact", "math-shift:compact", false},
+		{"style compact", "math-style:compact", false},
+		{"malformed depth", "math-depth:1.5", false},
 	} {
 		ops := rubyMathOps(t, body(tc.style))
 		got := rubyMathRun(t, ops, "x")
 		rubyMathRun(t, ops, "two")
 
+		if tc.depth {
+			// Depth 2 on the math element puts the leaf at depth 2:
+			// 12pt * (sqrt(1/2))^2 = 6pt, raised above the control
+			// baseline (Y 836.458 against control 831.027).
+			if !rubyMathClose(got.Size, 6) || !rubyMathClose(got.X, x.X) || got.Y <= x.Y {
+				t.Errorf("%s: math run (%g,%g,size %g), want size 6 raised above control Y %g",
+					tc.name, got.X, got.Y, got.Size, x.Y)
+			}
+
+			continue
+		}
+
 		if !rubyMathClose(got.X, x.X) || !rubyMathClose(got.Y, x.Y) || !rubyMathClose(got.Size, x.Size) {
-			t.Errorf("%s: math run (%g,%g,size %g), want control (%g,%g,size %g) until math layout lands",
+			t.Errorf("%s: math run (%g,%g,size %g), want control (%g,%g,size %g)",
 				tc.name, got.X, got.Y, got.Size, x.X, x.Y, x.Size)
 		}
 	}

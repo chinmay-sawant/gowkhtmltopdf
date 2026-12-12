@@ -55,6 +55,12 @@ type opExtra struct {
 	// carry the group without painting.
 	BlendGroup *BlendGroup
 	GroupMark  uint8
+	// StackCtxID and StackCtxParentID stamp the innermost stacking
+	// context owning the op and its parent context (0 at page level),
+	// set at emit time in cascade_contexts.go. Paint order compares the
+	// parent chains so a nested context sorts as a unit under its root.
+	StackCtxID       int32
+	StackCtxParentID int32
 	// PathPoints holds the baked corner-shape outline for a shaped
 	// OpFillRect or OpStrokeRect: canvas points (y down, clockwise from
 	// the top edge, closed implicitly) tracing the shaped outer edge in
@@ -64,6 +70,10 @@ type opExtra struct {
 	// clipping truncate the op rect, and painters clip the outline to
 	// that rect when the rect no longer matches the outline bounds.
 	PathPoints []CornerShapePoint
+	// bgFixed carries the background-attachment: fixed template data for
+	// one background image op (see background_fixed.go). Nil on every
+	// other op; Paint expansion clears it on the per-page clones.
+	bgFixed *bgFixedInfo
 }
 
 func (op *Op) detachExtra() *opExtra {

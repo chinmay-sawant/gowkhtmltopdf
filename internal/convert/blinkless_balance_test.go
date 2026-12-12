@@ -197,9 +197,7 @@ func TestPrintTextWrapBalanceDraftPropsDoNotMoveInk(t *testing.T) {
 		"min-intrinsic-sizing:zero-if-scroll",
 		"min-intrinsic-sizing:zero-if-scroll zero-if-extrinsic",
 		"min-intrinsic-sizing:legacy",
-		"block-step:20pt center",
 		"block-step:none",
-		"block-step-size:20pt",
 		"block-step-align:center",
 		"block-step-insert:padding-box",
 		"block-step-round:down",
@@ -215,6 +213,27 @@ func TestPrintTextWrapBalanceDraftPropsDoNotMoveInk(t *testing.T) {
 		changed := printBoxOps(t, rules+";"+declaration+"}", body, true)
 		if !reflect.DeepEqual(changed.Texts, control.Texts) {
 			t.Errorf("%s moved text: got %+v, control %+v", declaration, changed.Texts, control.Texts)
+		}
+	}
+
+	// Batch 7 exception: valid block-step declarations step the
+	// paragraph box (draft_stepping.go). A 32pt-tall paragraph at a
+	// 20pt step moves the first line up 4pt against control, words
+	// and pitch unchanged. Full stepping proof lives in
+	// blinkless_draft_stepping_test.go.
+	for _, declaration := range []string{"block-step:20pt center", "block-step-size:20pt"} {
+		changed := printBoxOps(t, rules+";"+declaration+"}", body, true)
+		if len(changed.Texts) != len(control.Texts) || len(changed.Texts) == 0 {
+			t.Errorf("%s: got %d runs, want control run count %d", declaration, len(changed.Texts), len(control.Texts))
+			continue
+		}
+
+		if !tableNear(changed.Texts[0].Y, control.Texts[0].Y-4) {
+			t.Errorf("%s: first line Y %v, want control Y %v minus 4", declaration, changed.Texts[0].Y, control.Texts[0].Y)
+		}
+
+		if changed.Texts[0].Text != control.Texts[0].Text || changed.Texts[1].Text != control.Texts[1].Text {
+			t.Errorf("%s: texts %q/%q, want control words", declaration, changed.Texts[0].Text, changed.Texts[1].Text)
 		}
 	}
 

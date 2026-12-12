@@ -1044,7 +1044,13 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	bake("fill-rule", st.FillRule)
 	bake("shape-rendering", st.ShapeRendering)
 	bake("color-interpolation", st.ColorInterpolation)
-	bake("color-interpolation-filters", st.ColorInterpolationFilters)
+	// Undeclared color-interpolation-filters writes nothing, mirroring
+	// upstream layout_svg.go:481-489: declared sRGB/linearRGB bake, and
+	// the rasterizer reads a missing attribute as linearRGB. Baking the
+	// srgb initial unconditionally flipped the undeclared default to sRGB.
+	if st.ColorInterpolationFiltersSet {
+		bake("color-interpolation-filters", st.ColorInterpolationFilters)
+	}
 	bake("paint-order", st.SVGPaintOrder)
 	bake("fill-break", st.FillBreak)
 	bake("fill-origin", st.FillOrigin)
@@ -1058,7 +1064,15 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 
 	if nodeName == "text" || nodeName == "tspan" || nodeName == "textpath" {
 		bake("text-anchor", st.TextAnchor)
+		bake("text-rendering", svgTextRenderingAttr(st))
 		bake("baseline-shift", svgBaselineShiftAttr(st))
+		if st.FontSize > 0 {
+			bake("font-size", strconv.FormatFloat(st.FontSize*96.0/72.0, 'g', -1, 64))
+		}
+
+		if len(st.FontFamily) > 0 {
+			bake("font-family", strings.Join(st.FontFamily, ", "))
+		}
 	}
 
 	if nodeName == "tref" {

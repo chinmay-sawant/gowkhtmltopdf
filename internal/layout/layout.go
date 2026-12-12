@@ -181,6 +181,11 @@ type Result struct {
 	flowBoxStore flowIndexStorage
 	flowScratch  flowIndexStorage
 
+	// anchorVisible holds absolute boxes whose position-visibility
+	// includes anchor-visible. Placement ran at layout time; the hide
+	// decision waits for pagination (anchor_visible_pages.go).
+	anchorVisible []anchorVisibleCandidate
+
 	// hasAvoidInside and hasAfterBreak are style-only census facts rebuilt at
 	// the top of each pagination pass. The fixpoint skips a policy walk when
 	// its fact is false.
@@ -256,6 +261,13 @@ func CloneResult(res *Result) *Result {
 
 	for i, source := range res.boxes {
 		clone.boxes[i] = cloneBoxGraph(source, boxes)
+	}
+
+	clone.anchorVisible = append([]anchorVisibleCandidate(nil), res.anchorVisible...)
+
+	for i := range clone.anchorVisible {
+		clone.anchorVisible[i].target = boxes[clone.anchorVisible[i].target]
+		clone.anchorVisible[i].anchor = boxes[clone.anchorVisible[i].anchor]
 	}
 
 	return &clone
@@ -569,8 +581,12 @@ type engine struct {
 	syntheticStyles map[*html.Node]*ResolvedStyle
 	styleOverrides  []styleOverride
 	ops             []Op
-	gridScratch     []GridSeg // reusable row-grid collector storage
-	noEmit          bool      // measurement mode: compute geometry without emitting ops
+	// stackCtxs / nextStackCtx are the nesting context stamp stack
+	// (cascade_contexts.go): one frame per pushZ scope.
+	stackCtxs    []stackCtxFrame
+	nextStackCtx int32
+	gridScratch  []GridSeg // reusable row-grid collector storage
+	noEmit       bool      // measurement mode: compute geometry without emitting ops
 	// maxRotatedRunW is the widest rotated (sideways) text advance seen in the
 	// current build subtree. verticalWritingHeight consumes it instead of
 	// scanning e.ops so measured geometry matches emitted geometry when
@@ -642,7 +658,10 @@ type engine struct {
 	// pass (finalizeChrome) for the common non-sticky/non-fixed/non-transform
 	// path. Sticky/fixed/transform boxes still splice immediately.
 	deferredChrome []chromeEntry
-	nextOpID       uint64
+	// anchorVisible queues anchor-visible hide candidates recorded by
+	// placeAnchorTarget; finalizeResult copies them onto the Result.
+	anchorVisible []anchorVisibleCandidate
+	nextOpID      uint64
 	// faceByStyle caches faceFor results for this Layout run (family hash +
 	// weight/italic). Avoids repeating registry lookups on every measure call.
 	faceByStyle map[faceStyleKey]*pdf.Font
@@ -659,6 +678,11 @@ type engine struct {
 	// rejects a mismatch instead of splitting ops at a boundary the layout
 	// never snapped to.
 	pageSnapHeight float64
+	// namedFlows and namedFlowScanDone carry the named-flow registry for
+	// one Layout run (flow_wrap_wire.go): flow idents map to their
+	// source node, scanned once per run.
+	namedFlows      map[string]*namedFlowWire
+	namedFlowScanOK bool
 }
 
 // styleOverride temporarily substitutes one node's resolved style while that
@@ -955,6 +979,7 @@ func (e *engine) add(paintOp Op) {
 		paintOp.ZIndexSet = e.zIndexSet
 		paintOp.Positioned = e.positioned
 		paintOp.PositionedSeq = opSeq(e.posSeq)
+		paintOp.stampStackCtx(e)
 
 		if e.blendGroup != nil {
 			// Group members carry the group pointer, not the inherited blend
@@ -1026,6 +1051,7 @@ func (e *engine) pushZ(style ResolvedStyle, owner *ResolvedStyle) blendScope {
 	e.enterPositioned(style.Position)
 
 	e.enterStackingContext(style, createsBlendContext)
+	e.stampPushZ(style, createsBlendContext)
 	e.enterBlendIsolation(style, owner)
 
 	if e.blendGroup != prev.prevGroup {
@@ -1113,6 +1139,7 @@ func (e *engine) addGroupMark(group *BlendGroup, mark uint8) int {
 		Positioned:    e.positioned,
 		PositionedSeq: opSeq(e.posSeq),
 	}
+	markOp.stampStackCtx(e)
 	markOp.setGroupMark(group, mark)
 	e.ops = append(e.ops, markOp)
 
@@ -1157,6 +1184,7 @@ func (e *engine) popZ(scope blendScope, boxNode *box) {
 	e.blendMode = scope.prevBlendMode
 	e.blendGroup = scope.prevGroup
 	e.blendGroupOwner = scope.prevGroupOwner
+	e.stampPopZ()
 }
 
 // Layout renders the document into a display list.
@@ -1218,6 +1246,9 @@ func finalizeResult(eng *engine, root *html.Node, opts Options) (*Result, error)
 	// Merge deferred background/border ops before stamping sticky/fixed flags
 	// and CSS transforms (those passes need final op indices).
 	eng.resolveAnchorPositions(boxNode)
+	// Named-flow remainders with no later region hide before the chrome
+	// merge invalidates op indices (flow_wrap_wire.go).
+	eng.finishNamedFlowsWire()
 	eng.finalizeChrome(boxNode)
 
 	boxes := make([]*box, 0)
@@ -1228,6 +1259,7 @@ func finalizeResult(eng *engine, root *html.Node, opts Options) (*Result, error)
 		Width:          opts.Width,
 		Height:         opts.Height,
 		pageSnapHeight: eng.pageSnapHeight,
+		anchorVisible:  eng.anchorVisible,
 		root:           boxNode,
 		boxes:          boxes,
 	}
@@ -2314,6 +2346,10 @@ func (e *engine) resolveAbsY(sty ResolvedStyle, boxNode *box, cbY float64, viewp
 func (e *engine) buildInFlowDisplay(nodeN *html.Node, sty ResolvedStyle, availW, posX, posY float64) *box {
 	if replaced := e.buildReplacedBox(nodeN, sty, availW, posX, posY); replaced != nil {
 		return replaced
+	}
+
+	if nodeN.Name == "math" {
+		return e.buildMathBox(nodeN, sty, availW, posX, posY)
 	}
 
 	if sty.Display == displayFlex || sty.Display == displayInlineFlex {

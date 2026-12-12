@@ -157,21 +157,25 @@ func TestPrintFrameSizingNoEmbeddedDocumentNoEffect(t *testing.T) {
 		}
 	}
 
-	// A sized iframe paints no box at all in this engine (no embedded
-	// document loading), so frame-sizing cannot change its size: zero
-	// fills is the control result every value must keep. The first
-	// missing piece for a real consumer is iframe box creation plus
-	// embedded document layout behind the responsive-embedded-sizing
-	// opt-in; until that lands, the next proving test is a sized
-	// iframe whose embedded document reports a known height.
+	// Batch 7: a sized iframe paints its stage-1 box at the stated
+	// size (internal/layout/frame_math_layout.go). This source does
+	// not resolve to an opted-in embedded document, so frame-sizing
+	// keeps the stated 100x50 under every value, malformed included.
+	// Opted-in sizing proof lives in TestPrintFrameMathSizingOptInSrcdoc.
 	for _, declaration := range []string{
 		"",
 		"frame-sizing:content-height",
 		"frame-sizing:content-width;frame-sizing:bogus",
 	} {
 		ops := printBoxOps(t, "iframe{width:100pt;height:50pt;background:red;"+declaration+"}", `<iframe src="x.html"></iframe>`, true)
-		if len(ops.Fills) != 0 {
-			t.Errorf("%q: fills %v, want no fills (control: engine paints no iframe box)", declaration, ops.Fills)
+		if len(ops.Fills) != 1 {
+			t.Errorf("%q: fills %v, want the single stated-size iframe fill", declaration, ops.Fills)
+			continue
+		}
+
+		fill := ops.Fills[0]
+		if !tableNear(fill.W, 100) || !tableNear(fill.H, 50) {
+			t.Errorf("%q: fill %+v, want width 100 height 50 (stated size kept)", declaration, fill)
 		}
 	}
 }

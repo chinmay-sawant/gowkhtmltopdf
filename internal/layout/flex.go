@@ -422,6 +422,14 @@ func (e *engine) flexWrapLines(
 			return nil
 		}
 
+		// wrap-before: flex forces a new flex line even when the item
+		// fits (flow_wrap_wire.go; nowrap returns before this loop).
+		if len(line) > 0 && !flexAtLineCap(len(lines), maxLines) && e.flexWrapBreakBefore(item) {
+			lines = append(lines, finalizeFlexLine(line, reverse))
+			line = nil
+			used = 0
+		}
+
 		need := item.hypotheticalW
 		if len(line) > 0 {
 			need += colGap
@@ -437,6 +445,13 @@ func (e *engine) flexWrapLines(
 
 		line = append(line, item)
 		used += need
+
+		// wrap-after: flex ends the line after the item.
+		if !flexAtLineCap(len(lines), maxLines) && e.flexWrapBreakAfter(item) {
+			lines = append(lines, finalizeFlexLine(line, reverse))
+			line = nil
+			used = 0
+		}
 	}
 
 	if len(line) > 0 {
@@ -1853,7 +1868,13 @@ func (e *engine) flexMinCrossMainSize(node *html.Node, baseH, mainSize float64) 
 	start := len(e.ops)
 	// Block-axis min-intrinsic compression folds compressed
 	// descendants to chrome inside this measure (min_intrinsic_block.go).
+	// Vertical items floor the inline axis with the vertical measure
+	// instead (min_intrinsic_vertical.go), reached from the vertical
+	// row path in flex_logical_axes.go through this same floor.
 	contentSug := e.minIntrinsicBlockContentHeight(node, *cstate)
+	if isVerticalWritingMode(cstate.WritingMode) {
+		contentSug = e.minIntrinsicVerticalContentHeight(node, *cstate)
+	}
 	e.ops = e.ops[:start]
 	e.noEmit = was
 

@@ -369,7 +369,7 @@ func validGridTrackToken(tok string) bool {
 	lower := strings.ToLower(tok)
 
 	switch lower {
-	case overflowAuto, "min-content", "max-content":
+	case overflowAuto, "min-content", "max-content", "masonry":
 		return true
 	}
 

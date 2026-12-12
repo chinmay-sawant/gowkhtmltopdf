@@ -468,21 +468,29 @@ type ResolvedStyle struct {
 	ShapeRendering            string // auto initial | optimizespeed | crispedges | geometricprecision
 	ColorInterpolation        string // srgb initial | linearrgb
 	ColorInterpolationFilters string // srgb initial | linearrgb
-	SVGStopColor              string
-	SVGStopOpacity            string
-	SVGPaintOrder             string
-	SVGFloodColor             string
-	SVGFloodOpacity           string
-	LightingColor             string
-	SVGFillImage              string
-	FillBreak                 string
-	FillOrigin                string
-	FillPosition              string
-	FillRepeat                string
-	FillSize                  string
-	TextAnchor                string // start | middle | end
-	Stroke                    [3]float64
-	StrokeSet                 bool
+	// ColorInterpolationFiltersSet reports declaration provenance for the
+	// value above: true when a declaration on this element set it (wide
+	// keywords included), or when an ancestor that declared it passed it
+	// down through inheritance. The SVG bake writes the attribute only
+	// then, so a never-declared element keeps the rasterizer default
+	// (linear) instead of the srgb initial, matching upstream
+	// layout_svg.go:481-489.
+	ColorInterpolationFiltersSet bool
+	SVGStopColor                 string
+	SVGStopOpacity               string
+	SVGPaintOrder                string
+	SVGFloodColor                string
+	SVGFloodOpacity              string
+	LightingColor                string
+	SVGFillImage                 string
+	FillBreak                    string
+	FillOrigin                   string
+	FillPosition                 string
+	FillRepeat                   string
+	FillSize                     string
+	TextAnchor                   string // start | middle | end
+	Stroke                       [3]float64
+	StrokeSet                    bool
 	// StrokeColorOnly is true when Stroke came from stroke-color rather
 	// than an ordinary stroke declaration. The SVG bake precedence is
 	// ordinary stroke, then stroke-image, then stroke-color (upstream

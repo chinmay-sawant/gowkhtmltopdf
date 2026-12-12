@@ -223,6 +223,11 @@ func (e *engine) flowChildren(
 	// so the existing overflow:clip pass (overflow_clip.go) applies it.
 	e.stampContainmentClip(parent, sty)
 
+	// Named flows (flow_wrap_wire.go): a source withholds its children,
+	// a region swaps in the named flow content, and the frame carries
+	// the region cut to the post-hook below.
+	namedFlowFrame := e.namedFlowBeginWire(parent, &children, &sty, contentX, posY, curY)
+
 	sizeContained := containsSize(sty)
 
 	prevBottom := 0.0
@@ -300,6 +305,10 @@ func (e *engine) flowChildren(
 	// not apply either.
 	if !sizeContained && (sty.PaddingBottom > 0 || sty.BorderBottom.Width > 0 || establishesBFC(sty)) {
 		curY += prevBottom
+	}
+
+	if namedFlowFrame != nil {
+		curY = e.namedFlowFinishWire(namedFlowFrame, parent, posY, curY)
 	}
 
 	return curY
@@ -616,6 +625,8 @@ func (e *engine) layoutBlockChild(
 	node *html.Node, floats *floatState, contentW, contentX, posY, curY, prevBottom float64,
 	parentTrim string, isFirst, isLast bool,
 ) (float64, float64, *box) {
+	entryCurY := curY
+
 	// margin-trim lite: override child margins at container edges.
 	if trim := e.marginTrimOverride(node, parentTrim, isFirst, isLast); trim != nil {
 		e.styleOverrides = append(e.styleOverrides, styleOverride{node: node, style: trim})
@@ -661,12 +672,68 @@ func (e *engine) layoutBlockChild(
 	// (Chrome 130+; fixture-61 #102 justify-self:center in a table cell).
 	boxX, boxW = e.applyJustifySelfFitContent(node, cstate, boxX, boxW)
 
+	// wrap-through: none builds the child against a scratch floatState
+	// so outside exclusions do not shorten its lines
+	// (flow_wrap_wire.go).
+	bypass := e.beginWrapThroughBypass(floats, e.stylePtr(node))
 	cblock := e.build(node, boxW, boxX, posY+curY)
+	endWrapThroughBypass(floats, bypass)
+
 	if cblock == nil {
 		return curY, 0, nil
 	}
 
-	return curY + cblock.height, e.scalePt(cstate.MarginBottom), cblock
+	// A wrap-flow box becomes an exclusion and leaves the flow: later
+	// content keeps the entry Y and wraps around it.
+	if exclusionApplies(e.stylePtr(node)) {
+		floats.placeExclusion(cblock, cstate.WrapFlow, contentX, contentW)
+
+		return entryCurY, prevBottom, cblock
+	}
+
+	// block-step (draft_stepping.go): round this box outer height to
+	// its step multiple. Margin-box shares flow through the advance
+	// below; padding/content shares grow the box and shift content.
+	stepAdvance := 0.0
+	margB := e.scalePt(cstate.MarginBottom)
+	chrome := e.scalePt(cstate.PaddingTop+cstate.PaddingBottom) +
+		e.scalePt(borderLayoutWidth(&cstate, cstate.BorderTop)) +
+		e.scalePt(borderLayoutWidth(&cstate, cstate.BorderBottom))
+	before, after, growth, inside, stepped := e.blockStepPlan(
+		&cstate, cblock.height, cblock.height+e.scalePt(cstate.MarginTop)+margB, chrome)
+	if stepped {
+		if inside {
+			cblock.height += growth
+			e.shiftBoxContentOnly(cblock, before)
+			e.regrowBoxChrome(cblock, cstate, cblock.height)
+		} else {
+			stepAdvance = before + after
+
+			if before != 0 {
+				cblock.y += before
+				e.shiftBoxOps(cblock, 0, before)
+
+				if cblock.firstBaseline > 0 {
+					cblock.firstBaseline += before
+				}
+			}
+		}
+	}
+
+	// line-grid/line-snap (draft_stepping.go): shift the whole box so
+	// its first baseline lands on the direct parent grid.
+	if shift := e.lineGridSnapShift(node, &cstate, cblock.firstBaseline, posY); shift > 0 {
+		cblock.y += shift
+		e.shiftBoxOps(cblock, 0, shift)
+
+		if cblock.firstBaseline > 0 {
+			cblock.firstBaseline += shift
+		}
+
+		stepAdvance += shift
+	}
+
+	return curY + cblock.height + stepAdvance, margB, cblock
 }
 
 // marginTrimOverride returns the margin-trimmed style override for a block

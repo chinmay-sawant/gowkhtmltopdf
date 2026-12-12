@@ -73,6 +73,12 @@ type inlineItem struct {
 	// collect time. Paint shifts by it; the line cursor never moves.
 	relDX float64
 	relDY float64
+	// wrap-break glue flags (flow_wrap_wire.go): avoidBefore/avoidAfter
+	// mark an avoid boundary at this item, avoidInside glues soft wraps
+	// inside one wrap-inside: avoid group.
+	avoidBefore bool
+	avoidAfter  bool
+	avoidInside bool
 }
 
 func (e *engine) collectAndPrepareInlineItems(
@@ -318,6 +324,15 @@ func (e *engine) layoutInlineFloats(
 		}
 	}
 
+	// continue: collapse and discard stop the line loop at the last
+	// line that fits the height (flow_wrap_wire.go). They hide the
+	// rest, so no ellipsis is added for a continue-only clamp.
+	explicitClamp := clampLimit
+
+	if limit := e.continueLineLimit(boxNode); limit > 0 && (clampLimit == 0 || limit < clampLimit) {
+		clampLimit = limit
+	}
+
 	// Drop-cap: size leading initial-letter run, paint it, exclude beside it.
 	var localFloats floatState
 	if letter, rest, hasIL := e.prepareInitialLetter(items, blockStyle); hasIL {
@@ -445,7 +460,7 @@ func (e *engine) layoutInlineFloats(
 		lastLine := idx >= len(items) || (clampLimit > 0 && lineCount >= clampLimit)
 		firstLine := lineCount == 1
 
-		if clampLimit > 0 && lineCount >= clampLimit && idx < len(items) {
+		if explicitClamp > 0 && lineCount >= clampLimit && idx < len(items) {
 			if end > start && items[end-1].text != "" {
 				items[end-1].text += "…"
 			}
@@ -551,6 +566,16 @@ func (e *engine) packInlineLine(
 			// does not force this item to wrap. Allow-end gets no
 			// packing credit and wraps here at full advance.
 			if e.forceEndPackCredit(*items, idx, lineAdv, adv, lineW) > 0 {
+				lineAdv += adv
+				idx++
+
+				continue
+			}
+
+			// wrap-break glue (flow_wrap_wire.go): an avoid boundary
+			// within one em of slack, or a soft wrap inside a
+			// wrap-inside: avoid group, keeps this item on the line.
+			if idx > start && e.wrapBreakGluesPair((*items)[idx-1], *item, adv) {
 				lineAdv += adv
 				idx++
 

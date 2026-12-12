@@ -509,10 +509,11 @@ func TestPrintNamedFlowDeliberateCopies(t *testing.T) {
 }
 
 // PDF control: numbered source blocks plus two region boxes carrying
-// all 12 declarations. Locally there is no consumer, so the text
-// order and the extracted text must match the declaration free
-// control exactly. This pins the current invariant only; it is not
-// flow evidence and the rows stay Open until the layout hook lands.
+// all 12 declarations. Batch 7 wired the named-flow begin/finish
+// consumers (flow_wrap_wire.go): the source paragraphs now paint
+// inside the flow-from regions, replacing the regions' own text, so
+// the declared semantic text is the source words only. Full geometry
+// proof lives in blinkless_flow_wrap_wire_test.go.
 func TestPrintNamedFlowPDFControls(t *testing.T) {
 	t.Parallel()
 
@@ -527,9 +528,9 @@ func TestPrintNamedFlowPDFControls(t *testing.T) {
 			"wrap-before:line;wrap-after:avoid-line;wrap-inside:avoid}",
 		body)
 
-	if declared != control {
-		t.Errorf("declared text %q differs from control %q, want identical while no consumer exists",
-			declared, control)
+	if declared != "AlphaBravoCharlieDeltaEcho" {
+		t.Errorf("declared text %q, want source words only %q (regions replaced by flow content); control was %q",
+			declared, "AlphaBravoCharlieDeltaEcho", control)
 	}
 
 	last := -1

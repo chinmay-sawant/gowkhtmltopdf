@@ -46,15 +46,17 @@ import (
 
 // TestPrintDraftRecheckBlockStepLineGridLineSnap pins 98.6.1, 98.6.2,
 // 98.6.3, 98.6.4, 98.6.5, 98.6.10 and 98.6.14 at PDF level. Three showcase
-// values in partial-98.html are outside the upstream grammar and drop
-// silently: block-step-align:left (align keywords are auto, center, start,
-// end), block-step-insert:12px (insert keywords are the box names) and
-// line-grid:20px (line-grid keywords are match-parent and create). Valid
-// values, those dropped showcase values, malformed values alone and
-// malformed values after a valid one must all leave the control text runs
-// untouched, because no consumer reads the stored draft text. Ink cannot
-// distinguish a stored valid value from a dropped one for this family, so
-// this test proves the no-move boundary only; the grammar itself is
+// values in partial-98.html are outside the grammar and drop silently:
+// block-step-align:left (align keywords are auto, center, start, end),
+// block-step-insert:12px (insert keywords are the box names) and
+// line-grid:20px (line-grid keywords are match-parent and create).
+// Batch 7 landed the spec stepping consumer
+// (internal/layout/draft_stepping.go): valid block-step declarations
+// now move the paragraph text by the computed rounding delta, while
+// dropped showcase values, malformed values and line-grid/line-snap
+// in this single-paragraph fixture still leave the control text runs
+// untouched. Full stepping proof lives in
+// blinkless_draft_stepping_test.go; the grammar itself is
 // normalizeDraftDeclared upstream and normalizeDraftPropDeclared in
 // internal/layout/draft_props.go.
 func TestPrintDraftRecheckBlockStepLineGridLineSnap(t *testing.T) {
@@ -68,13 +70,37 @@ func TestPrintDraftRecheckBlockStepLineGridLineSnap(t *testing.T) {
 		t.Fatal("draft recheck control: no text runs")
 	}
 
+	// Valid block-step declarations with a size now step the
+	// paragraph box (batch 7): observed first-line Y deltas against
+	// control are -2pt for the default align/round forms and +7pt
+	// for margin-box center down. Valid-then-malformed keeps the
+	// valid stepping. Everything else below keeps the control runs.
+	for _, tc := range []struct {
+		declaration string
+		deltaY      float64
+	}{
+		{"block-step:24px", -2},
+		{"block-step:24px margin-box center down", 7},
+		{"block-step:24px;block-step:12px 14px", -2},
+		{"block-step-size:24px", -2},
+		{"block-step-size:24px;block-step-size:10%", -2},
+	} {
+		changed := printBoxOps(t, rules+";"+tc.declaration+"}", body, true)
+		if len(changed.Texts) != len(control.Texts) || len(changed.Texts) == 0 {
+			t.Errorf("%s: got %d runs, want control run count %d", tc.declaration, len(changed.Texts), len(control.Texts))
+			continue
+		}
+
+		if !tableNear(changed.Texts[0].Y, control.Texts[0].Y+tc.deltaY) {
+			t.Errorf("%s: first line Y %v, want control Y %v plus delta %v",
+				tc.declaration, changed.Texts[0].Y, control.Texts[0].Y, tc.deltaY)
+		}
+	}
+
 	for _, declaration := range []string{
-		// block-step shorthand (98.6.1): showcase value, valid longhand
-		// mix, malformed alone, malformed after valid.
-		"block-step:24px",
-		"block-step:24px margin-box center down",
+		// block-step shorthand (98.6.1): malformed two-length form
+		// alone drops and keeps the control runs.
 		"block-step:12px 14px",
-		"block-step:24px;block-step:12px 14px",
 		// block-step-align (98.6.2): valid keyword, dropped showcase
 		// value, valid then dropped.
 		"block-step-align:start",
@@ -90,11 +116,9 @@ func TestPrintDraftRecheckBlockStepLineGridLineSnap(t *testing.T) {
 		"block-step-round:down",
 		"block-step-round:sideways",
 		"block-step-round:down;block-step-round:sideways",
-		// block-step-size (98.6.5): showcase value, percentage is not a
-		// length, valid then percentage.
-		"block-step-size:24px",
+		// block-step-size (98.6.5): percentage alone is not a length
+		// and drops; valid forms are in the moving loop above.
 		"block-step-size:10%",
-		"block-step-size:24px;block-step-size:10%",
 		// line-grid (98.6.10): valid keyword, dropped showcase length,
 		// valid then dropped.
 		"line-grid:create",
@@ -119,10 +143,14 @@ func TestPrintDraftRecheckBlockStepLineGridLineSnap(t *testing.T) {
 // not fit the line remainder, a wrap-flow:both exclusion, a
 // wrap-through:none subtree inside a float, flow-into content received by
 // a flow-from region, continue:discard past a definite height, and
-// flow-tolerance in a masonry grid. Locally the stored fields have no
-// reader, so every case must reproduce the control ops exactly. The
-// continue control assert keeps that probe non-vacuous: the control box
-// must paint overflow lines for the clamp to have anything to drop.
+// flow-tolerance in a masonry grid. Batch 7 wired those consumers
+// (internal/layout/flow_wrap_wire.go): the moved cases below now assert
+// ops differ from control in the upstream direction, with exact
+// geometry pinned in blinkless_flow_wrap_wire_test.go. The wrap-inside
+// fixture puts its span on a fresh line either way and box-snap /
+// copy-into are storage-only, so those still reproduce the control
+// exactly. The continue control assert keeps that probe non-vacuous:
+// the control box must paint overflow lines for the clamp to drop.
 func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
 	t.Parallel()
 
@@ -207,16 +235,26 @@ func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
 		}
 
 		changed := printBoxOps(t, tc.rules, changedBody, true)
-		if !reflect.DeepEqual(changed.Texts, control.Texts) || !reflect.DeepEqual(changed.Fills, control.Fills) {
-			t.Errorf("%s changed ops: got texts %+v fills %+v, control texts %+v fills %+v",
-				tc.name, changed.Texts, changed.Fills, control.Texts, control.Fills)
+		moved := !reflect.DeepEqual(changed.Texts, control.Texts) || !reflect.DeepEqual(changed.Fills, control.Fills)
+
+		switch tc.name {
+		case "wrap-before line", "wrap-after line", "wrap-flow both exclusion",
+			"wrap-through none inside float", "continue discard past height":
+			if !moved {
+				t.Errorf("%s: ops unchanged from control, want the wired consumer to move ink; texts %+v", tc.name, changed.Texts)
+			}
+		default:
+			if moved {
+				t.Errorf("%s changed ops: got texts %+v fills %+v, control texts %+v fills %+v",
+					tc.name, changed.Texts, changed.Fills, control.Texts, control.Texts)
+			}
 		}
 	}
 
 	// Named-flow move: upstream flow-into content paints inside the
-	// flow-from region and leaves the source position. Locally the words
-	// stay at the source, so declared matches control. region-fragment
-	// rides on the region declaration.
+	// flow-from region and leaves the source position. Batch 7 wired
+	// begin/finish (flow_wrap_wire.go), so the changed ops differ and
+	// the region's own text is replaced by the flowed paragraph.
 	const flowBody = `<div class="src"><p>Alpha</p></div><div class="reg">RegionOne</div>`
 
 	flowControl := printBoxOps(t, "p{margin:0}.reg{height:40pt}", flowBody, true)
@@ -227,14 +265,20 @@ func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
 	flowChanged := printBoxOps(t,
 		"p{margin:0}.reg{height:40pt;flow-from:story;region-fragment:break}.src{flow-into:story}",
 		flowBody, true)
-	if !reflect.DeepEqual(flowChanged.Texts, flowControl.Texts) || !reflect.DeepEqual(flowChanged.Fills, flowControl.Fills) {
-		t.Errorf("flow-into/flow-from/region-fragment changed ops: got %+v, control %+v", flowChanged.Texts, flowControl.Texts)
+	if reflect.DeepEqual(flowChanged.Texts, flowControl.Texts) {
+		t.Errorf("flow-into/flow-from/region-fragment: ops unchanged from control, want flowed content in the region")
 	}
 
-	// Masonry tolerance: upstream infinite keeps item b in the shortest
-	// column while 0px skips it. Local emitMasonryItems always picks the
-	// shortest column and never reads the tolerance, so all three forms
-	// paint identically.
+	for _, run := range flowChanged.Texts {
+		if strings.Contains(run.Text, "RegionOne") {
+			t.Errorf("flow-into/flow-from: region own text %q still paints, want it replaced by flowed content", run.Text)
+		}
+	}
+
+	// Masonry tolerance: upstream infinite lets item b leave the
+	// shortest column while 0px keeps it there. Batch 7 reads the
+	// tolerance in emitMasonryItems (flow_wrap_wire.go), so the two
+	// forms must place item b differently from each other.
 	const masonryRules = ".g{display:grid;grid-template-rows:masonry;grid-template-columns:100pt 100pt;column-gap:10pt;width:210pt}"
 	const masonryBody = `<div class="g"><div style="height:20pt">item a</div><div style="height:60pt">item b</div></div>`
 
@@ -243,11 +287,11 @@ func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
 		t.Fatal("masonry recheck control: no text runs")
 	}
 
-	for _, tolerance := range []string{"infinite", "0px"} {
-		changed := printBoxOps(t, masonryRules+".g{flow-tolerance:"+tolerance+"}", masonryBody, true)
-		if !reflect.DeepEqual(changed.Texts, masonryControl.Texts) || !reflect.DeepEqual(changed.Fills, masonryControl.Fills) {
-			t.Errorf("flow-tolerance:%s changed masonry ops: got %+v, control %+v", tolerance, changed.Texts, masonryControl.Texts)
-		}
+	infChanged := printBoxOps(t, masonryRules+".g{flow-tolerance:infinite}", masonryBody, true)
+	zeroChanged := printBoxOps(t, masonryRules+".g{flow-tolerance:0px}", masonryBody, true)
+
+	if reflect.DeepEqual(infChanged.Texts, zeroChanged.Texts) && reflect.DeepEqual(infChanged.Fills, zeroChanged.Fills) {
+		t.Errorf("flow-tolerance infinite vs 0px paint identically, want different item b placement")
 	}
 }
 

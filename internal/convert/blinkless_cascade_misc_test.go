@@ -170,11 +170,25 @@ func TestPrintZIndexNegativeRootMisc(t *testing.T) {
 		}
 	})
 
-	t.Run("nested stacking contexts stay open", func(t *testing.T) {
-		t.Skip("97.4.13 open: the paint sort is flat and nested stacking " +
-			"contexts need ancestor context identity at stamp time. " +
-			"A(z-index:1) holding A1(z-index:9999) beside B(z-index:2) " +
-			"must paint A, A1, B; see paintOrderBefore in paint_order.go")
+	t.Run("nested stacking contexts paint as a unit", func(t *testing.T) {
+		// Batch 7: stamp-time parent chains (cascade_contexts.go) make
+		// A(z:1) holding A1(z:999) paint as one unit before B(z:2).
+		// Full numeric proof lives in TestPrintNestedStackingContexts
+		// (blinkless_cascade_contexts_test.go).
+		ops := printBoxOps(t,
+			".a{position:relative;z-index:1;background:#ff0000;width:120pt;height:60pt}"+
+				".a1{position:absolute;z-index:999;left:10pt;top:10pt;width:40pt;height:40pt;background:#00ff00}"+
+				".b{position:relative;z-index:2;background:#0000ff;width:120pt;height:30pt}",
+			`<div class="a">A<div class="a1">A1</div></div><div class="b">B</div>`, true)
+
+		redIdx := miscTailFillIndex(t, ops, [3]float64{1, 0, 0})
+		greenIdx := miscTailFillIndex(t, ops, [3]float64{0, 1, 0})
+		blueIdx := miscTailFillIndex(t, ops, [3]float64{0, 0, 1})
+
+		if !(redIdx < greenIdx && greenIdx < blueIdx) {
+			t.Fatalf("nested contexts fill order red=%d green=%d blue=%d, want A < A1 < B; fills %v",
+				redIdx, greenIdx, blueIdx, ops.Fills)
+		}
 	})
 }
 
@@ -264,18 +278,18 @@ func TestPrintReadingFlowNormalGridOrderMisc(t *testing.T) {
 	})
 }
 
-// 100.1.2 background-attachment: fixed paints as scroll by product
-// decision in this paginated engine (background_image.go
-// tileBackgroundRepeat). The target sits alone on page 2: a viewport
-// fixed layer would also paint on page 1 at the same page position.
-func TestPrintBackgroundAttachmentFixedAsScrollMisc(t *testing.T) {
+// 100.1.2 background-attachment: batch 7 implements true fixed
+// semantics (page-box positioning per fragment page; see
+// blinkless_background_fixed_test.go). This pin keeps an offset
+// geometry where fixed and scroll differ numerically.
+func TestPrintBackgroundAttachmentFixedPageBoxMisc(t *testing.T) {
 	t.Parallel()
 
 	attachPDF := func(t *testing.T, decl string) *pdf.PageOps {
 		t.Helper()
 
 		source := `<!DOCTYPE html><html><head><style>@page{size:200pt 200pt;margin:0}body{margin:0}` +
-			`.s{height:200pt}.t{width:80pt;height:40pt;background-image:` + bgLayerURL(t) +
+			`.s{height:200pt}.t{width:80pt;height:40pt;margin:10pt;background-image:` + bgLayerURL(t) +
 			`;background-repeat:no-repeat;background-size:20pt 20pt;` + decl + `}` +
 			`</style></head><body><div class="s"></div><div class="t"></div></body></html>`
 		req, _ := newCommand(t, source, "")
@@ -302,17 +316,27 @@ func TestPrintBackgroundAttachmentFixedAsScrollMisc(t *testing.T) {
 		t.Fatalf("scroll images = %v, want the page 2 tile", scroll.Images)
 	}
 
-	if !slices.Equal(fixed.Images, scroll.Images) {
-		t.Fatalf("fixed images = %v, want scroll images %v (fixed paints as scroll)", fixed.Images, scroll.Images)
+	// Target inset 10pt from the page corner on page 2. Scroll
+	// anchors the 20pt tile at the element padding origin:
+	// page-local (10,10) top-down = PDF (10,170) 20x20. Fixed anchors
+	// at the page origin, clipped to the element fragment:
+	// PDF (10,180) 10x10. Malformed after fixed keeps fixed.
+	wantScroll := scroll.Images
+	if len(wantScroll) != 1 || wantScroll[0].Page != 1 || wantScroll[0].X != 10 || wantScroll[0].Y != 170 || wantScroll[0].W != 20 || wantScroll[0].H != 20 {
+		t.Fatalf("scroll images = %v, want page 2 tile (10,170) 20x20", wantScroll)
 	}
 
-	if !slices.Equal(malformed.Images, scroll.Images) {
-		t.Fatalf("malformed-after-fixed images = %v, want scroll images %v", malformed.Images, scroll.Images)
+	if len(fixed.Images) != 1 || fixed.Images[0].Page != 1 || fixed.Images[0].X != 10 || fixed.Images[0].Y != 180 || fixed.Images[0].W != 10 || fixed.Images[0].H != 10 {
+		t.Fatalf("fixed images = %v, want page 2 tile (10,180) 10x10 clipped at the page origin", fixed.Images)
+	}
+
+	if !slices.Equal(malformed.Images, fixed.Images) {
+		t.Fatalf("malformed-after-fixed images = %v, want fixed images %v", malformed.Images, fixed.Images)
 	}
 
 	for _, img := range fixed.Images {
 		if img.Page != 1 {
-			t.Fatalf("fixed image %+v paints on page %d, want only page 2 (index 1); a viewport fixed layer would repeat on page 1", img, img.Page)
+			t.Fatalf("fixed image %+v paints on page %d, want only the element fragment page (index 1)", img, img.Page)
 		}
 	}
 }

@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 591 property checks passed, 34 are partial and none remain open. Owner manual validation of the 2026-12-12 batches is pending.
+> **Status:** Phase 96 in progress. 621 property checks passed, 4 are partial and none remain open. Owner manual validation of the 2026-12-12 batches is pending.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -406,6 +406,41 @@ Golden fixture 56 still fails at 20 pages against [21, 21] exactly as
 at the parent commit. Size allowlist counts moved for three files by
 deliberate review (batch 6 hook lines). The pinned linter still
 cannot load under this Go version, identically on the parent tree.
+
+#### Batch 7 of 2026-12-12 (the last 34 partials, owner validation pending)
+
+Ten agents in parallel on one tree, working from the regenerated
+34-card showcase validated by the integrator in rendered images first.
+Result: 30 verified and 4 partial. Totals now stand at 621 verified,
+4 partial and 0 open of 625. Phase 97 is fully verified at 115.
+Phase 98 has 111 verified and 1 partial (`text-rendering`). Phase 99
+has 60 verified and 1 partial (`marker-side`). Phase 100 is fully
+verified at 117. Phase 101 is fully verified at 89. Phase 102 has 129
+verified and 2 partial (`box-snap`, `copy-into`).
+
+Landed this batch: exact `revert-layer` rollback and nested stacking
+contexts (both past upstream, which implements neither), min-intrinsic
+vertical writing, iframe boxes with opted-in embedded sizing, bounded
+`<math>` layout, the block-step family under its self-box spec model,
+line-grid baseline snapping, true `background-attachment:fixed` page
+semantics (reversing the earlier product decision at owner request),
+SVG text outline with `stroke-break` and `fill-break` fragment
+remapping, declaration provenance for the undeclared
+`color-interpolation-filters` default, the SVG `<mask>` rasterizer,
+true anchor-visible page assignment at the pagination seam, and the
+flow/wrap wiring set (`continue`, named flows, region fragments,
+masonry tolerance, wrap breaks, exclusions).
+
+Still partial, four rows: `text-rendering` (bake parity landed; no
+visible effect exists upstream or locally to prove), `marker-side`
+(grammar values select inheritance only, no placement exists),
+`box-snap` and `copy-into` (storage-only upstream and locally,
+confirmed by consumer grep). Eight stale test pins were updated at
+integration to the new wired behavior. Tree-to-tree comparison
+against 14ca724: layout identical except `TestContainerCSSWideKeywords`
+now passes, convert identical, golden shows only the pre-existing
+fixture 56 failure. Size allowlist counts moved for three files
+including a new entry for flex.go, by deliberate review.
 
 ## Phases 97 to 102
 

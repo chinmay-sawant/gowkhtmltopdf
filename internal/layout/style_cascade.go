@@ -440,6 +440,7 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 			dst.ShapeRendering = src.ShapeRendering
 			dst.ColorInterpolation = src.ColorInterpolation
 			dst.ColorInterpolationFilters = src.ColorInterpolationFilters
+			dst.ColorInterpolationFiltersSet = src.ColorInterpolationFiltersSet
 			dst.SVGPaintOrder = src.SVGPaintOrder
 			dst.TextAnchor = src.TextAnchor
 			dst.FillBreak = src.FillBreak
@@ -756,9 +757,20 @@ func cascadeRaw( //nolint:funlen // cascade tiers are deliberately visible in on
 		}
 	}
 
+	// Revert-layer retention is opt-in: only an element whose matched
+	// declarations contain all:revert-layer pays for the loser table
+	// (cascade_contexts.go). UA declarations are never retained, so a
+	// rollback with no lower author layer keeps the unset fallback.
+	inlineDecls := css.ParseInline(node.Attribute("style"))
+
+	var losers layerLosers
+	if cascadeHitsHaveRevertLayer(hits) || cascadeHasRevertLayer(inlineDecls) {
+		losers = make(layerLosers)
+	}
+
 	// UA sheet (lowest priority; specificity 0, order -1)
 	for _, d := range uaRules(node.Name) {
-		applyCascadeWin(wins, d.Prop, d.Value, 0, 0, 0, -1, 0, false)
+		applyCascadeWin(wins, nil, d.Prop, d.Value, 0, 0, 0, -1, 0, false)
 	}
 
 	// author sheets in source order (shared matchedRules walk)
@@ -768,19 +780,21 @@ func cascadeRaw( //nolint:funlen // cascade tiers are deliberately visible in on
 				continue
 			}
 
-			applyCascadeDeclaration(wins, d.Prop, d.Value, hit.a, hit.b, hit.c, hit.rule.Order, hit.rule.Layer, d.Important)
+			applyCascadeDeclaration(wins, losers, d.Prop, d.Value, hit.a, hit.b, hit.c, hit.rule.Order, hit.rule.Layer, d.Important)
 		}
 	}
 
 	// inline style attribute: outranks all normal declarations and all sheet
 	// important declarations (spec 1<<maxIntShift).
-	for _, d := range css.ParseInline(node.Attribute("style")) {
+	for _, d := range inlineDecls {
 		if !supportedDeclaration(d.Value) {
 			continue
 		}
 
-		applyCascadeDeclaration(wins, d.Prop, d.Value, inlineStylePriority, 0, 0, inlineStylePriority, 0, d.Important)
+		applyCascadeDeclaration(wins, losers, d.Prop, d.Value, inlineStylePriority, 0, 0, inlineStylePriority, 0, d.Important)
 	}
+
+	applyRevertLayerRollback(wins, losers)
 
 	if len(wins) == 0 {
 		if ctx != nil && ctx.cascadeProps != nil {
@@ -827,15 +841,24 @@ func cascadePseudoRaw(ctx *styleContext, node *html.Node, pseudoElem string) map
 		clear(wins)
 	}
 
-	for _, hit := range ctx.matchedRules(node, pseudoElem) {
+	pseudoHits := ctx.matchedRules(node, pseudoElem)
+
+	var losers layerLosers
+	if cascadeHitsHaveRevertLayer(pseudoHits) {
+		losers = make(layerLosers)
+	}
+
+	for _, hit := range pseudoHits {
 		for _, d := range hit.rule.Decls {
 			if !supportedDeclaration(d.Value) {
 				continue
 			}
 
-			applyCascadeDeclaration(wins, d.Prop, d.Value, hit.a, hit.b, hit.c, hit.rule.Order, hit.rule.Layer, d.Important)
+			applyCascadeDeclaration(wins, losers, d.Prop, d.Value, hit.a, hit.b, hit.c, hit.rule.Order, hit.rule.Layer, d.Important)
 		}
 	}
+
+	applyRevertLayerRollback(wins, losers)
 
 	if len(wins) == 0 {
 		return nil
@@ -1113,7 +1136,7 @@ func validCascadeValue(prop, value string) bool {
 // which form it used. Keeping the shorthand intact until after the cascade
 // made an earlier margin-top declaration override a later margin shorthand.
 func applyCascadeDeclaration(
-	wins map[string]cascadeWin,
+	wins map[string]cascadeWin, losers layerLosers,
 	prop, value string,
 	ids, classes, types, order, layer int,
 	important bool,
@@ -1125,7 +1148,7 @@ func applyCascadeDeclaration(
 
 	if expanded, ok := expandShorthandDeclaration(prop, value); ok {
 		for _, item := range expanded {
-			applyCascadeDeclaration(wins, item.prop, item.val, ids, classes, types, order, layer, important)
+			applyCascadeDeclaration(wins, losers, item.prop, item.val, ids, classes, types, order, layer, important)
 		}
 
 		return
@@ -1133,7 +1156,7 @@ func applyCascadeDeclaration(
 
 	values, ok := expandBoxShorthand(prop, value)
 	if !ok {
-		applyCascadeWin(wins, prop, value, ids, classes, types, order, layer, important)
+		applyCascadeWin(wins, losers, prop, value, ids, classes, types, order, layer, important)
 
 		return
 	}
@@ -1142,7 +1165,7 @@ func applyCascadeDeclaration(
 	// used to allocate a fresh property string for every side of every
 	// shorthand declaration (6.4 MB per 500-page conversion in the profile).
 	for idx, longhand := range boxShorthandLonghands(prop) {
-		applyCascadeWin(wins, longhand, values[idx], ids, classes, types, order, layer, important)
+		applyCascadeWin(wins, losers, longhand, values[idx], ids, classes, types, order, layer, important)
 	}
 }
 
@@ -1650,12 +1673,16 @@ func supportedDeclaration(string) bool {
 // applyCascadeWin folds one declaration into the winner map when its layer,
 // specificity, or source order beats the current winner.
 func applyCascadeWin(
-	wins map[string]cascadeWin,
+	wins map[string]cascadeWin, losers layerLosers,
 	prop, value string, ids, classes, types, order, layer int, important bool,
 ) {
 	candidate := cascadeWin{
 		value: value, ids: ids, classes: classes, types: types,
 		order: order, layer: layer, important: important,
+	}
+
+	if prop != allProperty && resetsProperty(prop) {
+		recordLoser(losers, prop, candidate)
 	}
 
 	if prop == allProperty {

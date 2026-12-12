@@ -50,13 +50,26 @@ import (
 // Inherited: no in css-sizing-4, but CustomProps merge carries every
 // draft key from the parent (draft_props.go header note). The strip
 // drops the key from a child that did not declare the property, the
-// same treatment __column_rule_ stamps already get there.
+// same treatment __column_rule_ stamps already get there. The
+// block-step family is Inherited: no in css-rhythm-1, so its five
+// keys strip the same way; a declared block-step shorthand rewrites
+// all five at apply time.
 func draftNonInheritingProp(key string) (string, bool) {
 	switch key {
 	case draftFrameSizingKey:
 		return "frame-sizing", true
 	case draftMinIntrinsicSizingKey:
 		return "min-intrinsic-sizing", true
+	case draftBlockStepKey:
+		return "block-step", true
+	case draftBlockStepSizeKey:
+		return "block-step-size", true
+	case draftBlockStepInsertKey:
+		return "block-step-insert", true
+	case draftBlockStepAlignKey:
+		return "block-step-align", true
+	case draftBlockStepRoundKey:
+		return "block-step-round", true
 	default:
 		return "", false
 	}

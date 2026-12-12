@@ -412,11 +412,24 @@ func TestPrintSVGPaintTextAnchor(t *testing.T) {
 	// "ABC" at font-size 20 spans roughly x=60..96 from the start anchor
 	// (fractions 0.50-0.80) and x=42..78 when centered (0.35-0.65). Ink means
 	// an opaque pixel in the text band; the default text fill is black, so
-	// the mask alone decides.
+	// the mask alone decides. Batch 7 outlines SVG text to glyph paths
+	// (internal/svg/text_outline_local.go), so a single probe pixel can
+	// land on a glyph edge (alpha 90 measured on the A diagonal);
+	// sample a small neighborhood and take the strongest pixel instead.
 	inkAt := func(rules string, fracX float64) bool {
-		_, mask := svgPaintPixel(t, svgPaintPDF(t, rules, body), fracX, 0.55)
+		data := svgPaintPDF(t, rules, body)
+		best := 0
 
-		return mask > 200
+		for _, dx := range []float64{-0.008, 0, 0.008} {
+			for _, dy := range []float64{-0.017, 0, 0.017} {
+				_, mask := svgPaintPixel(t, data, fracX+dx, 0.55+dy)
+				if mask > best {
+					best = mask
+				}
+			}
+		}
+
+		return best > 200
 	}
 
 	// Positive control: some opaque pixel exists in the text band at all.

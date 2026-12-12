@@ -179,6 +179,8 @@ func (e *engine) buildReplacedBox(node *html.Node, sty ResolvedStyle, availW, po
 		return e.buildInlineSVG(node, sty, posX, posY, true)
 	case "hr":
 		return e.buildHR(node, sty, availW, posX, posY)
+	case "iframe":
+		return e.buildIframeBox(node, sty, availW, posX, posY)
 	}
 
 	return nil
@@ -329,10 +331,18 @@ func applyAnchorProps(
 ) bool {
 	trimmed := strings.TrimSpace(value)
 
+	// Only claim wide keywords for the anchor properties owned below.
+	// Claiming every property here starved later groups of their wide
+	// values (for example color-interpolation-filters:initial never
+	// reached the SVG paint arm).
 	if isCSSWideKeyword(trimmed) {
-		applyAnchorWideValue(style, prop, strings.ToLower(trimmed), parent, hasParent)
+		switch prop {
+		case "anchor-name", "anchor-scope", "position-anchor", "position-area",
+			"position-try-fallbacks", "position-try-order", "position-visibility", "position-try":
+			applyAnchorWideValue(style, prop, strings.ToLower(trimmed), parent, hasParent)
 
-		return true
+			return true
+		}
 	}
 
 	switch prop {
@@ -944,14 +954,12 @@ func (e *engine) placeAnchorTarget(target, root, cb *box) bool {
 		return false
 	}
 
-	// anchor-visible (bounded): hide when the anchor sits on a different
-	// nominal page band than the placed target. See
-	// anchorVisibleOnPlacedPage for the reachable-data limit.
-	if sty.Position == positionAbsolute && anchorVisibilityHas(visibility, "anchor-visible") &&
-		!anchorVisibleOnPlacedPage(anchor.y, anchor.height, win.y, target.height, e.opts.Height) {
-		hideAnchorTarget(e, target)
-
-		return true
+	// anchor-visible: record the pair now and hide after pagination,
+	// when forced breaks, named pages and avoid snapping have settled
+	// into final op positions (anchor_visible_pages.go). Placement
+	// below is unchanged; the deferred pass only no-ops ops.
+	if sty.Position == positionAbsolute && anchorVisibilityHas(visibility, "anchor-visible") {
+		e.recordAnchorVisibleCandidate(target, anchor)
 	}
 
 	dx := win.x - target.x

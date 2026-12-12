@@ -426,6 +426,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.ShapeRendering == b.ShapeRendering &&
 		a.ColorInterpolation == b.ColorInterpolation &&
 		a.ColorInterpolationFilters == b.ColorInterpolationFilters &&
+		a.ColorInterpolationFiltersSet == b.ColorInterpolationFiltersSet &&
 		a.SVGStopColor == b.SVGStopColor &&
 		a.SVGStopOpacity == b.SVGStopOpacity &&
 		a.SVGPaintOrder == b.SVGPaintOrder &&
@@ -933,6 +934,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.ShapeRendering)
 	h = styleInternHashString(h, s.ColorInterpolation)
 	h = styleInternHashString(h, s.ColorInterpolationFilters)
+	h = styleInternHashBool(h, s.ColorInterpolationFiltersSet)
 	h = styleInternHashString(h, s.SVGStopColor)
 	h = styleInternHashString(h, s.SVGStopOpacity)
 	h = styleInternHashString(h, s.SVGPaintOrder)
@@ -1420,6 +1422,7 @@ func styleInternFields() []string {
 		"ShapeRendering",
 		"ColorInterpolation",
 		"ColorInterpolationFilters",
+		"ColorInterpolationFiltersSet",
 		"SVGStopColor",
 		"SVGStopOpacity",
 		"SVGPaintOrder",

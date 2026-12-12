@@ -77,8 +77,22 @@ func applySVGPaintProps(
 			style.ColorInterpolation = v
 		}
 	case "color-interpolation-filters":
-		if v, ok := normalizeSVGPaintColorInterpolation(trimmed); ok {
+		// Declaration provenance: a valid value, and a wide keyword
+		// (inherit/unset take the parent, initial/revert take the srgb
+		// initial, via cssWideValue), mark the property declared so the
+		// bake writes it. An invalid value leaves value and flag
+		// untouched, so an earlier valid declaration survives.
+		parentValue := "srgb"
+		if parent != nil && parent.ColorInterpolationFilters != "" {
+			parentValue = parent.ColorInterpolationFilters
+		}
+
+		if v, ok := cssWideValue(trimmed, parentValue, "srgb", hasParent); ok {
 			style.ColorInterpolationFilters = v
+			style.ColorInterpolationFiltersSet = true
+		} else if v, ok := normalizeSVGPaintColorInterpolation(trimmed); ok {
+			style.ColorInterpolationFilters = v
+			style.ColorInterpolationFiltersSet = true
 		}
 	case "text-anchor":
 		if v, ok := normalizeSVGPaintTextAnchor(trimmed); ok {

@@ -194,9 +194,8 @@ func TestPrintAllRevert(t *testing.T) {
 
 // all:inherit copies the parent computed values (P1: applyAllInherit is
 // called from applyRawToUsed in style.go). Exact revert-layer rollback
-// stays deferred (P6): the cascade winner map discards the lower-layer
-// loser. That case runs as a skipped subtest below, with the expected
-// numbers kept for the patch.
+// landed in batch 7 (bounded loser retention in cascade_contexts.go);
+// the exact-rollback subtest below runs unskipped.
 func TestPrintAllInherit(t *testing.T) {
 	t.Parallel()
 
@@ -237,9 +236,9 @@ func TestPrintAllInherit(t *testing.T) {
 	}
 
 	t.Run("revert-layer exact rollback", func(t *testing.T) {
-		t.Skip("P6 not landed: exact revert-layer rollback needs the cascade " +
-			"winner map to retain the lower-layer loser; today revert-layer " +
-			"falls back to inherited red instead of lime from layer a")
+		// Batch 7: bounded loser retention in cascadeRaw
+		// (internal/layout/cascade_contexts.go) retains the lower-layer
+		// loser when all:revert-layer wins, so rollback is exact.
 
 		// revert-layer rolls back to the previous layer's value.
 		layered := printBoxOps(t,

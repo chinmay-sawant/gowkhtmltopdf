@@ -35,29 +35,28 @@ func paintOrderSubset(ops []Op, idxs []int) []int {
 // sortPaintIndices sorts an existing operation subset without changing which
 // operations it contains. Pagination tests use this compatibility helper for
 // fixed and per-page lists; the comparison itself lives in paintOrderBefore.
+// The stacking-context tree is rebuilt once from the full op list, so page
+// subsets order by the same nesting as the whole display list.
 func sortPaintIndices(ops []Op, idxs []int) {
+	order := buildStackOrder(ops)
 	sort.SliceStable(idxs, func(i, j int) bool {
-		return paintOrderBefore(ops, idxs[i], idxs[j])
+		return paintOrderBefore(order, ops, idxs[i], idxs[j])
 	})
 }
 
-// paintOrderBefore puts canvas backgrounds first, then sorts flat by the
-// innermost stacking context's z-index. Nested stacking contexts cannot
-// be ordered here: an op carries
-// only the innermost context's ZIndex (stamped in add from e.zIndex, which
-// enterStackingContext overwrites per element) and the innermost positioned
-// element's PositionedSeq. Two documents can stamp identical (ZIndex,
-// PositionedSeq, document order) triples yet need different paint orders:
-// A(z-index:1) containing A1(z-index:9999) beside B(z-index:2) must paint
-// A, A1, B, while a top-level X(z-index:9999) beside the same A and B must
-// paint A, B, X. The ancestor context identity is lost at stamp time, so
-// no comparator over Op alone can tell them apart. Fixing this needs a
-// stamp-time change (integrator patch): retain the stacking-context parent
-// chain, for example a StackCtxID plus StackCtxParentID pair on Op stamped
-// in add from an engine context stack pushed in pushZ, then compare root
-// to leaf paths in PaintOrder by rebuilding the parent map once per call.
-// See the phase 97 report for the full sketch.
-func paintOrderBefore(ops []Op, left, right int) bool {
+// paintOrderBefore puts canvas backgrounds first, then orders by
+// stacking-context path, then by the flat rules below. Ops carry a
+// stamp-time context chain (StackCtxID plus StackCtxParentID on the op
+// extra, set in add from the engine stack pushed in pushZ; see
+// cascade_contexts.go), so A(z-index:1) containing A1(z-index:9999)
+// beside B(z-index:2) paints A, A1, B: A1 and B first differ at the root
+// context level, where A's z-index 1 loses to B's 2 as a unit. A
+// top-level X(z-index:9999) beside the same A and B paints A, B, X
+// instead, because X's path differs from A's and B's at that same root
+// level. When both paths agree up to the shorter one (ops inside one
+// context, or an ancestor against its own descendant), the flat rules
+// below decide, which preserves the existing within-context order.
+func paintOrderBefore(order stackOrder, ops []Op, left, right int) bool {
 	leftOp, rightOp := &ops[left], &ops[right]
 
 	// Canvas-propagated backgrounds paint below every stacking band,
@@ -65,6 +64,10 @@ func paintOrderBefore(ops []Op, left, right int) bool {
 	// keep their z-index band and paint above negative descendants.
 	if leftCanvas, rightCanvas := leftOp.isCanvasBackground(), rightOp.isCanvasBackground(); leftCanvas != rightCanvas {
 		return leftCanvas
+	}
+
+	if cmp := order.compare(leftOp, rightOp); cmp != 0 {
+		return cmp < 0
 	}
 
 	var leftZ, rightZ int32

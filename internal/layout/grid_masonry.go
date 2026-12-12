@@ -58,6 +58,15 @@ func (e *engine) emitMasonryItems(
 		return curY
 	}
 
+	var containerStyle *ResolvedStyle
+	if boxNode != nil {
+		containerStyle = boxNode.style
+	}
+
+	// flow-tolerance (flow_wrap_wire.go): a finite slack can move an
+	// auto-placed item to the next column once its block size is known.
+	tolerance := masonryToleranceOf(e, containerStyle)
+
 	colX := make([]float64, nCols)
 	x := contentX
 
@@ -75,6 +84,15 @@ func (e *engine) emitMasonryItems(
 
 		if cblock == nil {
 			continue
+		}
+
+		// Explicit placement is kept; auto-placed items may move once
+		// the built block size is known.
+		if style := e.stylePtr(kid); style == nil || style.GridColumnStart == 0 {
+			if moved := tolerance.column(colBot, span, cblock.height); moved != col {
+				col = moved
+				targetY = posY + curY + masonrySpanStart(colBot, col, span)
+			}
 		}
 
 		shiftMasonryBox(e, cblock, colX[col], targetY)

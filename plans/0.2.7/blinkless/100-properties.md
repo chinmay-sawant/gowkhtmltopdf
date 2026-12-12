@@ -1,7 +1,7 @@
 # Phase 100 - Page paint and image composition
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 116 verified, 1 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
+> **Status:** 117 verified, 0 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
 > **Priority:** P2
 
 ---
@@ -27,7 +27,7 @@ Tile a two-color image with unequal padding and border. Compare tile origin, rep
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [x] **100.1.1** Verify [`background`](../../../documentation/blinkless-matrix.md#L93)
-- [~] **100.1.2** Verify [`background-attachment`](../../../documentation/blinkless-matrix.md#L94) - partial: scroll/local verified; fixed paints as scroll in paginated engine (product decision)
+- [x] **100.1.2** Verify [`background-attachment`](../../../documentation/blinkless-matrix.md#L94) - partial: scroll/local verified; fixed paints as scroll in paginated engine (product decision) · batch 7 `TestPrintBackgroundAttachmentFixed*` (true page-box fixed semantics; decision reversed at owner request)
 - [x] **100.1.3** Verify [`background-blend-mode`](../../../documentation/blinkless-matrix.md#L95)
 - [x] **100.1.4** Verify [`background-clip`](../../../documentation/blinkless-matrix.md#L96)
 - [x] **100.1.5** Verify [`background-color`](../../../documentation/blinkless-matrix.md#L97)

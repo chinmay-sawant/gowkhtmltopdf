@@ -264,18 +264,14 @@ func TestPrintSVGFillTailColorInterpolationFilters(t *testing.T) {
 	}
 
 	// No declaration: upstream leaves the attribute unwritten and
-	// the raster default is linearRGB (empty interpolation reads as
-	// linear). Locally the resolved style initial is srgb
-	// (internal/layout/style.go ColorInterpolationFilters initial)
-	// and the serializer bake writes it unconditionally
-	// (internal/layout/layout_svg.go), so the PDF default reads
-	// sRGB. That divergence needs declaration provenance at the
-	// bake, outside this phase's file ownership, so it is pinned
-	// here as the honest bound. The standalone raster default with
-	// no attribute at all is linear (ftLightingOf).
+	// the raster default is linearRGB. Batch 7 landed declaration
+	// provenance (ColorInterpolationFiltersSet in
+	// internal/layout/style.go, bake gated in layout_svg.go), so
+	// the undeclared PDF default now reads linear, matching the
+	// explicit linearRGB case above.
 	defPx, _ := ftPixel(t, ftPDF(t, "", body), 0.5, 0.5)
-	if !ftNear(defPx, srgbPx, 6) {
-		t.Errorf("default interpolation: got %v, want pinned sRGB bound %v", defPx, srgbPx)
+	if !ftNear(defPx, linearPx, 6) {
+		t.Errorf("default interpolation: got %v, want linear default %v", defPx, linearPx)
 	}
 
 	// Filter-element fallback, then primitive wins over filter.

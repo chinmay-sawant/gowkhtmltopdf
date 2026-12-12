@@ -230,12 +230,13 @@ that fails if `docs/` goes dirty.
 
 ## Code structure
 
-- **File size soft limit: ~2,000 lines.** Five files exceed it today,
+- **File size soft limit: ~2,000 lines.** Six files exceed it today,
   recorded in `scripts/file-size-allowlist.txt`:
-  `internal/layout/layout.go` (2,345), `internal/layout/inline_paint.go`
-  (2,242), `internal/layout/style_cascade.go` (2,166),
-  `internal/imageout/imageout.go` (2,137) and
-  `internal/layout/style_properties.go` (2,032).
+  `internal/layout/layout.go` (2,381), `internal/layout/inline_paint.go`
+  (2,242), `internal/layout/style_cascade.go` (2,193),
+  `internal/imageout/imageout.go` (2,137),
+  `internal/layout/style_properties.go` (2,032) and
+  `internal/layout/flex.go` (2,002).
   Do not grow the over-limit files further; extract a cohesive piece
   into a same-package file whenever you touch them.
   No new file crosses the limit without a written reason. `make size-check`

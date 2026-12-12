@@ -739,11 +739,10 @@ func TestPrintBackgroundLayerAttachment(t *testing.T) {
 	control := bgLayerOps(t, bgLayerRules(t, ""))
 
 	// scroll and local position against the element box, as does the
-	// control with no declaration. fixed also paints as scroll in
-	// this paginated engine by design (see background_image.go
-	// tileBackgroundRepeat comment); Blinkless upstream positions
-	// fixed layers against the viewport instead.
-	for _, value := range []string{"scroll", "local", "fixed"} {
+	// control with no declaration. Batch 7: fixed positions against
+	// the page content box instead (background_fixed.go), asserted
+	// separately below.
+	for _, value := range []string{"scroll", "local"} {
 		t.Run(value+" paints at the padding origin", func(t *testing.T) {
 			t.Parallel()
 
@@ -754,4 +753,22 @@ func TestPrintBackgroundLayerAttachment(t *testing.T) {
 			}
 		})
 	}
+
+	// Fixed anchors at the page content origin (layout 0,0): on this
+	// A4 box the 20x20 tile lands at PDF (0, 821.89), not at the
+	// control padding-box position.
+	t.Run("fixed paints at the page origin", func(t *testing.T) {
+		t.Parallel()
+
+		ops := bgLayerOps(t, bgLayerRules(t, "background-attachment:fixed"))
+
+		if len(ops.Images) != 1 {
+			t.Fatalf("fixed images=%v, want one page-origin tile", ops.Images)
+		}
+
+		img := ops.Images[0]
+		if img.Page != 0 || img.X != 0 || math.Abs(img.Y-821.89) > 0.01 || img.W != 20 || img.H != 20 {
+			t.Fatalf("fixed image=%+v, want page 0 at (0,821.89) sized 20x20", img)
+		}
+	})
 }

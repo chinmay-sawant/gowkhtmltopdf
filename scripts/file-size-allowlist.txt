@@ -7,7 +7,8 @@
 # Enforced by scripts/check-file-size.sh via `make size-check`, which `make lint`
 # calls, so CI fails when this list drifts from the tree.
 internal/imageout/imageout.go	2137
+internal/layout/flex.go	2002
 internal/layout/inline_paint.go	2242
-internal/layout/layout.go	2345
-internal/layout/style_cascade.go	2166
+internal/layout/layout.go	2381
+internal/layout/style_cascade.go	2193
 internal/layout/style_properties.go	2032

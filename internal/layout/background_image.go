@@ -58,6 +58,13 @@ func (e *engine) appendBackgroundImage(
 	}
 	clip := clipRect{x: clipX, y: clipY, w: clipW, h: clipH}
 
+	// Fixed layers position against the page content box (see
+	// background_fixed.go for the bounded model). A clip-path shape on
+	// the same element keeps scroll behavior: its mask is baked against
+	// the element box at layout time and cannot follow a page anchor.
+	_, hasClipPathShape := parseClipPathShape(sty.ClipPath, sty.FontSize)
+	pageOriginX, pageOriginY, pageW, pageH, pageStart, pageKnown := fixedPageOrigin(e, posY)
+
 	layerStart := len(dst)
 	for i := len(layers) - 1; i >= 0; i-- {
 		layer := strings.TrimSpace(layers[i])
@@ -65,9 +72,18 @@ func (e *engine) appendBackgroundImage(
 			continue
 		}
 
+		layerOriginX, layerOriginY, layerOriginW, layerOriginH := originX, originY, originW, originH
+		layerFixed := bgAttachmentForLayer(sty.BackgroundAttachment, i) == "fixed" &&
+			pageKnown && !hasClipPathShape
+
+		if layerFixed {
+			layerOriginX, layerOriginY, layerOriginW, layerOriginH = pageOriginX, pageOriginY, pageW, pageH
+		}
+
 		if isGradientFunc(layer) {
 			dst = e.appendGradientLayer(
-				dst, sty, layer, i, originX, originY, originW, originH, repeatX, repeatY, clip,
+				dst, sty, layer, i, layerOriginX, layerOriginY, layerOriginW, layerOriginH,
+				repeatX, repeatY, clip, layerFixed,
 			)
 
 			continue
@@ -87,14 +103,14 @@ func (e *engine) appendBackgroundImage(
 		imgW := e.scalePt(pxToPt(float64(ref.w)))
 		imgH := e.scalePt(pxToPt(float64(ref.h)))
 		if imgW <= 0 {
-			imgW = originW
+			imgW = layerOriginW
 		}
 		if imgH <= 0 {
-			imgH = originH
+			imgH = layerOriginH
 		}
 
 		sizeSpec := backgroundSizeForLayer(sty.BackgroundSize, i)
-		destW, destH := resolveBackgroundSize(sizeSpec, originW, originH, imgW, imgH)
+		destW, destH := resolveBackgroundSize(sizeSpec, layerOriginW, layerOriginH, imgW, imgH)
 		if (sizeSpec == "" || strings.EqualFold(sizeSpec, "auto")) &&
 			(strings.EqualFold(repeatX, backgroundRepeatRepeat) ||
 				strings.EqualFold(repeatY, backgroundRepeatRepeat)) {
@@ -103,7 +119,7 @@ func (e *engine) appendBackgroundImage(
 			}
 		}
 		destX, destY := resolveBackgroundPositionForStyle(
-			sty, originX, originY, originW, originH, destW, destH,
+			sty, layerOriginX, layerOriginY, layerOriginW, layerOriginH, destW, destH,
 		)
 
 		baseOp := (Op{ //nolint:exhaustruct // intentional zero fields
@@ -122,9 +138,18 @@ func (e *engine) appendBackgroundImage(
 			baseOp.setImage(applyImageFilterToImage(baseOp.Image, filters), ref.w, ref.h, "")
 		}
 
+		if layerFixed && destW > 0 && destH > 0 {
+			dst = appendFixedTemplate(
+				dst, baseOp, clip, destX, destY, destW, destH,
+				pageStart, pageW, pageH, repeatX, repeatY,
+			)
+
+			continue
+		}
+
 		dst = tileBackgroundRepeat(
 			dst, baseOp, repeatX, repeatY, clip,
-			clipRect{x: originX, y: originY, w: originW, h: originH}, destX, destY, destW, destH,
+			clipRect{x: layerOriginX, y: layerOriginY, w: layerOriginW, h: layerOriginH}, destX, destY, destW, destH,
 		)
 	}
 	// Clip every layer (including no-repeat / cover overflow) to background-clip.
@@ -144,7 +169,7 @@ func (e *engine) appendBackgroundImage(
 func (e *engine) appendGradientLayer(
 	dst []Op, sty ResolvedStyle, layer string, layerIndex int,
 	originX, originY, originW, originH float64,
-	repeatX, repeatY string, clip clipRect,
+	repeatX, repeatY string, clip clipRect, layerFixed bool,
 ) []Op {
 	sizeSpec := backgroundSizeForLayer(sty.BackgroundSize, layerIndex)
 	destW, destH := resolveBackgroundSize(sizeSpec, originW, originH, originW, originH)
@@ -174,6 +199,15 @@ func (e *engine) appendGradientLayer(
 	if sty.Filter != "" {
 		filters := parseFilterList(sty.Filter, sty.Color, sty.FontSize)
 		baseOp.setImage(applyImageFilterToImage(baseOp.Image, filters), imgW, imgH, "")
+	}
+
+	if layerFixed && destW > 0 && destH > 0 {
+		// A fixed origin starts at the anchor page top, so originY is
+		// the page start the template anchor is measured from.
+		return appendFixedTemplate(
+			dst, baseOp, clip, destX, destY, destW, destH,
+			originY, originW, originH, repeatX, repeatY,
+		)
 	}
 
 	return tileBackgroundRepeat(
@@ -570,14 +604,11 @@ func parseBackgroundPositionQuad(toks []string) (string, string, bool) {
 	}
 }
 
-// background-attachment:fixed paints as scroll by design in this paginated
-// engine (product decision, row 100.1.2). There is no viewport to fix the
-// layer to: paint runs per element fragment in document coordinates, the
-// page box is not known at this call site, and a fixed layer would have to
-// repaint on pages that contain no part of the element, which this paint
-// entry point cannot emit. Blinkless upstream positions fixed layers
-// against the viewport instead. Keeping scroll behavior also keeps the
-// tiling math below correct for every attachment value.
+// background-attachment:fixed positions against the page content box and
+// repaints per fragment page (bounded model in background_fixed.go, row
+// 100.1.2). Layout emits one template op per fixed layer there; Paint
+// expands it into per-page tiles with this tiling math. Scroll and local
+// layers tile here directly against the element origin box.
 //
 // Tiling is anchored on the positioned tile (destX/destY, resolved against
 // the background-origin positioning area) and covers the background-clip
