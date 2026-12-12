@@ -146,11 +146,11 @@
       <tr>
         <td class="idx">248</td>
         <td class="prop"><code>direction</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>direction: rtl</code> on a box, text should read right to left and lines should start at the right edge. In print here the ltr and rtl boxes look identical. Both show the same words starting at the left edge in the same place, so no direction difference shows in print.</td>
+        <td class="desc">With <code>direction: rtl</code> on a box wider than its text, the line starts at the right edge instead of the left. In print the rtl box has its text pushed to the right edge while the ltr box keeps it at the left.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">ltr</span><div class="p050-box" style="direction:ltr;">Invoice 42 due</div></div>
-            <div><span class="cap">rtl</span><div class="p050-box" style="direction:rtl;">Invoice 42 due</div></div>
+            <div><span class="cap">ltr</span><div class="p050-box" style="direction:ltr;width:104px;">Invoice 42</div></div>
+            <div><span class="cap">rtl</span><div class="p050-box" style="direction:rtl;width:104px;">Invoice 42</div></div>
           </div>
         </td>
       </tr>

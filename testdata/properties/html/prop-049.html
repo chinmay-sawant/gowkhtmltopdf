@@ -160,7 +160,7 @@
       <tr>
         <td class="idx">244</td>
         <td class="prop"><code>counter-set</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>counter-set: item 7</code> on the middle step, the counter is set to 7. Per the CSS lists order (reset, then increment, then set) a browser prints 1, 7, 8, because the set runs after the increment. In print this engine shows 1, 8, 9, so it sets the counter before the increment.</td>
+        <td class="desc">With <code>counter-set: item 7</code> on the middle step, the counter is set to 7 after that step's own increment, so the list reads 1, 7, 8. The set runs after the increment on the same element (CSS Lists, as the working group resolved in 2019).</td>
         <td class="effect">
           <div class="p049-num" style="counter-reset:item 0;">
             <p style="counter-increment:item;">First step</p>

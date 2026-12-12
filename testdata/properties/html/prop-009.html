@@ -127,7 +127,7 @@
       <tr>
         <td class="idx">41</td>
         <td class="prop"><code>background-origin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-origin: content-box</code> set beside it, both boxes paint identical solid blue in this printed screenshot. No dot pattern or origin difference shows, so the pair looks the same.</td>
+        <td class="desc">Both boxes have a dotted background, a thick dashed border and padding. With <code>background-origin: padding-box</code> the dot grid starts at the inner edge of the border, and with <code>content-box</code> it starts further in, at the text area, so the two grids sit at different offsets.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">content-box</span><div class="p9-origin" style="background-origin:content-box;">Origin</div></div>
@@ -149,7 +149,7 @@
       <tr>
         <td class="idx">43</td>
         <td class="prop"><code>background-position-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-position-block: end</code> and centering set inline beside it, the orange dot sits at the bottom instead of the top. In print the two boxes look the same, with the orange square at the top in both, so the block position does not show.</td>
+        <td class="desc">With <code>background-position-block: end</code> the orange dot moves to the bottom edge of its box, while <code>start</code> leaves it at the top. Both boxes center the dot across with <code>background-position-inline: center</code>.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">start</span><div class="p9-pos" style="background-position-block:start;background-position-inline:center;"></div></div>
@@ -160,7 +160,7 @@
       <tr>
         <td class="idx">44</td>
         <td class="prop"><code>background-position-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-position-inline: end</code> and centering set in the block direction beside it, the orange dot sits at the right end instead of the left. In print the two boxes look the same, with the orange square at the left in both, so the inline position does not show.</td>
+        <td class="desc">With <code>background-position-inline: end</code> the orange dot moves to the right edge of its box, while <code>start</code> leaves it at the left. Both boxes center the dot down with <code>background-position-block: center</code>.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">start</span><div class="p9-pos" style="background-position-inline:start;background-position-block:center;"></div></div>

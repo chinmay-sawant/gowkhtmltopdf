@@ -148,7 +148,7 @@
       <tr>
         <td class="idx">37</td>
         <td class="prop"><code>background-blend-mode</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-blend-mode: multiply</code> set beside it, the left normal box paints solid blue and the right multiply box paints solid black in this printed screenshot. No circles and no yellow background show.</td>
+        <td class="desc">With <code>background-blend-mode: multiply</code> the circles are multiplied with the yellow background, so the blue circle turns dark green and the orange circle turns dark orange. The left box has no blend mode, so its circles keep their bright colors.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">normal</span><div class="p8-blend"></div></div>
@@ -181,11 +181,11 @@
       <tr>
         <td class="idx">40</td>
         <td class="prop"><code>background-image</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-image: radial-gradient(circle, #1f4b99 4px, transparent 5px)</code> set beside it, the right box paints solid dark blue in this printed screenshot, not a blue dot pattern. The left box keeps only its pale solid color with no image.</td>
+        <td class="desc">With <code>background-image: radial-gradient(circle, #1f4b99 4px, transparent 5px)</code> tiled by <code>background-size: 14px 14px</code>, the right box is covered in a grid of small blue dots on its pale color. The left box has no image and stays a plain pale fill.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">no image</span><div class="p8-color" style="background-color:#dbeafe;color:#1a1f24;">Dots</div></div>
-            <div><span class="cap">dot image</span><div class="p8-color" style="background-color:#dbeafe;background-image:radial-gradient(circle,#1f4b99 4px,transparent 5px);background-repeat:repeat;color:#fff;">Dots</div></div>
+            <div><span class="cap">dot image</span><div class="p8-color" style="background-color:#dbeafe;background-image:radial-gradient(circle,#1f4b99 4px,transparent 5px);background-size:14px 14px;background-repeat:repeat;color:#fff;">Dots</div></div>
           </div>
         </td>
       </tr>

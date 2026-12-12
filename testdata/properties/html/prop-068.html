@@ -117,7 +117,7 @@
       <tr>
         <td class="idx">336</td>
         <td class="prop"><code>image-rendering</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>image-rendering: pixelated</code> a scaled-up image keeps hard square pixels instead of being smoothed. In print here the pixelated and auto checkers are identical, and both look crisp with no smoothing difference to compare.</td>
+        <td class="desc">With <code>image-rendering: pixelated</code> a scaled-up image is meant to keep hard square pixels instead of being smoothed. The engine only passes <code>optimizeQuality</code> and <code>optimizeSpeed</code> to the PDF, as an image interpolation flag, and ignores <code>pixelated</code>, so both checkers are drawn the same way here.</td>
         <td class="effect"><div class="pair"><div><span class="cap">pixelated</span><div class="p68-check" style="image-rendering:pixelated;"></div></div><div><span class="cap">auto</span><div class="p68-check" style="image-rendering:auto;"></div></div></div></td>
       </tr>
       <tr>
