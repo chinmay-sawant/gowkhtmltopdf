@@ -1,7 +1,7 @@
 # Phase 99 - Paged flow and document structure
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 50 verified, 0 partial, 11 open. Counts below describe the initial catalog.
+> **Status:** 56 verified, 0 partial, 5 open. Counts below describe the initial catalog.
 > **Estimated effort:** XL across 6 families
 > **Priority:** P1
 
@@ -82,10 +82,10 @@ Move a heading and note onto page two. Inspect outline hierarchy, destination, r
 - [x] **99.3.3** Verify [`bookmark-state`](../../../documentation/blinkless-matrix.md#L123)
 - [ ] **99.3.4** Verify [`footnote-display`](../../../documentation/blinkless-matrix.md#L376)
 - [ ] **99.3.5** Verify [`footnote-policy`](../../../documentation/blinkless-matrix.md#L377)
-- [ ] **99.3.6** Implement [`link-parameters`](../../../documentation/blinkless-matrix.md#L442)
+- [x] **99.3.6** Implement [`link-parameters`](../../../documentation/blinkless-matrix.md#L442)
 - [ ] **99.3.7** Implement [`reading-flow`](../../../documentation/blinkless-matrix.md#L577)
 - [ ] **99.3.8** Implement [`reading-order`](../../../documentation/blinkless-matrix.md#L578)
-- [ ] **99.3.9** Verify [`string-set`](../../../documentation/blinkless-matrix.md#L671)
+- [x] **99.3.9** Verify [`string-set`](../../../documentation/blinkless-matrix.md#L671)
 - [ ] Record the PDF result for the navigation and reading order control and changed cases, including the test command and observed difference.
 
 ### 99.4 Columns
@@ -111,14 +111,14 @@ Wrap numbered lines around a transparent triangle. Measure usable line width abo
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [x] **99.5.1** Verify [`clear`](../../../documentation/blinkless-matrix.md#L225)
 - [x] **99.5.2** Verify [`float`](../../../documentation/blinkless-matrix.md#L341)
-- [ ] **99.5.3** Implement [`float-defer`](../../../documentation/blinkless-matrix.md#L342) · wave 72.59
+- [x] **99.5.3** Implement [`float-defer`](../../../documentation/blinkless-matrix.md#L342) · wave 72.59
 - [x] **99.5.4** Verify [`float-offset`](../../../documentation/blinkless-matrix.md#L343) · wave 72.60
 - [x] **99.5.5** Verify [`float-reference`](../../../documentation/blinkless-matrix.md#L344) · wave 72.61
-- [ ] **99.5.6** Implement [`shape-image-threshold`](../../../documentation/blinkless-matrix.md#L656) · wave 72.54
-- [ ] **99.5.7** Implement [`shape-inside`](../../../documentation/blinkless-matrix.md#L657) · wave 72.55
+- [x] **99.5.6** Implement [`shape-image-threshold`](../../../documentation/blinkless-matrix.md#L656) · wave 72.54
+- [x] **99.5.7** Implement [`shape-inside`](../../../documentation/blinkless-matrix.md#L657) · wave 72.55
 - [x] **99.5.8** Verify [`shape-margin`](../../../documentation/blinkless-matrix.md#L658) · wave 72.56
 - [x] **99.5.9** Verify [`shape-outside`](../../../documentation/blinkless-matrix.md#L659) · wave 72.57
-- [ ] **99.5.10** Implement [`shape-padding`](../../../documentation/blinkless-matrix.md#L660) · wave 72.58
+- [x] **99.5.10** Implement [`shape-padding`](../../../documentation/blinkless-matrix.md#L660) · wave 72.58
 - [ ] Record the PDF result for the floats and exclusions control and changed cases, including the test command and observed difference.
 
 ### 99.6 Overflow

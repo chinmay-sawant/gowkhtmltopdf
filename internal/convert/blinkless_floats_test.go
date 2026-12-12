@@ -1,7 +1,12 @@
 package convert
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"math"
 	"sort"
 	"strings"
@@ -361,5 +366,227 @@ func TestPrintShapeFloatMargin(t *testing.T) {
 
 	if kept := midX("shape-margin:10pt;shape-margin:bogus;"); math.Abs(kept-midX("shape-margin:10pt;")) > 0.01 {
 		t.Errorf("malformed shape-margin changed mid start to %v", kept)
+	}
+}
+
+// 99.5.3 float-defer: in a three-column box (320pt wide, 10pt gap, so
+// 100pt columns), defer 1 moves the float one column (110pt) right,
+// `last` and an overshoot count pin it to the third column, none and
+// malformed values leave it in the first. Upstream:
+// float_defer.go deferFloatsToColumns.
+func TestPrintShapeFloatDefer(t *testing.T) {
+	t.Parallel()
+
+	const rules = "main{width:320pt;column-count:3;column-gap:10pt}" +
+		".f{float:left;width:20pt;height:20pt;background:red;%s}" +
+		"p{margin:0;font-size:10pt;line-height:12pt}"
+
+	fillFor := func(decl string) pdf.FillRect {
+		ops := printBoxOps(t, fmt.Sprintf(rules, decl),
+			`<main><div class="f"></div><p>one two three four five six</p></main>`, true)
+
+		return shapeFloatFill(t, ops, 20)
+	}
+
+	base := fillFor("")
+
+	if math.Abs(base.X) > 1 {
+		t.Fatalf("float-defer control fill x = %v, want ~0", base.X)
+	}
+
+	for decl, want := range map[string]float64{
+		"float-defer:none": 0, "float-defer:1": 110, "float-defer:last": 220, "float-defer:5": 220,
+	} {
+		if got := fillFor(decl); math.Abs(got.X-base.X-want) > 1 {
+			t.Errorf("%s fill x = %v, want base %v + %v", decl, got.X, base.X, want)
+		}
+	}
+
+	if got := fillFor("float-defer:1;float-defer:bogus"); math.Abs(got.X-fillFor("float-defer:1").X) > 0.01 {
+		t.Errorf("malformed float-defer changed fill x to %v", got.X)
+	}
+}
+
+// shapeInsideFloatLines lays numbered words directly inside a
+// definite-height 240x96pt box carrying decl, and groups them into
+// lines (first entry is the top line).
+func shapeInsideFloatLines(t *testing.T, decl string) []shapeLine {
+	t.Helper()
+
+	rules := "main{width:240pt;height:96pt;font-size:10pt;line-height:12pt;" + decl + "}"
+	// 40 words: plain layout wraps to 6+ lines, and the zero-width
+	// lines below a contour still fit on the single page.
+	body := `<main>` + shapeFloatWords(40) + `</main>`
+
+	lines := shapeFloatLines(printBoxOps(t, rules, body, true), "word")
+	if len(lines) < 6 {
+		t.Fatalf("%s: lines = %d, want >= 6", decl, len(lines))
+	}
+
+	return lines
+}
+
+// 99.5.7 shape-inside: an ellipse narrows the upper lines of the
+// element's own content (middle lines stay full width), an inset
+// rectangle indents every line; malformed shapes preserve the earlier
+// contour. Upstream: shape_inside.go buildShapeInside.
+func TestPrintShapeFloatInside(t *testing.T) {
+	t.Parallel()
+
+	control := shapeInsideFloatLines(t, "")
+
+	if control[1].x > 5 {
+		t.Fatalf("control second line start = %v, want ~0", control[1].x)
+	}
+
+	ellipse := shapeInsideFloatLines(t, "shape-inside:ellipse(50% 50%);")
+
+	// Lines sample the ellipse at their top Y: the second line sits
+	// about a third down the chord taper, the fifth near the center.
+	if ellipse[1].x < control[1].x+8 {
+		t.Errorf("ellipse second line start = %v, want > control %v +8 (chord narrows near the top)",
+			ellipse[1].x, control[1].x)
+	}
+
+	if ellipse[4].x > 15 {
+		t.Errorf("ellipse middle line start = %v, want <15 (full width at the center)", ellipse[4].x)
+	}
+
+	if ellipse[1].x < ellipse[4].x+8 {
+		t.Errorf("ellipse taper weak: second %v vs middle %v", ellipse[1].x, ellipse[4].x)
+	}
+
+	inset := shapeInsideFloatLines(t, "shape-inside:inset(0 25%);")
+
+	if inset[1].x < 50 || inset[4].x < 50 {
+		t.Errorf("inset line starts = %v / %v, want both >50 (25%% of 240pt)", inset[1].x, inset[4].x)
+	}
+
+	kept := shapeInsideFloatLines(t, "shape-inside:ellipse(50% 50%);shape-inside:bogus(")
+	if math.Abs(kept[1].x-ellipse[1].x) > 0.01 {
+		t.Errorf("malformed shape-inside changed second start: %v vs %v", kept[1].x, ellipse[1].x)
+	}
+
+	keptPoly := shapeInsideFloatLines(t, "shape-inside:ellipse(50% 50%);shape-inside:polygon(0 0, 100% 0);")
+	if math.Abs(keptPoly[1].x-ellipse[1].x) > 0.01 {
+		t.Errorf("two-point polygon changed second start: %v vs %v", keptPoly[1].x, ellipse[1].x)
+	}
+}
+
+// 99.5.10 shape-padding: shrinks the inside ellipse by the padding on
+// every side (middle line starts ~padding in), 0 paints like no
+// padding, percentages resolve against the reference diagonal, and
+// padding alone (no shape-inside) does nothing. Upstream:
+// style_shape_inside.go parseShapePadding + shrinkInsideShape.
+func TestPrintShapeFloatPadding(t *testing.T) {
+	t.Parallel()
+
+	const ellipseDecl = "shape-inside:ellipse(50% 50%);"
+
+	midX := func(decl string) float64 {
+		return shapeInsideFloatLines(t, ellipseDecl+decl)[4].x
+	}
+
+	plain := midX("")
+	zero := midX("shape-padding:0pt;")
+
+	if math.Abs(zero-plain) > 0.01 {
+		t.Errorf("shape-padding:0 middle start = %v, want plain %v", zero, plain)
+	}
+
+	if padded := midX("shape-padding:10pt;"); padded < plain+5 {
+		t.Errorf("shape-padding:10pt middle start = %v, want > plain %v +5", padded, plain)
+	}
+
+	if percent := midX("shape-padding:5%;"); percent < plain+4 {
+		t.Errorf("shape-padding:5%% middle start = %v, want > plain %v +4", percent, plain)
+	}
+
+	if kept := midX("shape-padding:10pt;shape-padding:-4pt;"); math.Abs(kept-midX("shape-padding:10pt;")) > 0.01 {
+		t.Errorf("negative shape-padding changed middle start to %v", kept)
+	}
+
+	alone := shapeInsideFloatLines(t, "shape-padding:100pt;")
+	control := shapeInsideFloatLines(t, "")
+
+	if math.Abs(alone[1].x-control[1].x) > 0.01 || math.Abs(alone[4].x-control[4].x) > 0.01 {
+		t.Errorf("shape-padding alone changed starts: %v/%v vs control %v/%v",
+			alone[1].x, alone[4].x, control[1].x, control[4].x)
+	}
+}
+
+// shapeMaskPNGBytes is a 20x20 RGBA mask: the left half is opaque,
+// the right half has alpha 0.3 (77/255), mirroring the upstream
+// shape-image threshold fixture.
+func shapeMaskPNGBytes(t *testing.T) []byte {
+	t.Helper()
+
+	img := image.NewNRGBA(image.Rect(0, 0, 20, 20))
+
+	for y := range 20 {
+		for x := range 20 {
+			alpha := uint8(255)
+			if x >= 10 {
+				alpha = 77
+			}
+
+			img.SetNRGBA(x, y, color.NRGBA{R: 0, G: 128, B: 0, A: alpha})
+		}
+	}
+
+	var buf bytes.Buffer
+
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+
+	return buf.Bytes()
+}
+
+// 99.5.6 shape-image-threshold: a faint right half counts as shape at
+// threshold 0% (text starts at the float's right edge, 80pt) and drops
+// out at 50% (text starts at the opaque half's edge, 40pt); the bare
+// number form 0.5 must match 50%. Upstream: shape_image.go
+// buildShapeImageMask.
+func TestPrintShapeFloatImageThreshold(t *testing.T) {
+	t.Parallel()
+
+	url := "data:image/png;base64," + base64.StdEncoding.EncodeToString(shapeMaskPNGBytes(t))
+
+	firstX := func(decl string) float64 {
+		rules := "main{width:240pt}" +
+			".f{float:left;width:80pt;height:80pt;background:red;shape-outside:url(" + url + ");" + decl + "}" +
+			"p{margin:0;font-size:10pt;line-height:12pt}"
+		ops := printBoxOps(t, rules, `<main><div class="f"></div><p>Text beside the float</p></main>`, true)
+		lines := shapeFloatLines(ops, "Text")
+
+		if len(lines) == 0 {
+			t.Fatalf("%s: no text lines in %v", decl, ops.Texts)
+		}
+
+		return lines[0].x
+	}
+
+	low := firstX("shape-image-threshold:0%;")
+	high := firstX("shape-image-threshold:50%;")
+
+	if low < 70 {
+		t.Errorf("threshold 0%% first line start = %v, want >70 (full 80pt mask)", low)
+	}
+
+	if high > 55 {
+		t.Errorf("threshold 50%% first line start = %v, want <55 (opaque half only)", high)
+	}
+
+	if low-high < 25 {
+		t.Errorf("threshold gap = %v, want >25", low-high)
+	}
+
+	if bare := firstX("shape-image-threshold:0.5;"); math.Abs(bare-high) > 0.01 {
+		t.Errorf("bare-number threshold 0.5 start = %v, want 50%% start %v", bare, high)
+	}
+
+	if kept := firstX("shape-image-threshold:50%;shape-image-threshold:red;"); math.Abs(kept-high) > 0.01 {
+		t.Errorf("malformed shape-image-threshold changed start to %v, want %v", kept, high)
 	}
 }

@@ -466,6 +466,12 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 
 	if sty.BorderImageSource != "" {
 		chrome = e.appendBorderImage(chrome, sty, posX, posY, width, height)
+	} else if sty.MaskBorderSource != "" {
+		chrome = e.appendMaskBorderFrame(
+			chrome, sty, sty.MaskBorderSource, sty.MaskBorderSlice,
+			sty.MaskBorderWidth, sty.MaskBorderOutset, sty.MaskBorderRepeat,
+			posX, posY, width, height,
+		)
 	} else {
 		switch {
 		case hasRoundedRadii(radii) && roundedSolidBorder(sty):

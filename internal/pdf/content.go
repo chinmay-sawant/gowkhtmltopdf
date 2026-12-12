@@ -7,6 +7,8 @@ import (
 	"maps"
 	"strconv"
 	"strings"
+
+	"github.com/go-text/typesetting/shaping"
 )
 
 // errContentNoDocument rejects a transparency group on a Content that was
@@ -529,6 +531,17 @@ func (c *Content) SetCharSpacing(spacing float64) {
 	c.writePDFNums(" Tc\n", 1, spacing, 0, 0, 0, 0, 0)
 }
 
+// SetHorizontalScaling sets the horizontal scaling percent for the active
+// text object (Tz). 100 is the PDF default; callers that scale one run
+// must restore 100 after it, since Tz is text state and persists.
+func (c *Content) SetHorizontalScaling(percent float64) {
+	if percent <= 0 {
+		return
+	}
+
+	c.writePDFNums(" Tz\n", 1, percent, 0, 0, 0, 0, 0)
+}
+
 // TextNextLine moves to the next line (TL).
 func (c *Content) TextNextLine() { c.buf.WriteString("T*\n") }
 
@@ -589,6 +602,15 @@ func (c *Content) TextShowLanguageFeatures(text, lang, featureSettings string) {
 	}
 
 	fnt := c.fontFiles[c.curFont]
+
+	// Featured runs emit shaped glyphs with TJ adjustments so painted
+	// positions match the shaped measure advances (kern pairs, numeric
+	// substitutions). Falls through to the reverse-cmap string path when
+	// a glyph cannot round-trip (ligature clusters, unmapped glyphs).
+	if (hasFeats || lang != "") && fnt != nil && c.emitShapedGlyphs(text, fnt, feats, lang) {
+		return
+	}
+
 	// PDF emission needs the shaped text only. ShapeRun also computes per-rune
 	// advances for the raster adapter, which is unnecessary here and creates
 	// two slices for every text operator.
@@ -606,6 +628,195 @@ func (c *Content) TextShowLanguageFeatures(text, lang, featureSettings string) {
 	if c.curFont != base {
 		c.SetFont(base, c.curSize)
 	}
+}
+
+// shapedTJMin is the smallest TJ adjustment (PDF thousandths of an em)
+// worth emitting. Smaller deltas are below shaping quantization noise.
+const shapedTJMin = 0.01
+
+// emitShapedGlyphs paints text from real shaped glyphs. Consecutive
+// glyphs with the same simple/Type0 mode form one run; a run whose shaped
+// advances differ from the emitted runes' default advances goes out as a
+// TJ array with per-glyph adjustments, otherwise as the usual Tj string.
+// It reports false when any glyph cannot round-trip through the reverse
+// cmap (no Unicode, a multi-rune cluster such as a ligature, or a rune
+// the face lacks), leaving the caller on the existing string path. The
+// painted glyph for a substituted advance (tabular numerals) is the
+// reverse-cmap glyph; the TJ adjustment carries the shaped advance.
+func (c *Content) emitShapedGlyphs(text string, fnt *Font, feats []shaping.FontFeature, lang string) bool {
+	if c.curSize <= 0 || text == "" {
+		return false
+	}
+
+	glyphs, ok := ShapeGlyphsWithFeaturesLanguage(text, fnt, c.curSize, feats, lang)
+	if !ok {
+		return false
+	}
+
+	adjs := make([]float64, len(glyphs))
+
+	for i, g := range glyphs {
+		if g.Rune == 0 || g.ClusterLen != 1 || g.Advance < 0 || fnt.GlyphID(g.Rune) == 0 {
+			return false
+		}
+
+		adjs[i] = (fnt.AdvanceInPoints(g.Rune, c.curSize) - g.Advance) * 1000 / c.curSize
+	}
+
+	base := strings.TrimSuffix(c.curFont, "_u")
+
+	for start := 0; start < len(glyphs); {
+		type0 := shapedGlyphType0(glyphs[start].Rune)
+		end := start + 1
+
+		for end < len(glyphs) && shapedGlyphType0(glyphs[end].Rune) == type0 {
+			end++
+		}
+
+		c.emitShapedGlyphGroup(glyphs[start:end], adjs[start:end], type0, base)
+		start = end
+	}
+
+	if c.curFont != base {
+		c.SetFont(base, c.curSize)
+	}
+
+	return true
+}
+
+// shapedGlyphType0 reports whether a rune needs the Type0 path, mirroring
+// textNeedsType0 for a single rune.
+func shapedGlyphType0(r rune) bool {
+	if r > maxLatin1Code {
+		r = winAnsiFold(r)
+	}
+
+	return r > maxLatin1Code
+}
+
+// emitShapedGlyphGroup paints one same-mode glyph group, as Tj when no
+// adjustment is worth emitting and as TJ otherwise.
+func (c *Content) emitShapedGlyphGroup(glyphs []ShapedGlyph, adjs []float64, type0 bool, base string) {
+	needsTJ := false
+
+	for _, adj := range adjs {
+		if adj > shapedTJMin || adj < -shapedTJMin {
+			needsTJ = true
+
+			break
+		}
+	}
+
+	if type0 {
+		if c.curFont != base && c.curFont != base+"_u" {
+			c.SetFont(base, c.curSize)
+		}
+
+		if !needsTJ {
+			c.textShowType0(shapedGlyphString(glyphs))
+
+			return
+		}
+
+		c.textShowType0TJ(glyphs, adjs)
+
+		return
+	}
+
+	name := c.runFallbackFont(base, shapedGlyphString(glyphs))
+
+	if c.curFont != name {
+		c.SetFont(name, c.curSize)
+	}
+
+	if !needsTJ {
+		c.textShowSimple(shapedGlyphString(glyphs))
+
+		return
+	}
+
+	c.textShowSimpleTJ(glyphs, adjs)
+}
+
+func shapedGlyphString(glyphs []ShapedGlyph) string {
+	var out strings.Builder
+
+	for _, g := range glyphs {
+		out.WriteRune(g.Rune)
+	}
+
+	return out.String()
+}
+
+// textShowSimpleTJ paints glyphs as one TJ array on the simple font.
+// A TJ number adjusts the advance of the glyph before it, so each
+// glyph's adjustment follows its own string.
+func (c *Content) textShowSimpleTJ(glyphs []ShapedGlyph, adjs []float64) {
+	out := c.buf.AvailableBuffer()
+	out = append(out, '[', ' ')
+
+	for i, g := range glyphs {
+		encoded := g.Rune
+		if encoded > maxLatin1Code {
+			encoded = winAnsiFold(encoded)
+		}
+
+		if encoded > maxLatin1Code {
+			encoded = '?'
+		}
+
+		c.recordFontRune(c.curFont, encoded)
+		out = append(out, '(')
+		out = appendPDFLiteralByte(out, byte(encoded))
+		out = append(out, ')', ' ')
+
+		if i+1 < len(glyphs) && (adjs[i] > shapedTJMin || adjs[i] < -shapedTJMin) {
+			out = appendPDFNum(out, adjs[i])
+			out = append(out, ' ')
+		}
+	}
+
+	out = append(out, ']', ' ', 'T', 'J', '\n')
+	_, _ = c.buf.Write(out)
+}
+
+// textShowType0TJ paints glyphs as one TJ array on the Type0 font.
+func (c *Content) textShowType0TJ(glyphs []ShapedGlyph, adjs []float64) {
+	base := strings.TrimSuffix(c.curFont, "_u")
+	uname := base + "_u"
+
+	if f := c.fontFiles[base]; f != nil {
+		c.UseEmbeddedFont(uname, f)
+	} else if f := c.fontFiles[c.curFont]; f != nil && c.curFont == uname {
+		c.UseEmbeddedFont(uname, f)
+	}
+
+	if c.curFont != uname {
+		c.SetFont(uname, c.curSize)
+	}
+
+	out := c.buf.AvailableBuffer()
+	out = append(out, '[', ' ')
+
+	for i, g := range glyphs {
+		rVal := g.Rune
+		if rVal > maxBMPCode {
+			rVal = '?'
+		}
+
+		c.recordFontRune(uname, rVal)
+		out = append(out, '<')
+		out = appendHex4(out, rVal)
+		out = append(out, '>', ' ')
+
+		if i+1 < len(glyphs) && (adjs[i] > shapedTJMin || adjs[i] < -shapedTJMin) {
+			out = appendPDFNum(out, adjs[i])
+			out = append(out, ' ')
+		}
+	}
+
+	out = append(out, ']', ' ', 'T', 'J', '\n')
+	_, _ = c.buf.Write(out)
 }
 
 // splitType0Runs breaks s into simple vs Type0 segments. Type0 is used only

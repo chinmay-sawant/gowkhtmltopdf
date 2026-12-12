@@ -1,7 +1,7 @@
 # Phase 101 - Inline SVG, clipping and masks
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** Open. Counts below describe the initial catalog.
+> **Status:** 32 verified, 11 partial, 46 open. Counts below describe the initial catalog.
 > **Estimated effort:** XL across 6 families
 > **Priority:** P2
 
@@ -27,20 +27,20 @@ Start at [`internal/layout/layout_svg.go`](../../../internal/layout/layout_svg.g
 Override presentation attributes on an asymmetric path. Check bounds, normalized distance, marker tangents or stroke width after scaling.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **101.1.1** Implement [`cx`](../../../documentation/blinkless-matrix.md#L310) · wave 100.24
-- [ ] **101.1.2** Implement [`cy`](../../../documentation/blinkless-matrix.md#L311) · wave 100.25
-- [ ] **101.1.3** Implement [`d`](../../../documentation/blinkless-matrix.md#L312) · wave 100.31
-- [ ] **101.1.4** Implement [`marker`](../../../documentation/blinkless-matrix.md#L460) · wave 100.32
-- [ ] **101.1.5** Implement [`marker-end`](../../../documentation/blinkless-matrix.md#L461) · wave 100.35
-- [ ] **101.1.6** Implement [`marker-mid`](../../../documentation/blinkless-matrix.md#L462) · wave 100.34
-- [ ] **101.1.7** Implement [`marker-start`](../../../documentation/blinkless-matrix.md#L464) · wave 100.33
-- [ ] **101.1.8** Implement [`path-length`](../../../documentation/blinkless-matrix.md#L555) · wave 100.100
-- [ ] **101.1.9** Implement [`r`](../../../documentation/blinkless-matrix.md#L576) · wave 100.26
-- [ ] **101.1.10** Implement [`rx`](../../../documentation/blinkless-matrix.md#L617) · wave 100.27
-- [ ] **101.1.11** Implement [`ry`](../../../documentation/blinkless-matrix.md#L618) · wave 100.28
-- [ ] **101.1.12** Implement [`vector-effect`](../../../documentation/blinkless-matrix.md#L761) · wave 100.41
-- [ ] **101.1.13** Implement [`x`](../../../documentation/blinkless-matrix.md#L796) · wave 100.29
-- [ ] **101.1.14** Implement [`y`](../../../documentation/blinkless-matrix.md#L797) · wave 100.30
+- [x] **101.1.1** Implement [`cx`](../../../documentation/blinkless-matrix.md#L310) · wave 100.24
+- [~] **101.1.2** Implement [`cy`](../../../documentation/blinkless-matrix.md#L311) · wave 100.25 - partial: inline CSS verified; stylesheet seeding shares slot with verified siblings, no per-property stylesheet case
+- [x] **101.1.3** Implement [`d`](../../../documentation/blinkless-matrix.md#L312) · wave 100.31
+- [~] **101.1.4** Implement [`marker`](../../../documentation/blinkless-matrix.md#L460) · wave 100.32 - partial: inline CSS verified; stylesheet seeding shares slot with verified siblings, no per-property stylesheet case
+- [~] **101.1.5** Implement [`marker-end`](../../../documentation/blinkless-matrix.md#L461) · wave 100.35 - partial: inline CSS verified; stylesheet seeding shares slot with verified siblings, no per-property stylesheet case
+- [~] **101.1.6** Implement [`marker-mid`](../../../documentation/blinkless-matrix.md#L462) · wave 100.34 - partial: inline CSS verified; stylesheet seeding shares slot with verified siblings, no per-property stylesheet case
+- [x] **101.1.7** Implement [`marker-start`](../../../documentation/blinkless-matrix.md#L464) · wave 100.33
+- [x] **101.1.8** Implement [`path-length`](../../../documentation/blinkless-matrix.md#L555) · wave 100.100
+- [x] **101.1.9** Implement [`r`](../../../documentation/blinkless-matrix.md#L576) · wave 100.26
+- [~] **101.1.10** Implement [`rx`](../../../documentation/blinkless-matrix.md#L617) · wave 100.27 - partial: inline CSS verified; stylesheet seeding shares slot with verified siblings, no per-property stylesheet case
+- [~] **101.1.11** Implement [`ry`](../../../documentation/blinkless-matrix.md#L618) · wave 100.28 - partial: inline CSS verified; stylesheet seeding shares slot with verified siblings, no per-property stylesheet case
+- [x] **101.1.12** Implement [`vector-effect`](../../../documentation/blinkless-matrix.md#L761) · wave 100.41
+- [~] **101.1.13** Implement [`x`](../../../documentation/blinkless-matrix.md#L796) · wave 100.29 - partial: inline CSS verified; stylesheet seeding shares slot with verified siblings, no per-property stylesheet case
+- [~] **101.1.14** Implement [`y`](../../../documentation/blinkless-matrix.md#L797) · wave 100.30 - partial: inline CSS verified; stylesheet seeding shares slot with verified siblings, no per-property stylesheet case
 - [ ] Record the PDF result for the svg geometry and markers control and changed cases, including the test command and observed difference.
 
 ### 101.2 SVG strokes
@@ -49,27 +49,27 @@ Start at [`internal/layout/layout_svg.go`](../../../internal/layout/layout_svg.g
 Scale an open polyline and a closed polygon. Measure seam continuity, dash phase, cap shape, joins and paint coverage on both sides of the path.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **101.2.1** Verify [`stroke`](../../../documentation/blinkless-matrix.md#L672)
+- [x] **101.2.1** Verify [`stroke`](../../../documentation/blinkless-matrix.md#L672)
 - [ ] **101.2.2** Implement [`stroke-align`](../../../documentation/blinkless-matrix.md#L673)
 - [ ] **101.2.3** Implement [`stroke-alignment`](../../../documentation/blinkless-matrix.md#L674)
 - [ ] **101.2.4** Implement [`stroke-break`](../../../documentation/blinkless-matrix.md#L675)
-- [ ] **101.2.5** Implement [`stroke-color`](../../../documentation/blinkless-matrix.md#L676) · wave 100.43
+- [x] **101.2.5** Implement [`stroke-color`](../../../documentation/blinkless-matrix.md#L676) · wave 100.43
 - [ ] **101.2.6** Implement [`stroke-dash-corner`](../../../documentation/blinkless-matrix.md#L677)
 - [ ] **101.2.7** Implement [`stroke-dash-justify`](../../../documentation/blinkless-matrix.md#L678)
 - [ ] **101.2.8** Implement [`stroke-dashadjust`](../../../documentation/blinkless-matrix.md#L679)
-- [ ] **101.2.9** Implement [`stroke-dasharray`](../../../documentation/blinkless-matrix.md#L680) · wave 100.12
+- [x] **101.2.9** Implement [`stroke-dasharray`](../../../documentation/blinkless-matrix.md#L680) · wave 100.12
 - [ ] **101.2.10** Implement [`stroke-dashcorner`](../../../documentation/blinkless-matrix.md#L681)
-- [ ] **101.2.11** Implement [`stroke-dashoffset`](../../../documentation/blinkless-matrix.md#L682) · wave 100.13
+- [x] **101.2.11** Implement [`stroke-dashoffset`](../../../documentation/blinkless-matrix.md#L682) · wave 100.13
 - [ ] **101.2.12** Implement [`stroke-image`](../../../documentation/blinkless-matrix.md#L683)
-- [ ] **101.2.13** Implement [`stroke-linecap`](../../../documentation/blinkless-matrix.md#L684) · wave 100.14
-- [ ] **101.2.14** Implement [`stroke-linejoin`](../../../documentation/blinkless-matrix.md#L685) · wave 100.15
-- [ ] **101.2.15** Implement [`stroke-miterlimit`](../../../documentation/blinkless-matrix.md#L686) · wave 100.16
-- [ ] **101.2.16** Verify [`stroke-opacity`](../../../documentation/blinkless-matrix.md#L687)
+- [x] **101.2.13** Implement [`stroke-linecap`](../../../documentation/blinkless-matrix.md#L684) · wave 100.14
+- [x] **101.2.14** Implement [`stroke-linejoin`](../../../documentation/blinkless-matrix.md#L685) · wave 100.15
+- [x] **101.2.15** Implement [`stroke-miterlimit`](../../../documentation/blinkless-matrix.md#L686) · wave 100.16
+- [x] **101.2.16** Verify [`stroke-opacity`](../../../documentation/blinkless-matrix.md#L687)
 - [ ] **101.2.17** Implement [`stroke-origin`](../../../documentation/blinkless-matrix.md#L688)
 - [ ] **101.2.18** Implement [`stroke-position`](../../../documentation/blinkless-matrix.md#L689)
 - [ ] **101.2.19** Implement [`stroke-repeat`](../../../documentation/blinkless-matrix.md#L690)
 - [ ] **101.2.20** Implement [`stroke-size`](../../../documentation/blinkless-matrix.md#L691)
-- [ ] **101.2.21** Verify [`stroke-width`](../../../documentation/blinkless-matrix.md#L692)
+- [x] **101.2.21** Verify [`stroke-width`](../../../documentation/blinkless-matrix.md#L692)
 - [ ] Record the PDF result for the svg strokes control and changed cases, including the test command and observed difference.
 
 ### 101.3 SVG paint and gradients
@@ -80,11 +80,11 @@ Overlay a dashed curve, text and a transparent gradient. Compare the affected se
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [ ] **101.3.1** Implement [`color-interpolation`](../../../documentation/blinkless-matrix.md#L231) · wave 100.23
 - [ ] **101.3.2** Implement [`color-interpolation-filters`](../../../documentation/blinkless-matrix.md#L232) · wave 100.98
-- [ ] **101.3.3** Verify [`fill`](../../../documentation/blinkless-matrix.md#L322)
+- [x] **101.3.3** Verify [`fill`](../../../documentation/blinkless-matrix.md#L322)
 - [ ] **101.3.4** Implement [`fill-break`](../../../documentation/blinkless-matrix.md#L323)
-- [ ] **101.3.5** Implement [`fill-color`](../../../documentation/blinkless-matrix.md#L324) · wave 100.42
-- [ ] **101.3.6** Implement [`fill-image`](../../../documentation/blinkless-matrix.md#L325)
-- [ ] **101.3.7** Verify [`fill-opacity`](../../../documentation/blinkless-matrix.md#L326)
+- [x] **101.3.5** Implement [`fill-color`](../../../documentation/blinkless-matrix.md#L324) · wave 100.42
+- [~] **101.3.6** Implement [`fill-image`](../../../documentation/blinkless-matrix.md#L325) - partial: plain-color layer verified; url tiling and fill-break placement have no raster consumer
+- [x] **101.3.7** Verify [`fill-opacity`](../../../documentation/blinkless-matrix.md#L326)
 - [ ] **101.3.8** Implement [`fill-origin`](../../../documentation/blinkless-matrix.md#L327)
 - [ ] **101.3.9** Implement [`fill-position`](../../../documentation/blinkless-matrix.md#L328)
 - [ ] **101.3.10** Implement [`fill-repeat`](../../../documentation/blinkless-matrix.md#L329)
@@ -106,9 +106,9 @@ Start at [`internal/layout/paint_groups.go`](../../../internal/layout/paint_grou
 Cut a hole in nested shapes using opposite winding directions. Verify the inner hole and the fully visible following sibling on each page.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **101.4.1** Implement [`clip`](../../../documentation/blinkless-matrix.md#L226) · wave 100.45
-- [ ] **101.4.2** Implement [`clip-path`](../../../documentation/blinkless-matrix.md#L227) · wave 100.44
-- [ ] **101.4.3** Implement [`clip-rule`](../../../documentation/blinkless-matrix.md#L228) · wave 100.46
+- [x] **101.4.1** Implement [`clip`](../../../documentation/blinkless-matrix.md#L226) · wave 100.45
+- [~] **101.4.2** Implement [`clip-path`](../../../documentation/blinkless-matrix.md#L227) · wave 100.44 - partial: basic shapes verified; url(#id) reference has no resolver
+- [x] **101.4.3** Implement [`clip-rule`](../../../documentation/blinkless-matrix.md#L228) · wave 100.46
 - [ ] Record the PDF result for the clipping control and changed cases, including the test command and observed difference.
 
 ### 101.5 Layer masks
@@ -143,20 +143,44 @@ Start at [`internal/layout/border_image.go`](../../../internal/layout/border_ima
 Stretch a nine-slice alpha image over unequal borders. Compare corner opacity, edge repeats, center fill and outset at two sizes.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **101.6.1** Implement [`mask-border`](../../../documentation/blinkless-matrix.md#L466) · wave 100.88
-- [ ] **101.6.2** Implement [`mask-border-mode`](../../../documentation/blinkless-matrix.md#L467) · wave 100.94
-- [ ] **101.6.3** Implement [`mask-border-outset`](../../../documentation/blinkless-matrix.md#L468) · wave 100.92
-- [ ] **101.6.4** Implement [`mask-border-repeat`](../../../documentation/blinkless-matrix.md#L469) · wave 100.93
-- [ ] **101.6.5** Implement [`mask-border-slice`](../../../documentation/blinkless-matrix.md#L470) · wave 100.90
-- [ ] **101.6.6** Implement [`mask-border-source`](../../../documentation/blinkless-matrix.md#L471) · wave 100.89
-- [ ] **101.6.7** Implement [`mask-border-width`](../../../documentation/blinkless-matrix.md#L472) · wave 100.91
-- [ ] **101.6.8** Implement [`-webkit-mask-box-image`](../../../documentation/blinkless-matrix.md#L38)
-- [ ] **101.6.9** Implement [`-webkit-mask-box-image-outset`](../../../documentation/blinkless-matrix.md#L39)
-- [ ] **101.6.10** Implement [`-webkit-mask-box-image-repeat`](../../../documentation/blinkless-matrix.md#L40)
-- [ ] **101.6.11** Implement [`-webkit-mask-box-image-slice`](../../../documentation/blinkless-matrix.md#L41)
-- [ ] **101.6.12** Implement [`-webkit-mask-box-image-source`](../../../documentation/blinkless-matrix.md#L42)
-- [ ] **101.6.13** Implement [`-webkit-mask-box-image-width`](../../../documentation/blinkless-matrix.md#L43)
+- [x] **101.6.1** Implement [`mask-border`](../../../documentation/blinkless-matrix.md#L466) · wave 100.88
+- [~] **101.6.2** Implement [`mask-border-mode`](../../../documentation/blinkless-matrix.md#L467) · wave 100.94 - partial: alpha and luminance paint frame geometry; luminance not baked into alpha
+- [x] **101.6.3** Implement [`mask-border-outset`](../../../documentation/blinkless-matrix.md#L468) · wave 100.92
+- [x] **101.6.4** Implement [`mask-border-repeat`](../../../documentation/blinkless-matrix.md#L469) · wave 100.93
+- [x] **101.6.5** Implement [`mask-border-slice`](../../../documentation/blinkless-matrix.md#L470) · wave 100.90
+- [x] **101.6.6** Implement [`mask-border-source`](../../../documentation/blinkless-matrix.md#L471) · wave 100.89
+- [x] **101.6.7** Implement [`mask-border-width`](../../../documentation/blinkless-matrix.md#L472) · wave 100.91
+- [x] **101.6.8** Implement [`-webkit-mask-box-image`](../../../documentation/blinkless-matrix.md#L38)
+- [x] **101.6.9** Implement [`-webkit-mask-box-image-outset`](../../../documentation/blinkless-matrix.md#L39)
+- [x] **101.6.10** Implement [`-webkit-mask-box-image-repeat`](../../../documentation/blinkless-matrix.md#L40)
+- [x] **101.6.11** Implement [`-webkit-mask-box-image-slice`](../../../documentation/blinkless-matrix.md#L41)
+- [x] **101.6.12** Implement [`-webkit-mask-box-image-source`](../../../documentation/blinkless-matrix.md#L42)
+- [x] **101.6.13** Implement [`-webkit-mask-box-image-width`](../../../documentation/blinkless-matrix.md#L43)
 - [ ] Record the PDF result for the mask borders control and changed cases, including the test command and observed difference.
+
+#### Batch 3 evidence (2026-12-12, owner validation pending)
+
+Tests: `internal/convert/blinkless_svg_geometry_test.go`,
+`blinkless_svg_strokes_test.go`, `blinkless_svg_paint_test.go`,
+`blinkless_clipping_test.go`, `blinkless_masks_test.go` and
+`blinkless_mask_borders_test.go`, each with its own anchored capped command.
+Counts: geometry 6 verified and 8 partial (inline CSS verified, stylesheet
+seeding shares the verified slots), strokes 9 verified and 12 open draft
+properties, paint 3 verified, 1 partial and 16 open, clipping 2 verified and
+`clip-path` partial (`url(#id)` resolver missing), masks 0 verified and 18
+open (handler, fields and gate landed; the PDF soft-mask writer is the
+missing consumer), mask borders 12 verified and `mask-border-mode` partial
+(luminance not baked).
+
+Shared fixes: stored SVG geometry fields seeded into the serializer
+overrides, stroke attribute emission with miterlimit-before-linejoin
+ordering for the canvas lost-update, paint fields with serializer bake and
+fill-opacity inheritance, `clip` rect consumer for abspos boxes, `clip-rule`
+inheritance through the mask sites, mask-border fields with chrome hook, and
+TJ array support in the semantic text extractor. Deferred: raster emulates
+in `internal/svg` (fill-rule, paint-order, tiling, filter primitives,
+gradient stop baking, SVG text rendering), the PDF soft-mask writer for
+layer masks, and mask-border luminance baking.
 
 ## Dependencies
 

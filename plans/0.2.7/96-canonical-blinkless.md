@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 349 property checks passed, 28 are partial and 248 remain open. Owner manual validation of the 2026-12-12 batches is pending.
+> **Status:** Phase 96 in progress. 405 property checks passed, 77 are partial and 143 remain open. Owner manual validation of the 2026-12-12 batches is pending.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -264,6 +264,23 @@ none/hidden border styles, object-fit cropping on the inline path,
 stylesheet reading and closed outline counts, polygon `shape-outside`, real
 border-image repeat tiling, and anonymous multicol balance band snapping.
 Full gates were not run; the owner validates manually.
+
+#### Batch 3 of 2026-12-12 (phase 101, 102.1 to 102.3, deferred consumers)
+
+Twelve agents again. Batch 3 verified 56 names across this batch's scope and
+converted 3 earlier partials (`font-width`, `font-kerning`,
+`font-language-override`). Totals now stand at 405 verified, 77 partial and
+143 open of 625. Phase 101 has 32 verified, 11 partial and 46 open. Phase 102
+sections 102.1 to 102.3 have 15 verified and 41 partial; sections 102.4 to
+102.7 (75 names) are untouched. Deferred consumers landed for footnotes'
+neighbours (link-parameters, string-set), the shape-inside family, and shaped
+text advances with Tz emission.
+
+Deferred to the final batch: PDF soft-mask writer for layer masks, raster
+emulates in `internal/svg`, shaped paint outline for corner shapes, footnote
+collector and page area, reading-order structure sorting, balanced wrap,
+`-webkit-text-stroke`, ligature glyph emission, and the draft families with
+no upstream consumer. Full gates were not run; the owner validates manually.
 
 ## Phases 97 to 102
 

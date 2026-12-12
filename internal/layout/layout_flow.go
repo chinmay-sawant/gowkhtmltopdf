@@ -1144,7 +1144,7 @@ func (e *engine) placeFloat( //nolint:cyclop,funlen
 	// float-offset lite: block-axis nudge before recording exclusion.
 	nudgeFloatOffset(e, fbox, cstate)
 
-	shape := buildShapeExclusion(cstate, fbox, margL, margR, e.scale)
+	shape := e.buildShapeOutside(cstate, fbox, margL, margR)
 	floats.place(cstate.Float, fbox, margL, margR, shape)
 
 	return fbox

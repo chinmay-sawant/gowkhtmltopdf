@@ -2,6 +2,8 @@ package layout
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
@@ -211,4 +213,334 @@ func groupDepth(group *BlendGroup) int {
 	}
 
 	return depth
+}
+
+// --- Phase 101.4 clipping: clip, clip-path (verify), clip-rule ---
+//
+// clip-path basic shapes already store canonically in ResolvedStyle.ClipPath
+// (clip_path.go applyClipPathProps) and mask image/background raster layers
+// at their emit sites. This section adds the two missing properties:
+//
+//   - clip-rule stores in ResolvedStyle.ClipRule (inherited; mask sites
+//     apply it through withClipRule) and also folds into the stored
+//     polygon() as its inline fill rule. Longhands apply in alphabetical
+//     order (style_cascade.go applyRestProps), so clip-path is already
+//     stored when clip-rule runs on the same element. An inline polygon()
+//     rule keeps winning, exactly as upstream Blinkless withClipRule does.
+//   - clip (deprecated CSS2 rect) stores its canonical rect(...) text in
+//     ClipPath and is resolved against the border box at paint-op time by
+//     clipDeprecatedRect below. parseClipPathShape rejects rect(), so the
+//     raster mask sites stay no-ops for a clip-only element.
+
+// clipRectEdges is a parsed deprecated clip rect: each edge is auto (no cut
+// on that side) or a length resolved by the clip-path length parser.
+// Mirrors upstream Blinkless internal/layout/style_leftovers.go:324.
+type clipRectEdges struct {
+	top, right, bottom, left clipPathLength
+	topAuto, rightAuto       bool
+	bottomAuto, leftAuto     bool
+}
+
+// applyClipProps owns clip and clip-rule (registered in styleGroups in
+// style_cascade.go after applyClipPathProps). Invalid values leave the
+// previous declaration intact.
+func applyClipProps(
+	style *ResolvedStyle, prop, value string, fsize float64, _ *styleContext,
+	_ *ResolvedStyle, _ bool,
+) bool {
+	switch prop {
+	case "clip":
+		applyClipProperty(style, value, fsize)
+
+		return true
+	case "clip-rule":
+		applyClipRuleProperty(style, value)
+
+		return true
+	default:
+		return false
+	}
+}
+
+// applyClipProperty owns the deprecated clip property. auto clears to the
+// no-clip initial; a valid rect() stores canonically in ClipPath. Anything
+// else leaves the previous value intact. Only absolutely positioned boxes
+// clip (checked at the clip site, per CSS 2.1). Mirrors upstream
+// style_leftovers.go applyClipProperty (Chrome 143.0.7499.40).
+func applyClipProperty(style *ResolvedStyle, value string, fsize float64) {
+	normalized := normalizeCSSValue(value)
+	if normalized == "auto" {
+		style.ClipPath = ""
+
+		return
+	}
+
+	if edges, ok := parseDeprecatedClipRect(normalized, fsize); ok {
+		style.ClipPath = formatDeprecatedClipRect(edges)
+	}
+}
+
+// applyClipRuleProperty owns the standalone clip-rule property. Only the
+// nonzero and evenodd fill rules are accepted; anything else leaves the
+// previous value intact. The rule is stored in ClipRule (inherited by
+// descendants, applied at mask time by withClipRule) and also folds into a
+// stored polygon() clip-path as its inline fill rule, so mask sites that
+// read only ClipPath keep working (upstream withClipRule semantics: an
+// inline rule already present wins, other shapes ignore the rule at
+// containment time).
+func applyClipRuleProperty(style *ResolvedStyle, value string) {
+	normalized := normalizeCSSValue(value)
+	if normalized != clipPathEvenOdd && normalized != clipPathNonZero {
+		return
+	}
+
+	style.ClipRule = normalized
+	style.ClipPath = foldClipRuleIntoPolygon(style.ClipPath, normalized)
+}
+
+// withClipRule folds the standalone clip-rule property into a parsed
+// clip-path shape. A polygon() with its own inline fill rule keeps that
+// rule; every other shape ignores the rule at containment time. Mirrors
+// upstream layout_images.go withClipRule.
+func withClipRule(shape clipPathShape, rule string) clipPathShape {
+	if shape.fillRule == "" {
+		shape.fillRule = rule
+	}
+
+	return shape
+}
+
+// foldClipRuleIntoPolygon inserts rule as the inline fill rule of a stored
+// polygon() value. Non-polygon values and polygons that already carry an
+// inline rule are returned unchanged.
+func foldClipRuleIntoPolygon(clipPath, rule string) string {
+	const polygonPrefix = "polygon("
+
+	if !strings.HasPrefix(clipPath, polygonPrefix) {
+		return clipPath
+	}
+
+	rest := clipPath[len(polygonPrefix):]
+	first := rest
+
+	if idx := strings.IndexByte(rest, ','); idx >= 0 {
+		first = strings.TrimSpace(rest[:idx])
+	}
+
+	if first == clipPathEvenOdd || first == clipPathNonZero {
+		return clipPath
+	}
+
+	return polygonPrefix + rule + ", " + strings.TrimSpace(rest)
+}
+
+// parseDeprecatedClipRect parses rect(top, right, bottom, left) where each
+// component is auto or a non-negative length. Lengths reuse
+// parseClipPathLength so clip maps onto the existing clip-path machinery.
+// Commas are required per CSS 2.1 but stray spacing is tolerated. Mirrors
+// upstream style_leftovers.go parseDeprecatedClipRect.
+func parseDeprecatedClipRect(raw string, fsize float64) (clipRectEdges, bool) {
+	var empty clipRectEdges
+
+	lowered := strings.ToLower(strings.TrimSpace(raw))
+	if !strings.HasPrefix(lowered, "rect(") || !strings.HasSuffix(lowered, ")") {
+		return empty, false
+	}
+
+	inner := lowered[len("rect(") : len(lowered)-1]
+	inner = strings.ReplaceAll(inner, ",", " ")
+
+	fields := strings.Fields(inner)
+	if len(fields) != 4 {
+		return empty, false
+	}
+
+	var edges clipRectEdges
+
+	autos := []*bool{&edges.topAuto, &edges.rightAuto, &edges.bottomAuto, &edges.leftAuto}
+	lengths := []*clipPathLength{&edges.top, &edges.right, &edges.bottom, &edges.left}
+
+	for i, field := range fields {
+		if field == "auto" {
+			*autos[i] = true
+
+			continue
+		}
+
+		length, ok := parseClipPathLength(field, fsize)
+		if !ok {
+			return empty, false
+		}
+
+		*lengths[i] = length
+	}
+
+	return edges, true
+}
+
+// formatDeprecatedClipRect renders parsed edges back to canonical rect()
+// text for storage in ClipPath. Absolute lengths arrive in points from
+// parseClipPathLength and reparse identically with a pt suffix.
+func formatDeprecatedClipRect(edges clipRectEdges) string {
+	parts := make([]string, 4)
+	lengths := []clipPathLength{edges.top, edges.right, edges.bottom, edges.left}
+	autos := []bool{edges.topAuto, edges.rightAuto, edges.bottomAuto, edges.leftAuto}
+
+	for i := range parts {
+		if autos[i] {
+			parts[i] = "auto"
+
+			continue
+		}
+
+		if lengths[i].percent {
+			parts[i] = strconv.FormatFloat(lengths[i].value*100, 'g', -1, 64) + "%"
+
+			continue
+		}
+
+		parts[i] = strconv.FormatFloat(lengths[i].value, 'g', -1, 64) + "pt"
+	}
+
+	return "rect(" + strings.Join(parts, ", ") + ")"
+}
+
+// validClipCascadeValue gates clip, clip-path and clip-rule before the
+// cascade picks a winner, so a malformed later declaration cannot erase an
+// earlier valid one (the batch root cause in 96-canonical-blinkless.md).
+// Wired from validCascadeValue in style_cascade.go.
+// clip-path url() references stay accepted: they are valid CSS whose
+// resolver is missing locally, and today they paint unclipped.
+func validClipCascadeValue(prop, value string) bool {
+	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
+		return true
+	}
+
+	normalized := normalizeCSSValue(value)
+
+	switch prop {
+	case "clip-rule":
+		return normalized == clipPathEvenOdd || normalized == clipPathNonZero
+	case "clip":
+		if normalized == "auto" {
+			return true
+		}
+
+		_, ok := parseDeprecatedClipRect(normalized, 12)
+
+		return ok
+	case "clip-path":
+		if normalized == clipPathNone || strings.HasPrefix(normalized, "url(") {
+			return true
+		}
+
+		_, ok := parseClipPathShape(normalized, 12)
+
+		return ok
+	default:
+		return true
+	}
+}
+
+// clipDeprecatedRect applies the deprecated CSS2 clip property to an
+// absolutely positioned box. The rect() declaration is stored canonically
+// in ClipPath (applyClipProperty above); here it resolves against the
+// border box and cuts the box's ops, descendants included, per CSS 2.1
+// section 11.1.2. Static and relative boxes keep their paint: Chrome
+// 143.0.7499.40 ignores clip there, as does clip:auto (stored as no
+// ClipPath). Mirrors upstream overflow_clip.go clipDeprecatedRect.
+// Called at the end of clipOverflowTree in overflow_clip.go.
+func (e *engine) clipDeprecatedRect(boxNode *box) {
+	edges, ok := e.deprecatedClipEdges(boxNode)
+	if !ok {
+		return
+	}
+
+	rect, hasArea := e.deprecatedClipBounds(boxNode, edges)
+	if !hasArea {
+		e.deactivateBoxRange(boxNode)
+
+		return
+	}
+
+	clipOpsRange(e.ops, boxNode.opStart, boxNode.opEnd, rect)
+}
+
+// deprecatedClipEdges validates the box and parses its stored clip rect:
+// only absolutely positioned boxes with a well-formed range clip.
+func (e *engine) deprecatedClipEdges(boxNode *box) (clipRectEdges, bool) {
+	var empty clipRectEdges
+
+	if e == nil || boxNode == nil || boxNode.style == nil || boxNode.style.ClipPath == "" {
+		return empty, false
+	}
+
+	if boxNode.style.Position != positionAbsolute && boxNode.style.Position != positionFixed {
+		return empty, false
+	}
+
+	if boxNode.opEnd < boxNode.opStart || boxNode.opStart < 0 {
+		return empty, false
+	}
+
+	return parseDeprecatedClipRect(boxNode.style.ClipPath, boxNode.style.FontSize)
+}
+
+// deactivateBoxRange hides every op a box emitted.
+func (e *engine) deactivateBoxRange(boxNode *box) {
+	if e == nil || boxNode == nil {
+		return
+	}
+
+	for i := boxNode.opStart; i <= boxNode.opEnd && i < len(e.ops); i++ {
+		DeactivateOp(&e.ops[i])
+	}
+}
+
+// deprecatedClipBounds resolves parsed clip edges against the border box
+// in canvas points. rect() lengths measure from the border-box top-left
+// origin; auto edges read as the matching border-box edge. hasArea=false
+// reports an empty rect (nothing visible).
+func (e *engine) deprecatedClipBounds(boxNode *box, edges clipRectEdges) (clipRect, bool) {
+	bx, by, bw, bh := boxNode.x, boxNode.y, boxNode.w, boxNode.height
+	left, top := bx, by
+	right, bottom := bx+bw, by+bh
+
+	if !edges.leftAuto {
+		left = bx + resolveDeprecatedClipEdge(edges.left, bw, e)
+	}
+
+	if !edges.topAuto {
+		top = by + resolveDeprecatedClipEdge(edges.top, bh, e)
+	}
+
+	if !edges.rightAuto {
+		right = bx + resolveDeprecatedClipEdge(edges.right, bw, e)
+	}
+
+	if !edges.bottomAuto {
+		bottom = by + resolveDeprecatedClipEdge(edges.bottom, bh, e)
+	}
+
+	rect := clipRect{x: left, y: top, w: right - left, h: bottom - top}
+	if rect.w <= 0 || rect.h <= 0 {
+		return clipRect{}, false //nolint:exhaustruct // empty rect
+	}
+
+	return rect, true
+}
+
+// resolveDeprecatedClipEdge resolves one stored clip edge to canvas
+// points: percentages read against the border-box dimension (already
+// canvas points), absolute lengths scale from style points.
+func resolveDeprecatedClipEdge(length clipPathLength, base float64, e *engine) float64 {
+	if length.percent {
+		return length.value * base
+	}
+
+	if e == nil {
+		return length.value
+	}
+
+	return e.scalePt(length.value)
 }

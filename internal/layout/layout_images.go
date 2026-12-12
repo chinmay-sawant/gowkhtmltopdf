@@ -397,7 +397,7 @@ func (e *engine) buildImage(node *html.Node, sty ResolvedStyle, posX, posY float
 	boxNode := &box{ //nolint:exhaustruct // intentional zero fields
 		node: node, style: e.stylePtr(node), kind: boxKindReplaced, x: posX, y: posY,
 	}
-	boxNode.img = e.resolveImage(node.Attribute("src"))
+	boxNode.img = e.resolveImageWith(node.Attribute("src"), sty.LinkParameters)
 	size := e.usedImageSize(node, sty, boxNode.img)
 	// The paint copy carries orientation and object-view-box pixels; sizing
 	// above uses the original ref so the element keeps its intrinsic box.
@@ -516,6 +516,8 @@ func applyPaintClipPathMask(
 	if !ok {
 		return imgData, isJPEG
 	}
+
+	clipShape = withClipRule(clipShape, sty.ClipRule)
 
 	masked := maskImageWithClipPath(
 		imgData, clipShape, fitX, fitY, fitW, fitH, refX, refY, refW, refH,

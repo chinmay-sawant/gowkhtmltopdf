@@ -108,6 +108,16 @@ type ResolvedStyle struct {
 	Display            string
 	IsWebkitBox        bool    // true when display was -webkit-box / -webkit-inline-box (legacy)
 	Position           string  // "static" | "relative" | "absolute" | "fixed" | "sticky"
+	// Anchor positioning declarations (stored raw, resolved in
+	// style_position_stacking.go).
+	AnchorName          string
+	AnchorScope         string
+	PositionAnchor      string
+	PositionArea        string
+	PositionTry         string
+	PositionTryFallbacks string
+	PositionTryOrder    string
+	PositionVisibility  string
 	Float              string  // cssDisplayNone | floatLeft | floatRight
 	Clear              string  // cssDisplayNone | floatLeft | floatRight | "both"
 	BoxSizing          string  // "content-box" | "border-box"
@@ -218,6 +228,10 @@ type ResolvedStyle struct {
 	BorderRadiusPercent                                                                            float64
 	BorderRadiusTopLeft, BorderRadiusTopRight, BorderRadiusBottomRight, BorderRadiusBottomLeft     float64
 	BorderRadiusTopLeftY, BorderRadiusTopRightY, BorderRadiusBottomRightY, BorderRadiusBottomLeftY float64
+	// Corner shape per physical corner: superellipse K (1 = round)
+	// and canonical keyword (round initial).
+	CornerShapeTopLeft, CornerShapeTopRight, CornerShapeBottomRight, CornerShapeBottomLeft             float64
+	CornerShapeTopLeftKeyword, CornerShapeTopRightKeyword, CornerShapeBottomRightKeyword, CornerShapeBottomLeftKeyword string
 	Color                                                                                          [3]float64
 	BGColor                                                                                        [4]float64 // rgba, 0..1
 	// AccentColor is CSS accent-color when authored; AccentColorSet is false
@@ -319,6 +333,22 @@ type ResolvedStyle struct {
 	TranslateXPercentSet bool
 	TranslateYPercent    float64 // % of border-box height
 	TranslateYPercentSet bool
+	// Motion path and 3D camera declarations (stored raw, resolved
+	// at stamp time in transform.go).
+	Offset             string
+	OffsetPath         string
+	OffsetDistance     string
+	OffsetRotate       string
+	OffsetAnchor       string
+	OffsetPosition     string
+	PerspectiveDist    float64
+	HasPerspective     bool
+	PerspectiveOrigin  transformOriginSpec
+	PerspectiveOriginSet bool
+	TransformStyle     string // flat (initial) | preserve-3d
+	BackfaceVisibility string // visible (initial) | hidden
+	Transform3D        [16]float64
+	HasTransform3D     bool
 	Opacity              float64 // 0..1; initial 1; also from filter:opacity()
 	Content              string
 	GridColumnEnd        int
@@ -345,11 +375,32 @@ type ResolvedStyle struct {
 	// ClipPath is the canonical clip-path value: inset() | circle() | ellipse()
 	// | polygon(). Empty means no clip (none / unsupported / invalid).
 	ClipPath          string
+	// ClipRule is the inherited clip-rule keyword: nonzero (initial)
+	// or evenodd. Applied to polygon clip shapes at mask time.
+	ClipRule string
+	// CSS mask layer values (lists as authored, initial per spec).
+	MaskImage     string // "none" initial
+	MaskMode      string // match-source initial
+	MaskComposite string // add initial
+	MaskPosition  string // 0% 0% initial
+	MaskRepeat    string // repeat initial
+	MaskSize      string // auto initial
+	MaskOrigin    string // border-box initial
+	MaskClip      string // border-box initial
+	MaskType      string // alpha | luminance; "" undeclared
 	BorderImageSource string
 	BorderImageSlice  string
 	BorderImageWidth  string
 	BorderImageOutset string
 	BorderImageRepeat string
+	// CSS mask-border values (strings as authored; empty = initial
+	// handling in the mask-border consumer).
+	MaskBorderSource string
+	MaskBorderSlice  string
+	MaskBorderWidth  string
+	MaskBorderOutset string
+	MaskBorderRepeat string
+	MaskBorderMode   string
 	// ListStylePosition is "inside" or "outside"; empty means outside.
 	ListStylePosition        string
 	QuotesRaw                string
@@ -370,6 +421,26 @@ type ResolvedStyle struct {
 	Fill                     [3]float64
 	FillSet                  bool
 	FillOpacity              float64
+	FillOpacitySet           bool
+	// SVG paint declarations (101.3 storage; raster emulation for
+	// several lives in internal/svg and is not yet ported).
+	FillRule                  string // nonzero initial | evenodd
+	ShapeRendering            string // auto initial | optimizespeed | crispedges | geometricprecision
+	ColorInterpolation        string // srgb initial | linearrgb
+	ColorInterpolationFilters string // srgb initial | linearrgb
+	SVGStopColor              string
+	SVGStopOpacity            string
+	SVGPaintOrder             string
+	SVGFloodColor             string
+	SVGFloodOpacity           string
+	LightingColor             string
+	SVGFillImage              string
+	FillBreak                 string
+	FillOrigin                string
+	FillPosition              string
+	FillRepeat                string
+	FillSize                  string
+	TextAnchor                string // start | middle | end
 	Stroke                   [3]float64
 	StrokeSet                bool
 	StrokeWidth              float64
@@ -380,6 +451,20 @@ type ResolvedStyle struct {
 	StrokeLineCap            string
 	StrokeLineJoin           string
 	StrokeMiterLimit         float64
+	// SVG geometry properties (canonical strings; empty = unset).
+	SVGCx            string
+	SVGCy            string
+	SVGR             string
+	SVGRx            string
+	SVGRy            string
+	SVGX             string
+	SVGY             string
+	SVGD             string
+	SVGMarkerStart   string
+	SVGMarkerMid     string
+	SVGMarkerEnd     string
+	SVGPathLength    string
+	SVGVectorEffect  string
 	TextOverflow             string
 	LineClamp                int
 	MaxLines                 int
@@ -443,9 +528,18 @@ type ResolvedStyle struct {
 	ShapeOutside       string  // "none" | circle()/ellipse()/inset() canonical
 	ShapeMargin        float64 // pt when ShapeMarginPercent < 0
 	ShapeMarginPercent float64 // >=0 means % of reference diagonal/√2; -1 = length
-	FloatOffset        float64 // pt nudge on placeFloat when FloatOffsetPercent < 0
-	FloatOffsetPercent float64 // >=0 means % of float border-box height; -1 = length
-	FloatReference     string  // "inline" | "column" | "region" | "page"
+	// CSS Shapes inside + image threshold. ShapeInside is not
+	// inherited; ""/auto keeps the content box.
+	ShapeInside         string // "auto" | circle()/ellipse()/inset()/polygon() canonical
+	ShapeInsideBox      string // "" = content-box; margin/border/padding/content-box
+	ShapeInsideOutside  bool   // shape-inside: outside-shape copies ShapeOutside
+	ShapePadding        float64 // pt when ShapePaddingPercent < 0
+	ShapePaddingPercent float64 // >=0 means % of reference diagonal/√2; -1 = length
+	ShapeImageThreshold float64 // 0..1 alpha cutoff for url() shape masks; 0 initial
+	FloatOffset         float64 // pt nudge on placeFloat when FloatOffsetPercent < 0
+	FloatOffsetPercent  float64 // >=0 means % of float border-box height; -1 = length
+	FloatReference      string  // "inline" | "column" | "region" | "page"
+	FloatDefer          string  // "" | "last" | decimal column count
 	// Advanced text support.
 	TextCombineUpright       string  // "none" | "all" | "digits N"
 	TextDecorationInset      float64 // pt; start inset
@@ -610,8 +704,14 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		EmptyCells:            "",
 		Transform:             IdentityMatrix(),
 		TransformOrigin:       defaultTransformOrigin(),
+		TransformStyle:        "flat",
+		BackfaceVisibility:    "visible",
 		Opacity:               1,
 		FillOpacity:           1,
+		FillRule:              "nonzero",
+		ShapeRendering:        "auto",
+		ColorInterpolation:        "srgb",
+		ColorInterpolationFilters: "srgb",
 		StrokeOpacity:         1,
 
 		// Re-added support properties (2026-09-12 demotions).
@@ -647,11 +747,29 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		ImageResolution:            imageAdjustFromImage,
 		ObjectViewBox:              "none",
 		ObjectFit:                  "fill",
+		CornerShapeTopLeft:         1,
+		CornerShapeTopRight:        1,
+		CornerShapeBottomRight:     1,
+		CornerShapeBottomLeft:      1,
+		CornerShapeTopLeftKeyword:    "round",
+		CornerShapeTopRightKeyword:   "round",
+		CornerShapeBottomRightKeyword: "round",
+		CornerShapeBottomLeftKeyword:  "round",
+		MaskImage:                  "none",
+		MaskMode:                   "match-source",
+		MaskComposite:              "add",
+		MaskPosition:               "0% 0%",
+		MaskRepeat:                 "repeat",
+		MaskSize:                   "auto",
+		MaskOrigin:                 "border-box",
+		MaskClip:                   "border-box",
 		ObjectPositionX:            "50%",
 		ObjectPositionY:            "50%",
 		ImageRendering:             imageRenderingAuto,
 		ShapeOutside:               shapeOutsideNone,
 		ShapeMarginPercent:         -1,
+		ShapeInside:                shapeInsideAuto,
+		ShapePaddingPercent:        -1,
 		FloatOffsetPercent:         -1,
 		FloatReference:             floatRefInline,
 		TextCombineUpright:         "none",

@@ -25,7 +25,12 @@ type opExtra struct {
 	// FontFeatures is the canonical OpenType feature list string built from
 	// font-feature-settings / font-kerning / font-variant-* for the shaper.
 	FontFeatures string
-	NoFakeBold   bool
+	// FontWidth is the CSS font-width percent (100 is normal, 0 means
+	// unset and reads as normal). The PDF painter emits it as the Tz
+	// horizontal scaling operator so painted glyphs match the scaled
+	// measure widths.
+	FontWidth  float64
+	NoFakeBold bool
 	// ImageRendering is the CSS image-rendering keyword carried on an
 	// image op: auto (default, not stored), optimizeQuality, or
 	// optimizeSpeed.
@@ -138,6 +143,20 @@ func (op Op) FontFeatures() string {
 	return op.opExtra.FontFeatures
 }
 
+// FontWidthPercent returns the CSS font-width percent carried by a text
+// op. Ops that never set it read as 100 (normal width).
+func (op Op) FontWidthPercent() float64 {
+	if op.opExtra == nil || op.opExtra.FontWidth <= 0 {
+		return 100
+	}
+
+	return op.opExtra.FontWidth
+}
+
+// SetFontWidthPercent writes the CSS font-width percent, allocating a
+// unique extra if needed. Values at or below zero and 100 clear the field.
+func (op *Op) SetFontWidthPercent(value float64) { op.setFontWidthPercent(value) }
+
 // TextAutospace returns the text-autospace value carried by a text op.
 func (op Op) TextAutospace() string {
 	if op.opExtra == nil {
@@ -223,6 +242,20 @@ func (op *Op) setFontFeatures(value string) {
 	}
 
 	op.detachExtra().FontFeatures = value
+}
+
+func (op *Op) setFontWidthPercent(value float64) {
+	if value <= 0 || value == 100 {
+		if op.opExtra == nil || op.opExtra == emptyExtra {
+			return
+		}
+
+		op.detachExtra().FontWidth = 0
+
+		return
+	}
+
+	op.detachExtra().FontWidth = value
 }
 
 func (op *Op) setPaintOpacity(value float64) {
@@ -352,6 +385,18 @@ func (op Op) withFontFeatures(value string) Op {
 	return op
 }
 
+func (op Op) withFontWidthPercent(value float64) Op {
+	if value <= 0 || value == 100 {
+		return op
+	}
+
+	extra := op.detachedExtraCopy()
+	extra.FontWidth = value
+	op.opExtra = extra
+
+	return op
+}
+
 func (op Op) withTextAutospace(value string) Op {
 	if value == "" || value == textAutospaceNone {
 		return op
@@ -373,7 +418,8 @@ func decorateTextOp(paintOp Op, sty *ResolvedStyle) Op {
 
 	paintOp = paintOp.withTextTransform(sty.TextTransform).
 		withTextLanguage(fontShapingLanguage(sty)).
-		withFontFeatures(fontShapingFeatureSettings(sty)).
+		withFontFeatures(fontFeatureSettingsForOp(sty)).
+		withFontWidthPercent(sty.FontWidth).
 		withTextAutospace(sty.TextAutospace)
 
 	if textOpDisablesFakeBold(sty) {

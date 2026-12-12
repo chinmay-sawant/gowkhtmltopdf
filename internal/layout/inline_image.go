@@ -91,7 +91,7 @@ func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, 
 
 	if clipShape, ok := parseClipPathShape(sty.ClipPath, sty.FontSize); ok {
 		if masked := maskImageWithClipPath(
-			imgData, clipShape, fitX, fitY, fitW, fitH, leftX, top, item.w, item.h,
+			imgData, withClipRule(clipShape, sty.ClipRule), fitX, fitY, fitW, fitH, leftX, top, item.w, item.h,
 		); masked != nil {
 			imgData = masked
 			isJPEG = false

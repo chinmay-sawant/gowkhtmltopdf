@@ -374,7 +374,6 @@ func (e *engine) emitInlineTextRun(
 		paintSize *= posScale
 		paintBaseline += posShift
 	}
-	widthScale := fontWidthScale(item.style)
 	textWidth := run.w
 	if shaped != run.text || paintSize != size {
 		textWidth = e.measureTextFace(shaped, item.style) * (paintSize / size)
@@ -397,7 +396,7 @@ func (e *engine) emitInlineTextRun(
 		Kind: OpText, X: textX, Y: paintBaseline, W: textWidth, H: item.h,
 		Text: raw, Font: run.face, Size: paintSize,
 		InkDescent:    descent,
-		LetterSpacing: item.style.LetterSpacing * e.scale * widthScale,
+		LetterSpacing: item.style.LetterSpacing * e.scale,
 		Bold:          item.style.FontWeight >= fontWeightBoldValue,
 		R:             child[0], G: child[1], B: child[2],
 		RotateDeg: e.noteRotatedRun(item, run, textWidth),
@@ -1507,6 +1506,228 @@ func (e *engine) truncateForEllipsis(text string, budget float64, sty *ResolvedS
 	return res
 }
 
+// hasShapingRequest reports whether sty carries a non-default shaping
+// request worth a shaping call. It reads style fields directly so plain
+// text measure stays allocation-free; the feature string is built only on
+// the featured path. Caps and position synthesis keep their existing
+// geometry consumers and do not trigger shaping here.
+func hasShapingRequest(sty *ResolvedStyle) bool {
+	if sty == nil {
+		return false
+	}
+
+	switch sty.FontKerning {
+	case fontKerningNone, fontKerningNormal:
+		return true
+	}
+
+	if sty.FontFeatureSettings != "" && sty.FontFeatureSettings != fontVariantNormal {
+		return true
+	}
+
+	if sty.FontVariantLigatures != "" && sty.FontVariantLigatures != fontVariantNormal {
+		return true
+	}
+
+	if sty.FontVariantNumeric != "" && sty.FontVariantNumeric != fontVariantNormal {
+		return true
+	}
+
+	if sty.FontVariantEastAsian != "" && sty.FontVariantEastAsian != fontVariantNormal {
+		return true
+	}
+
+	if sty.FontVariantAlternates != "" && sty.FontVariantAlternates != fontVariantNormal {
+		return true
+	}
+
+	return fontShapingLanguage(sty) != ""
+}
+
+// shapingSettingsForMeasure resolves the feature string and language tag
+// for shaped measure. Explicit font-kerning:normal adds kern 1 because
+// the shared builder only emits kern 0 for none. Auto keeps the per-rune
+// fast path, matching upstream Blinkless kernTextWidth.
+func shapingSettingsForMeasure(sty *ResolvedStyle) (string, string, bool) {
+	if !hasShapingRequest(sty) {
+		return "", "", false
+	}
+
+	return fontFeatureSettingsForOp(sty), fontShapingLanguage(sty), true
+}
+
+// fontFeatureSettingsForOp is the feature string stamped on text ops. It
+// matches fontShapingFeatureSettings plus kern 1 for explicit
+// font-kerning:normal, so the writer shapes kerned runs the same way
+// measure does. Caps and position tags keep flowing to the writer here
+// even though measure does not shape for them alone.
+func fontFeatureSettingsForOp(sty *ResolvedStyle) string {
+	feats := fontShapingFeatureSettings(sty)
+
+	if sty != nil && sty.FontKerning == fontKerningNormal && !strings.Contains(feats, `"kern"`) {
+		if feats != "" {
+			feats += ", "
+		}
+
+		feats += `"kern" 1`
+	}
+
+	return feats
+}
+
+// shapedSpanAdvance measures one same-face span with real shaped advances
+// when the style is featured: each tab-free segment goes through the pdf
+// shaper (kern, ligatures, numeric and east-asian substitutions, language
+// locl) and falls back to per-rune advances when shaping is unavailable
+// for the segment. Autospace gaps and tab stops keep the existing
+// per-rune semantics. prevBefore is the rune before the span, for the
+// first autospace gap.
+func (e *engine) shapedSpanAdvance(
+	text string, face *pdf.Font, sty *ResolvedStyle, size float64, settings, lang string, prevBefore rune,
+) float64 {
+	if face == nil {
+		face = e.font
+	}
+
+	var total float64
+
+	var seg strings.Builder
+
+	segPerRune := 0.0
+	prev := prevBefore
+
+	flush := func() {
+		if seg.Len() == 0 {
+			return
+		}
+
+		if shaped, ok := pdf.ShapedAdvanceSettings(seg.String(), face, size, settings, lang); ok {
+			total += shaped
+		} else {
+			total += segPerRune
+		}
+
+		seg.Reset()
+		segPerRune = 0
+	}
+
+	for _, runic := range text {
+		if runic == softHyphenRune || isVariationSelector(runic) {
+			continue
+		}
+
+		if runic == '\t' {
+			flush()
+			total += e.tabStopAdvance(sty, face, size)
+			prev = runic
+
+			continue
+		}
+
+		total += textAutospaceGap(sty, prev, runic, size)
+		adv := face.GlyphAdvancePoints(runic, size)
+
+		if em := emojiPresentationAdvance(sty, runic, size); em > adv {
+			flush()
+			total += em
+			prev = runic
+
+			continue
+		}
+
+		seg.WriteRune(runic)
+		segPerRune += adv
+		prev = runic
+	}
+
+	flush()
+
+	return total
+}
+
+// accumulateShapedTextFaceWidth is accumulateTextFaceWidth for featured
+// styles: it keeps the per-rune face fallback segmentation and counts,
+// but measures each same-face span with shaped advances.
+func (e *engine) accumulateShapedTextFaceWidth(
+	cssSheet string, sty *ResolvedStyle, primary *pdf.Font, size float64, settings, lang string,
+) (float64, int, int) {
+	var total float64
+
+	runeCount := 0
+	spaceCount := 0
+
+	var prev rune
+
+	spanStart := -1
+
+	var spanFace *pdf.Font
+
+	spanPrev := rune(0)
+
+	flush := func(end int) {
+		if spanStart < 0 || end <= spanStart {
+			return
+		}
+
+		total += e.shapedSpanAdvance(cssSheet[spanStart:end], spanFace, sty, size, settings, lang, spanPrev)
+	}
+
+	for idx, runic := range cssSheet {
+		if runic == softHyphenRune || isVariationSelector(runic) {
+			continue
+		}
+
+		face := primary
+		if runic != '\t' && !isRuneWhitespace(runic) && primary.GlyphID(runic) == 0 {
+			face = e.faceForRuneFallback(sty, runic, primary)
+			if face == nil {
+				face = e.font
+			}
+		}
+
+		switch {
+		case spanStart < 0:
+			spanStart, spanFace, spanPrev = idx, face, prev
+		case face != spanFace:
+			flush(idx)
+			spanStart, spanFace, spanPrev = idx, face, prev
+		}
+
+		runeCount++
+
+		if runic == ' ' {
+			spaceCount++
+		}
+
+		prev = runic
+	}
+
+	flush(len(cssSheet))
+
+	return total, runeCount, spaceCount
+}
+
+// spacingCounts counts runes and spaces for letter/word spacing, skipping
+// soft hyphens like splitTextByFace does.
+func spacingCounts(text string) (int, int) {
+	runeCount := 0
+	spaceCount := 0
+
+	for _, runic := range text {
+		if runic == softHyphenRune {
+			continue
+		}
+
+		runeCount++
+
+		if runic == ' ' {
+			spaceCount++
+		}
+	}
+
+	return runeCount, spaceCount
+}
+
 // measureTextFace measures s using per-rune CSS font-family fallback
 // (same face selection as paint).
 //
@@ -1528,7 +1749,15 @@ func (e *engine) measureTextFace(cssSheet string, sty *ResolvedStyle) float64 {
 	lstyle := sty.LetterSpacing * e.scale
 	wstyle := sty.WordSpacing * e.scale
 
-	total, runeCount, spaceCount := e.accumulateTextFaceWidth(cssSheet, sty, primary, size)
+	var total float64
+
+	var runeCount, spaceCount int
+
+	if settings, lang, featured := shapingSettingsForMeasure(sty); featured {
+		total, runeCount, spaceCount = e.accumulateShapedTextFaceWidth(cssSheet, sty, primary, size, settings, lang)
+	} else {
+		total, runeCount, spaceCount = e.accumulateTextFaceWidth(cssSheet, sty, primary, size)
+	}
 
 	if lstyle != 0 && runeCount > 0 {
 		total += lstyle * float64(runeCount)
@@ -1653,6 +1882,13 @@ func (e *engine) measureRuneFace(curRune rune, sty *ResolvedStyle) float64 {
 	}
 
 	advance := face.GlyphAdvancePoints(curRune, size)
+
+	if settings, lang, featured := shapingSettingsForMeasure(sty); featured {
+		if shaped, ok := pdf.ShapedAdvanceSettings(string(curRune), face, size, settings, lang); ok {
+			advance = shaped
+		}
+	}
+
 	if em := emojiPresentationAdvance(sty, curRune, size); em > advance {
 		advance = em
 	}
@@ -1769,6 +2005,18 @@ func (e *engine) splitTextByFace(cssSheet string, sty *ResolvedStyle) []faceRun 
 		})
 	}
 
+	if settings, lang, featured := shapingSettingsForMeasure(sty); featured {
+		for i := range runs {
+			if runs[i].face == nil {
+				continue
+			}
+
+			base := e.shapedSpanAdvance(runs[i].text, runs[i].face, sty, size, settings, lang, 0)
+			rc, sc := spacingCounts(runs[i].text)
+			runs[i].w = base + sty.LetterSpacing*e.scale*float64(rc) + sty.WordSpacing*e.scale*float64(sc)
+		}
+	}
+
 	return runs
 }
 
@@ -1791,25 +2039,32 @@ func (e *engine) primaryFaceRun(cssSheet string, sty *ResolvedStyle) (faceRun, b
 	paintText := stripSoftHyphens(transformInlineText(cssSheet, sty.TextTransform))
 
 	var width float64
+
 	runeCount := 0
 	spaceCount := 0
-	var prev rune
 
-	for _, runic := range paintText {
-		if runic == '\t' {
-			width += e.tabStopAdvance(sty, primary, size)
-		} else {
-			width += primary.AdvanceInPoints(runic, size)
+	if settings, lang, featured := shapingSettingsForMeasure(sty); featured {
+		width = e.shapedSpanAdvance(paintText, primary, sty, size, settings, lang, 0)
+		runeCount, spaceCount = spacingCounts(paintText)
+	} else {
+		var prev rune
+
+		for _, runic := range paintText {
+			if runic == '\t' {
+				width += e.tabStopAdvance(sty, primary, size)
+			} else {
+				width += primary.AdvanceInPoints(runic, size)
+			}
+
+			width += textAutospaceGap(sty, prev, runic, size)
+			runeCount++
+
+			if runic == ' ' {
+				spaceCount++
+			}
+
+			prev = runic
 		}
-
-		width += textAutospaceGap(sty, prev, runic, size)
-		runeCount++
-
-		if runic == ' ' {
-			spaceCount++
-		}
-
-		prev = runic
 	}
 
 	return faceRun{

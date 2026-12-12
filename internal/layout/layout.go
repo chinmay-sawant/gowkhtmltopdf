@@ -1206,6 +1206,7 @@ func finalizeResult(eng *engine, root *html.Node, opts Options) (*Result, error)
 	}
 	// Merge deferred background/border ops before stamping sticky/fixed flags
 	// and CSS transforms (those passes need final op indices).
+	eng.resolveAnchorPositions(boxNode)
 	eng.finalizeChrome(boxNode)
 
 	boxes := make([]*box, 0)

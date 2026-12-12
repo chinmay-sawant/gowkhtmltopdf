@@ -248,9 +248,13 @@ func validLinkParametersValue(value string) bool {
 		return false
 	}
 
-	for _, part := range splitCommaLayers(val) {
-		trimmed := strings.TrimSpace(part)
-		if !strings.HasPrefix(strings.ToLower(trimmed), "param(") || !balancedParens(trimmed) {
+	parts := splitCommaLayers(val)
+	if len(parts) == 0 {
+		return false
+	}
+
+	for _, part := range parts {
+		if _, _, ok := parseOneLinkParam(part); !ok {
 			return false
 		}
 	}

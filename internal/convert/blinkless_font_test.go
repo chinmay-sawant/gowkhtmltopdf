@@ -60,6 +60,18 @@ func fontSelSemantic(t *testing.T, rules, body string) string {
 	return sem.DocumentText()
 }
 
+// fontSelContent renders one page and returns its inflated content streams.
+func fontSelContent(t *testing.T, rules, body string) string {
+	t.Helper()
+
+	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
+		`</style></head><body>` + body + `</body></html>`
+	req, _ := newCommand(t, source, "")
+	req.Global.SmartShrinking = false
+
+	return fontFeatureInflate(runPDF(t, req))
+}
+
 func fontSelLineCount(ops *pdf.PageOps) int {
 	lines := map[float64]bool{}
 	for _, run := range ops.Texts {
@@ -255,6 +267,22 @@ func TestPrintFontSelectionWidth(t *testing.T) {
 
 	if got := fontSelJoined(condensedWrap); got != "MMMM MMMM" {
 		t.Fatalf("condensed wrap text = %q", got)
+	}
+
+	// Painted glyphs must scale with the measure: condensed carries
+	// 75 Tz in the content stream and unscaled text carries none.
+	condensedContent := fontSelContent(t, base+";font-width:condensed}", body)
+	if !strings.Contains(condensedContent, "75 Tz") {
+		t.Fatalf("condensed stream must carry 75 Tz (normalW=%v):\n%s", normalW, condensedContent)
+	}
+
+	if got := fontSelContent(t, base+"}", body); strings.Contains(got, " Tz") {
+		t.Fatalf("normal-width stream must not carry Tz:\n%s", got)
+	}
+
+	expandedContent := fontSelContent(t, base+";font-width:200%}", body)
+	if !strings.Contains(expandedContent, "200 Tz") {
+		t.Fatalf("200%% width stream must carry 200 Tz:\n%s", expandedContent)
 	}
 }
 

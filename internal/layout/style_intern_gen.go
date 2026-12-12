@@ -98,6 +98,14 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 	return a.Display == b.Display &&
 		a.IsWebkitBox == b.IsWebkitBox &&
 		a.Position == b.Position &&
+		a.AnchorName == b.AnchorName &&
+		a.AnchorScope == b.AnchorScope &&
+		a.PositionAnchor == b.PositionAnchor &&
+		a.PositionArea == b.PositionArea &&
+		a.PositionTry == b.PositionTry &&
+		a.PositionTryFallbacks == b.PositionTryFallbacks &&
+		a.PositionTryOrder == b.PositionTryOrder &&
+		a.PositionVisibility == b.PositionVisibility &&
 		a.Float == b.Float &&
 		a.Clear == b.Clear &&
 		a.BoxSizing == b.BoxSizing &&
@@ -209,6 +217,14 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.BorderRadiusTopRightY == b.BorderRadiusTopRightY &&
 		a.BorderRadiusBottomRightY == b.BorderRadiusBottomRightY &&
 		a.BorderRadiusBottomLeftY == b.BorderRadiusBottomLeftY &&
+		a.CornerShapeTopLeft == b.CornerShapeTopLeft &&
+		a.CornerShapeTopRight == b.CornerShapeTopRight &&
+		a.CornerShapeBottomRight == b.CornerShapeBottomRight &&
+		a.CornerShapeBottomLeft == b.CornerShapeBottomLeft &&
+		a.CornerShapeTopLeftKeyword == b.CornerShapeTopLeftKeyword &&
+		a.CornerShapeTopRightKeyword == b.CornerShapeTopRightKeyword &&
+		a.CornerShapeBottomRightKeyword == b.CornerShapeBottomRightKeyword &&
+		a.CornerShapeBottomLeftKeyword == b.CornerShapeBottomLeftKeyword &&
 		a.Color == b.Color &&
 		a.BGColor == b.BGColor &&
 		a.AccentColor == b.AccentColor &&
@@ -289,6 +305,20 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.TranslateXPercentSet == b.TranslateXPercentSet &&
 		a.TranslateYPercent == b.TranslateYPercent &&
 		a.TranslateYPercentSet == b.TranslateYPercentSet &&
+		a.Offset == b.Offset &&
+		a.OffsetPath == b.OffsetPath &&
+		a.OffsetDistance == b.OffsetDistance &&
+		a.OffsetRotate == b.OffsetRotate &&
+		a.OffsetAnchor == b.OffsetAnchor &&
+		a.OffsetPosition == b.OffsetPosition &&
+		a.PerspectiveDist == b.PerspectiveDist &&
+		a.HasPerspective == b.HasPerspective &&
+		a.PerspectiveOrigin == b.PerspectiveOrigin &&
+		a.PerspectiveOriginSet == b.PerspectiveOriginSet &&
+		a.TransformStyle == b.TransformStyle &&
+		a.BackfaceVisibility == b.BackfaceVisibility &&
+		a.Transform3D == b.Transform3D &&
+		a.HasTransform3D == b.HasTransform3D &&
 		a.Opacity == b.Opacity &&
 		a.Content == b.Content &&
 		a.GridColumnEnd == b.GridColumnEnd &&
@@ -311,11 +341,27 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.BackgroundOrigin == b.BackgroundOrigin &&
 		a.BackgroundAttachment == b.BackgroundAttachment &&
 		a.ClipPath == b.ClipPath &&
+		a.ClipRule == b.ClipRule &&
+		a.MaskImage == b.MaskImage &&
+		a.MaskMode == b.MaskMode &&
+		a.MaskComposite == b.MaskComposite &&
+		a.MaskPosition == b.MaskPosition &&
+		a.MaskRepeat == b.MaskRepeat &&
+		a.MaskSize == b.MaskSize &&
+		a.MaskOrigin == b.MaskOrigin &&
+		a.MaskClip == b.MaskClip &&
+		a.MaskType == b.MaskType &&
 		a.BorderImageSource == b.BorderImageSource &&
 		a.BorderImageSlice == b.BorderImageSlice &&
 		a.BorderImageWidth == b.BorderImageWidth &&
 		a.BorderImageOutset == b.BorderImageOutset &&
 		a.BorderImageRepeat == b.BorderImageRepeat &&
+		a.MaskBorderSource == b.MaskBorderSource &&
+		a.MaskBorderSlice == b.MaskBorderSlice &&
+		a.MaskBorderWidth == b.MaskBorderWidth &&
+		a.MaskBorderOutset == b.MaskBorderOutset &&
+		a.MaskBorderRepeat == b.MaskBorderRepeat &&
+		a.MaskBorderMode == b.MaskBorderMode &&
 		a.ListStylePosition == b.ListStylePosition &&
 		a.QuotesRaw == b.QuotesRaw &&
 		a.QuotesOpen == b.QuotesOpen &&
@@ -335,6 +381,24 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.Fill == b.Fill &&
 		a.FillSet == b.FillSet &&
 		a.FillOpacity == b.FillOpacity &&
+		a.FillOpacitySet == b.FillOpacitySet &&
+		a.FillRule == b.FillRule &&
+		a.ShapeRendering == b.ShapeRendering &&
+		a.ColorInterpolation == b.ColorInterpolation &&
+		a.ColorInterpolationFilters == b.ColorInterpolationFilters &&
+		a.SVGStopColor == b.SVGStopColor &&
+		a.SVGStopOpacity == b.SVGStopOpacity &&
+		a.SVGPaintOrder == b.SVGPaintOrder &&
+		a.SVGFloodColor == b.SVGFloodColor &&
+		a.SVGFloodOpacity == b.SVGFloodOpacity &&
+		a.LightingColor == b.LightingColor &&
+		a.SVGFillImage == b.SVGFillImage &&
+		a.FillBreak == b.FillBreak &&
+		a.FillOrigin == b.FillOrigin &&
+		a.FillPosition == b.FillPosition &&
+		a.FillRepeat == b.FillRepeat &&
+		a.FillSize == b.FillSize &&
+		a.TextAnchor == b.TextAnchor &&
 		a.Stroke == b.Stroke &&
 		a.StrokeSet == b.StrokeSet &&
 		a.StrokeWidth == b.StrokeWidth &&
@@ -345,6 +409,19 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.StrokeLineCap == b.StrokeLineCap &&
 		a.StrokeLineJoin == b.StrokeLineJoin &&
 		a.StrokeMiterLimit == b.StrokeMiterLimit &&
+		a.SVGCx == b.SVGCx &&
+		a.SVGCy == b.SVGCy &&
+		a.SVGR == b.SVGR &&
+		a.SVGRx == b.SVGRx &&
+		a.SVGRy == b.SVGRy &&
+		a.SVGX == b.SVGX &&
+		a.SVGY == b.SVGY &&
+		a.SVGD == b.SVGD &&
+		a.SVGMarkerStart == b.SVGMarkerStart &&
+		a.SVGMarkerMid == b.SVGMarkerMid &&
+		a.SVGMarkerEnd == b.SVGMarkerEnd &&
+		a.SVGPathLength == b.SVGPathLength &&
+		a.SVGVectorEffect == b.SVGVectorEffect &&
 		a.TextOverflow == b.TextOverflow &&
 		a.LineClamp == b.LineClamp &&
 		a.MaxLines == b.MaxLines &&
@@ -399,9 +476,16 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.ShapeOutside == b.ShapeOutside &&
 		a.ShapeMargin == b.ShapeMargin &&
 		a.ShapeMarginPercent == b.ShapeMarginPercent &&
+		a.ShapeInside == b.ShapeInside &&
+		a.ShapeInsideBox == b.ShapeInsideBox &&
+		a.ShapeInsideOutside == b.ShapeInsideOutside &&
+		a.ShapePadding == b.ShapePadding &&
+		a.ShapePaddingPercent == b.ShapePaddingPercent &&
+		a.ShapeImageThreshold == b.ShapeImageThreshold &&
 		a.FloatOffset == b.FloatOffset &&
 		a.FloatOffsetPercent == b.FloatOffsetPercent &&
 		a.FloatReference == b.FloatReference &&
+		a.FloatDefer == b.FloatDefer &&
 		a.TextCombineUpright == b.TextCombineUpright &&
 		a.TextDecorationInset == b.TextDecorationInset &&
 		a.TextDecorationInsetEnd == b.TextDecorationInsetEnd &&
@@ -443,6 +527,14 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.Display)
 	h = styleInternHashBool(h, s.IsWebkitBox)
 	h = styleInternHashString(h, s.Position)
+	h = styleInternHashString(h, s.AnchorName)
+	h = styleInternHashString(h, s.AnchorScope)
+	h = styleInternHashString(h, s.PositionAnchor)
+	h = styleInternHashString(h, s.PositionArea)
+	h = styleInternHashString(h, s.PositionTry)
+	h = styleInternHashString(h, s.PositionTryFallbacks)
+	h = styleInternHashString(h, s.PositionTryOrder)
+	h = styleInternHashString(h, s.PositionVisibility)
 	h = styleInternHashString(h, s.Float)
 	h = styleInternHashString(h, s.Clear)
 	h = styleInternHashString(h, s.BoxSizing)
@@ -556,6 +648,14 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashFloat64(h, s.BorderRadiusTopRightY)
 	h = styleInternHashFloat64(h, s.BorderRadiusBottomRightY)
 	h = styleInternHashFloat64(h, s.BorderRadiusBottomLeftY)
+	h = styleInternHashFloat64(h, s.CornerShapeTopLeft)
+	h = styleInternHashFloat64(h, s.CornerShapeTopRight)
+	h = styleInternHashFloat64(h, s.CornerShapeBottomRight)
+	h = styleInternHashFloat64(h, s.CornerShapeBottomLeft)
+	h = styleInternHashString(h, s.CornerShapeTopLeftKeyword)
+	h = styleInternHashString(h, s.CornerShapeTopRightKeyword)
+	h = styleInternHashString(h, s.CornerShapeBottomRightKeyword)
+	h = styleInternHashString(h, s.CornerShapeBottomLeftKeyword)
 	for _, e := range s.Color {
 		h = styleInternHashFloat64(h, e)
 	}
@@ -646,6 +746,22 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashBool(h, s.TranslateXPercentSet)
 	h = styleInternHashFloat64(h, s.TranslateYPercent)
 	h = styleInternHashBool(h, s.TranslateYPercentSet)
+	h = styleInternHashString(h, s.Offset)
+	h = styleInternHashString(h, s.OffsetPath)
+	h = styleInternHashString(h, s.OffsetDistance)
+	h = styleInternHashString(h, s.OffsetRotate)
+	h = styleInternHashString(h, s.OffsetAnchor)
+	h = styleInternHashString(h, s.OffsetPosition)
+	h = styleInternHashFloat64(h, s.PerspectiveDist)
+	h = styleInternHashBool(h, s.HasPerspective)
+	h = styleInternHashTransformOriginSpec(h, s.PerspectiveOrigin)
+	h = styleInternHashBool(h, s.PerspectiveOriginSet)
+	h = styleInternHashString(h, s.TransformStyle)
+	h = styleInternHashString(h, s.BackfaceVisibility)
+	for _, e := range s.Transform3D {
+		h = styleInternHashFloat64(h, e)
+	}
+	h = styleInternHashBool(h, s.HasTransform3D)
 	h = styleInternHashFloat64(h, s.Opacity)
 	h = styleInternHashString(h, s.Content)
 	h = styleInternHashInt(h, s.GridColumnEnd)
@@ -670,11 +786,27 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.BackgroundOrigin)
 	h = styleInternHashString(h, s.BackgroundAttachment)
 	h = styleInternHashString(h, s.ClipPath)
+	h = styleInternHashString(h, s.ClipRule)
+	h = styleInternHashString(h, s.MaskImage)
+	h = styleInternHashString(h, s.MaskMode)
+	h = styleInternHashString(h, s.MaskComposite)
+	h = styleInternHashString(h, s.MaskPosition)
+	h = styleInternHashString(h, s.MaskRepeat)
+	h = styleInternHashString(h, s.MaskSize)
+	h = styleInternHashString(h, s.MaskOrigin)
+	h = styleInternHashString(h, s.MaskClip)
+	h = styleInternHashString(h, s.MaskType)
 	h = styleInternHashString(h, s.BorderImageSource)
 	h = styleInternHashString(h, s.BorderImageSlice)
 	h = styleInternHashString(h, s.BorderImageWidth)
 	h = styleInternHashString(h, s.BorderImageOutset)
 	h = styleInternHashString(h, s.BorderImageRepeat)
+	h = styleInternHashString(h, s.MaskBorderSource)
+	h = styleInternHashString(h, s.MaskBorderSlice)
+	h = styleInternHashString(h, s.MaskBorderWidth)
+	h = styleInternHashString(h, s.MaskBorderOutset)
+	h = styleInternHashString(h, s.MaskBorderRepeat)
+	h = styleInternHashString(h, s.MaskBorderMode)
 	h = styleInternHashString(h, s.ListStylePosition)
 	h = styleInternHashString(h, s.QuotesRaw)
 	h = styleInternHashString(h, s.QuotesOpen)
@@ -698,6 +830,24 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	}
 	h = styleInternHashBool(h, s.FillSet)
 	h = styleInternHashFloat64(h, s.FillOpacity)
+	h = styleInternHashBool(h, s.FillOpacitySet)
+	h = styleInternHashString(h, s.FillRule)
+	h = styleInternHashString(h, s.ShapeRendering)
+	h = styleInternHashString(h, s.ColorInterpolation)
+	h = styleInternHashString(h, s.ColorInterpolationFilters)
+	h = styleInternHashString(h, s.SVGStopColor)
+	h = styleInternHashString(h, s.SVGStopOpacity)
+	h = styleInternHashString(h, s.SVGPaintOrder)
+	h = styleInternHashString(h, s.SVGFloodColor)
+	h = styleInternHashString(h, s.SVGFloodOpacity)
+	h = styleInternHashString(h, s.LightingColor)
+	h = styleInternHashString(h, s.SVGFillImage)
+	h = styleInternHashString(h, s.FillBreak)
+	h = styleInternHashString(h, s.FillOrigin)
+	h = styleInternHashString(h, s.FillPosition)
+	h = styleInternHashString(h, s.FillRepeat)
+	h = styleInternHashString(h, s.FillSize)
+	h = styleInternHashString(h, s.TextAnchor)
 	for _, e := range s.Stroke {
 		h = styleInternHashFloat64(h, e)
 	}
@@ -710,6 +860,19 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.StrokeLineCap)
 	h = styleInternHashString(h, s.StrokeLineJoin)
 	h = styleInternHashFloat64(h, s.StrokeMiterLimit)
+	h = styleInternHashString(h, s.SVGCx)
+	h = styleInternHashString(h, s.SVGCy)
+	h = styleInternHashString(h, s.SVGR)
+	h = styleInternHashString(h, s.SVGRx)
+	h = styleInternHashString(h, s.SVGRy)
+	h = styleInternHashString(h, s.SVGX)
+	h = styleInternHashString(h, s.SVGY)
+	h = styleInternHashString(h, s.SVGD)
+	h = styleInternHashString(h, s.SVGMarkerStart)
+	h = styleInternHashString(h, s.SVGMarkerMid)
+	h = styleInternHashString(h, s.SVGMarkerEnd)
+	h = styleInternHashString(h, s.SVGPathLength)
+	h = styleInternHashString(h, s.SVGVectorEffect)
 	h = styleInternHashString(h, s.TextOverflow)
 	h = styleInternHashInt(h, s.LineClamp)
 	h = styleInternHashInt(h, s.MaxLines)
@@ -764,9 +927,16 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.ShapeOutside)
 	h = styleInternHashFloat64(h, s.ShapeMargin)
 	h = styleInternHashFloat64(h, s.ShapeMarginPercent)
+	h = styleInternHashString(h, s.ShapeInside)
+	h = styleInternHashString(h, s.ShapeInsideBox)
+	h = styleInternHashBool(h, s.ShapeInsideOutside)
+	h = styleInternHashFloat64(h, s.ShapePadding)
+	h = styleInternHashFloat64(h, s.ShapePaddingPercent)
+	h = styleInternHashFloat64(h, s.ShapeImageThreshold)
 	h = styleInternHashFloat64(h, s.FloatOffset)
 	h = styleInternHashFloat64(h, s.FloatOffsetPercent)
 	h = styleInternHashString(h, s.FloatReference)
+	h = styleInternHashString(h, s.FloatDefer)
 	h = styleInternHashString(h, s.TextCombineUpright)
 	h = styleInternHashFloat64(h, s.TextDecorationInset)
 	h = styleInternHashFloat64(h, s.TextDecorationInsetEnd)
@@ -810,6 +980,14 @@ func styleInternFields() []string {
 		"Display",
 		"IsWebkitBox",
 		"Position",
+		"AnchorName",
+		"AnchorScope",
+		"PositionAnchor",
+		"PositionArea",
+		"PositionTry",
+		"PositionTryFallbacks",
+		"PositionTryOrder",
+		"PositionVisibility",
 		"Float",
 		"Clear",
 		"BoxSizing",
@@ -921,6 +1099,14 @@ func styleInternFields() []string {
 		"BorderRadiusTopRightY",
 		"BorderRadiusBottomRightY",
 		"BorderRadiusBottomLeftY",
+		"CornerShapeTopLeft",
+		"CornerShapeTopRight",
+		"CornerShapeBottomRight",
+		"CornerShapeBottomLeft",
+		"CornerShapeTopLeftKeyword",
+		"CornerShapeTopRightKeyword",
+		"CornerShapeBottomRightKeyword",
+		"CornerShapeBottomLeftKeyword",
 		"Color",
 		"BGColor",
 		"AccentColor",
@@ -1001,6 +1187,20 @@ func styleInternFields() []string {
 		"TranslateXPercentSet",
 		"TranslateYPercent",
 		"TranslateYPercentSet",
+		"Offset",
+		"OffsetPath",
+		"OffsetDistance",
+		"OffsetRotate",
+		"OffsetAnchor",
+		"OffsetPosition",
+		"PerspectiveDist",
+		"HasPerspective",
+		"PerspectiveOrigin",
+		"PerspectiveOriginSet",
+		"TransformStyle",
+		"BackfaceVisibility",
+		"Transform3D",
+		"HasTransform3D",
 		"Opacity",
 		"Content",
 		"GridColumnEnd",
@@ -1023,11 +1223,27 @@ func styleInternFields() []string {
 		"BackgroundOrigin",
 		"BackgroundAttachment",
 		"ClipPath",
+		"ClipRule",
+		"MaskImage",
+		"MaskMode",
+		"MaskComposite",
+		"MaskPosition",
+		"MaskRepeat",
+		"MaskSize",
+		"MaskOrigin",
+		"MaskClip",
+		"MaskType",
 		"BorderImageSource",
 		"BorderImageSlice",
 		"BorderImageWidth",
 		"BorderImageOutset",
 		"BorderImageRepeat",
+		"MaskBorderSource",
+		"MaskBorderSlice",
+		"MaskBorderWidth",
+		"MaskBorderOutset",
+		"MaskBorderRepeat",
+		"MaskBorderMode",
 		"ListStylePosition",
 		"QuotesRaw",
 		"QuotesOpen",
@@ -1047,6 +1263,24 @@ func styleInternFields() []string {
 		"Fill",
 		"FillSet",
 		"FillOpacity",
+		"FillOpacitySet",
+		"FillRule",
+		"ShapeRendering",
+		"ColorInterpolation",
+		"ColorInterpolationFilters",
+		"SVGStopColor",
+		"SVGStopOpacity",
+		"SVGPaintOrder",
+		"SVGFloodColor",
+		"SVGFloodOpacity",
+		"LightingColor",
+		"SVGFillImage",
+		"FillBreak",
+		"FillOrigin",
+		"FillPosition",
+		"FillRepeat",
+		"FillSize",
+		"TextAnchor",
 		"Stroke",
 		"StrokeSet",
 		"StrokeWidth",
@@ -1057,6 +1291,19 @@ func styleInternFields() []string {
 		"StrokeLineCap",
 		"StrokeLineJoin",
 		"StrokeMiterLimit",
+		"SVGCx",
+		"SVGCy",
+		"SVGR",
+		"SVGRx",
+		"SVGRy",
+		"SVGX",
+		"SVGY",
+		"SVGD",
+		"SVGMarkerStart",
+		"SVGMarkerMid",
+		"SVGMarkerEnd",
+		"SVGPathLength",
+		"SVGVectorEffect",
 		"TextOverflow",
 		"LineClamp",
 		"MaxLines",
@@ -1111,9 +1358,16 @@ func styleInternFields() []string {
 		"ShapeOutside",
 		"ShapeMargin",
 		"ShapeMarginPercent",
+		"ShapeInside",
+		"ShapeInsideBox",
+		"ShapeInsideOutside",
+		"ShapePadding",
+		"ShapePaddingPercent",
+		"ShapeImageThreshold",
 		"FloatOffset",
 		"FloatOffsetPercent",
 		"FloatReference",
+		"FloatDefer",
 		"TextCombineUpright",
 		"TextDecorationInset",
 		"TextDecorationInsetEnd",

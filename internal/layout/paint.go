@@ -1569,6 +1569,12 @@ func drawText( //nolint:cyclop
 	}
 
 	chld.SetCharSpacing(paintOp.LetterSpacing)
+
+	fontWidth := paintOp.FontWidthPercent()
+	scaled := fontWidth != 100
+	if scaled {
+		chld.SetHorizontalScaling(fontWidth)
+	}
 	// Fake bold only for Latin when CSS wants bold but the face is not bold.
 	// Stroking CJK/Type0 outlines creates horizontal streak artifacts.
 	fakeBold := FakeBoldFor(paintOp)
@@ -1590,6 +1596,10 @@ func drawText( //nolint:cyclop
 	}
 
 	chld.EndText()
+
+	if scaled {
+		chld.SetHorizontalScaling(100)
+	}
 }
 
 func drawImage(

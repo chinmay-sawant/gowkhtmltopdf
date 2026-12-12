@@ -236,9 +236,13 @@ func TestPrintNavBookmarkState(t *testing.T) {
 }
 
 // 99.3.4 footnote-display. Upstream parses the used value but states it does
-// not move any box (internal/layout/footnote.go:19, no footnote area yet).
-// Locally float:footnote itself is ignored by setFloatKeyword, so block and
-// inline notes paint at the same place. Desired: block starts its own line.
+// not move any box (internal/layout/footnote.go header, no footnote area
+// yet). Locally ResolvedStyle.FootnoteDisplay stores the used value, but
+// float:footnote itself is dropped by setFloatKeyword
+// (internal/layout/style_properties.go, accepts only left/right/none), so
+// block and inline notes paint at the same place. Desired: block starts
+// its own line. Staying open until float acceptance and footnote
+// placement land in layout and pagination.
 func TestPrintNavFootnoteDisplay(t *testing.T) {
 	t.Parallel()
 
@@ -260,14 +264,18 @@ func TestPrintNavFootnoteDisplay(t *testing.T) {
 
 	if !(blockY > inlineY+1) {
 		t.Skipf("99.3.4 open: footnote-display block/inline paint NoteText at the same Y (%v vs %v); "+
-			"no float:footnote collector or footnote area in internal/layout", blockY, inlineY)
+			"float:footnote is dropped by setFloatKeyword in "+
+			"internal/layout/style_properties.go and no footnote placement or "+
+			"per-page footnote area exists (upstream footnote.go is collector-only)", blockY, inlineY)
 	}
 }
 
 // 99.3.5 footnote-policy. Desired: policy block keeps the whole note on one
 // page (it starts on page two here), while auto lets the first note line stay
 // on page one. Upstream groups footnotes by policy for a host list but has no
-// page splitter (internal/layout/footnote.go GroupFootnotesByPolicy).
+// page splitter (internal/layout/footnote.go GroupFootnotesByPolicy), and no
+// per-page footnote area would consume the groups. Locally
+// ResolvedStyle.FootnotePolicy stores the used value; placement is missing.
 func TestPrintNavFootnotePolicy(t *testing.T) {
 	t.Parallel()
 
@@ -289,14 +297,21 @@ func TestPrintNavFootnotePolicy(t *testing.T) {
 
 	if blockPage != 1 || autoPage != 0 {
 		t.Skipf("99.3.5 open: footnote-policy auto/block place N1 on pages %d/%d, want 0/1; "+
-			"no footnote collector or per-page footnote area in internal/layout", autoPage, blockPage)
+			"no float:footnote acceptance (setFloatKeyword in "+
+			"internal/layout/style_properties.go), per-page footnote area, or "+
+			"keep-together pagination consumer - upstream GroupFootnotesByPolicy "+
+			"groups only and forces no break", autoPage, blockPage)
 	}
 }
 
 // 99.3.9 string-set. Upstream collects cascaded string-set assignments in
 // document order and paints them through content:string(name)
-// (internal/layout/string_set.go). Locally scanContentFunction skips unknown
-// functions, so string(chapter) paints nothing on page two.
+// (internal/layout/string_set.go, pseudo_content.go "string" case). Locally
+// ResolvedStyle.StringSet holds the cascade winner and the named-string
+// table in internal/layout/pseudo_content.go (first assignment wins) feeds
+// string() in scanContentFunction, so chapter assigned on page one paints
+// on page two. The collector re-checks declarations the shared cascade
+// gate wrongly accepts (bare name, no term) and keeps the last valid one.
 func TestPrintNavStringSet(t *testing.T) {
 	t.Parallel()
 
@@ -325,8 +340,7 @@ func TestPrintNavStringSet(t *testing.T) {
 
 		got := pageTwo(`.a{string-set:chapter "IntroHead"}.b::before{content:string(chapter)}`)
 		if !strings.Contains(got, "IntroHead") {
-			t.Skipf("99.3.9 open: content:string(chapter) painted %q on page two, want IntroHead first; "+
-				"no string-set field, named-string table, or string() case in scanContentFunction", got)
+			t.Fatalf("string-set: content:string(chapter) painted %q on page two, want IntroHead first", got)
 		}
 	})
 
@@ -335,7 +349,7 @@ func TestPrintNavStringSet(t *testing.T) {
 
 		got := pageTwo(`.a{string-set:chapter "GoodHead";string-set:chapter}.b::before{content:string(chapter)}`)
 		if !strings.Contains(got, "GoodHead") {
-			t.Skipf("99.3.9 malformed open: page two %q, want GoodHead preserved from the valid declaration", got)
+			t.Fatalf("string-set malformed: page two %q, want GoodHead preserved from the valid declaration", got)
 		}
 	})
 }
@@ -386,8 +400,17 @@ func navImageStream(data []byte) []byte {
 // 99.3.6 link-parameters. Upstream parses param() at resolve time and
 // substitutes env() into the SVG bytes before rasterizing
 // (internal/layout/style_link_params.go, internal/svg/link_params.go,
-// internal/layout/layout_flow.go resolveImageWith). Locally resolveImage
-// rasterizes the stored file as-is and no LinkParameters field exists.
+// internal/layout/layout_flow.go resolveImageWith). Locally
+// ResolvedStyle.LinkParameters holds the raw declaration and
+// internal/layout/link_params.go ports the canonical parse, the env()
+// substitution, and resolveImageWith. Image call sites pass
+// style.LinkParameters to resolveImageWith (layout_images.go buildImage,
+// layout_measure.go measureImageWidth, background_image.go, inline.go,
+// inline_collect.go), so param(--color) recolors the rasterized SVG on
+// page two. A malformed param(bogus) declaration is rejected by
+// validLinkParametersValue in style_nav_props.go, which delegates to
+// the strict parseOneLinkParam parser, so the earlier valid winner
+// keeps the substitution.
 func TestPrintNavLinkParameters(t *testing.T) {
 	t.Parallel()
 
@@ -403,9 +426,7 @@ func TestPrintNavLinkParameters(t *testing.T) {
 		t.Parallel()
 
 		if len(validStream) == 0 || bytes.Equal(validStream, controlStream) {
-			t.Skipf("99.3.6 open: param(--color) image stream equal to none control (%d vs %d bytes); "+
-				"no LinkParameters field in internal/layout/style.go and resolveImage in layout_flow.go "+
-				"has no env() substitution step", len(validStream), len(controlStream))
+			t.Fatalf("link-parameters: param(--color) image stream equal to none control (%d vs %d bytes), want recolored raster", len(validStream), len(controlStream))
 		}
 	})
 
@@ -415,8 +436,7 @@ func TestPrintNavLinkParameters(t *testing.T) {
 		malformed := navImageStream(navLinkPDF(t,
 			base+`img{link-parameters:param(--color: #ff0000);link-parameters:param(bogus)}`))
 		if len(malformed) == 0 || !bytes.Equal(malformed, validStream) || bytes.Equal(malformed, controlStream) {
-			t.Skipf("99.3.6 malformed open: malformed stream %d bytes vs valid %d and control %d bytes, want valid and not control; "+
-				"validCascadeValue in style_cascade.go has no link-parameters arm, so bogus can win the cascade", len(malformed), len(validStream), len(controlStream))
+			t.Fatalf("link-parameters malformed: stream %d bytes vs valid %d and control %d bytes, want valid and not control", len(malformed), len(validStream), len(controlStream))
 		}
 	})
 
@@ -523,11 +543,13 @@ func navEqualInts(a, b []int) bool {
 }
 
 // 99.3.8 reading-order. Upstream only stores and validates the declared
-// integer (internal/layout/declared_read.go, declared_fields.go ReadingOrder);
-// layout/layout.go:40 lists reading-flow among properties nothing acts on.
-// In a PDF the effect belongs in the structure tree order. No field exists
-// locally and tagging.go walks box children in source order, so there is no
-// consumer an owned paint_pagination_chrome change could read.
+// integer (internal/layout/declared_read.go normalizeReadDeclared,
+// declared_fields.go ReadingOrder); no layout code acts on it. In a PDF
+// the effect belongs in the structure tree order. Locally
+// ResolvedStyle.ReadingOrder/ReadingOrderSet store the used value and
+// validNavCascadeValue gates malformed input, but tagging.go
+// walkBoxForStructure walks box children in source order, so there is
+// still no structure-tree consumer.
 func TestPrintNavReadingOrder(t *testing.T) {
 	t.Parallel()
 
@@ -544,8 +566,8 @@ func TestPrintNavReadingOrder(t *testing.T) {
 		got := navStructMCIDOrder(navUAPDF(t, `.c{display:flow-root}.b{reading-order:-1}`, body))
 		if !navEqualInts(got, []int{1, 0}) {
 			t.Skipf("99.3.8 open: reading-order:-1 structure MCID order = %v, want [1 0]; "+
-				"no ReadingOrder field in internal/layout/style.go and walkBoxForStructure in tagging.go "+
-				"ignores reading order", got)
+				"ReadingOrder is stored (internal/layout/style.go) but "+
+				"walkBoxForStructure in tagging.go ignores reading order", got)
 		}
 	})
 
@@ -556,14 +578,18 @@ func TestPrintNavReadingOrder(t *testing.T) {
 			`.c{display:flow-root}.b{reading-order:-1;reading-order:1.5}`, body))
 		if !navEqualInts(got, []int{1, 0}) {
 			t.Skipf("99.3.8 malformed open: reading-order:-1 then 1.5 gives MCID order %v, want [1 0]; "+
-				"validCascadeValue in style_cascade.go has no reading-order arm", got)
+				"the cascade gate keeps -1 (validNavCascadeValue in "+
+				"internal/layout/style_nav_props.go) but walkBoxForStructure in "+
+				"tagging.go has no reading-order consumer", got)
 		}
 	})
 }
 
 // 99.3.7 reading-flow. Same missing consumer as reading-order: the value
 // picks which order the structure tree follows (visual order for a reversed
-// flex row under flex-visual, source order otherwise).
+// flex row under flex-visual, source order otherwise). Locally
+// ResolvedStyle.ReadingFlow stores the used value and the cascade gate
+// rejects unknown keywords; tagging.go still walks in source order.
 func TestPrintNavReadingFlow(t *testing.T) {
 	t.Parallel()
 
@@ -582,8 +608,8 @@ func TestPrintNavReadingFlow(t *testing.T) {
 		got := navStructMCIDOrder(navUAPDF(t, container+`.c{reading-flow:flex-visual}`, body))
 		if !navEqualInts(got, []int{1, 0}) {
 			t.Skipf("99.3.7 open: reading-flow:flex-visual structure MCID order = %v, want [1 0]; "+
-				"no ReadingFlow field in internal/layout/style.go and tagging.go walkBoxForStructure "+
-				"does not reorder kids by reading-flow", got)
+				"ReadingFlow is stored (internal/layout/style.go) but tagging.go "+
+				"walkBoxForStructure does not reorder kids by reading-flow", got)
 		}
 	})
 
@@ -594,7 +620,9 @@ func TestPrintNavReadingFlow(t *testing.T) {
 			container+`.c{reading-flow:flex-visual;reading-flow:reverse}`, body))
 		if !navEqualInts(got, []int{1, 0}) {
 			t.Skipf("99.3.7 malformed open: flex-visual then reverse gives MCID order %v, want [1 0]; "+
-				"validCascadeValue in style_cascade.go has no reading-flow arm", got)
+				"the cascade gate keeps flex-visual (validNavCascadeValue in "+
+				"internal/layout/style_nav_props.go) but tagging.go "+
+				"walkBoxForStructure has no reading-flow consumer", got)
 		}
 	})
 }

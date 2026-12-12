@@ -290,6 +290,7 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		func(dst, src *ResolvedStyle) { dst.OverflowWrap = src.OverflowWrap },
 	},
 	{[]string{"word-break"}, func(dst, src *ResolvedStyle) { dst.WordBreak = src.WordBreak }},
+	{[]string{"clip-rule"}, func(dst, src *ResolvedStyle) { dst.ClipRule = src.ClipRule }},
 	{
 		[]string{"vertical-align"},
 		func(dst, src *ResolvedStyle) {
@@ -316,6 +317,15 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	{
 		[]string{"word-space-transform"},
 		func(dst, src *ResolvedStyle) { dst.WordSpaceTransform = src.WordSpaceTransform },
+	},
+	{
+		[]string{"marker-start", "marker-mid", "marker-end", "vector-effect"},
+		func(dst, src *ResolvedStyle) {
+			dst.SVGMarkerStart = src.SVGMarkerStart
+			dst.SVGMarkerMid = src.SVGMarkerMid
+			dst.SVGMarkerEnd = src.SVGMarkerEnd
+			dst.SVGVectorEffect = src.SVGVectorEffect
+		},
 	},
 	{[]string{inlineSizingProperty}, func(dst, src *ResolvedStyle) { dst.InlineSizing = src.InlineSizing }},
 	{[]string{"visibility"}, func(dst, src *ResolvedStyle) { dst.Visibility = src.Visibility }},
@@ -359,7 +369,33 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	{[]string{"writing-mode"}, func(dst, src *ResolvedStyle) { dst.WritingMode = src.WritingMode }},
 	{[]string{"direction"}, func(dst, src *ResolvedStyle) { dst.Direction = src.Direction }},
 	{[]string{"text-indent"}, func(dst, src *ResolvedStyle) { dst.TextIndent = src.TextIndent }},
-	{[]string{"fill"}, func(dst, src *ResolvedStyle) { dst.Fill = src.Fill; dst.FillSet = src.FillSet }},
+	{[]string{"fill"}, func(dst, src *ResolvedStyle) {
+		dst.Fill = src.Fill
+		dst.FillSet = src.FillSet
+		dst.FillOpacity = src.FillOpacity
+		dst.FillOpacitySet = src.FillOpacitySet
+		dst.StrokeOpacity = src.StrokeOpacity
+	}},
+	{
+		[]string{
+			"fill-rule", "shape-rendering", "color-interpolation", "color-interpolation-filters",
+			"paint-order", "text-anchor", "fill-break", "fill-origin", "fill-position",
+			"fill-repeat", "fill-size",
+		},
+		func(dst, src *ResolvedStyle) {
+			dst.FillRule = src.FillRule
+			dst.ShapeRendering = src.ShapeRendering
+			dst.ColorInterpolation = src.ColorInterpolation
+			dst.ColorInterpolationFilters = src.ColorInterpolationFilters
+			dst.SVGPaintOrder = src.SVGPaintOrder
+			dst.TextAnchor = src.TextAnchor
+			dst.FillBreak = src.FillBreak
+			dst.FillOrigin = src.FillOrigin
+			dst.FillPosition = src.FillPosition
+			dst.FillRepeat = src.FillRepeat
+			dst.FillSize = src.FillSize
+		},
+	},
 	{[]string{"stroke"}, func(dst, src *ResolvedStyle) { dst.Stroke = src.Stroke; dst.StrokeSet = src.StrokeSet }},
 	{[]string{"stroke-width"}, func(dst, src *ResolvedStyle) {
 		dst.StrokeWidth = src.StrokeWidth
@@ -761,6 +797,17 @@ func cascadeProperty(prop string) string {
 		return "filter"
 	}
 
+	switch prop {
+	case "-webkit-mask", "-webkit-mask-image", "-webkit-mask-clip",
+		"-webkit-mask-composite", "-webkit-mask-origin", "-webkit-mask-position",
+		"-webkit-mask-repeat", "-webkit-mask-size":
+		return strings.TrimPrefix(prop, "-webkit-")
+	}
+
+	if canonical, ok := maskBorderCanonicalProperty(prop); ok {
+		return canonical
+	}
+
 	if strings.HasPrefix(prop, "-webkit-background-") {
 		return normalizeVendorPrefix(prop)
 	}
@@ -859,16 +906,56 @@ func validCascadeValue(prop, value string) bool {
 		"footnote-display", "footnote-policy", "link-parameters",
 		"reading-flow", "reading-order", "string-set":
 		return validNavCascadeValue(prop, value)
-	case "shape-outside", "shape-margin":
+	case "shape-outside", "shape-margin", "shape-inside", "shape-padding",
+		"shape-image-threshold":
 		return validShapeCascadeValue(prop, value)
-	case "float-offset", "float-reference":
+	case "float-offset", "float-reference", "float-defer":
 		return validFloatCascadeValue(prop, value)
 	case "float", "clear":
 		return validFloatClearCascadeValue(prop, value)
 	case "opacity", "mix-blend-mode", "isolation", "filter", "-webkit-filter":
 		return validCompositingCascadeValue(prop, value)
-	case "rotate", "scale", "translate", "transform", "transform-origin", "transform-box":
+	case "anchor-name", "anchor-scope", "position-anchor", "position-area",
+		"position-try", "position-try-fallbacks", "position-try-order", "position-visibility":
+		return validAnchorCascadeValue(prop, value)
+	case "corner", "corner-shape",
+		"corner-top", "corner-right", "corner-bottom", "corner-left",
+		"corner-top-left", "corner-top-right", "corner-bottom-right", "corner-bottom-left",
+		"corner-top-shape", "corner-right-shape", "corner-bottom-shape", "corner-left-shape",
+		"corner-top-left-shape", "corner-top-right-shape", "corner-bottom-right-shape", "corner-bottom-left-shape",
+		"corner-block-start", "corner-block-end", "corner-inline-start", "corner-inline-end",
+		"corner-block-start-shape", "corner-block-end-shape",
+		"corner-inline-start-shape", "corner-inline-end-shape",
+		"corner-start-start", "corner-start-end", "corner-end-start", "corner-end-end",
+		"corner-start-start-shape", "corner-start-end-shape",
+		"corner-end-start-shape", "corner-end-end-shape":
+		return ValidCornerShapeCascadeValue(prop, value)
+	case "rotate", "scale", "translate", "transform", "transform-origin", "transform-box",
+		"offset", "offset-path", "offset-distance", "offset-rotate", "offset-anchor", "offset-position",
+		"perspective", "perspective-origin", "backface-visibility", "transform-style":
 		return ValidTransformCascadeValue(prop, value)
+	case "clip", "clip-path", "clip-rule":
+		return validClipCascadeValue(prop, value)
+	case "fill", "fill-opacity", "fill-color", "fill-image", "fill-rule",
+		"shape-rendering", "color-interpolation", "color-interpolation-filters", "text-anchor",
+		"paint-order", "stop-color", "stop-opacity", "flood-color", "flood-opacity",
+		"lighting-color", "fill-break", "fill-origin", "fill-position", "fill-repeat", "fill-size":
+		return validSVGPaintCascadeValue(prop, value)
+	case "cx", "cy", "r", "rx", "ry", "x", "y", "d",
+		"marker", "marker-start", "marker-mid", "marker-end",
+		"path-length", "vector-effect":
+		return validSVGGeometryCascadeValue(prop, value)
+	case "stroke", "stroke-align", "stroke-alignment", "stroke-break", "stroke-color",
+		"stroke-dash-corner", "stroke-dash-justify", "stroke-dashadjust", "stroke-dasharray",
+		"stroke-dashcorner", "stroke-dashoffset", "stroke-image", "stroke-linecap",
+		"stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-origin",
+		"stroke-position", "stroke-repeat", "stroke-size", "stroke-width":
+		return validSVGStrokeCascadeValue(prop, value)
+	case "mask", "mask-clip", "mask-composite", "mask-image", "mask-mode",
+		"mask-origin", "mask-position", "mask-repeat", "mask-size", "mask-type",
+		"-webkit-mask", "-webkit-mask-clip", "-webkit-mask-composite", "-webkit-mask-image",
+		"-webkit-mask-origin", "-webkit-mask-position", "-webkit-mask-repeat", "-webkit-mask-size":
+		return validMaskCascadeValue(prop, value)
 	case "image-orientation", "image-resolution", "object-view-box",
 		"object-fit", "object-position", "image-rendering":
 		return validImageAdjustCascadeValue(prop, value)
@@ -884,6 +971,9 @@ func validCascadeValue(prop, value string) bool {
 	case "border-image", "border-image-source", "border-image-slice",
 		"border-image-width", "border-image-outset", "border-image-repeat":
 		return validBorderImageCascadeValue(prop, value)
+	case "mask-border", "mask-border-source", "mask-border-slice",
+		"mask-border-width", "mask-border-outset", "mask-border-repeat", "mask-border-mode":
+		return validMaskBorderCascadeValue(prop, value)
 	case "border", "border-top", "border-right", "border-bottom", "border-left",
 		"border-width", "border-style", "border-color",
 		"border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
@@ -1704,11 +1794,13 @@ type styleGroupFn func(
 var styleGroups = [...]styleGroupFn{ //nolint:gochecknoglobals // static dispatch table
 	applyDisplayGroup,
 	applyPositionGroup,
+	applyAnchorProps,
 	applyFlexGroup,
 	applyMulticolGroup,
 	applyGridGroup,
 	applyBoxGroup,
 	applyBorderGroup,
+	applySVGStrokeProps,
 	applyColorGroup,
 	applyTextGroup,
 	applyTableBreakGroup,
@@ -1738,6 +1830,10 @@ var styleGroups = [...]styleGroupFn{ //nolint:gochecknoglobals // static dispatc
 	applyShapeProps,
 	applyFloatPageProps,
 	applyClipPathProps,
+	applySVGPaintProps,
+	applyClipProps,
+	applyMaskProps,
+	applySVGGeometryProps,
 }
 
 //nolint:cyclop,goconst,funlen // vendor prefix lookup map
@@ -1747,7 +1843,9 @@ func normalizeVendorPrefix(prop string) string {
 	}
 
 	switch prop {
-	case "-webkit-box-sizing", "-webkit-background-clip", "-webkit-background-origin", "-webkit-background-size":
+	case "-webkit-box-sizing", "-webkit-background-clip", "-webkit-background-origin", "-webkit-background-size",
+		"-webkit-mask", "-webkit-mask-image", "-webkit-mask-clip",
+		"-webkit-mask-origin", "-webkit-mask-position", "-webkit-mask-repeat", "-webkit-mask-size":
 		return strings.TrimPrefix(prop, "-webkit-")
 	case "-webkit-border-radius":
 		return "border-radius"
@@ -1763,6 +1861,14 @@ func normalizeVendorPrefix(prop string) string {
 		return "transform"
 	case "-webkit-transform-origin":
 		return "transform-origin"
+	case "-webkit-backface-visibility":
+		return "backface-visibility"
+	case "-webkit-perspective":
+		return "perspective"
+	case "-webkit-perspective-origin":
+		return "perspective-origin"
+	case "-webkit-transform-style":
+		return "transform-style"
 	case "-webkit-flex":
 		return "flex"
 	case "-webkit-flex-basis":

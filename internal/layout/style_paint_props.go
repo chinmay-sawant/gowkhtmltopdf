@@ -71,6 +71,7 @@ func applySVGPresentationProps(style *ResolvedStyle, prop, value string, fsize f
 	case "fill-opacity":
 		if opacity, parsed := parseOpacityValue(value); parsed {
 			style.FillOpacity = opacity
+			style.FillOpacitySet = true
 		}
 	case "stroke":
 		if color, parsed := parseUsedColor(value, style.Color); parsed {

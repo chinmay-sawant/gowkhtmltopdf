@@ -671,7 +671,7 @@ func (e *engine) collectInlineSpan(node *html.Node, sty ResolvedStyle, out *[]in
 // image item for url() content, otherwise a decorated text item.
 func (e *engine) appendPseudoItem(node *html.Node, sty ResolvedStyle, pseudo string, out *[]inlineItem) {
 	if src := e.pseudoContentURL(node, pseudo); src != "" {
-		if ref := e.resolveImage(src); ref != nil && ref.data != nil {
+		if ref := e.resolveImageWith(src, sty.LinkParameters); ref != nil && ref.data != nil {
 			e.appendPseudoImage(node, sty, pseudo, ref, out)
 
 			return

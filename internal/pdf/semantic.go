@@ -18,10 +18,12 @@ var (
 	semanticResourceRE     = regexp.MustCompile(`/([A-Za-z][A-Za-z0-9_]*)\s+(\d+)\s+0\s+R`)
 	semanticNumberRE       = regexp.MustCompile(`[-+]?\d+(?:\.\d+)?`)
 	// semanticContentRE matches the content-stream tokens the semantic text
-	// extractor consumes in stream order: literal Tj, hex Tj, and Do (a Form
-	// XObject invocation whose text is extracted recursively).
+	// extractor consumes in stream order: literal Tj, hex Tj, Do (a Form
+	// XObject invocation whose text is extracted recursively), and TJ
+	// arrays (shaped runs; every literal/hex string inside extracts in
+	// order, adjustment numbers add no characters).
 	semanticContentRE = regexp.MustCompile(
-		`(?s)(\((?:\\.|[^\\)])*\))\s*Tj|<([0-9A-Fa-f]*)>\s*Tj|/([A-Za-z][A-Za-z0-9_]*)\s+Do`,
+		`(?s)(\((?:\\.|[^\\)])*\))\s*Tj|<([0-9A-Fa-f]*)>\s*Tj|/([A-Za-z][A-Za-z0-9_]*)\s+Do|\[((?:\\.|[^\[\]\\]|<[^>]*>)*)\]\s*TJ`,
 	)
 	semanticDestRE = regexp.MustCompile(`/Dest\s*\[\s*(\d+)\s+0\s+R`)
 )
@@ -603,6 +605,54 @@ func extractSemanticText(stream []byte, resources string, objects map[int]semant
 			text.WriteString(decodePDFHex(string(stream[match[4]:match[5]])))
 		case match[6] >= 0:
 			text.WriteString(formSemanticText(string(stream[match[6]:match[7]]), resources, objects, visited))
+		case match[8] >= 0:
+			text.WriteString(semanticTJArrayText(string(stream[match[8]:match[9]])))
+		}
+	}
+
+	return text.String()
+}
+
+// semanticTJArrayText extracts every literal and hex string inside a
+// TJ array body in order.
+func semanticTJArrayText(content string) string {
+	var text strings.Builder
+
+	for i := 0; i < len(content); {
+		switch content[i] {
+		case '(':
+			end := i + 1
+			for end < len(content) {
+				if content[end] == '\\' {
+					end++
+
+					if end < len(content) {
+						end++
+					}
+
+					continue
+				}
+
+				if content[end] == ')' {
+					end++
+					break
+				}
+
+				end++
+			}
+
+			text.WriteString(decodePDFLiteral(content[i:end]))
+			i = end
+		case '<':
+			end := strings.IndexByte(content[i:], '>')
+			if end < 0 {
+				return text.String()
+			}
+
+			text.WriteString(decodePDFHex(content[i+1 : i+end]))
+			i += end + 1
+		default:
+			i++
 		}
 	}
 

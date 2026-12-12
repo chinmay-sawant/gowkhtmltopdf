@@ -1158,3 +1158,603 @@ func expandBorderImageDimensions(values []borderImageDimension) [4]borderImageDi
 
 	return [4]borderImageDimension{values[0], values[1], values[2], values[3]}
 }
+
+// Mask-border family (phase 101.6, rows 101.6.1-101.6.13).
+//
+// The validators and the shorthand parser below mirror the upstream
+// Blinkless mask-border handlers (internal/layout/mask_border.go in the
+// pinned module): the -webkit-mask-box-image* aliases normalize onto the
+// mask-border longhands, width and outset reject percentages, a gradient
+// source is rejected until the mask-source ledger accepts it, and the
+// shorthand resets omitted pieces to the longhand initials. Unlike
+// border-image, malformed values must preserve the earlier valid winner,
+// so every entry point here gates on the validators first.
+//
+// ResolvedStyle gains no MaskBorder* fields in this change (style.go is
+// owned by the integrator): the proposed fields are the six strings
+// MaskBorderSource, MaskBorderSlice, MaskBorderWidth, MaskBorderOutset,
+// MaskBorderRepeat and MaskBorderMode, stored by an applyMaskBorderProps
+// beside applyBorderImageProps once the fields land. Until the cascade
+// registration and the layout_chrome.go paint hook are wired, nothing in
+// this section reaches a PDF page; appendMaskBorderFrame is the paint
+// helper the hook calls, taking the longhand strings explicitly so it
+// compiles and runs before the fields exist.
+
+const (
+	maskBorderShorthandProperty = "mask-border"
+	maskBorderSourceProperty    = "mask-border-source"
+	maskBorderSliceProperty     = "mask-border-slice"
+	maskBorderWidthProperty     = "mask-border-width"
+	maskBorderOutsetProperty    = "mask-border-outset"
+	maskBorderRepeatProperty    = "mask-border-repeat"
+	maskBorderModeProperty      = "mask-border-mode"
+
+	maskBorderModeAlpha     = "alpha"
+	maskBorderModeLuminance = "luminance"
+
+	maskBorderInitialSlice  = "0"
+	maskBorderInitialOutset = "0"
+)
+
+// maskBorderCanonicalProperty maps a mask-border property, or one of its
+// -webkit-mask-box-image* aliases, onto the canonical longhand name. The
+// shorthand maps to itself. The second result is false for names outside
+// the family.
+func maskBorderCanonicalProperty(prop string) (string, bool) {
+	switch prop {
+	case maskBorderShorthandProperty, maskBorderSourceProperty, maskBorderSliceProperty,
+		maskBorderWidthProperty, maskBorderOutsetProperty, maskBorderRepeatProperty,
+		maskBorderModeProperty:
+		return prop, true
+	case "-webkit-mask-box-image":
+		return maskBorderShorthandProperty, true
+	case "-webkit-mask-box-image-outset":
+		return maskBorderOutsetProperty, true
+	case "-webkit-mask-box-image-repeat":
+		return maskBorderRepeatProperty, true
+	case "-webkit-mask-box-image-slice":
+		return maskBorderSliceProperty, true
+	case "-webkit-mask-box-image-source":
+		return maskBorderSourceProperty, true
+	case "-webkit-mask-box-image-width":
+		return maskBorderWidthProperty, true
+	default:
+		return prop, false
+	}
+}
+
+// validMaskBorderCascadeValue is the acceptance rule for the mask-border
+// family. It mirrors the longhand readers so an invalid declaration
+// neither wins the cascade nor overwrites an earlier valid value. Wire
+// it into validCascadeValue (style_cascade.go) for the seven canonical
+// names and the six -webkit-mask-box-image* aliases; unknown properties
+// pass, beside the border-image gate.
+func validMaskBorderCascadeValue(prop, value string) bool {
+	canonical, known := maskBorderCanonicalProperty(prop)
+	if !known {
+		return true
+	}
+
+	text := strings.ToLower(strings.TrimSpace(value))
+
+	if containsVarFunc(value) || tableWideKeyword(text) {
+		return true
+	}
+
+	switch canonical {
+	case maskBorderShorthandProperty:
+		return validMaskBorderShorthandValue(value)
+	case maskBorderSourceProperty:
+		return validMaskBorderSourceValue(value)
+	case maskBorderSliceProperty:
+		return validBorderImageSliceValue(value)
+	case maskBorderWidthProperty:
+		return validMaskBorderDimensionValue(value, true)
+	case maskBorderOutsetProperty:
+		return validMaskBorderDimensionValue(value, false)
+	case maskBorderRepeatProperty:
+		return validBorderImageRepeatValue(value)
+	case maskBorderModeProperty:
+		return validMaskBorderModeValue(value)
+	default:
+		return true
+	}
+}
+
+// validMaskBorderSourceValue mirrors the upstream descriptor reader:
+// none, a url(), or an image-set() whose chosen candidate is a url().
+// Gradients are rejected, so a gradient cannot replace an earlier
+// resolvable source.
+func validMaskBorderSourceValue(value string) bool {
+	trimmed := strings.TrimSpace(value)
+
+	if strings.EqualFold(trimmed, cssDisplayNone) {
+		return true
+	}
+
+	if isGradientFunc(trimmed) {
+		return false
+	}
+
+	lower := strings.ToLower(trimmed)
+
+	if strings.HasPrefix(lower, "image-set(") || strings.HasPrefix(lower, "-webkit-image-set(") {
+		_, ok := firstCSSUrl(trimmed)
+
+		return ok
+	}
+
+	if !strings.HasPrefix(lower, "url(") {
+		return false
+	}
+
+	_, ok := firstCSSUrl(trimmed)
+
+	return ok
+}
+
+// validMaskBorderDimensionValue takes one to four values. Width also
+// takes auto. Percentages are rejected: the frame is resolved before
+// the element box exists, so a percentage would store a wrong thickness
+// or outset instead of keeping an earlier valid declaration.
+func validMaskBorderDimensionValue(value string, allowAuto bool) bool {
+	tokens := strings.Fields(strings.TrimSpace(value))
+
+	if len(tokens) == 0 || len(tokens) > borderImageFullCount {
+		return false
+	}
+
+	for _, token := range tokens {
+		if allowAuto && strings.EqualFold(token, overflowAuto) {
+			continue
+		}
+
+		if !validMaskBorderDimensionToken(token) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func validMaskBorderDimensionToken(token string) bool {
+	if number, err := strconv.ParseFloat(token, 64); err == nil {
+		return number >= 0
+	}
+
+	if strings.Contains(token, "%") {
+		return false
+	}
+
+	length, ok := plainLength(token, 0, 0)
+
+	return ok && length >= 0
+}
+
+func validMaskBorderModeValue(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case maskBorderModeAlpha, maskBorderModeLuminance:
+		return true
+	default:
+		return false
+	}
+}
+
+// maskBorderValues is one parsed mask-border shorthand in longhand form.
+// Every component is present; omitted pieces carry the initial value
+// (source none, slice 0, width auto, outset 0, repeat stretch, mode
+// alpha), matching the upstream initial values.
+type maskBorderValues struct {
+	source string
+	slice  string
+	width  string
+	outset string
+	repeat string
+	mode   string
+}
+
+func maskBorderInitialValues() maskBorderValues {
+	return maskBorderValues{ //nolint:exhaustruct // all six fields set the initials
+		source: cssDisplayNone,
+		slice:  maskBorderInitialSlice,
+		width:  overflowAuto,
+		outset: maskBorderInitialOutset,
+		repeat: fxStretch,
+		mode:   maskBorderModeAlpha,
+	}
+}
+
+// validMaskBorderShorthandValue reports whether the shorthand parses.
+// The acceptance rule and the expander share one parser, so an accepted
+// value always expands into the same longhands.
+func validMaskBorderShorthandValue(value string) bool {
+	_, ok := parseMaskBorderShorthandValues(value)
+
+	return ok
+}
+
+// parseMaskBorderShorthandValues reads the mask-border shorthand: an
+// optional source, the slice with its fill flag, optional / width,
+// optional / outset, and the repeat and mode keywords, which may sit on
+// either side of the slashes. At least one component must be present,
+// and a slash group requires the component before it. On failure the
+// initial values come back with false, so a caller that gates on the
+// result keeps the earlier valid declaration untouched.
+func parseMaskBorderShorthandValues(value string) (maskBorderValues, bool) {
+	initial := maskBorderInitialValues()
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return initial, false
+	}
+
+	source, rest := maskBorderSourceAndRemainder(trimmed)
+	parse := maskBorderParseState{values: initial, source: source} //nolint:exhaustruct // token accumulators start empty
+
+	for _, token := range strings.Fields(strings.ReplaceAll(rest, "/", " / ")) {
+		if !parse.addToken(token) {
+			return initial, false
+		}
+	}
+
+	return parse.resolve()
+}
+
+// maskBorderSourceAndRemainder extracts the shorthand source token and
+// the remaining text without it. Url and gradient sources reuse the
+// border-image extractor; an image-set() source is cut out by balanced
+// parentheses because it may contain spaces and commas.
+func maskBorderSourceAndRemainder(trimmed string) (string, string) {
+	if source, rest, ok := extractMaskBorderImageSet(trimmed); ok {
+		return source, rest
+	}
+
+	source, rest := borderImageSourceAndRemainder(trimmed)
+	if source != "" && !isGradientFunc(source) &&
+		!strings.HasPrefix(strings.ToLower(source), "url(") {
+		source = "url(" + source + ")"
+	}
+
+	return source, rest
+}
+
+func extractMaskBorderImageSet(trimmed string) (string, string, bool) {
+	lower := strings.ToLower(trimmed)
+	start := -1
+
+	for _, prefix := range [...]string{"-webkit-image-set(", "image-set("} {
+		if idx := strings.Index(lower, prefix); idx >= 0 && (start < 0 || idx < start) {
+			start = idx
+		}
+	}
+
+	if start < 0 {
+		return "", trimmed, false
+	}
+
+	depth := 0
+	end := -1
+
+	for idx := start; idx < len(trimmed); idx++ {
+		switch trimmed[idx] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+
+			if depth == 0 {
+				end = idx
+			}
+		}
+
+		if end >= 0 {
+			break
+		}
+	}
+
+	if end < 0 {
+		return "", trimmed, false
+	}
+
+	return strings.TrimSpace(trimmed[start : end+1]), trimmed[:start] + " " + trimmed[end+1:], true
+}
+
+// maskBorderParseState accumulates shorthand components while its tokens
+// are scanned. Components are recognized by kind, so repeat and mode
+// keywords may sit on either side of the slice/width/outset slashes.
+type maskBorderParseState struct {
+	values   maskBorderValues
+	source   string
+	slice    []string
+	width    []string
+	outset   []string
+	repeats  []string
+	modes    []string
+	section  int
+	fillSeen bool
+}
+
+func (parse *maskBorderParseState) addToken(token string) bool {
+	switch {
+	case token == "/":
+		return parse.addSlash()
+	case strings.EqualFold(token, "fill"):
+		return parse.addFill()
+	case validMaskBorderModeValue(token):
+		return appendMaskBorderOnce(&parse.modes, strings.ToLower(token))
+	case isBorderImageRepeatToken(strings.ToLower(token)):
+		return parse.addRepeat(strings.ToLower(token))
+	default:
+		return parse.addDimension(token)
+	}
+}
+
+func (parse *maskBorderParseState) addSlash() bool {
+	if parse.section >= borderImageOutsetSection {
+		return false
+	}
+
+	parse.section++
+
+	return true
+}
+
+func (parse *maskBorderParseState) addFill() bool {
+	if parse.fillSeen || parse.section != borderImageSliceSection {
+		return false
+	}
+
+	parse.fillSeen = true
+
+	return true
+}
+
+func (parse *maskBorderParseState) addRepeat(token string) bool {
+	if len(parse.repeats) >= maxBorderImageRepeatTokens {
+		return false
+	}
+
+	parse.repeats = append(parse.repeats, token)
+
+	return true
+}
+
+func (parse *maskBorderParseState) addDimension(token string) bool {
+	switch parse.section {
+	case borderImageSliceSection:
+		return appendMaskBorderToken(&parse.slice, token, validBorderImageSliceToken(token))
+	case borderImageWidthSection:
+		return appendMaskBorderToken(&parse.width, token, validMaskBorderWidthToken(token))
+	default:
+		return appendMaskBorderToken(&parse.outset, token, validMaskBorderDimensionToken(token))
+	}
+}
+
+func validMaskBorderWidthToken(token string) bool {
+	if strings.EqualFold(token, overflowAuto) {
+		return true
+	}
+
+	return validMaskBorderDimensionToken(token)
+}
+
+func appendMaskBorderToken(dst *[]string, token string, accepted bool) bool {
+	if len(*dst) >= borderImageFullCount || !accepted {
+		return false
+	}
+
+	*dst = append(*dst, token)
+
+	return true
+}
+
+func appendMaskBorderOnce(dst *[]string, value string) bool {
+	if len(*dst) > 0 {
+		return false
+	}
+
+	*dst = append(*dst, value)
+
+	return true
+}
+
+// resolve assembles the longhand values. Omitted pieces keep the
+// initial value, and every assembled component is checked against its
+// longhand rule before the shorthand is accepted.
+func (parse *maskBorderParseState) resolve() (maskBorderValues, bool) {
+	if !parse.anyComponent() || !parse.sectionsComplete() {
+		return parse.values, false
+	}
+
+	values := parse.values
+	values.slice = maskBorderSliceValue(parse.slice, parse.fillSeen, values.slice)
+	values.width = maskBorderJoined(parse.width, values.width)
+	values.outset = maskBorderJoined(parse.outset, values.outset)
+	values.repeat = maskBorderJoined(parse.repeats, values.repeat)
+	values.mode = maskBorderJoined(parse.modes, values.mode)
+
+	if parse.source != "" {
+		values.source = parse.source
+	}
+
+	if !maskBorderValuesAccepted(values) {
+		return parse.values, false
+	}
+
+	return values, true
+}
+
+func maskBorderValuesAccepted(values maskBorderValues) bool {
+	return validMaskBorderSourceValue(values.source) &&
+		validBorderImageSliceValue(values.slice) &&
+		validMaskBorderDimensionValue(values.width, true) &&
+		validMaskBorderDimensionValue(values.outset, false) &&
+		validBorderImageRepeatValue(values.repeat) &&
+		validMaskBorderModeValue(values.mode)
+}
+
+func (parse *maskBorderParseState) anyComponent() bool {
+	return parse.source != "" || len(parse.modes) > 0 || parse.fillSeen ||
+		len(parse.slice) > 0 || len(parse.width) > 0 ||
+		len(parse.outset) > 0 || len(parse.repeats) > 0
+}
+
+// sectionsComplete reports whether every slash group carries the
+// component before it, so "30 / 10px" is valid but "url(a.png) / 10px"
+// and "30 / / 10px" are not.
+func (parse *maskBorderParseState) sectionsComplete() bool {
+	if parse.section > borderImageSliceSection && len(parse.slice) == 0 {
+		return false
+	}
+
+	if parse.section > borderImageWidthSection && len(parse.width) == 0 {
+		return false
+	}
+
+	return true
+}
+
+func maskBorderJoined(tokens []string, fallback string) string {
+	if len(tokens) == 0 {
+		return fallback
+	}
+
+	return strings.Join(tokens, " ")
+}
+
+// maskBorderSliceValue joins the slice tokens and appends fill when
+// set. A lone fill is not a valid slice, so it stays bare for the
+// acceptance check to reject.
+func maskBorderSliceValue(tokens []string, fill bool, fallback string) string {
+	if len(tokens) == 0 && !fill {
+		return fallback
+	}
+
+	value := strings.Join(tokens, " ")
+	if !fill {
+		return value
+	}
+
+	return strings.TrimSpace(value + " fill")
+}
+
+// appendMaskBorderFrame paints one mask-border frame through the
+// border-image slicing and tiling core: outset expands the bounds,
+// slice cuts the nine regions, width sets the per-side thickness
+// against the painted border widths, and repeat tiles the edges.
+// Crops come from the shared imageRef cache, so repeated tiles and
+// corners encode each source rect once, exactly like border-image.
+// sty supplies only font size, color and border widths; the frame
+// strings are explicit so the helper runs before ResolvedStyle gains
+// MaskBorder* fields. The layout_chrome.go hook passes those fields
+// here. Mode is validated by the cascade but not baked here: alpha
+// crops pass through unchanged, and luminance conversion waits on the
+// mask group paint path.
+// applyMaskBorderProps handles mask-border and its longhands (plus
+// the -webkit-mask-box-image* aliases). Invalid values leave the
+// style untouched; wide keywords reset to initials.
+func applyMaskBorderProps(style *ResolvedStyle, prop, value string) bool {
+	canonical, ok := maskBorderCanonicalProperty(prop)
+	if !ok {
+		return false
+	}
+
+	if !validMaskBorderCascadeValue(prop, value) {
+		return true
+	}
+
+	trimmed := strings.TrimSpace(value)
+	low := strings.ToLower(trimmed)
+	initials := maskBorderInitialValues()
+
+	if canonical == maskBorderShorthandProperty {
+		if tableWideKeyword(low) {
+			style.MaskBorderSource = initials.source
+			style.MaskBorderSlice = initials.slice
+			style.MaskBorderWidth = initials.width
+			style.MaskBorderOutset = initials.outset
+			style.MaskBorderRepeat = initials.repeat
+			style.MaskBorderMode = initials.mode
+
+			return true
+		}
+
+		values, parsed := parseMaskBorderShorthandValues(trimmed)
+		if !parsed {
+			return true
+		}
+
+		style.MaskBorderSource = values.source
+		style.MaskBorderSlice = values.slice
+		style.MaskBorderWidth = values.width
+		style.MaskBorderOutset = values.outset
+		style.MaskBorderRepeat = values.repeat
+		style.MaskBorderMode = values.mode
+
+		return true
+	}
+
+	if tableWideKeyword(low) {
+		switch canonical {
+		case maskBorderSourceProperty:
+			style.MaskBorderSource = initials.source
+		case maskBorderSliceProperty:
+			style.MaskBorderSlice = initials.slice
+		case maskBorderWidthProperty:
+			style.MaskBorderWidth = initials.width
+		case maskBorderOutsetProperty:
+			style.MaskBorderOutset = initials.outset
+		case maskBorderRepeatProperty:
+			style.MaskBorderRepeat = initials.repeat
+		case maskBorderModeProperty:
+			style.MaskBorderMode = initials.mode
+		}
+
+		return true
+	}
+
+	switch canonical {
+	case maskBorderSourceProperty:
+		style.MaskBorderSource = trimmed
+	case maskBorderSliceProperty:
+		style.MaskBorderSlice = trimmed
+	case maskBorderWidthProperty:
+		style.MaskBorderWidth = trimmed
+	case maskBorderOutsetProperty:
+		style.MaskBorderOutset = trimmed
+	case maskBorderRepeatProperty:
+		style.MaskBorderRepeat = trimmed
+	case maskBorderModeProperty:
+		style.MaskBorderMode = low
+	}
+
+	return true
+}
+
+func (e *engine) appendMaskBorderFrame(
+	dst []Op, sty ResolvedStyle,
+	source, slice, width, outset, repeat string,
+	posX, posY, w, h float64,
+) []Op {
+	source = strings.TrimSpace(source)
+
+	if source == "" || strings.EqualFold(source, cssDisplayNone) {
+		return dst
+	}
+
+	if strings.HasPrefix(strings.ToLower(source), "image-set(") ||
+		strings.HasPrefix(strings.ToLower(source), "-webkit-image-set(") {
+		if chosen, ok := firstCSSUrl(source); ok {
+			source = chosen
+		}
+	}
+
+	frame := sty
+	frame.BorderImageSource = source
+	frame.BorderImageSlice = strings.TrimSpace(slice)
+	frame.BorderImageWidth = strings.TrimSpace(width)
+	frame.BorderImageOutset = strings.TrimSpace(outset)
+	frame.BorderImageRepeat = strings.TrimSpace(repeat)
+
+	return e.appendBorderImage(dst, frame, posX, posY, w, h)
+}

@@ -1,7 +1,7 @@
 # Phase 102 - Advanced layout and draft features
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** Open. Counts below describe the initial catalog.
+> **Status:** 15 verified, 41 partial, 75 open. Counts below describe the initial catalog.
 > **Estimated effort:** XL across 7 families
 > **Priority:** P3
 
@@ -27,14 +27,14 @@ Start at [`internal/layout/layout.go`](../../../internal/layout/layout.go).
 Place two same-named anchors in separate scopes near a page edge. Check the selected fallback rectangle and bounded behavior for cyclic references.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **102.1.1** Implement [`anchor-name`](../../../documentation/blinkless-matrix.md#L70)
-- [ ] **102.1.2** Implement [`anchor-scope`](../../../documentation/blinkless-matrix.md#L71)
-- [ ] **102.1.3** Implement [`position-anchor`](../../../documentation/blinkless-matrix.md#L568)
-- [ ] **102.1.4** Implement [`position-area`](../../../documentation/blinkless-matrix.md#L569)
-- [ ] **102.1.5** Implement [`position-try`](../../../documentation/blinkless-matrix.md#L570)
-- [ ] **102.1.6** Implement [`position-try-fallbacks`](../../../documentation/blinkless-matrix.md#L571)
-- [ ] **102.1.7** Implement [`position-try-order`](../../../documentation/blinkless-matrix.md#L572)
-- [ ] **102.1.8** Implement [`position-visibility`](../../../documentation/blinkless-matrix.md#L573)
+- [x] **102.1.1** Implement [`anchor-name`](../../../documentation/blinkless-matrix.md#L70)
+- [x] **102.1.2** Implement [`anchor-scope`](../../../documentation/blinkless-matrix.md#L71)
+- [x] **102.1.3** Implement [`position-anchor`](../../../documentation/blinkless-matrix.md#L568)
+- [x] **102.1.4** Implement [`position-area`](../../../documentation/blinkless-matrix.md#L569)
+- [x] **102.1.5** Implement [`position-try`](../../../documentation/blinkless-matrix.md#L570)
+- [~] **102.1.6** Implement [`position-try-fallbacks`](../../../documentation/blinkless-matrix.md#L571) - partial: area and tactic entries verified; dashed-ident entries open (no @position-try rule store)
+- [x] **102.1.7** Implement [`position-try-order`](../../../documentation/blinkless-matrix.md#L572)
+- [~] **102.1.8** Implement [`position-visibility`](../../../documentation/blinkless-matrix.md#L573) - partial: anchor-valid and no-overflow hiding verified; anchor-visible needs page assignment at layout time
 - [ ] Record the PDF result for the anchor placement control and changed cases, including the test command and observed difference.
 
 ### 102.2 Path placement and depth
@@ -43,20 +43,20 @@ Start at [`internal/layout/transform.go`](../../../internal/layout/transform.go)
 Place a label halfway along a bent path or rotate a card in depth. Check tangent, projected corners, back-face visibility and bounded singular transforms.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **102.2.1** Implement [`backface-visibility`](../../../documentation/blinkless-matrix.md#L92)
-- [ ] **102.2.2** Implement [`offset`](../../../documentation/blinkless-matrix.md#L505)
-- [ ] **102.2.3** Implement [`offset-anchor`](../../../documentation/blinkless-matrix.md#L506)
-- [ ] **102.2.4** Implement [`offset-distance`](../../../documentation/blinkless-matrix.md#L507)
-- [ ] **102.2.5** Implement [`offset-path`](../../../documentation/blinkless-matrix.md#L508)
-- [ ] **102.2.6** Implement [`offset-position`](../../../documentation/blinkless-matrix.md#L509)
-- [ ] **102.2.7** Implement [`offset-rotate`](../../../documentation/blinkless-matrix.md#L510)
-- [ ] **102.2.8** Implement [`perspective`](../../../documentation/blinkless-matrix.md#L559)
-- [ ] **102.2.9** Implement [`perspective-origin`](../../../documentation/blinkless-matrix.md#L560)
-- [ ] **102.2.10** Implement [`transform-style`](../../../documentation/blinkless-matrix.md#L751)
-- [ ] **102.2.11** Implement [`-webkit-backface-visibility`](../../../documentation/blinkless-matrix.md#L33)
-- [ ] **102.2.12** Implement [`-webkit-perspective`](../../../documentation/blinkless-matrix.md#L51)
-- [ ] **102.2.13** Implement [`-webkit-perspective-origin`](../../../documentation/blinkless-matrix.md#L52)
-- [ ] **102.2.14** Implement [`-webkit-transform-style`](../../../documentation/blinkless-matrix.md#L57)
+- [x] **102.2.1** Implement [`backface-visibility`](../../../documentation/blinkless-matrix.md#L92)
+- [x] **102.2.2** Implement [`offset`](../../../documentation/blinkless-matrix.md#L505)
+- [x] **102.2.3** Implement [`offset-anchor`](../../../documentation/blinkless-matrix.md#L506)
+- [x] **102.2.4** Implement [`offset-distance`](../../../documentation/blinkless-matrix.md#L507)
+- [x] **102.2.5** Implement [`offset-path`](../../../documentation/blinkless-matrix.md#L508)
+- [~] **102.2.6** Implement [`offset-position`](../../../documentation/blinkless-matrix.md#L509) - partial: resolver ray case verified; no PDF case
+- [x] **102.2.7** Implement [`offset-rotate`](../../../documentation/blinkless-matrix.md#L510)
+- [x] **102.2.8** Implement [`perspective`](../../../documentation/blinkless-matrix.md#L559)
+- [x] **102.2.9** Implement [`perspective-origin`](../../../documentation/blinkless-matrix.md#L560)
+- [~] **102.2.10** Implement [`transform-style`](../../../documentation/blinkless-matrix.md#L751) - partial: stored and validated; preserve-3d chains not composed (flat flattening only)
+- [x] **102.2.11** Implement [`-webkit-backface-visibility`](../../../documentation/blinkless-matrix.md#L33)
+- [~] **102.2.12** Implement [`-webkit-perspective`](../../../documentation/blinkless-matrix.md#L51) - partial: alias normalized and validated; PDF effect follows standard perspective, not separately asserted
+- [~] **102.2.13** Implement [`-webkit-perspective-origin`](../../../documentation/blinkless-matrix.md#L52) - partial: alias normalized and validated; PDF effect follows standard perspective-origin, not separately asserted
+- [~] **102.2.14** Implement [`-webkit-transform-style`](../../../documentation/blinkless-matrix.md#L57) - partial: alias normalized and validated; flat-only model like standard transform-style
 - [ ] Record the PDF result for the path placement and depth control and changed cases, including the test command and observed difference.
 
 ### 102.3 Corner shapes
@@ -65,40 +65,40 @@ Start at [`internal/layout/paint.go`](../../../internal/layout/paint.go).
 Compare unequal scoop and bevel corners at two radii. Check the clipped fill, outline contour and mapping in vertical writing.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **102.3.1** Implement [`corner`](../../../documentation/blinkless-matrix.md#L270)
-- [ ] **102.3.2** Implement [`corner-block-end`](../../../documentation/blinkless-matrix.md#L271)
-- [ ] **102.3.3** Implement [`corner-block-end-shape`](../../../documentation/blinkless-matrix.md#L272)
-- [ ] **102.3.4** Implement [`corner-block-start`](../../../documentation/blinkless-matrix.md#L273)
-- [ ] **102.3.5** Implement [`corner-block-start-shape`](../../../documentation/blinkless-matrix.md#L274)
-- [ ] **102.3.6** Implement [`corner-bottom`](../../../documentation/blinkless-matrix.md#L275)
-- [ ] **102.3.7** Implement [`corner-bottom-left`](../../../documentation/blinkless-matrix.md#L276)
-- [ ] **102.3.8** Implement [`corner-bottom-left-shape`](../../../documentation/blinkless-matrix.md#L277)
-- [ ] **102.3.9** Implement [`corner-bottom-right`](../../../documentation/blinkless-matrix.md#L278)
-- [ ] **102.3.10** Implement [`corner-bottom-right-shape`](../../../documentation/blinkless-matrix.md#L279)
-- [ ] **102.3.11** Implement [`corner-bottom-shape`](../../../documentation/blinkless-matrix.md#L280)
-- [ ] **102.3.12** Implement [`corner-end-end`](../../../documentation/blinkless-matrix.md#L281)
-- [ ] **102.3.13** Implement [`corner-end-end-shape`](../../../documentation/blinkless-matrix.md#L282)
-- [ ] **102.3.14** Implement [`corner-end-start`](../../../documentation/blinkless-matrix.md#L283)
-- [ ] **102.3.15** Implement [`corner-end-start-shape`](../../../documentation/blinkless-matrix.md#L284)
-- [ ] **102.3.16** Implement [`corner-inline-end`](../../../documentation/blinkless-matrix.md#L285)
-- [ ] **102.3.17** Implement [`corner-inline-end-shape`](../../../documentation/blinkless-matrix.md#L286)
-- [ ] **102.3.18** Implement [`corner-inline-start`](../../../documentation/blinkless-matrix.md#L287)
-- [ ] **102.3.19** Implement [`corner-inline-start-shape`](../../../documentation/blinkless-matrix.md#L288)
-- [ ] **102.3.20** Implement [`corner-left`](../../../documentation/blinkless-matrix.md#L289)
-- [ ] **102.3.21** Implement [`corner-left-shape`](../../../documentation/blinkless-matrix.md#L290)
-- [ ] **102.3.22** Implement [`corner-right`](../../../documentation/blinkless-matrix.md#L291)
-- [ ] **102.3.23** Implement [`corner-right-shape`](../../../documentation/blinkless-matrix.md#L292)
-- [ ] **102.3.24** Implement [`corner-shape`](../../../documentation/blinkless-matrix.md#L293)
-- [ ] **102.3.25** Implement [`corner-start-end`](../../../documentation/blinkless-matrix.md#L294)
-- [ ] **102.3.26** Implement [`corner-start-end-shape`](../../../documentation/blinkless-matrix.md#L295)
-- [ ] **102.3.27** Implement [`corner-start-start`](../../../documentation/blinkless-matrix.md#L296)
-- [ ] **102.3.28** Implement [`corner-start-start-shape`](../../../documentation/blinkless-matrix.md#L297)
-- [ ] **102.3.29** Implement [`corner-top`](../../../documentation/blinkless-matrix.md#L298)
-- [ ] **102.3.30** Implement [`corner-top-left`](../../../documentation/blinkless-matrix.md#L299)
-- [ ] **102.3.31** Implement [`corner-top-left-shape`](../../../documentation/blinkless-matrix.md#L300)
-- [ ] **102.3.32** Implement [`corner-top-right`](../../../documentation/blinkless-matrix.md#L301)
-- [ ] **102.3.33** Implement [`corner-top-right-shape`](../../../documentation/blinkless-matrix.md#L302)
-- [ ] **102.3.34** Implement [`corner-top-shape`](../../../documentation/blinkless-matrix.md#L303)
+- [~] **102.3.1** Implement [`corner`](../../../documentation/blinkless-matrix.md#L270) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.2** Implement [`corner-block-end`](../../../documentation/blinkless-matrix.md#L271) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.3** Implement [`corner-block-end-shape`](../../../documentation/blinkless-matrix.md#L272) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.4** Implement [`corner-block-start`](../../../documentation/blinkless-matrix.md#L273) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.5** Implement [`corner-block-start-shape`](../../../documentation/blinkless-matrix.md#L274) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.6** Implement [`corner-bottom`](../../../documentation/blinkless-matrix.md#L275) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.7** Implement [`corner-bottom-left`](../../../documentation/blinkless-matrix.md#L276) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.8** Implement [`corner-bottom-left-shape`](../../../documentation/blinkless-matrix.md#L277) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.9** Implement [`corner-bottom-right`](../../../documentation/blinkless-matrix.md#L278) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.10** Implement [`corner-bottom-right-shape`](../../../documentation/blinkless-matrix.md#L279) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.11** Implement [`corner-bottom-shape`](../../../documentation/blinkless-matrix.md#L280) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.12** Implement [`corner-end-end`](../../../documentation/blinkless-matrix.md#L281) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.13** Implement [`corner-end-end-shape`](../../../documentation/blinkless-matrix.md#L282) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.14** Implement [`corner-end-start`](../../../documentation/blinkless-matrix.md#L283) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.15** Implement [`corner-end-start-shape`](../../../documentation/blinkless-matrix.md#L284) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.16** Implement [`corner-inline-end`](../../../documentation/blinkless-matrix.md#L285) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.17** Implement [`corner-inline-end-shape`](../../../documentation/blinkless-matrix.md#L286) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.18** Implement [`corner-inline-start`](../../../documentation/blinkless-matrix.md#L287) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.19** Implement [`corner-inline-start-shape`](../../../documentation/blinkless-matrix.md#L288) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.20** Implement [`corner-left`](../../../documentation/blinkless-matrix.md#L289) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.21** Implement [`corner-left-shape`](../../../documentation/blinkless-matrix.md#L290) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.22** Implement [`corner-right`](../../../documentation/blinkless-matrix.md#L291) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.23** Implement [`corner-right-shape`](../../../documentation/blinkless-matrix.md#L292) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.24** Implement [`corner-shape`](../../../documentation/blinkless-matrix.md#L293) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.25** Implement [`corner-start-end`](../../../documentation/blinkless-matrix.md#L294) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.26** Implement [`corner-start-end-shape`](../../../documentation/blinkless-matrix.md#L295) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.27** Implement [`corner-start-start`](../../../documentation/blinkless-matrix.md#L296) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.28** Implement [`corner-start-start-shape`](../../../documentation/blinkless-matrix.md#L297) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.29** Implement [`corner-top`](../../../documentation/blinkless-matrix.md#L298) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.30** Implement [`corner-top-left`](../../../documentation/blinkless-matrix.md#L299) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.31** Implement [`corner-top-left-shape`](../../../documentation/blinkless-matrix.md#L300) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.32** Implement [`corner-top-right`](../../../documentation/blinkless-matrix.md#L301) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.33** Implement [`corner-top-right-shape`](../../../documentation/blinkless-matrix.md#L302) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
+- [~] **102.3.34** Implement [`corner-top-shape`](../../../documentation/blinkless-matrix.md#L303) - partial: storage, gate and geometry wired; shaped paint outline not yet consumed in chrome/paint
 - [ ] Record the PDF result for the corner shapes control and changed cases, including the test command and observed difference.
 
 ### 102.4 Advanced edges
@@ -207,6 +207,24 @@ Flow numbered blocks through two regions and exhaust space. Check fragment order
 - [ ] **102.7.11** Implement [`wrap-inside`](../../../documentation/blinkless-matrix.md#L793)
 - [ ] **102.7.12** Implement [`wrap-through`](../../../documentation/blinkless-matrix.md#L794)
 - [ ] Record the PDF result for the named flows and wrapping control and changed cases, including the test command and observed difference.
+
+#### Batch 3 evidence (2026-12-12, owner validation pending)
+
+Sections 102.1 to 102.3 ran. Tests: `internal/convert/blinkless_anchor_test.go`,
+`blinkless_offset_path_test.go` and `blinkless_corner_shapes_test.go`, each
+with its own anchored capped command. Counts: anchors 6 verified and 2
+partial, path and depth 9 verified and 5 partial, corner shapes 0 verified
+and 34 partial (storage, gate, expansion and geometry wired; shaped paint
+outline not yet consumed in chrome or paint). Deferred consumers from earlier
+phases also landed this round: `link-parameters` and `string-set` (phase 99),
+shape-inside family (99), and shaped advances with Tz emission (98).
+
+Shared fixes: anchor fields with `--position-try` fallback selection bounded
+at 8 entries, offset-path resolution at stamp time with ancestor perspective
+camera and backface culling, corner-shape fields with cascade gate and apply
+routing, shaped measure advances with TJ emission, Tz horizontal scaling in
+the PDF writer, and TJ array extraction in the semantic parser. Sections
+102.4 to 102.7 are untouched.
 
 ## Dependencies
 

@@ -228,7 +228,7 @@ func (e *engine) makeInflowPseudoItem(
 	node *html.Node, pseudoEl string, host ResolvedStyle,
 ) (inlineItem, bool) {
 	if src := e.pseudoContentURL(node, pseudoEl); src != "" {
-		if ref := e.resolveImage(src); ref != nil && ref.data != nil {
+		if ref := e.resolveImageWith(src, host.LinkParameters); ref != nil && ref.data != nil {
 			return e.inflowPseudoImage(node, pseudoEl, host, ref)
 		}
 	}
@@ -332,11 +332,22 @@ func (e *engine) layoutInlineFloats(
 		}
 	}
 
+	// shape-inside lite: the element's own content narrows to the inside
+	// contour at each line Y before float exclusion runs
+	// (shape_exclusion.go). nil when the element declared no usable
+	// shape: auto, a rejected token, or a box without a definite
+	// content height.
+	var inside *shapeExclusion
+
+	if blockStyle != nil {
+		inside = e.buildShapeInside(*blockStyle, boxNode, contentX, contentW)
+	}
+
 	idx := 0
 	consecHyphenLines := 0
 
 	for idx < len(items) {
-		lineX, lineW := e.lineBounds(floats, contentX, contentW, leftY)
+		lineX, lineW := e.lineBounds(floats, inside, contentX, contentW, leftY)
 
 		if firstRun && idx == 0 && boxNode != nil && boxNode.style != nil && boxNode.style.TextIndent != 0 {
 			indent := e.scalePt(boxNode.style.TextIndent)
@@ -553,15 +564,36 @@ func (e *engine) spliceInlineParts(items *[]inlineItem, idx int, parts []inlineI
 	copy((*items)[idx:idx+len(parts)], parts)
 }
 
-// lineBounds returns the line origin and width under float exclusion at y.
-// When a float carries a shape-outside contour (shape_exclusion.go), exclusion
-// uses that contour's per-line interval instead of the rectangular margin box.
-func (e *engine) lineBounds(floats *floatState, contentX, contentW, lineY float64) (float64, float64) {
-	if floats == nil {
+// lineBounds returns the line origin and width under the inside contour
+// and float exclusion at y. The element's own shape-inside interval
+// (inside, shape_exclusion.go) narrows the line first; active floats
+// then narrow it further, and a float with a shape-outside contour uses
+// that contour's per-line interval instead of the rectangular margin
+// box. The tail/clear probes below pass inside == nil (lite): they
+// recompute bounds at a dropped Y for fit checks only.
+//
+// floatState.exclusion reports the untouched content box when no float
+// intrudes at y, so the intersection runs only when a float actually
+// narrows the line. That keeps an inside span free to reach into its
+// padding/border/margin reference box on float-free lines and keeps
+// this path mathematically identical to plain float exclusion when
+// inside is nil.
+func (e *engine) lineBounds(
+	floats *floatState, inside *shapeExclusion, contentX, contentW, lineY float64,
+) (float64, float64) {
+	if floats == nil && inside == nil {
 		return contentX, contentW
 	}
 
-	lineX, lineW := floats.exclusion(contentX, contentW, 0, lineY)
+	lineX, lineW := insideSpanAt(inside, contentX, contentW, lineY)
+
+	if floats != nil {
+		exX, exW := floats.exclusion(contentX, contentW, 0, lineY)
+		if exX != contentX || exW != contentW {
+			lineX, lineW = intersectSpans(lineX, lineW, exX, exW)
+		}
+	}
+
 	if lineW < 0 {
 		lineW = 0
 	}
@@ -581,7 +613,7 @@ func (e *engine) preferClearForTail(
 	}
 
 	if next, ok := e.preferFloatClearForTail(items, idx, contentW, lineW, lineY, floats); ok {
-		nextX, nextW := e.lineBounds(floats, contentX, contentW, next)
+		nextX, nextW := e.lineBounds(floats, nil, contentX, contentW, next)
 
 		return next, nextX, nextW
 	}
@@ -690,7 +722,7 @@ func (e *engine) clearFloatBelow(
 		return lineY, lineX, lineW, false
 	}
 
-	nextX, nextW := e.lineBounds(floats, contentX, contentW, next)
+	nextX, nextW := e.lineBounds(floats, nil, contentX, contentW, next)
 	// Retry this item at the new Y (do not advance i).
 	if nextW >= contentW-0.5 || adv <= nextW {
 		return next, nextX, nextW, true

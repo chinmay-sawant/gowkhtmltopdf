@@ -179,6 +179,19 @@ const validTransformFontSize = 12
 // It mirrors ApplyRotate, ApplyScale, ApplyTranslate, ApplyTransformBox,
 // parseTransformList, and parseTransformOrigin acceptance.
 func ValidTransformCascadeValue(prop, value string) bool {
+	// Vendor aliases share the standard handlers (the cascade normalizes
+	// -webkit-perspective etc. the same way when the integrator routes them).
+	switch prop {
+	case "-webkit-backface-visibility":
+		prop = "backface-visibility"
+	case "-webkit-perspective":
+		prop = "perspective"
+	case "-webkit-perspective-origin":
+		prop = "perspective-origin"
+	case "-webkit-transform-style":
+		prop = "transform-style"
+	}
+
 	switch prop {
 	case "transform":
 		_, _, _, _, ok := parseTransformList(value, validTransformFontSize)
@@ -203,6 +216,42 @@ func ValidTransformCascadeValue(prop, value string) bool {
 		default:
 			return false
 		}
+	case "backface-visibility":
+		return IsValidBackfaceVisibilityValue(value)
+	case "transform-style":
+		return IsValidTransformStyleValue(value)
+	case "perspective":
+		_, _, ok := ParsePerspectiveValue(value, validTransformFontSize)
+
+		return ok
+	case "perspective-origin":
+		_, ok := parseTransformOrigin(value, validTransformFontSize)
+
+		return ok
+	case "offset":
+		_, ok := parseOffsetShorthand(value, validTransformFontSize)
+
+		return ok
+	case "offset-path":
+		_, ok := parseOffsetPathValue(value, validTransformFontSize)
+
+		return ok
+	case "offset-distance":
+		_, ok := parseOffsetDistanceValue(value, validTransformFontSize)
+
+		return ok
+	case "offset-rotate":
+		_, ok := parseOffsetRotateValue(value)
+
+		return ok
+	case "offset-anchor":
+		_, _, ok := parseOffsetAnchorValue(value, validTransformFontSize)
+
+		return ok
+	case "offset-position":
+		_, _, ok := parseOffsetPositionValue(value, validTransformFontSize)
+
+		return ok
 	default:
 		return true
 	}
@@ -312,20 +361,43 @@ func mergePercentAccum(accum, delta float64) float64 {
 	return accum + delta
 }
 
+// parseTransformList parses a transform list into its 2D bake. 3D functions
+// flatten once at the end (the flat transform-style model) with only an
+// in-list perspective() camera; BakeOrigin at stamp time makes
+// Bake(2D)*Bake(proj) equal Bake(2D*proj), so this fold matches the
+// stamp-time flatten in boxTransformAccum when no ancestor camera applies.
+// Callers that also store the side matrix use parseTransformList3D instead.
 func parseTransformList(value string, fontSize float64) (Matrix2D, float64, float64, bool, bool) {
+	matrix, xPct, yPct, has, ok, accum3D, has3D := parseTransformList3D(value, fontSize)
+	if ok && has3D {
+		flat, _ := accum3D.flatten3D(0, 0, accum3D.selfPerspectiveDist())
+
+		matrix = matrix.Mul(flat)
+	}
+
+	return matrix, xPct, yPct, has, ok
+}
+
+// parseTransformList3D additionally returns the accumulated 3D side matrix
+// (identity when no 3D function parsed). The 2D bake then excludes the pure
+// 3D projection; boxTransformAccum flattens the side matrix at stamp time
+// with the nearest ancestor perspective camera when one applies.
+func parseTransformList3D(value string, fontSize float64) (Matrix2D, float64, float64, bool, bool, matrix3D, bool) {
 	value = strings.TrimSpace(value)
 	if value == "" {
-		return IdentityMatrix(), math.NaN(), math.NaN(), false, false
+		return IdentityMatrix(), math.NaN(), math.NaN(), false, false, matrix3D{}, false //nolint:exhaustruct // intentional zero fields
 	}
 
 	if strings.EqualFold(value, cssDisplayNone) {
-		return IdentityMatrix(), math.NaN(), math.NaN(), false, true
+		return IdentityMatrix(), math.NaN(), math.NaN(), false, true, matrix3D{}, false //nolint:exhaustruct // intentional zero fields
 	}
 
 	matrix := IdentityMatrix()
 	has := false
 	accXPct, accYPct := math.NaN(), math.NaN()
 	rest := value
+	accum3D := identity3D()
+	has3D := false
 
 	for {
 		rest = strings.TrimSpace(rest)
@@ -335,23 +407,29 @@ func parseTransformList(value string, fontSize float64) (Matrix2D, float64, floa
 
 		name, args, next, pok := splitTransformFunc(rest)
 		if !pok {
-			return IdentityMatrix(), math.NaN(), math.NaN(), false, false
+			return IdentityMatrix(), math.NaN(), math.NaN(), false, false, matrix3D{}, false //nolint:exhaustruct // intentional zero fields
 		}
 
-		funcMatrix, xPctVal, yPctVal, funcOK := parseOneTransformFunc(name, args, fontSize)
+		funcMatrix, xPctVal, yPctVal, func3D, funcHas3D, funcOK := parseOneTransformFunc(name, args, fontSize)
 		if !funcOK {
-			return IdentityMatrix(), math.NaN(), math.NaN(), false, false
+			return IdentityMatrix(), math.NaN(), math.NaN(), false, false, matrix3D{}, false //nolint:exhaustruct // intentional zero fields
 		}
 
 		// Left-to-right post-multiply: M = M * Fi
 		matrix = matrix.Mul(funcMatrix)
+
+		if funcHas3D {
+			accum3D = accum3D.mul(func3D)
+			has3D = true
+		}
+
 		accXPct = mergePercentAccum(accXPct, xPctVal)
 		accYPct = mergePercentAccum(accYPct, yPctVal)
 		has = true
 		rest = next
 	}
 
-	return matrix, accXPct, accYPct, has, true
+	return matrix, accXPct, accYPct, has, true, accum3D, has3D
 }
 
 func splitTransformFunc(s string) (string, string, string, bool) {
@@ -375,12 +453,14 @@ func splitTransformFunc(s string) (string, string, string, bool) {
 }
 
 // scanTransformFuncName returns the length of the leading identifier of a
-// transform function name (letters and hyphens).
+// transform function name (letters, digits, and hyphens: rotate3d and
+// matrix3d carry digits).
 func scanTransformFuncName(text string) int {
 	idx := 0
 
 	for idx < len(text) && ((text[idx] >= 'a' && text[idx] <= 'z') ||
-		(text[idx] >= 'A' && text[idx] <= 'Z') || text[idx] == '-') {
+		(text[idx] >= 'A' && text[idx] <= 'Z') || text[idx] == '-' ||
+		(text[idx] >= '0' && text[idx] <= '9')) {
 		idx++
 	}
 
@@ -407,31 +487,44 @@ func scanTransformParens(text string) (string, string, bool) {
 	return "", "", false
 }
 
-func parseOneTransformFunc(name, args string, fontSize float64) (Matrix2D, float64, float64, bool) {
+func parseOneTransformFunc(name, args string, fontSize float64) (Matrix2D, float64, float64, matrix3D, bool, bool) {
 	parts := splitTransformArgs(args)
 
 	switch name {
 	case "matrix":
 		m, ok := parseMatrixFunc(parts)
 
-		return m, math.NaN(), math.NaN(), ok
+		return m, math.NaN(), math.NaN(), matrix3D{}, false, ok
 	case "translate", transformFuncTranslatex, "translatey":
-		return parseTranslateFunc(name, parts, fontSize)
+		m, xPct, yPct, ok := parseTranslateFunc(name, parts, fontSize)
+
+		return m, xPct, yPct, matrix3D{}, false, ok
+	case "translate3d":
+		m, xPct, yPct, side, ok := parseTranslate3DFunc(parts, fontSize)
+
+		return m, xPct, yPct, side, ok, ok
 	case "scale", transformFuncScalex, "scaley":
 		m, ok := parseScaleFunc(name, parts)
 
-		return m, math.NaN(), math.NaN(), ok
+		return m, math.NaN(), math.NaN(), matrix3D{}, false, ok
+	case "scale3d":
+		m, side, ok := parseScale3DFunc(parts)
+
+		return m, math.NaN(), math.NaN(), side, ok, ok
 	case "rotate":
 		m, ok := parseRotateFunc(parts)
 
-		return m, math.NaN(), math.NaN(), ok
+		return m, math.NaN(), math.NaN(), matrix3D{}, false, ok
 	case "skew", transformFuncSkewx, "skewy":
 		m, ok := parseSkewFunc(name, parts)
 
-		return m, math.NaN(), math.NaN(), ok
+		return m, math.NaN(), math.NaN(), matrix3D{}, false, ok
 	default:
-		// 3D / perspective / matrix3d: reject (non-goal)
-		return Matrix2D{}, math.NaN(), math.NaN(), false //nolint:exhaustruct // intentional zero fields
+		if m3, ok := parse3DFunc(name, args, fontSize); ok {
+			return IdentityMatrix(), math.NaN(), math.NaN(), m3, true, true
+		}
+
+		return Matrix2D{}, math.NaN(), math.NaN(), matrix3D{}, false, false //nolint:exhaustruct // intentional zero fields
 	}
 }
 
@@ -1139,7 +1232,7 @@ func stampBoxTransforms(boxNode *box, parentAccum Matrix2D, ops []Op) {
 	}
 
 	covered := make([]bool, len(ops))
-	stampBoxTransformsRec(boxNode, parentAccum, ops, covered)
+	stampBoxTransformsRec(boxNode, parentAccum, nil, nil, nil, ops, covered)
 }
 
 // restampBoxTransforms rebases already-stamped transforms after pagination or
@@ -1191,29 +1284,75 @@ func withPercentTranslate(sty *ResolvedStyle, boxNode *box) Matrix2D {
 }
 
 // boxTransformAccum composes one box's baked transform onto its parent.
-func boxTransformAccum(boxNode *box, parentAccum Matrix2D) Matrix2D {
+// parent is the tree parent (motion reference), perspAncestor the nearest
+// ancestor carrying the perspective property, and positionedAncestor the
+// nearest positioned ancestor; the stamp walk threads all three down because
+// boxes carry no parent pointer. The motion-path local matrix folds in
+// before the origin bake (Bake(local*tform) == Bake(local)*Bake(tform)), and
+// a stored 3D side matrix flattens after the 2D bake under the ancestor
+// camera, mirroring the upstream flat model.
+func boxTransformAccum(boxNode *box, parentAccum Matrix2D, parent, perspAncestor, positionedAncestor *box) Matrix2D {
 	sty := boxNode.style
 
-	if sty == nil || !sty.HasTransform {
+	if sty == nil {
 		return parentAccum
 	}
 
-	tform := withPercentTranslate(sty, boxNode)
+	hasMotion := sty.Offset != "" || sty.OffsetPath != "" || sty.OffsetDistance != "" ||
+		sty.OffsetRotate != "" || sty.OffsetAnchor != "" || sty.OffsetPosition != ""
+
+	if !sty.HasTransform && !sty.HasTransform3D && !hasMotion {
+		return parentAccum
+	}
+
+	tform := IdentityMatrix()
+	if sty.HasTransform {
+		tform = withPercentTranslate(sty, boxNode)
+	}
+
 	originX, originY := resolveTransformOrigin(sty.TransformOrigin, boxNode)
+
+	if hasMotion {
+		if local, ok := motionLocalForBox(sty, boxNode, parent, positionedAncestor, originX, originY); ok {
+			tform = local.Mul(tform)
+		}
+	}
+
 	baked := BakeOrigin(tform, originX, originY)
+
+	if sty.HasTransform3D {
+		chain := matrix3D(sty.Transform3D)
+		dist, vanishX, vanishY := perspectiveCameraForBox(perspAncestor, chain, originX, originY)
+		proj, _ := chain.flatten3D(vanishX-originX, vanishY-originY, dist)
+		baked = baked.Mul(BakeOrigin(proj, originX, originY))
+	}
 
 	return parentAccum.Mul(baked)
 }
 
-func stampBoxTransformsRec(boxNode *box, parentAccum Matrix2D, ops []Op, covered []bool) {
+func stampBoxTransformsRec(
+	boxNode *box, parentAccum Matrix2D, parent, perspAncestor, positionedAncestor *box, ops []Op, covered []bool,
+) {
 	if boxNode == nil {
 		return
 	}
 
-	accum := boxTransformAccum(boxNode, parentAccum)
+	accum := boxTransformAccum(boxNode, parentAccum, parent, perspAncestor, positionedAncestor)
+
+	childPersp, childPositioned := perspAncestor, positionedAncestor
+
+	if sty := boxNode.style; sty != nil {
+		if sty.HasPerspective {
+			childPersp = boxNode
+		}
+
+		if sty.Position != "" && sty.Position != positionStatic {
+			childPositioned = boxNode
+		}
+	}
 
 	for _, c := range boxNode.children {
-		stampBoxTransformsRec(c, accum, ops, covered)
+		stampBoxTransformsRec(c, accum, boxNode, childPersp, childPositioned, ops, covered)
 	}
 
 	// Mark child-owned ranges, stamp exclusive ops, then clear for siblings.
@@ -1221,12 +1360,53 @@ func stampBoxTransformsRec(boxNode *box, parentAccum Matrix2D, ops []Op, covered
 		markBoxOpsCovered(c, ops, covered, true)
 	}
 
-	stampExclusiveTransformOps(boxNode, accum, ops, covered)
+	if backfaceCulledForBox(boxNode) {
+		zeroExclusiveBackfaceOps(boxNode, ops, covered)
+	} else {
+		stampExclusiveTransformOps(boxNode, accum, ops, covered)
+	}
+
 	stampExclusiveOpacityOps(boxNode, ops, covered)
 	stampCoveredOpacityOps(boxNode, ops, covered)
 
 	for _, c := range boxNode.children {
 		markBoxOpsCovered(c, ops, covered, false)
+	}
+}
+
+// backfaceCulledForBox reports whether the box's own face turns away from the
+// viewer under backface-visibility:hidden. Facing comes from the stored 3D
+// side matrix; 2D content (no side matrix) never culls.
+func backfaceCulledForBox(boxNode *box) bool {
+	sty := boxNode.style
+	if sty == nil || !sty.HasTransform3D || !boxOwnsOps(boxNode) {
+		return false
+	}
+
+	_, facing := matrix3D(sty.Transform3D).flatten3D(0, 0, 0)
+
+	return BackfaceCulled(facing, sty.BackfaceVisibility)
+}
+
+// zeroExclusiveBackfaceOps hides one box's exclusive ops by deactivating them
+// (Kind = OpKindNoop, skipped by paint) so no ink or text reaches the PDF.
+// Child-owned ops keep their own visibility.
+func zeroExclusiveBackfaceOps(boxNode *box, ops []Op, covered []bool) {
+	end := boxNode.opEnd
+	if end >= len(ops) {
+		end = len(ops) - 1
+	}
+
+	for idx := boxNode.opStart; idx <= end; idx++ {
+		if covered[idx] {
+			continue
+		}
+
+		ops[idx].Kind = OpKindNoop
+		ops[idx].W, ops[idx].H = 0, 0
+		ops[idx].setXform(IdentityMatrix())
+		ops[idx].XformSet = false
+		ops[idx].setPaintOpacity(0)
 	}
 }
 

@@ -989,6 +989,10 @@ func applyBorderGroup(
 		return true
 	}
 
+	if ApplyCornerShapeProps(style, prop, value, fsize, setCornerShapeField) {
+		return true
+	}
+
 	switch prop {
 	case "border":
 		return applyBorderAllSides(style, value, fsize)
@@ -1012,10 +1016,30 @@ func applyBorderGroup(
 	case "border-image", "border-image-source", "border-image-slice",
 		"border-image-width", "border-image-outset", "border-image-repeat":
 		return applyBorderImageProps(style, prop, value)
+	case "mask-border", "mask-border-source", "mask-border-slice",
+		"mask-border-width", "mask-border-outset", "mask-border-repeat", "mask-border-mode",
+		"-webkit-mask-box-image", "-webkit-mask-box-image-outset", "-webkit-mask-box-image-repeat",
+		"-webkit-mask-box-image-slice", "-webkit-mask-box-image-source", "-webkit-mask-box-image-width":
+		return applyMaskBorderProps(style, prop, value)
 	case "border-radius":
 		return setBorderRadius(style, value, fsize)
 	default:
 		return false
+	}
+}
+
+// setCornerShapeField stores one physical corner shape by index:
+// 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left.
+func setCornerShapeField(style *ResolvedStyle, corner int, kValue float64, keyword string) {
+	switch corner {
+	case 0:
+		style.CornerShapeTopLeft, style.CornerShapeTopLeftKeyword = kValue, keyword
+	case 1:
+		style.CornerShapeTopRight, style.CornerShapeTopRightKeyword = kValue, keyword
+	case 2:
+		style.CornerShapeBottomRight, style.CornerShapeBottomRightKeyword = kValue, keyword
+	case 3:
+		style.CornerShapeBottomLeft, style.CornerShapeBottomLeftKeyword = kValue, keyword
 	}
 }
 
@@ -1883,7 +1907,8 @@ func applyTransformGroup(
 
 		return true
 	case "transform-box", "transform-style", "perspective", "perspective-origin",
-		"backface-visibility":
+		"backface-visibility",
+		"offset", "offset-path", "offset-distance", "offset-rotate", "offset-anchor", "offset-position":
 		return applyLeftoversProps(style, prop, value, fsize)
 	default:
 		if applyAdvancedProps(style, prop, value, fsize) {
@@ -1899,13 +1924,15 @@ func applyTransformGroup(
 // applyTransformListValue stores a parsed transform list and its translate
 // percents. Animations/transitions are ignored: cascaded static value only.
 func applyTransformListValue(style *ResolvedStyle, value string, fsize float64) {
-	matrix, xPercent, yPercent, has, ok := parseTransformList(value, fsize)
+	matrix, xPercent, yPercent, has, ok, side, has3D := parseTransformList3D(value, fsize)
 	if !ok {
 		return
 	}
 
 	style.Transform = matrix
 	style.HasTransform = has
+	style.Transform3D = [16]float64(side)
+	style.HasTransform3D = has3D
 
 	accumulateTranslateXPercent(style, xPercent)
 	accumulateTranslateYPercent(style, yPercent)

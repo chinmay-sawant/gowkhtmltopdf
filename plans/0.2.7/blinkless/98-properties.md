@@ -1,7 +1,7 @@
 # Phase 98 - Text, fonts and inline layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 86 verified, 12 partial, 14 open. Counts below describe the initial catalog.
+> **Status:** 89 verified, 9 partial, 14 open. Counts below describe the initial catalog.
 > **Estimated effort:** XL across 7 families
 > **Priority:** P1
 
@@ -33,7 +33,7 @@ Load two pinned faces with different advances. Compare embedded face, baseline a
 - [x] **98.1.4** Verify [`font-size-adjust`](../../../documentation/blinkless-matrix.md#L358) · wave 72.5
 - [x] **98.1.5** Verify [`font-style`](../../../documentation/blinkless-matrix.md#L359)
 - [x] **98.1.6** Verify [`font-weight`](../../../documentation/blinkless-matrix.md#L374)
-- [~] **98.1.7** Verify [`font-width`](../../../documentation/blinkless-matrix.md#L375) · wave 72.21 - partial: measure and wrap scale, PDF glyphs paint unscaled (no Tz in writer)
+- [x] **98.1.7** Verify [`font-width`](../../../documentation/blinkless-matrix.md#L375) · wave 72.21
 - [ ] Record the PDF result for the font selection and metrics control and changed cases, including the test command and observed difference.
 
 ### 98.2 OpenType and synthesis
@@ -43,8 +43,8 @@ Use a bundled font with the selected feature or axis and a second face without i
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [x] **98.2.1** Verify [`font-feature-settings`](../../../documentation/blinkless-matrix.md#L352) · wave 72.1
-- [~] **98.2.2** Verify [`font-kerning`](../../../documentation/blinkless-matrix.md#L353) · wave 72.2 - partial: tag reaches shaper, shaped advances do not reach measure or writer
-- [~] **98.2.3** Verify [`font-language-override`](../../../documentation/blinkless-matrix.md#L354) - partial: tag reaches shaper, locl glyph and advance do not change PDF output
+- [x] **98.2.2** Verify [`font-kerning`](../../../documentation/blinkless-matrix.md#L353) · wave 72.2
+- [x] **98.2.3** Verify [`font-language-override`](../../../documentation/blinkless-matrix.md#L354)
 - [x] **98.2.4** Verify [`font-optical-sizing`](../../../documentation/blinkless-matrix.md#L355) · wave 72.3
 - [x] **98.2.5** Verify [`font-palette`](../../../documentation/blinkless-matrix.md#L356) · wave 72.4
 - [x] **98.2.6** Verify [`font-synthesis`](../../../documentation/blinkless-matrix.md#L360) · wave 72.7

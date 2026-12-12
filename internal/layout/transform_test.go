@@ -128,7 +128,7 @@ func TestParseTransformMatrixAndSkew(t *testing.T) {
 	}
 }
 
-func TestParseTransformNoneAnd3DRejected(t *testing.T) {
+func TestParseTransformNoneAnd3DAccepted(t *testing.T) {
 	t.Parallel()
 
 	matNone, xNone, yNone, has, isOK := parseTransformList("none", 12)
@@ -140,14 +140,20 @@ func TestParseTransformNoneAnd3DRejected(t *testing.T) {
 		t.Fatalf("none: ok=%v has=%v", isOK, has)
 	}
 
-	matBad, xBad, yBad, hasBad, isBadOK := parseTransformList("translate3d(1px,2px,3px)", 12)
-	_ = matBad
-	_ = xBad
-	_ = yBad
-	_ = hasBad
+	// translate3d: the plane part (1px,2px) bakes into the 2D matrix in pt;
+	// tz rides the 3D side channel and is invisible orthographically.
+	mat3d, _, _, has3d, is3dOK := parseTransformList("translate3d(1px,2px,3px)", 12)
+	if !is3dOK || !has3d {
+		t.Fatalf("translate3d: ok=%v has=%v, want accepted", is3dOK, has3d)
+	}
 
-	if isBadOK {
-		t.Fatal("3d transform should be rejected")
+	if x, y := mat3d.Apply(0, 0); math.Abs(x-pxToPt(1)) > 1e-9 || math.Abs(y-pxToPt(2)) > 1e-9 {
+		t.Fatalf("translate3d plane = (%v,%v), want (%v,%v)", x, y, pxToPt(1), pxToPt(2))
+	}
+
+	_, _, _, _, _, side, sideOK := parseTransformList3D("translate3d(1px,2px,3px)", 12)
+	if !sideOK || math.Abs(side[11]-pxToPt(3)) > 1e-9 {
+		t.Fatalf("translate3d side tz = %v ok=%v, want %v", side[11], sideOK, pxToPt(3))
 	}
 }
 

@@ -170,6 +170,8 @@ func (e *engine) clipOverflowTree(boxNode *box, clip *clipRect) {
 	for _, child := range boxNode.children {
 		e.clipOverflowTree(child, next)
 	}
+
+	e.clipDeprecatedRect(boxNode)
 }
 
 func (e *engine) clipBoxContents(boxNode *box, clip clipRect) {

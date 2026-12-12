@@ -3,6 +3,7 @@ package layout
 
 import (
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
@@ -60,6 +61,8 @@ func (e *engine) buildMulticol(node *html.Node, style ResolvedStyle, availW, x, 
 
 		curY = e.flowMulticolSegment(boxNode, seg.nodes, style, nCols, colW, gap, contentX, yPos, curY)
 	}
+
+	e.deferFloatsToColumns(boxNode, contentX, colW, gap, nCols)
 
 	curY = clampMulticolHeight(curY, style, e)
 	boxNode.height = curY
@@ -853,4 +856,93 @@ func (e *engine) emitColumnRules(style ResolvedStyle, contentX, colW, gap float6
 		ruleX := contentX + float64(i+1)*(colW+gap) - gap/2
 		e.emitBorderLine(ruleX, yTop, 0, lineH, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
 	}
+}
+
+// --- float-defer (99.5.3) ---
+// Port of upstream float_defer.go deferFloatsToColumns, adapted to the
+// flat ResolvedStyle.FloatDefer string. The declaration handler lives
+// in style_float_page_props.go (applyFloatPageProps arm calling
+// parseFloatDefer below); that wiring is reported, not edited here.
+
+const floatDeferEps = 1e-9
+
+// parseFloatDefer validates a float-defer value: `<integer> | last |
+// none`. none (and a rejected token) leave the stored value alone;
+// the handler distinguishes via ok.
+func parseFloatDefer(raw string) (string, bool) {
+	word := strings.ToLower(strings.TrimSpace(raw))
+
+	switch word {
+	case cssDisplayNone:
+		return "", true
+	case "last":
+		return word, true
+	}
+
+	number, err := strconv.Atoi(strings.TrimPrefix(word, "+"))
+	if err != nil {
+		return "", false
+	}
+
+	return strconv.Itoa(number), true
+}
+
+// deferFloatsToColumns moves each floated child of a multicol
+// container that declares float-defer to a later column. An integer N
+// moves it N columns to the right and `last` moves it to the last
+// column. A float already in the last column stays there, which is
+// also where a float lands when fewer than N columns follow it. The
+// float keeps its own y. Outside a multicol container there is no
+// later column, so the float stays where it is. Lite: the float's
+// recorded exclusion is not replayed into the new column (upstream
+// lite rule is the same).
+func (e *engine) deferFloatsToColumns(boxNode *box, contentX, colW, gap float64, nCols int) {
+	step := colW + gap
+	if step <= 0 || nCols < 2 {
+		return
+	}
+
+	for _, child := range boxNode.children {
+		if child == nil || child.style == nil || child.style.Float == cssDisplayNone {
+			continue
+		}
+
+		target, ok := floatDeferTarget(child.style.FloatDefer, columnOf(child.x, contentX, step), nCols)
+		if !ok {
+			continue
+		}
+
+		delta := float64(target)*step + contentX - child.x
+		if math.Abs(delta) < floatDeferEps {
+			continue
+		}
+
+		e.shiftBoxOps(child, delta, 0)
+		child.x += delta
+	}
+}
+
+// columnOf is the index of the column whose left edge is nearest to x.
+func columnOf(x, contentX, step float64) int {
+	return int(math.Round((x - contentX) / step))
+}
+
+// floatDeferTarget returns the column a float with the given
+// float-defer value ends up in, clamped to the last column.
+func floatDeferTarget(value string, column, nCols int) (int, bool) {
+	last := nCols - 1
+
+	switch value {
+	case "":
+		return 0, false
+	case "last":
+		return last, true
+	}
+
+	count, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, false
+	}
+
+	return min(max(column+count, 0), last), true
 }

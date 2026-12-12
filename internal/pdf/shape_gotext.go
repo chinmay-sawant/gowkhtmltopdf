@@ -73,6 +73,131 @@ func ShapeRunWithFeaturesLanguage(
 	return ShapedRun{Text: text, Runes: runes, Advances: advances}
 }
 
+// ShapedGlyph is one glyph from OpenType shaping: the glyph id the shaper
+// picked, the Unicode the reverse cmap assigns to it (0 when none), the
+// shaped advance in points at the requested size, and the rune cluster in
+// the source text this glyph came from.
+type ShapedGlyph struct {
+	GlyphID      uint16
+	Rune         rune
+	Advance      float64
+	ClusterStart int
+	ClusterLen   int
+}
+
+// shapedMeasureSize is the fixed-point size (64pt in 26.6) glyph advances
+// are read at. Reading at one size and scaling keeps subpixel kern and
+// ligature deltas that a 1em read would round away. This mirrors the
+// Blinkless upstream KerningAdjustment (internal/fonts/kerning.go:42).
+const shapedMeasureSize = 64 * 64
+
+// maxShapeRunBytes bounds one shaping run for measure. Longer runs return
+// false so callers keep their per-rune advances.
+const maxShapeRunBytes = 1 << 20
+
+// ShapeGlyphsWithFeaturesLanguage shapes text on one face and returns the
+// shaped glyphs with real shaper advances (GPOS kern, ligature glyph
+// advances, substituted glyph advances), not per-rune hmtx advances of the
+// reverse-cmap text. False when the face cannot shape or the run is out of
+// bounds. Callers gate this to runs with explicit features or a language
+// override so plain text keeps the per-rune fast path.
+func ShapeGlyphsWithFeaturesLanguage(
+	text string, fnt *Font, size float64, features []shaping.FontFeature, lang string,
+) ([]ShapedGlyph, bool) {
+	if text == "" || fnt == nil || len(text) > maxShapeRunBytes {
+		return nil, false
+	}
+
+	feats := mergeFontFeatures(text, features)
+	langOverride := shapingLanguageOverride(lang)
+
+	if !fnt.hasGSUB() && !fnt.hasGPOS() && len(feats) == 0 && langOverride == "" {
+		return nil, false
+	}
+
+	face, faceOK := fnt.gotextFace()
+	if !faceOK {
+		return nil, false
+	}
+
+	seg, segOK := segmenterPool.Get().(*shaping.Segmenter)
+	if !segOK {
+		return nil, false
+	}
+
+	defer segmenterPool.Put(seg)
+
+	shaper, shaperOK := shaperPool.Get().(*shaping.HarfbuzzShaper)
+	if !shaperOK {
+		return nil, false
+	}
+
+	defer shaperPool.Put(shaper)
+
+	input := shapingInput([]rune(text), face, feats, langOverride)
+	input.Size = shapedMeasureSize
+	inputs := seg.Split(input, singleFaceMap{face})
+	rev := fnt.reverseCmap()
+	glyphs := make([]ShapedGlyph, 0, len(text))
+
+	for _, inVal := range inputs {
+		if inVal.Face == nil {
+			inVal.Face = face
+		}
+
+		inVal.FontFeatures = feats
+		out := shaper.Shape(inVal)
+
+		for _, g := range out.Glyphs {
+			if g.GlyphID == gtfont.EmptyGlyph {
+				continue
+			}
+
+			gid := uint16(g.GlyphID) //nolint:gosec // font cmap ids are uint16; wider ids cannot reverse-map
+			glyphs = append(glyphs, ShapedGlyph{
+				GlyphID:      gid,
+				Rune:         rev[gid],
+				Advance:      float64(g.Advance) / shapedMeasureSize * size,
+				ClusterStart: g.TextIndex(),
+				ClusterLen:   g.RunesCount(),
+			})
+		}
+	}
+
+	if len(glyphs) == 0 {
+		return nil, false
+	}
+
+	return glyphs, true
+}
+
+// ShapedAdvanceWithFeaturesLanguage returns the total shaped advance of
+// text on fnt at size, or false when shaping is unavailable.
+func ShapedAdvanceWithFeaturesLanguage(
+	text string, fnt *Font, size float64, features []shaping.FontFeature, lang string,
+) (float64, bool) {
+	glyphs, ok := ShapeGlyphsWithFeaturesLanguage(text, fnt, size, features, lang)
+	if !ok {
+		return 0, false
+	}
+
+	var total float64
+
+	for _, g := range glyphs {
+		total += g.Advance
+	}
+
+	return total, true
+}
+
+// ShapedAdvanceSettings is ShapedAdvanceWithFeaturesLanguage with a CSS
+// feature-settings string, for layout callers that carry the canonical
+// settings string on the style and op.
+func ShapedAdvanceSettings(text string, fnt *Font, size float64, featureSettings, lang string) (float64, bool) {
+	return ShapedAdvanceWithFeaturesLanguage(
+		text, fnt, size, ParseFontFeatureSettings(featureSettings), lang)
+}
+
 // ShapeTextFont shapes s for PDF/image emission using OpenType when f has a
 // GSUB table and reverse-cmap can map every shaped glyph to Unicode. Otherwise
 // it falls back to presentation-form ShapeText.
@@ -483,6 +608,18 @@ func (f *Font) hasGSUB() bool {
 	f.ensureParsed()
 
 	_, ok := f.tables["GSUB"]
+
+	return ok
+}
+
+func (f *Font) hasGPOS() bool {
+	if f == nil {
+		return false
+	}
+
+	f.ensureParsed()
+
+	_, ok := f.tables["GPOS"]
 
 	return ok
 }
