@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<!--
+  prop-118 - separate property demo file 118 of 125 (5 properties per file).
+  Properties 586-590 of 625: text-overflow, text-rendering, text-shadow, text-spacing, text-spacing-trim.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 586-590 of 625: text-overflow to text-spacing-trim</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 586 to 590 of 625</h1>
+      <p>Separate property data · file 118 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-118</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">586</td>
+        <td class="prop"><code>text-overflow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-overflow: ellipsis</code> and single-line hidden overflow, a supporting renderer would show three dots at the clipped end instead of a hard cut. In this print the ellipsis box shows three dots at its clipped end, while the clip box lets the text run past its right border instead of cutting it at the edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">ellipsis</span><div style="width:98px;height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow: ellipsis;">A long line past edge</div></div><div><span class="cap">clip</span><div style="width:98px;height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow: clip;">A long line past edge</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">587</td>
+        <td class="prop"><code>text-rendering</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-rendering: optimizeLegibility</code> a supporting renderer may enable kerning and ligatures, so pairs like ffi can join. Compare with default rendering on the right; expect only a subtle difference, if any.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">optimizeLegibility</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-rendering: optimizeLegibility;">ffi office</span></div></div><div><span class="cap">auto</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-rendering: auto;">ffi office</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">588</td>
+        <td class="prop"><code>text-shadow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-shadow: 2px 2px 0 #f2b705</code> a solid yellow copy of the letters shows shifted two pixels right and down behind the dark text, with no blur.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">shadow</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:14pt;font-weight:bold;"><span style="text-shadow: 2px 2px 0 #f2b705;">Shadow</span></div></div><div><span class="cap">plain</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:14pt;font-weight:bold;">Shadow</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">589</td>
+        <td class="prop"><code>text-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-spacing: trim-start</code> the leading space before CJK punctuation at the start of a line is trimmed. This PDF catalog entry is implemented, as the row meta shows; this short Latin sample has no CJK punctuation at the line start, so little trim is visible in the box.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:12pt;"><span style="text-spacing: trim-start;">Trim start sample</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">590</td>
+        <td class="prop"><code>text-spacing-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-spacing-trim: space-all</code> a supporting renderer removes the extra space around CJK punctuation on both sides. The line carries the declaration; expect little or no visible change in this PDF output.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:12pt;"><span style="text-spacing-trim: space-all;">Space all sample.</span></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 118 of 125 in testdata/properties. Properties 586-590 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-118.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

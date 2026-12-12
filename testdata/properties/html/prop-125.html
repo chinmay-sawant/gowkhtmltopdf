@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<!--
+  prop-125 - separate property demo file 125 of 125 (5 properties per file).
+  Properties 621-625 of 625: x, y, z-index, zoom, page.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 621-625 of 625: x to page</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 621 to 625 of 625</h1>
+      <p>Separate property data · file 125 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-125</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">621</td>
+        <td class="prop"><code>x</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>x: 14px</code> on the SVG rect, the left edge of the rect sits 14px from the SVG origin instead of at the edge. The dashed line marks the origin; the blue block prints shifted right from the dashed origin line in this output.</td>
+        <td class="effect"><svg width="100%" height="36" viewBox="0 0 120 36" style="border:1px solid #b8c0cc;background:#fff;"><line x1="1" y1="2" x2="1" y2="34" stroke="#e4572e" stroke-width="1" stroke-dasharray="3 2"/><rect y="6" width="44" height="24" style="x: 14px; fill: #1f4b99;"/></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">622</td>
+        <td class="prop"><code>y</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>y: 10px</code> on the SVG rect, the top edge of the rect sits 10px down from the SVG origin instead of at the edge. The dashed line marks the origin; the blue block prints shifted down from the dashed origin line in this output.</td>
+        <td class="effect"><svg width="100%" height="36" viewBox="0 0 120 36" style="border:1px solid #b8c0cc;background:#fff;"><line x1="2" y1="1" x2="118" y2="1" stroke="#e4572e" stroke-width="1" stroke-dasharray="3 2"/><rect x="20" width="44" height="24" style="y: 10px; fill: #1f4b99;"/></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">623</td>
+        <td class="prop"><code>z-index</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>z-index: 2</code> on the orange box, the orange box paints on top where the two positioned boxes overlap. Compare with the orange box behind on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">orange on top</span><div style="position:relative;height:48px;border:1px solid #b8c0cc;background:#fff;"><div style="position:absolute;left:6px;top:6px;width:58px;height:24px;background:#1f4b99;"></div><div style="position:absolute;left:34px;top:14px;width:58px;height:24px;background:#e4572e;z-index: 2;"></div></div></div><div><span class="cap">orange behind</span><div style="position:relative;height:48px;border:1px solid #b8c0cc;background:#fff;"><div style="position:absolute;left:6px;top:6px;width:58px;height:24px;background:#1f4b99;z-index: 2;"></div><div style="position:absolute;left:34px;top:14px;width:58px;height:24px;background:#e4572e;z-index: 1;"></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">624</td>
+        <td class="prop"><code>zoom</code><div class="meta">PDF catalog: partial · Blinkless: implemented</div></td>
+        <td class="desc">With <code>zoom: 150%</code> the text inside prints one and a half times larger than normal. Compare with the normal-size sample on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">zoom 150%</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="zoom: 150%;">Zoomed</span></div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;">Normal</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">625</td>
+        <td class="prop"><code>page</code><div class="meta">PDF catalog: implemented · Blinkless: intentionally ignored</div></td>
+        <td class="desc">With <code>page: cover</code> on an element in print, the renderer should place that element on a page using the named page box called cover, so that sheet can have its own size and margins. The box carries the declaration; the named-page effect cannot show inside this one cell and only applies to the printed page the element lands on.</td>
+        <td class="effect"><div style="height:40px;line-height:40px;border:1px solid #b8c0cc;background:#dbeafe;font-size:10pt;text-align:center;"><span style="page: cover;">page: cover - named page box</span></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 125 of 125 in testdata/properties. Properties 621-625 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-125.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

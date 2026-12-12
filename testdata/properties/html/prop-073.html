@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!--
+  prop-073 - separate property demo file 73 of 125 (5 properties per file).
+  Properties 361-365 of 625: line-height, line-height-step, line-padding,
+  line-snap, link-parameters.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 361-365 of 625: line-height to link-parameters</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 361 to 365 of 625</h1>
+      <p>Separate property data · file 73 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-073</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">361</td>
+        <td class="prop"><code>line-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-height: 2</code> the gap between the two text lines doubles, so the lines sit far apart in a tall box. Compare with the tight normal leading beside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">line-height 2</span><div style="font-size:9pt;line-height:2;background:#dbeafe;text-align:center;">Line one<br>Line two</div></div><div><span class="cap">normal</span><div style="font-size:9pt;line-height:1.2;background:#f1f5f9;text-align:center;">Line one<br>Line two</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">362</td>
+        <td class="prop"><code>line-height-step</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-height-step: 18px</code> line boxes snap to an 18px step so lines land on a regular rhythm. The two lines below carry the declaration as a label for that stepped leading in print.</td>
+        <td class="effect"><div style="font-size:9pt;line-height-step:18px;background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;">Stepped line one<br>Stepped line two</div></td>
+      </tr>
+      <tr>
+        <td class="idx">363</td>
+        <td class="prop"><code>line-padding</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-padding: 4px</code> extra padding is added around each line box. The highlighted text line below carries the declaration; the expected PDF effect is breathing room around the line.</td>
+        <td class="effect"><div style="font-size:10pt;background:#f8fafc;border:1px solid #94a3b8;padding:6px 7px;line-padding:4px;"><span style="background:#fde68a;">Padded line text</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">364</td>
+        <td class="prop"><code>line-snap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-snap: baseline</code> lines snap so their baselines align to the grid. The two text lines below carry the declaration as a label for baseline snapping in print layout.</td>
+        <td class="effect"><div style="font-size:9pt;line-height:1.4;background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;line-snap:baseline;">Baseline snap one<br>Baseline snap two</div></td>
+      </tr>
+      <tr>
+        <td class="idx">365</td>
+        <td class="prop"><code>link-parameters</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>link-parameters: payment</code> a link carries extra parameters for the PDF link annotation. This is not a visible box style, so the link below carries the declaration; the expected PDF effect is the extra link parameters on the annotation.</td>
+        <td class="effect"><div style="height:38px;background:#f8fafc;border:1px solid #94a3b8;text-align:center;padding-top:10px;"><a href="#" style="color:#1f4b99;link-parameters:payment;">Link with parameters</a></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 73 of 125 in testdata/properties. Properties 361-365 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-073.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!--
+  prop-106 - separate property demo file 106 of 125 (5 properties per file).
+  Properties 526-530 of 625: shape-outside (526), shape-padding (527), shape-rendering (528),
+  size (529), stop-color (530).
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 526-530: shape-outside to stop-color</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p106-wrap {
+      height: 46px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
+      font-size: 8pt; border-radius: 3px; overflow: hidden;
+    }
+    .p106-float {
+      float: left; width: 42px; height: 42px; margin-right: 6px; background: #1f4b99;
+    }
+    .p106-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    .p106-page {
+      height: 40px; border: 2px solid #1f4b99; background: #eef3fb; border-radius: 3px;
+      text-align: center; padding-top: 10px; font-size: 8.5pt;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 526 to 530 of 625</h1>
+      <p>Separate property data · file 106 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-106</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">526</td>
+        <td class="prop"><code>shape-outside</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>shape-outside: circle(50%)</code> on a floated blue box, the text beside it wraps around the circle inside the box instead of around the square box edge. The pair compares text wrapping a circle with text wrapping a plain square float. In the PDF the curved text edge around the circle is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">circle</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);"></div>Text wraps around the round shape beside it here.</div></div>
+            <div><span class="cap">square</span><div class="p106-wrap"><div class="p106-float"></div>Text wraps around the round shape beside it here.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">527</td>
+        <td class="prop"><code>shape-padding</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>shape-padding: 6px</code> inside a shaped float, the area where text may sit inside the shape should be pushed in by 6px on every side. In print here the declaration is on the <code>shape-outside</code> float and the text beside it is external, so it is unaffected: both sides look identical, with text at the same distance from the same circle.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">6px</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);shape-padding:6px;"></div>Text wraps around the round shape beside it here.</div></div>
+            <div><span class="cap">0px</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);shape-padding:0px;"></div>Text wraps around the round shape beside it here.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">528</td>
+        <td class="prop"><code>shape-rendering</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>shape-rendering: crispEdges</code> the edges of the shape should snap to hard pixel edges with no soft anti-aliasing along the sides. With <code>shape-rendering: geometricPrecision</code> the edges are drawn smoothly at their exact positions. In print here crisp and smooth are indistinguishable: both shapes look the same at this size.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">crispEdges</span><div class="p106-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10.5" y="6" width="99" height="26" style="shape-rendering:crispEdges;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">smooth</span><div class="p106-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10.5" y="6" width="99" height="26" style="shape-rendering:geometricPrecision;fill:#1f4b99;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">529</td>
+        <td class="prop"><code>size</code><div class="meta">PDF catalog: implemented (extension) · Blinkless: implemented</div></td>
+        <td class="desc">With <code>size: A4 landscape</code> in a page rule, each PDF page should be A4 size turned sideways, wider than it is tall. The property acts on the page box, not on a normal box, so the cell shows a labelled page-shaped box carrying the declaration. In the PDF the expected result is the landscape A4 page itself.</td>
+        <td class="effect"><div class="p106-page" style="size:A4 landscape;">Page box · size: A4 landscape</div></td>
+      </tr>
+      <tr>
+        <td class="idx">530</td>
+        <td class="prop"><code>stop-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stop-color: #e4572e</code> on the middle stop of a gradient, that part of the gradient should be painted orange, changing from blue through orange to yellow across the bar. In print here the bar renders as one solid yellow bar with no blue or orange bands visible, so the three stop colours do not show as a gradient.</td>
+        <td class="effect"><svg width="100%" height="38" viewBox="0 0 200 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p106g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#1f4b99;"/><stop offset="0.5" style="stop-color:#e4572e;"/><stop offset="1" style="stop-color:#f2b705;"/></linearGradient></defs><rect x="2" y="4" width="196" height="30" rx="3" fill="url(#p106g)"/><text x="100" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Blue orange yellow</text></svg></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 106 of 125 in testdata/properties. Properties 526-530 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-106.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

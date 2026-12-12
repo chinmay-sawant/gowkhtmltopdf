@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!--
+  prop-037 - separate property demo file 37 of 125 (5 properties per file).
+  Properties 181-185 of 625: column-rule-inset-cap-end,
+  column-rule-inset-cap-start, column-rule-inset-end,
+  column-rule-inset-junction, column-rule-inset-junction-end.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 181-185: column-rule-inset-cap-end to column-rule-inset-junction-end</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p37-text { font-size: 8pt; line-height: 1.35; }
+    .p37-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 181 to 185 of 625</h1>
+      <p>Separate property data · file 37 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-037</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">181</td>
+        <td class="prop"><code>column-rule-inset-cap-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-cap-end: round</code> the far end of an inset centre rule is expected to finish with a round cap. This box carries the declaration and a normal rule because the cap only shows where an inset rule ends.</td>
+        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap-end: round;">Cap end label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">182</td>
+        <td class="prop"><code>column-rule-inset-cap-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-cap-start: round</code> the near end of an inset centre rule is expected to start with a round cap. This box carries the declaration and a normal rule because the cap only shows where an inset rule starts.</td>
+        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap-start: round;">Cap start label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">183</td>
+        <td class="prop"><code>column-rule-inset-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-end: 6px</code> the inset centre rule is expected to stop 6px short of the far column edge. This box carries the declaration and a normal rule because the short stop is hard to see without an inset rule.</td>
+        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-end: 6px;">Inset end label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">184</td>
+        <td class="prop"><code>column-rule-inset-junction</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-junction: round</code> the joint where an inset rule meets the column edge is expected to be rounded. This box carries the declaration and a normal rule because the junction only appears where the inset rule meets the edge.</td>
+        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-junction: round;">Junction label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">185</td>
+        <td class="prop"><code>column-rule-inset-junction-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-junction-end: round</code> the far joint where an inset rule meets the column edge is expected to be rounded. This box carries the declaration and a normal rule because the joint only appears at the far inset end.</td>
+        <td class="effect"><div class="p37-frame"><div class="p37-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-junction-end: round;">Junction end label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 37 of 125 in testdata/properties. Properties 181-185 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-037.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

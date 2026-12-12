@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  prop-036 - separate property demo file 36 of 125 (5 properties per file).
+  Properties 176-180 of 625: column-rule, column-rule-break,
+  column-rule-color, column-rule-inset, column-rule-inset-cap.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 176-180: column-rule to column-rule-inset-cap</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p36-text { font-size: 8pt; line-height: 1.35; }
+    .p36-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 176 to 180 of 625</h1>
+      <p>Separate property data · file 36 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-036</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">176</td>
+        <td class="prop"><code>column-rule</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule: 2px solid #e4572e</code> a 2px orange line is drawn in the gutter between the two columns. The plain columns have no line between them.</td>
+        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #e4572e;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">177</td>
+        <td class="prop"><code>column-rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-break: avoid</code> the vertical rule between columns is expected not to break where the columns break across pages. This box carries the declaration beside a normal rule because the break point only appears at a page edge.</td>
+        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #64748b; column-rule-break: avoid;">Rule break label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">178</td>
+        <td class="prop"><code>column-rule-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-color: #e4572e</code> on a blue rule, only the colour of the centre line changes to orange. The grey box keeps a grey centre line.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">orange rule</span><div class="p36-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: solid; column-rule-color: #e4572e;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">grey rule</span><div class="p36-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: solid; column-rule-color: #64748b;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">179</td>
+        <td class="prop"><code>column-rule-inset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset: 5px</code> the centre rule is expected to sit 5px inside the column edges instead of in the middle of the gutter. This box carries the declaration with a normal rule so the label and columns stay visible.</td>
+        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset: 5px;">Inset label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">180</td>
+        <td class="prop"><code>column-rule-inset-cap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-cap: round</code> the ends of an inset centre rule are expected to get round caps where the inset stops short of the column edges. This box carries the declaration because the cap shape only shows at the inset ends.</td>
+        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-cap: round;">Cap label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 36 of 125 in testdata/properties. Properties 176-180 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-036.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

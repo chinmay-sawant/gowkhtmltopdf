@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<!--
+  prop-051 - separate property demo file 51 of 125 (5 properties per file).
+  Properties 251-255 of 625: empty-cells, field-sizing, fill, fill-break,
+  fill-color.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 251-255: empty-cells to fill-color</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p051-table { border-collapse: collapse; font-size: 8pt; }
+    .p051-table td { border: 1px solid #667; padding: 3px 8px; background: #fff; }
+    .p051-input { height: 22px; font-size: 7pt; padding: 1px 3px; }
+    .p051-box {
+      height: 40px; background: #dbeafe; color: #1a1f24; border: 2px solid #1f4b99;
+      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 26px;
+    }
+    .p051-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 251 to 255 of 625</h1>
+      <p>Separate property data · file 51 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-051</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">251</td>
+        <td class="prop"><code>empty-cells</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>empty-cells: hide</code> on a table, a cell with nothing in it should draw no border or background in print. In print here the show and hide tables look identical. The empty cell keeps its border in both tables, so hide has no visible effect here.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">show</span><table class="p051-table" style="empty-cells:show;"><tr><td>A</td><td>B</td></tr><tr><td>C</td><td></td></tr></table></div>
+            <div><span class="cap">hide</span><table class="p051-table" style="empty-cells:hide;"><tr><td>A</td><td>B</td></tr><tr><td>C</td><td></td></tr></table></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">252</td>
+        <td class="prop"><code>field-sizing</code><div class="meta">PDF catalog: partial · Blinkless: implemented</div></td>
+        <td class="desc">With <code>field-sizing: content</code> on a text field, the field grows or shrinks to fit the text inside it instead of staying at a fixed width. The PDF catalog lists this property as partial, so print may keep the fixed width and the label marks the target field.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fixed</span><input class="p051-input" style="width:84px;" value="Fixed width"></div>
+            <div><span class="cap">field-sizing: content</span><input class="p051-input" style="field-sizing:content;width:84px;" value="Grows with text"></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">253</td>
+        <td class="prop"><code>fill</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill: #f2b705</code> on a shape, the inside of the shape is painted amber. The blue bar keeps its plain fill, and the amber bar shows the new fill color. Compare the two bars.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain fill</span><svg class="p051-svg" width="100%" height="36" viewBox="0 0 100 36" aria-label="Plain filled bar"><rect x="4" y="8" width="92" height="20" fill="#1f4b99"/></svg></div>
+            <div><span class="cap">fill: #f2b705</span><svg class="p051-svg" width="100%" height="36" viewBox="0 0 100 36" aria-label="Amber filled bar"><rect x="4" y="8" width="92" height="20" style="fill:#f2b705;"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">254</td>
+        <td class="prop"><code>fill-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-break: clone</code> on a box, the fill decoration is cloned onto each page fragment when the box breaks across pages in print. This one-page cell can only show the labelled target box. The PDF catalog lists this property as unsupported, so print paints the plain box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fill-break: clone</span><div class="p051-box" style="fill-break:clone;">Fill cloned at break</div></div>
+            <div><span class="cap">plain</span><div class="p051-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">255</td>
+        <td class="prop"><code>fill-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-color: #f2b705</code> on a box, the fill area of the box is painted amber where the fill shows through in print. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fill-color: #f2b705</span><div class="p051-box" style="fill-color:#f2b705;">Fill-color target</div></div>
+            <div><span class="cap">plain</span><div class="p051-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 51 of 125 in testdata/properties. Properties 251-255 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-051.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<!--
+  prop-107 - separate property demo file 107 of 125 (5 properties per file).
+  Properties 531-535 of 625: stop-opacity (531), string-set (532), stroke (533),
+  stroke-align (534), stroke-alignment (535).
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 531-535: stop-opacity to stroke-alignment</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p107-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    .p107-string {
+      height: 40px; border: 1px solid #b8c0cc; background: #eef3fb; border-radius: 3px;
+      text-align: center; padding-top: 10px; font-size: 9pt;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 531 to 535 of 625</h1>
+      <p>Separate property data · file 107 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-107</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">531</td>
+        <td class="prop"><code>stop-opacity</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stop-opacity: 0.2</code> on the middle stop of a gradient, that part of the gradient should turn mostly see-through, so the bar fades pale in the middle before deepening again. In print here both bars render as solid dark blue with no pale middle band on the left, so the pair looks identical.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">0.2</span><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p107a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#1f4b99;"/><stop offset="0.5" style="stop-color:#1f4b99;stop-opacity:0.2;"/><stop offset="1" style="stop-color:#1f4b99;"/></linearGradient></defs><rect x="2" y="7" width="116" height="24" fill="url(#p107a)"/></svg></div>
+            <div><span class="cap">1</span><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p107b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#1f4b99;"/><stop offset="0.5" style="stop-color:#1f4b99;stop-opacity:1;"/><stop offset="1" style="stop-color:#1f4b99;"/></linearGradient></defs><rect x="2" y="7" width="116" height="24" fill="url(#p107b)"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">532</td>
+        <td class="prop"><code>string-set</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>string-set: chapter content(text)</code> on a heading, the heading text is copied into a named string that page margins can show as a running header on each PDF page. In print here no running header appears in this cell or in the PNG page margins, so only the heading text itself is visible in the cell.</td>
+        <td class="effect"><div class="p107-string" style="string-set:chapter content(text);">Chapter heading text</div></td>
+      </tr>
+      <tr>
+        <td class="idx">533</td>
+        <td class="prop"><code>stroke</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke: #e4572e</code> on a shape, an orange outline is drawn around the edge of the shape. With no stroke the shape has no coloured outline. The pair shows the same pale blue shape with an orange outline on the left and none on the right. In the PDF the orange outline is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">stroke</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="7" width="104" height="24" style="stroke:#e4572e;stroke-width:3;fill:#dbeafe;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Box</text></svg></div></div>
+            <div><span class="cap">no stroke</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="7" width="104" height="24" style="stroke:none;fill:#dbeafe;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Box</text></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">534</td>
+        <td class="prop"><code>stroke-align</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-align: inside</code> the thick outline of the shape should sit fully inside the shape edge instead of straddling it. With the default alignment half the outline sits outside the filled area. In print here inside and center look identical: both show the same orange band around the blue shape, with no inside shift visible on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">inside</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-align:inside;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">center</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-align:center;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">535</td>
+        <td class="prop"><code>stroke-alignment</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-alignment: inner</code> the thick outline of the shape should sit fully on the inner side of the shape edge, so the outer size of the filled shape does not grow. In print here the pair looks identical, the same as the stroke-align demo on this page, with no inner shift visible between inner and center.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">inner</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-alignment:inner;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">center</span><div class="p107-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-alignment:center;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 107 of 125 in testdata/properties. Properties 531-535 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-107.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<!--
+  prop-088 - separate property demo file 88 of 125 (5 properties per file).
+  Properties 436-440 of 625: outline-style, outline-width, overflow,
+  overflow-block, overflow-clip-margin.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 436-440: outline-style to overflow-clip-margin</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .m88box { height: 36px; background: #1f4b99; color: #fff; border-radius: 3px; text-align: center; line-height: 36px; font-size: 9pt; }
+    .m88tall { background: #e4572e; color: #fff; border-radius: 3px; padding: 5px 7px; font-size: 8.5pt; line-height: 1.3; }
+    .m88clip { height: 38px; overflow: clip; border: 1px solid #12263f; background: #dbeafe; position: relative; border-radius: 3px; }
+    .m88spill { position: absolute; left: 8px; top: 9px; width: 118%; height: 20px; background: #e4572e; color: #fff; font-size: 8pt; line-height: 20px; padding: 0 6px; }
+    .m88pad { padding: 2px 14px 2px 2px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 436 to 440 of 625</h1>
+      <p>Separate property data · file 88 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-088</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">436</td>
+        <td class="prop"><code>outline-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>outline-style: dashed</code> and a 3px orange outline width, the outline ring is drawn as dashes instead of a solid line. Compare the solid ring with the dashed ring.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">solid</span><div class="m88box" style="outline-style:solid;outline-width:3px;outline-color:#e4572e;">Style</div></div><div><span class="cap">dashed</span><div class="m88box" style="outline-style:dashed;outline-width:3px;outline-color:#e4572e;">Style</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">437</td>
+        <td class="prop"><code>outline-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>outline-width: 5px</code> and a solid orange outline style, the outline ring is drawn thick at 5px instead of thin at 1px. Compare the thin ring with the thick ring.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">1px</span><div class="m88box" style="outline-style:solid;outline-width:1px;outline-color:#e4572e;">Width</div></div><div><span class="cap">5px</span><div class="m88box" style="outline-style:solid;outline-width:5px;outline-color:#e4572e;">Width</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">438</td>
+        <td class="prop"><code>overflow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow: hidden</code> on a 36px tall box, the extra lines of text are clipped at the box edge instead of spilling out. In print the pair is identical: both boxes grow to the same three lines at the same height, so the 36px height is not applied and no line is cut.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">hidden</span><div class="m88tall" style="height:36px;overflow:hidden;">Overflow hidden cuts the lines below this edge.</div></div><div><span class="cap">visible</span><div class="m88tall">Overflow hidden cuts the lines below this edge.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">439</td>
+        <td class="prop"><code>overflow-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-block: hidden</code> on a box capped in block size, content past the block end edge is clipped in the vertical direction for horizontal text. Compare the clipped box with the uncapped box showing all lines.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">hidden</span><div style="height:38px;overflow:hidden;line-height:1.2;"><div class="m88tall" style="max-block-size:36px;overflow-block:hidden;line-height:1.2;">Block overflow hidden clips lines below.</div></div></div><div><span class="cap">visible</span><div class="m88tall">Block overflow hidden clips lines below.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">440</td>
+        <td class="prop"><code>overflow-clip-margin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin: 12px</code> and overflow clip, content spilling past the right edge stays visible for 12px beyond the box instead of being cut at the edge. The orange strip sticks out past the border in the second box and is cut flush in the first box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m88pad"><div class="m88clip" style="overflow:clip;overflow-clip-margin:0px;"><div class="m88spill">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m88pad"><div class="m88clip" style="overflow:clip;overflow-clip-margin:12px;"><div class="m88spill">Spill</div></div></div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 88 of 125 in testdata/properties. Properties 436-440 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-088.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

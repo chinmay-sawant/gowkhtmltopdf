@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  prop-035 - separate property demo file 35 of 125 (5 properties per file).
+  Properties 171-175 of 625: color-scheme, column-count, column-fill,
+  column-gap, column-height.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 171-175: color-scheme to column-height</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p35-text { font-size: 8pt; line-height: 1.35; }
+    .p35-frame { height: 56px; border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 171 to 175 of 625</h1>
+      <p>Separate property data · file 35 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-035</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">171</td>
+        <td class="prop"><code>color-scheme</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>color-scheme: light</code> on the form controls, the drop-down list is drawn with light controls even if the page prefers dark. In print only the drop-down appears here, because the text field does not show in the screenshot. The select in this box carries the declaration.</td>
+        <td class="effect"><div style="border: 1px solid #b8c0cc; background: #f7f9fc; padding: 7px; font-size: 8.5pt;">Light controls <input value="Type here" style="color-scheme: light; font-size: 8pt;"> <select style="color-scheme: light; font-size: 8pt;"><option>Pick one</option></select></div></td>
+      </tr>
+      <tr>
+        <td class="idx">172</td>
+        <td class="prop"><code>column-count</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-count: 2</code> the paragraph is split into two side-by-side columns instead of one wide block. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</td>
+        <td class="effect"><div class="p35-text" style="column-count: 2; column-gap: 12px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">173</td>
+        <td class="prop"><code>column-fill</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-fill: balance</code> in the fixed-height frame, the text is expected to even out so both columns end at about the same height, while the height setting fills the first column before starting the second. In print the balance and height boxes look identical, so the fill difference does not show here.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">balance</span><div class="p35-frame"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-fill: balance;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div><div><span class="cap">height</span><div class="p35-frame"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-fill: height;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">174</td>
+        <td class="prop"><code>column-gap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-gap: 18px</code> the gutter between the two columns is wide and easy to see. The 4px box squeezes the columns close together.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">gap 18px</span><div class="p35-text" style="min-height: 52px; column-count: 2; column-gap: 18px;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">gap 4px</span><div class="p35-text" style="min-height: 52px; column-count: 2; column-gap: 4px;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">175</td>
+        <td class="prop"><code>column-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-height: 40px</code> the columns are expected to aim for a 40px tall column block inside the frame. This box carries the declaration with two columns of text, and support for the exact height target varies, so the column split is the visible part here.</td>
+        <td class="effect"><div class="p35-frame" style="height: 70px;"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-height: 40px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 35 of 125 in testdata/properties. Properties 171-175 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-035.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

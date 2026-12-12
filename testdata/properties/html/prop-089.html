@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!--
+  prop-089 - separate property demo file 89 of 125 (5 properties per file).
+  Properties 441-445 of 625: overflow-clip-margin-block,
+  overflow-clip-margin-block-end, overflow-clip-margin-block-start,
+  overflow-clip-margin-bottom, overflow-clip-margin-inline.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 441-445: overflow-clip-margin-block to overflow-clip-margin-inline</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .m89clip { height: 38px; overflow: clip; border: 1px solid #12263f; background: #dbeafe; position: relative; border-radius: 3px; }
+    .m89spillb { position: absolute; left: 8px; top: 26px; width: 70%; height: 24px; background: #e4572e; color: #fff; font-size: 8pt; line-height: 24px; padding: 0 6px; }
+    .m89spillt { position: absolute; left: 8px; bottom: 26px; width: 70%; height: 24px; background: #e4572e; color: #fff; font-size: 8pt; line-height: 24px; padding: 0 6px; }
+    .m89spillr { position: absolute; left: 8px; top: 9px; width: 118%; height: 20px; background: #e4572e; color: #fff; font-size: 8pt; line-height: 20px; padding: 0 6px; }
+    .m89pad { padding: 12px 14px; }
+    .m89padb { padding: 2px 8px 12px 8px; }
+    .m89padt { padding: 12px 8px 2px 8px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 441 to 445 of 625</h1>
+      <p>Separate property data · file 89 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-089</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">441</td>
+        <td class="prop"><code>overflow-clip-margin-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-block: 12px</code> and overflow clip, content spilling past the bottom block edge stays visible for 12px instead of being cut flush. The orange strip hangs below the box in the second box and is cut at the bottom edge in the first box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89padb"><div class="m89clip" style="overflow:clip;overflow-clip-margin-block:0px;"><div class="m89spillb">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89padb"><div class="m89clip" style="overflow:clip;overflow-clip-margin-block:12px;"><div class="m89spillb">Spill</div></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">442</td>
+        <td class="prop"><code>overflow-clip-margin-block-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-block-end: 12px</code> and overflow clip, content spilling past the block end edge, the bottom edge here, stays visible for 12px beyond the box. Compare the strip cut flush at the bottom edge with the strip showing 12px past it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89padb"><div class="m89clip" style="overflow:clip;overflow-clip-margin-block-end:0px;"><div class="m89spillb">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89padb"><div class="m89clip" style="overflow:clip;overflow-clip-margin-block-end:12px;"><div class="m89spillb">Spill</div></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">443</td>
+        <td class="prop"><code>overflow-clip-margin-block-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-block-start: 12px</code> and overflow clip, content spilling past the top block edge stays visible for 12px above the box. The orange strip pokes out above the border in the second box and is cut at the top edge in the first box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89padt"><div class="m89clip" style="overflow:clip;overflow-clip-margin-block-start:0px;"><div class="m89spillt">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89padt"><div class="m89clip" style="overflow:clip;overflow-clip-margin-block-start:12px;"><div class="m89spillt">Spill</div></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">444</td>
+        <td class="prop"><code>overflow-clip-margin-bottom</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-bottom: 12px</code> and overflow clip, content spilling past the physical bottom edge stays visible for 12px below the box. Compare the strip cut flush at the bottom with the strip hanging 12px past it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89padb"><div class="m89clip" style="overflow:clip;overflow-clip-margin-bottom:0px;"><div class="m89spillb">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89padb"><div class="m89clip" style="overflow:clip;overflow-clip-margin-bottom:12px;"><div class="m89spillb">Spill</div></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">445</td>
+        <td class="prop"><code>overflow-clip-margin-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>overflow-clip-margin-inline: 12px</code> and overflow clip, content spilling past the inline edges stays visible for 12px beyond the box, here past the right edge. The orange strip sticks out to the right in the second box and is cut flush in the first box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-inline:0px;"><div class="m89spillr">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-inline:12px;"><div class="m89spillr">Spill</div></div></div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 89 of 125 in testdata/properties. Properties 441-445 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-089.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

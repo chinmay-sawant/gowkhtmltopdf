@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<!--
+  prop-121 - separate property demo file 121 of 125 (5 properties per file).
+  Properties 601-605 of 625: transform-style, translate, unicode-bidi, vector-effect, vertical-align.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 601-605 of 625: transform-style to vertical-align</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 601 to 605 of 625</h1>
+      <p>Separate property data · file 121 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-121</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">601</td>
+        <td class="prop"><code>transform-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>transform-style: preserve-3d</code> the inner card should keep its 3D tilt in the same space as its parent instead of flattening into the parent plane. In this print the card is a smaller flat card with readable text, and no 3D tilt or flattening difference is visible, since this PDF entry is unsupported.</td>
+        <td class="effect"><div style="height:44px;border:1px solid #b8c0cc;background:#e8eef8;perspective: 300px;padding:6px;"><div style="height:28px;line-height:28px;text-align:center;background:#1f4b99;color:#fff;font-weight:bold;font-size:10pt;transform-style: preserve-3d;">3D card</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">602</td>
+        <td class="prop"><code>translate</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>translate: 10px 4px</code> the box shifts ten pixels right and four pixels down from its normal place. Compare with the unshifted box below it.</td>
+        <td class="effect"><div><div><span class="cap">moved</span><div style="width:86%;height:30px;line-height:30px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10pt;translate: 10px 4px;background:#1f4b99;color:#fff;font-weight:bold;">Moved</div></div><div style="margin-top:10px;"><span class="cap">still</span><div style="width:86%;height:30px;line-height:30px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10pt;background:#1f4b99;color:#fff;font-weight:bold;">Still</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">603</td>
+        <td class="prop"><code>unicode-bidi</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>unicode-bidi: embed</code> and right-to-left direction, the Latin run should stay embedded in place inside the line. In this print both sides look identical, with the same word order and no right-to-left or embed difference shown, so this effect is not demonstrated here.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">embed</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="direction: rtl; unicode-bidi: embed;">start ABC 123 end</span></div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="direction: rtl; unicode-bidi: normal;">start ABC 123 end</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">604</td>
+        <td class="prop"><code>vector-effect</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>vector-effect: non-scaling-stroke</code> on the scaled SVG line, the stroke should stay three units thick even though the group is scaled two times. In this print both sides show the same thin line and the right side is not thickened, so the non-scaling effect is not shown here; this is an unsupported look in this PDF output.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">non-scaling</span><svg width="100%" height="32" viewBox="0 0 90 32" style="border:1px solid #b8c0cc;background:#fff;"><g transform="scale(2)"><line x1="2" y1="16" x2="42" y2="16" style="vector-effect: non-scaling-stroke; stroke: #1f4b99; stroke-width: 3;"/></g></svg></div><div><span class="cap">scaled</span><svg width="100%" height="32" viewBox="0 0 90 32" style="border:1px solid #b8c0cc;background:#fff;"><g transform="scale(2)"><line x1="2" y1="16" x2="42" y2="16" style="stroke: #1f4b99; stroke-width: 3;"/></g></svg></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">605</td>
+        <td class="prop"><code>vertical-align</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>vertical-align: middle</code> on the small blue chip, the chip centers on the middle of the line instead of sitting on the text baseline. Compare with the chip on the baseline on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">middle</span><div style="height:40px;line-height:40px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;">line <span style="display:inline-block;height:18px;line-height:18px;background:#1f4b99;color:#fff;padding:0 7px;border-radius:3px;vertical-align: middle;">chip</span> text</div></div><div><span class="cap">baseline</span><div style="height:40px;line-height:40px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;">line <span style="display:inline-block;height:18px;line-height:18px;background:#1f4b99;color:#fff;padding:0 7px;border-radius:3px;vertical-align: baseline;">chip</span> text</div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 121 of 125 in testdata/properties. Properties 601-605 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-121.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  prop-066 - separate property demo file 66 of 125 (5 properties per file).
+  Properties 326-330 of 625: grid-template-rows, hanging-punctuation,
+  height, hyphenate-character, hyphenate-limit-chars.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 326-330 of 625: grid-template-rows to hyphenate-limit-chars</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only. */
+    .p66-grid { display: grid; border: 1px solid #1f4b99; height: 48px; }
+    .p66-cell { font-size: 8pt; text-align: center; color: #fff; line-height: 1.1; padding-top: 3px; }
+    .p66-box { height: 44px; background: #dbeafe; border: 1px solid #1f4b99; text-align: center; font-size: 8.5pt; padding-top: 12px; }
+    .p66-narrow { width: 118px; font-size: 8.5pt; line-height: 1.25; background: #f1f5f9; border: 1px solid #94a3b8; padding: 4px 6px; hyphens: auto; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 326 to 330 of 625</h1>
+      <p>Separate property data · file 66 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-066</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">326</td>
+        <td class="prop"><code>grid-template-rows</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-template-rows: 16px 30px</code> the grid has a short first row (16px) and a taller second row (30px), so the blue cell is thin and the orange cell is taller. Compare with equal rows.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">16px 30px</span><div class="p66-grid" style="grid-template-rows:16px 30px;"><div class="p66-cell" style="background:#1f4b99;">Row 1: 16px</div><div class="p66-cell" style="background:#e4572e;">Row 2: 30px</div></div></div><div><span class="cap">equal rows</span><div class="p66-grid" style="grid-template-rows:23px 23px;"><div class="p66-cell" style="background:#1f4b99;">Row 1</div><div class="p66-cell" style="background:#e4572e;">Row 2</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">327</td>
+        <td class="prop"><code>hanging-punctuation</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>hanging-punctuation: first last</code> a comma, period or quote at the start or end of a line may hang just outside the text edge instead of pushing the line in. In print here no hanging punctuation is visible, and the quoted line ends with the comma inside the text edge like normal text.</td>
+        <td class="effect"><div style="width:130px;margin:0 auto;font-size:10pt;line-height:1.3;background:#fff7ed;border:1px solid #94a3b8;padding:4px 8px;"><span style="hanging-punctuation:first last;">&#8220;Hello world, she said,&#8221; then stopped.</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">328</td>
+        <td class="prop"><code>height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>height: 44px</code> the box is forced to 44px tall, so the pale blue band is exactly that height and extra blank space stays below the text. Without it the box would shrink to the text.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">height 44px</span><div class="p66-box" style="height:44px;">Fixed height</div></div><div><span class="cap">auto height</span><div class="p66-box" style="height:auto;padding-top:4px;">Auto height</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">329</td>
+        <td class="prop"><code>hyphenate-character</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>hyphenate-character: *</code> plus <code>hyphens: auto</code> a long word broken at a line end shows a star instead of a hyphen. In print here no star break appears, and words stay whole with no break at a line end.</td>
+        <td class="effect"><div class="p66-narrow" style="hyphenate-character:*;hyphens:auto;">An extraordinary determination makes the paragraph wrap in a narrow column here.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">330</td>
+        <td class="prop"><code>hyphenate-limit-chars</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>hyphenate-limit-chars: 6 3 auto</code> only words whose fragments meet the length limits may be hyphenated. In print here no hyphenation appears at all, and words stay whole in the narrow text.</td>
+        <td class="effect"><div class="p66-narrow" style="hyphenate-limit-chars:6 3 auto;hyphens:auto;">An extraordinary determination makes the paragraph wrap in a narrow column here.</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 66 of 125 in testdata/properties. Properties 326-330 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-066.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

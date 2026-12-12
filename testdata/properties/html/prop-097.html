@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!--
+  prop-097 - separate property demo file 97 of 125 (5 properties per file).
+  Properties 481-485 of 625: quotes, r, reading-flow, reading-order, region-fragment.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 481 to 485 of 625: quotes to region-fragment</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 481 to 485 of 625</h1>
+      <p>Separate property data · file 97 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-097</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">481</td>
+        <td class="prop"><code>quotes</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>quotes: '«' '»' '“' '”'</code> on a quoted line, the given marks would be used around the quoted words instead of the usual curly quotes. In PDF print no quote marks appear around hello there in either box, and both lines look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default quotes</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:7px 9px;font-size:10pt;">She said <q>hello there</q> softly.</div></div><div><span class="cap">custom quotes</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:7px 9px;font-size:10pt;quotes:'«' '»' '“' '”';">She said <q>hello there</q> softly.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">482</td>
+        <td class="prop"><code>r</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>r: 16px</code> on an SVG circle, the radius would be set by this CSS property alone. The r attribute was removed from the right circle. In print the right circle is drawn larger than the small left circle, so the CSS r value is applied.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">small circle</span><svg width="100%" height="40" viewBox="0 0 100 40"><circle cx="50" cy="20" r="8" fill="#1f4b99"/></svg></div><div><span class="cap">r: 16px</span><svg width="100%" height="40" viewBox="0 0 100 40"><circle cx="50" cy="20" fill="#e4572e" style="r:16px;"/></svg></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">483</td>
+        <td class="prop"><code>reading-flow</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>reading-flow: flex-flow</code> on a flex box laid out in reverse, the reading and focus order for screen readers and keyboard users follows the visual flex order instead of the source order. The boxes appear right-to-left as 3, 2, 1 either way on paper; this order change is not visible in a printed screenshot, and in PDF print the catalog lists the property as unsupported.</td>
+        <td class="effect"><div style="display:flex;flex-direction:row-reverse;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;reading-flow:flex-flow;"><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">1</span><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">2</span><span style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;">3</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">484</td>
+        <td class="prop"><code>reading-order</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>reading-order: 1</code> on a flex item, sequential reading and focus navigation visits this item first (order 1) even though it sits in the middle visually. The orange middle box carries the declaration. The printed page shows the same three boxes in the same places; the changed navigation order is not visible in a screenshot, and in PDF print the catalog lists the property as unsupported.</td>
+        <td class="effect"><div style="display:flex;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;"><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">A</span><span style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;reading-order:1;">B first</span><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">C</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">485</td>
+        <td class="prop"><code>region-fragment</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>region-fragment: break</code> on a box that flows through named regions or pages, the fragment inside this box is forced to break at fragment boundaries instead of continuing. This single cell box carries the declaration and its label; no region break happens inside the cell, so nothing extra shows here. In PDF print the catalog lists the property as unsupported, so no break rule is expected from it.</td>
+        <td class="effect"><div style="height:40px;border:1px dashed #8899aa;background:#f7f9fc;padding:8px 10px;font-size:8.5pt;text-align:center;region-fragment:break;">region fragment box</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 97 of 125 in testdata/properties. Properties 481-485 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-097.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

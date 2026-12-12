@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!--
+  prop-053 - separate property demo file 53 of 125 (5 properties per file).
+  Properties 261-265 of 625: fill-rule, fill-size, filter, flex,
+  flex-basis.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 261-265: fill-rule to flex-basis</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 261 to 265 of 625</h1>
+      <p>Separate property data · file 53 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-053</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">261</td>
+        <td class="prop"><code>fill-rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-rule: evenodd</code> on an SVG path, the inner square is cut out as a hole because the outline crosses itself. With <code>fill-rule: nonzero</code> the same path fills solid. Compare the holed shape with the solid one.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">evenodd</span><svg width="100%" height="38" viewBox="0 0 100 40"><path d="M8 6 H92 V34 H8 Z M28 14 H72 V26 H28 Z" fill="#1f4b99" style="fill-rule: evenodd"/></svg></div>
+            <div><span class="cap">nonzero</span><svg width="100%" height="38" viewBox="0 0 100 40"><path d="M8 6 H92 V34 H8 Z M28 14 H72 V26 H28 Z" fill="#1f4b99" style="fill-rule: nonzero"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">262</td>
+        <td class="prop"><code>fill-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-size: 22px 22px</code> on the filled shape, the dot tile would be large, and with <code>fill-size: 11px 11px</code> the same pattern would be packed into smaller tiles. In print here both rectangles show as solid black blocks with no dot pattern visible, so the two sizes look the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">22px tile</span><svg width="100%" height="38" viewBox="0 0 120 36" preserveAspectRatio="none"><defs><pattern id="p53big" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#dbeafe"/><circle cx="11" cy="11" r="5" fill="#1f4b99"/></pattern></defs><rect x="0" y="0" width="120" height="36" fill="url(#p53big)" style="fill-size: 22px 22px"/></svg></div>
+            <div><span class="cap">11px tile</span><svg width="100%" height="38" viewBox="0 0 120 36" preserveAspectRatio="none"><defs><pattern id="p53small" width="11" height="11" patternUnits="userSpaceOnUse"><rect width="11" height="11" fill="#dbeafe"/><circle cx="5" cy="5" r="2.5" fill="#1f4b99"/></pattern></defs><rect x="0" y="0" width="120" height="36" fill="url(#p53small)" style="fill-size: 11px 11px"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">263</td>
+        <td class="prop"><code>filter</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>filter: grayscale(100%)</code> the blue, orange and yellow stripes lose all colour and show as grey shades. The left box has no filter, so its colours stay bright.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain</span><div style="height:36px;border-radius:3px;background:linear-gradient(90deg,#1f4b99,#e4572e,#f2b705);"></div></div>
+            <div><span class="cap">grayscale</span><div style="height:36px;border-radius:3px;background:linear-gradient(90deg,#1f4b99,#e4572e,#f2b705);filter: grayscale(100%);"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">264</td>
+        <td class="prop"><code>flex</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex: 1 1 0px</code> on the middle item, it grows to take the free space and pushes the side boxes apart. The side boxes use <code>flex: 0 0 34px</code> and keep their width.</td>
+        <td class="effect"><div style="display:flex;height:36px;gap:4px;"><div style="flex: 0 0 34px;background:#f2b705;text-align:center;line-height:36px;font-weight:bold;">A</div><div style="flex: 1 1 0px;background:#1f4b99;color:#fff;text-align:center;line-height:36px;font-weight:bold;">Grow wide</div><div style="flex: 0 0 34px;background:#e4572e;color:#fff;text-align:center;line-height:36px;font-weight:bold;">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">265</td>
+        <td class="prop"><code>flex-basis</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-basis: 70px</code> the first item starts 70 pixels wide before grow or shrink runs. The second item uses <code>flex-basis: 30px</code> and stays narrow, so the pair shows the size each item asks for.</td>
+        <td class="effect"><div style="display:flex;height:36px;gap:4px;"><div style="flex-basis: 70px;background:#1f4b99;color:#fff;text-align:center;line-height:36px;font-size:8pt;">Basis 70</div><div style="flex-basis: 30px;background:#e4572e;color:#fff;text-align:center;line-height:36px;font-size:8pt;">30</div><div style="flex:1 1 0px;background:#dbeafe;text-align:center;line-height:36px;font-size:8pt;">Rest</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 53 of 125 in testdata/properties. Properties 261-265 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-053.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

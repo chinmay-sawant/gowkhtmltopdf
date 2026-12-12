@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<!--
+  prop-060 - separate property demo file 60 of 125 (5 properties per file).
+  Properties 296-300 of 625: font-variant, font-variant-alternates,
+  font-variant-caps, font-variant-east-asian, font-variant-emoji.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 296-300: font-variant to font-variant-emoji</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 296 to 300 of 625</h1>
+      <p>Separate property data · file 60 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-060</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">296</td>
+        <td class="prop"><code>font-variant</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-variant: small-caps</code> the shorthand turns on small capital forms, so lower case letters show as smaller capitals next to full height capitals. Compare with normal text on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">Variant Text AB</div></div>
+            <div><span class="cap">small-caps</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant: small-caps;">Variant Text AB</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">297</td>
+        <td class="prop"><code>font-variant-alternates</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-variant-alternates: stylistic(1)</code> the engine should use stylistic alternate set 1 from the font for letters such as a and g. Liberation Sans may not provide that set, so the right box can look the same as the left here, and the expected PDF effect is alternate glyphs when a font provides them.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">Stylistic a g</div></div>
+            <div><span class="cap">stylistic 1</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-variant-alternates: stylistic(1);">Stylistic a g</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">298</td>
+        <td class="prop"><code>font-variant-caps</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-variant-caps: small-caps</code> lower case letters become smaller capitals while true capitals stay full height. Compare with normal text on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">Caps Text AB</div></div>
+            <div><span class="cap">small-caps</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-caps: small-caps;">Caps Text AB</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">299</td>
+        <td class="prop"><code>font-variant-east-asian</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-variant-east-asian: full-width</code> digits and Latin letters would be drawn in full width forms about one em wide each, so 123 would stretch wide. In print here both boxes show identical normal width text, so the full-width forms do not show.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal width</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">123 ABC</div></div>
+            <div><span class="cap">full-width</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-variant-east-asian: full-width;">123 ABC</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">300</td>
+        <td class="prop"><code>font-variant-emoji</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-variant-emoji: text</code> emoji presentation characters are forced to text presentation in monochrome instead of colour emoji form. The right box carries the declaration on the sun symbol, and the expected PDF effect is a plain text glyph when a text presentation is available.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">☀ Sun</div></div>
+            <div><span class="cap">text presentation</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-variant-emoji: text;">☀ Sun</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 60 of 125 in testdata/properties. Properties 296-300 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-060.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

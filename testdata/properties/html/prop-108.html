@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<!--
+  prop-108 - separate property demo file 108 of 125 (5 properties per file).
+  Properties 536-540 of 625: stroke-break (536), stroke-color (537), stroke-dash-corner (538),
+  stroke-dash-justify (539), stroke-dashadjust (540).
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 536-540: stroke-break to stroke-dashadjust</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p108-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 536 to 540 of 625</h1>
+      <p>Separate property data · file 108 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-108</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">536</td>
+        <td class="prop"><code>stroke-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-break: none</code> the dashed outline of the shape should run on through its corners without restarting the dash pattern at each corner, so the dashes stay even all the way round. In print here both dashed outlines look identical, with no corner restart difference visible between the left shape and the default on the right.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">none</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-break:none;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">537</td>
+        <td class="prop"><code>stroke-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-color: #e4572e</code> the outline of the shape should be painted orange instead of blue. The pair sets the same outline to orange on the left and to blue on the right so the colour change can be checked by eye. In the PDF the orange outline is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">#e4572e</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-color:#e4572e;stroke-width:3;fill:none;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Outline</text></svg></div></div>
+            <div><span class="cap">#1f4b99</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-color:#1f4b99;stroke-width:3;fill:none;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#1a1f24">Outline</text></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">538</td>
+        <td class="prop"><code>stroke-dash-corner</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-dash-corner: none</code> the dashes on the outline should not be specially clipped or joined at the corners, so a dash runs through each corner in the ordinary way. In print here both dashed outlines look identical, with no corner handling difference visible.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">none</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dash-corner:none;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">539</td>
+        <td class="prop"><code>stroke-dash-justify</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-dash-justify: stretch</code> the dash pattern should stretch so the dashes spread evenly along the whole outline and end cleanly at the far corner, instead of leaving a short leftover dash at the end. In print here both dashed outlines look identical, with no stretching visible on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">stretch</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dash-justify:stretch;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">540</td>
+        <td class="prop"><code>stroke-dashadjust</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-dashadjust: 4px</code> the dash pattern along the outline should shift by 4px, so a dash sits where a gap was before. In print here both sides start at the corner with the same dash pattern and no 4px shift is visible, so the pair looks identical.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">4px</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashadjust:4px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">0px</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashadjust:0px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 108 of 125 in testdata/properties. Properties 536-540 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-108.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<!--
+  prop-057 - separate property demo file 57 of 125 (5 properties per file).
+  Properties 281-285 of 625: font, font-family, font-feature-settings,
+  font-kerning, font-language-override.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 281-285: font to font-language-override</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 281 to 285 of 625</h1>
+      <p>Separate property data · file 57 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-057</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">281</td>
+        <td class="prop"><code>font</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font: italic bold 13pt/1.2 Liberation Sans, sans-serif</code> one shorthand sets the style, weight, size and line height at once, so the text on the right is slanted and bold. In this narrow box that larger text wraps onto two lines. The left box is plain.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;">Shorthand text</div></div>
+            <div><span class="cap">font shorthand</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font: italic bold 13pt/1.2 Liberation Sans, sans-serif;">Shorthand text</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">282</td>
+        <td class="prop"><code>font-family</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-family: "Liberation Mono", monospace</code> the letters switch to a fixed width mono face where every character takes the same width. Compare with the sans face on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">sans</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:12pt;">Mono 123 ii</div></div>
+            <div><span class="cap">mono</span><div style='height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:12pt;font-family: "Liberation Mono", monospace;'>Mono 123 ii</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">283</td>
+        <td class="prop"><code>font-feature-settings</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-feature-settings: "liga" 0, "kern" 0</code> ligatures and kerning would be turned off, so the fi in official would stay as two separate letters and AV pairs would keep even spacing. In print here with Liberation Sans both boxes look identical, with no difference in the fi pair or the AV spacing, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">official AV</div></div>
+            <div><span class="cap">features off</span><div style='height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-feature-settings: "liga" 0, "kern" 0;'>official AV</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">284</td>
+        <td class="prop"><code>font-kerning</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-kerning: none</code> pairs such as AV and To would not be tucked closer together, so the gaps between those letters would stay even. In print here both boxes look identical with normal spacing, so turning kerning off shows no visible change.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:16pt;font-kerning: normal;">AVATAR To</div></div>
+            <div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:16pt;font-kerning: none;">AVATAR To</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">285</td>
+        <td class="prop"><code>font-language-override</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-language-override: "ENG"</code> text shaping uses the English language forms from the font even if the document language differs. In Liberation Sans Latin text this picks the same glyphs as the default on the left, and in PDF text the expected effect is those language specific forms when a font provides them.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">Language 123</div></div>
+            <div><span class="cap">ENG</span><div style='height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-language-override: "ENG";'>Language 123</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 57 of 125 in testdata/properties. Properties 281-285 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-057.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

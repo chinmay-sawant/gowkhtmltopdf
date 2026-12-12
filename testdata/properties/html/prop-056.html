@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<!--
+  prop-056 - separate property demo file 56 of 125 (5 properties per file).
+  Properties 276-280 of 625: flood-color, flood-opacity, flow-from,
+  flow-into, flow-tolerance.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 276-280: flood-color to flow-tolerance</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 276 to 280 of 625</h1>
+      <p>Separate property data · file 56 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-056</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">276</td>
+        <td class="prop"><code>flood-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flood-color: #e4572e</code> on the SVG flood element, the filter would paint an orange flood layer instead of the default black. In print here both boxes show as identical blue boxes with no orange flood visible, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="1" y="2" width="118" height="32" rx="4" fill="#1f4b99"/><text x="60" y="23" fill="#ffffff" text-anchor="middle" font-size="11">Flood box</text></svg></div>
+            <div><span class="cap">flood color</span><svg width="100%" height="38" viewBox="0 0 120 36"><defs><filter id="p56flood" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e" result="flood"/><feComposite in="flood" in2="SourceAlpha" operator="in" result="clip"/><feMerge><feMergeNode in="clip"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="1" y="2" width="118" height="32" rx="4" fill="#1f4b99" filter="url(#p56flood)"/><text x="60" y="23" fill="#ffffff" text-anchor="middle" font-size="11">Flood box</text></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">277</td>
+        <td class="prop"><code>flood-opacity</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flood-opacity: 0.45</code> on the SVG flood element, the orange flood would be translucent so the pale background shows through at about half strength. In print here no orange layer shows and both labelled boxes look the same pale rectangles, so the opacity difference does not print.</td>
+        <td class="effect"><div class="pair">
+            <div><span class="cap">opacity 1</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56solid" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 1" result="flood"/><feComposite in="flood" in2="SourceAlpha" operator="in" result="clip"/><feMerge><feMergeNode in="clip"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="1" y="2" width="118" height="32" rx="4" fill="#ffffff" fill-opacity="0" stroke="#334155" stroke-width="2" filter="url(#p56solid)"/><text x="60" y="23" fill="#1a1f24" text-anchor="middle" font-size="11">Flood box</text></svg></div>
+            <div><span class="cap">opacity 0.45</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56half" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 0.45" result="flood"/><feComposite in="flood" in2="SourceAlpha" operator="in" result="clip"/><feMerge><feMergeNode in="clip"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="1" y="2" width="118" height="32" rx="4" fill="#ffffff" fill-opacity="0" stroke="#334155" stroke-width="2" filter="url(#p56half)"/><text x="60" y="23" fill="#1a1f24" text-anchor="middle" font-size="11">Flood box</text></svg></div>
+          </div></td>
+      </tr>
+      <tr>
+        <td class="idx">278</td>
+        <td class="prop"><code>flow-from</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flow-from: sample-region</code> on the source box, the text would be taken out of normal flow and poured into the element named sample-region. In print here the labelled source box simply shows its own text inside the cell, since the pouring itself needs a region layout across the page.</td>
+        <td class="effect"><div style="border:2px solid #1f4b99;background:#dbeafe;padding:6px;text-align:center;font-size:8.5pt;flow-from: sample-region;">Source for sample-region</div></td>
+      </tr>
+      <tr>
+        <td class="idx">279</td>
+        <td class="prop"><code>flow-into</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flow-into: sample-region</code> this box would become the target region that receives text poured from a flow-from source. In print here the dashed box paints empty and its own text is gone, because the text moves into the named flow and no region receives it. The caption above the box names the declaration.</td>
+        <td class="effect"><span class="cap">flow-into: sample-region</span><div style="border:2px dashed #e4572e;background:#fdeee7;padding:6px;text-align:center;font-size:8.5pt;flow-into: sample-region;">Target: sample-region</div></td>
+      </tr>
+      <tr>
+        <td class="idx">280</td>
+        <td class="prop"><code>flow-tolerance</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flow-tolerance: 6px</code> on the target box, the layout would allow a small tolerance when fitting flowed text into the region. In print here the labelled dashed box shows only its own text inside the cell, since the tolerance only shows when text is poured across regions.</td>
+        <td class="effect"><div style="border:2px dashed #3a7d44;background:#e8f3e9;padding:6px;text-align:center;font-size:8.5pt;flow-tolerance: 6px;">Region with 6px tolerance</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 56 of 125 in testdata/properties. Properties 276-280 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-056.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

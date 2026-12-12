@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<!--
+  prop-049 - separate property demo file 49 of 125 (5 properties per file).
+  Properties 241-245 of 625: corner-top-shape, counter-increment,
+  counter-reset, counter-set, cx.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 241-245: corner-top-shape to cx</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p049-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 26px;
+    }
+    .p049-num { margin: 0; font-size: 9pt; }
+    .p049-num p { margin: 0 0 2px 0; }
+    .p049-num p::before { content: counter(item) ". "; font-weight: bold; color: #1f4b99; }
+    .p049-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 241 to 245 of 625</h1>
+      <p>Separate property data · file 49 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-049</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">241</td>
+        <td class="prop"><code>corner-top-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-top-shape: notch</code> on a box, the two top corners should take a small notch cut shape. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">top-shape: notch</span><div class="p049-box" style="corner-top-shape:notch;">Top notch shape</div></div>
+            <div><span class="cap">plain</span><div class="p049-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">242</td>
+        <td class="prop"><code>counter-increment</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>counter-increment: item</code> on each step, the shared counter steps up by one each time. The group helper resets it as <code>counter-reset: item 0</code> and prints it with <code>content: counter(item)</code>, so the printed numbers run 1, 2, 3.</td>
+        <td class="effect">
+          <div class="p049-num" style="counter-reset:item 0;">
+            <p style="counter-increment:item;">First step</p>
+            <p style="counter-increment:item;">Second step</p>
+            <p style="counter-increment:item;">Third step</p>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">243</td>
+        <td class="prop"><code>counter-reset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>counter-reset: item 4</code> on the group, the counter starts at 4 before the first step. Each step then steps it up with <code>counter-increment: item</code>, so the printed numbers start at 5 and run 5, 6, 7.</td>
+        <td class="effect">
+          <div class="p049-num" style="counter-reset:item 4;">
+            <p style="counter-increment:item;">First step</p>
+            <p style="counter-increment:item;">Second step</p>
+            <p style="counter-increment:item;">Third step</p>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">244</td>
+        <td class="prop"><code>counter-set</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>counter-set: item 7</code> on the middle step, the counter is set to 7 before that step steps it up by one. The group helper resets it as <code>counter-reset: item 0</code> and each step steps it with <code>counter-increment: item</code>, so the printed numbers run 1, 8, 9.</td>
+        <td class="effect">
+          <div class="p049-num" style="counter-reset:item 0;">
+            <p style="counter-increment:item;">First step</p>
+            <p style="counter-set:item 7;counter-increment:item;">Jump step</p>
+            <p style="counter-increment:item;">Third step</p>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">245</td>
+        <td class="prop"><code>cx</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>cx: 72px</code> on a shape, the center of the shape moves to 72px across its drawing box. The blue circle keeps its plain center near the left, and the orange circle sits far right. The PDF catalog lists this property as unsupported, so print may keep the plain center.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain center</span><svg class="p049-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Plain circle"><circle cx="18" cy="20" r="12" fill="#1f4b99"/></svg></div>
+            <div><span class="cap">cx: 72px</span><svg class="p049-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Circle moved by cx"><circle cx="18" cy="20" r="12" fill="#e4572e" style="cx:72px;"/></svg></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 49 of 125 in testdata/properties. Properties 241-245 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-049.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

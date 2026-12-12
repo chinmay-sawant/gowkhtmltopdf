@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!--
+  prop-071 - separate property demo file 71 of 125 (5 properties per file).
+  Properties 351-355 of 625: justify-content, justify-items, justify-self,
+  left, letter-spacing.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 351-355 of 625: justify-content to letter-spacing</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only. */
+    .p71-flex { display: flex; height: 40px; background: #f1f5f9; border: 1px solid #94a3b8; }
+    .p71-item { background: #1f4b99; color: #fff; font-size: 8.5pt; text-align: center; padding: 4px 8px; }
+    .p71-grid { display: grid; grid-template-columns: 1fr 1fr; height: 42px; background: #f1f5f9; border: 1px solid #94a3b8; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 351 to 355 of 625</h1>
+      <p>Separate property data · file 71 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-071</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">351</td>
+        <td class="prop"><code>justify-content</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>justify-content: space-between</code> flex items are pushed to the two ends with a gap in the middle. The two blue boxes sit at the left and right edges.</td>
+        <td class="effect"><div class="p71-flex" style="justify-content:space-between;align-items:center;"><span class="p71-item">Left</span><span class="p71-item">Right</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">352</td>
+        <td class="prop"><code>justify-items</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>justify-items: center</code> grid items are centered in their columns. The two blue boxes sit in the middle of each half of the grid.</td>
+        <td class="effect"><div class="p71-grid" style="justify-items:center;align-items:center;"><span class="p71-item">Center</span><span class="p71-item">Center</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">353</td>
+        <td class="prop"><code>justify-self</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>justify-self: end</code> the single grid item is pushed to the end (right) of its column. It hugs the right edge instead of stretching or centering.</td>
+        <td class="effect"><div class="p71-grid" style="grid-template-columns:1fr;align-items:center;"><span class="p71-item" style="justify-self:end;">End</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">354</td>
+        <td class="prop"><code>left</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>left: 22px</code> on an absolutely positioned box, the box is placed 22px from the left edge of its host. It leaves a 22px gap on the left.</td>
+        <td class="effect"><div style="position:relative;height:40px;background:#f1f5f9;border:1px solid #94a3b8;"><div style="position:absolute;left:22px;top:8px;background:#1f4b99;color:#fff;font-size:8.5pt;padding:5px 8px;">left 22px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">355</td>
+        <td class="prop"><code>letter-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>letter-spacing: 5px</code> extra space is added between letters, so the word spreads out wide. Compare with the normal spacing word beside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">letter-spacing 5px</span><div style="font-size:11pt;font-weight:bold;text-align:center;background:#dbeafe;padding:6px 0;letter-spacing:5px;">SPACED</div></div><div><span class="cap">normal</span><div style="font-size:11pt;font-weight:bold;text-align:center;background:#f1f5f9;padding:6px 0;">NORMAL</div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 71 of 125 in testdata/properties. Properties 351-355 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-071.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

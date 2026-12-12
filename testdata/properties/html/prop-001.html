@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<!--
+  prop-001 - separate property demo file 1 of 125 (5 properties per file).
+  Properties 1-5 of 625: -webkit-backface-visibility, -webkit-background-clip,
+  -webkit-background-origin, -webkit-background-size, -webkit-mask.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 1-5: -webkit-backface-visibility to -webkit-mask</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .flip {
+      height: 34px; background: #1f4b99; color: #fff; text-align: center;
+      line-height: 34px; font-weight: bold; font-size: 9pt;
+      transform: rotateY(180deg); border-radius: 3px;
+    }
+    .dots {
+      height: 40px; border: 3px dashed #12263f; padding: 6px;
+      background-color: #dbeafe;
+      background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
+      background-repeat: repeat; font-size: 8pt;
+    }
+    .ball {
+      height: 40px; background-color: #1f4b99; background-repeat: no-repeat;
+      background-image: radial-gradient(circle at 30% 40%, #f2b705 12px, transparent 13px), radial-gradient(circle at 75% 70%, #e4572e 17px, transparent 18px);
+    }
+    .stripes {
+      height: 38px; border-radius: 3px;
+      background: repeating-linear-gradient(90deg, #1f4b99 0 14px, #f2b705 14px 28px);
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 1 to 5 of 625</h1>
+      <p>Separate property data · file 1 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-001</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">1</td>
+        <td class="prop"><code>-webkit-backface-visibility</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-backface-visibility: hidden</code> on a box turned 180 degrees, the box disappears instead of showing its back with mirrored text. The pair shows hidden against the default visible.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">hidden</span><div class="flip" style="-webkit-backface-visibility:hidden;backface-visibility:hidden;">BACK</div></div>
+            <div><span class="cap">visible</span><div class="flip" style="-webkit-backface-visibility:visible;backface-visibility:visible;">BACK</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">2</td>
+        <td class="prop"><code>-webkit-background-clip</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-background-clip: text</code> and transparent text color set beside it, the gradient paints as a rectangle behind the black text in this printed screenshot. The gradient does not clip into the letters, so the clipping effect does not show.</td>
+        <td class="effect"><div style="font-size:19pt;font-weight:bold;line-height:1.2;text-align:center;background:linear-gradient(90deg,#1f4b99,#e4572e,#f2b705);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;">Gradient text</div></td>
+      </tr>
+      <tr>
+        <td class="idx">3</td>
+        <td class="prop"><code>-webkit-background-origin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-background-origin: border-box</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The dot pattern start point does not show, so the origin difference does not show.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">border-box</span><div class="dots" style="-webkit-background-origin:border-box;background-origin:border-box;">Origin</div></div>
+            <div><span class="cap">padding-box</span><div class="dots" style="-webkit-background-origin:padding-box;background-origin:padding-box;">Origin</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">4</td>
+        <td class="prop"><code>-webkit-background-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-background-size: cover</code> set beside it, both boxes paint identical solid yellow in this printed screenshot. The cover and contain sizing difference does not show.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">cover</span><div class="ball" style="-webkit-background-size:cover;background-size:cover;"></div></div>
+            <div><span class="cap">contain</span><div class="ball" style="-webkit-background-size:contain;background-size:contain;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">5</td>
+        <td class="prop"><code>-webkit-mask</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask: linear-gradient(90deg, #000 30%, transparent 95%)</code> set on the right box, both boxes paint identical solid blue in this printed screenshot. No fade to transparent shows on the right, so the mask effect does not show.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">no mask</span><div class="stripes"></div></div>
+            <div><span class="cap">mask-image</span><div class="stripes" style="-webkit-mask:linear-gradient(90deg,#000 30%,transparent 95%);-webkit-mask-image:linear-gradient(90deg,#000 30%,transparent 95%);mask-image:linear-gradient(90deg,#000 30%,transparent 95%);"></div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 1 of 125 in testdata/properties. Properties 1-5 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-001.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<!--
+  prop-003 - separate property demo file 3 of 125 (5 properties per file).
+  Properties 11-15 of 625: -webkit-mask-box-image-width, -webkit-mask-clip,
+  -webkit-mask-composite, -webkit-mask-image, -webkit-mask-origin.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 11 to 15 of 625: -webkit-mask-box-image-width to -webkit-mask-origin</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p3-maskbox {
+      height: 44px; border: 6px solid #334155; text-align: center;
+      background: repeating-linear-gradient(90deg, #1f4b99 0 12px, #dbeafe 12px 24px);
+      -webkit-mask-box-image: linear-gradient(90deg, #000, #000);
+      -webkit-mask-box-image-slice: 25%; -webkit-mask-box-image-width: 8px;
+      -webkit-mask-box-image-repeat: repeat; -webkit-mask-box-image-outset: 0;
+      font-size: 8pt; line-height: 32px;
+    }
+    .p3-stripes {
+      height: 40px; border: 3px solid #12263f; padding: 4px; font-size: 8pt;
+      background: repeating-linear-gradient(90deg, #1f4b99 0 14px, #f2b705 14px 28px);
+    }
+    .p3-tile {
+      height: 40px; border: 3px solid #12263f; font-size: 8pt; text-align: center; line-height: 34px;
+      background: repeating-linear-gradient(90deg, #e4572e 0 12px, #f2b705 12px 24px);
+      -webkit-mask-image: linear-gradient(90deg, #000, #000); mask-image: linear-gradient(90deg, #000, #000);
+      -webkit-mask-size: 45% 60%; -webkit-mask-repeat: no-repeat;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 11 to 15 of 625</h1>
+      <p>Separate property data · file 3 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-003</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">11</td>
+        <td class="prop"><code>-webkit-mask-box-image-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-box-image-width: 14px</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The pair shows no width difference, so the width effect does not show. The PDF catalog marks this unsupported.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">width 14px</span><div class="p3-maskbox" style="-webkit-mask-box-image-width:14px;">MASK</div></div>
+            <div><span class="cap">width 3px</span><div class="p3-maskbox" style="-webkit-mask-box-image-width:3px;">MASK</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">12</td>
+        <td class="prop"><code>-webkit-mask-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-clip: border-box</code> and a fading mask image set beside it, both boxes paint identical solid blue in this printed screenshot. No fade shows, so the clip difference does not show.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">border-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:border-box;mask-clip:border-box;">Clip</div></div>
+            <div><span class="cap">padding-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:padding-box;mask-clip:padding-box;">Clip</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">13</td>
+        <td class="prop"><code>-webkit-mask-composite</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-composite: add</code> set beside it, both boxes paint identical solid blue in this printed screenshot. No joined gradient or cut hole shows, so the composite difference does not show.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">add</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);-webkit-mask-composite:add;mask-composite:add;">Join</div></div>
+            <div><span class="cap">subtract</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);-webkit-mask-composite:subtract;mask-composite:subtract;">Join</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">14</td>
+        <td class="prop"><code>-webkit-mask-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-image: linear-gradient(0deg, #000 35%, transparent 95%)</code> set beside it, both boxes paint identical solid blue in this printed screenshot. No fade toward the top shows, so the mask effect does not show.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">no mask</span><div class="p3-stripes">Fade</div></div>
+            <div><span class="cap">mask-image</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(0deg,#000 35%,transparent 95%);mask-image:linear-gradient(0deg,#000 35%,transparent 95%);">Fade</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">15</td>
+        <td class="prop"><code>-webkit-mask-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-origin: border-box</code> set beside it, both boxes paint identical solid orange in this printed screenshot. No small mask tile or origin position shows, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">border-box</span><div class="p3-tile" style="-webkit-mask-origin:border-box;mask-origin:border-box;">Origin</div></div>
+            <div><span class="cap">padding-box</span><div class="p3-tile" style="-webkit-mask-origin:padding-box;mask-origin:padding-box;">Origin</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 3 of 125 in testdata/properties. Properties 11-15 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-003.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

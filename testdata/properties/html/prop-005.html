@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!--
+  prop-005 - separate property demo file 5 of 125 (5 properties per file).
+  Properties 21-25 of 625: -webkit-text-stroke, -webkit-text-stroke-color,
+  -webkit-text-stroke-width, -webkit-transform-style, align-content.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 21 to 25 of 625: -webkit-text-stroke to align-content</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p5-word {
+      font-size: 16pt; font-weight: bold; text-align: center; line-height: 40px; color: #1f4b99;
+    }
+    .p5-stage {
+      height: 38px; border: 1px solid #b8c0cc; background: #e8eef8; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; perspective: 350px;
+    }
+    .p5-card {
+      height: 22px; width: 56%; background: #e4572e; color: #fff; text-align: center;
+      line-height: 22px; font-weight: bold; font-size: 8pt; transform: translateZ(8px);
+    }
+    .p5-flex {
+      height: 38px; border: 1px solid #b8c0cc; background: #e8eef8; overflow: hidden;
+      display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; align-content: flex-start;
+    }
+    .p5-chip { width: 44%; height: 9px; background: #1f4b99; border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 21 to 25 of 625</h1>
+      <p>Separate property data · file 5 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-005</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">21</td>
+        <td class="prop"><code>-webkit-text-stroke</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-text-stroke: 1.5px #e4572e</code> an orange outline is drawn around each letter. The left word has no stroke and solid blue fill. The right word fill also changes from blue to white inside the orange outline, so the fill change is part of the visible difference.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain</span><div class="p5-word">Stroke</div></div>
+            <div><span class="cap">1.5px orange</span><div class="p5-word" style="-webkit-text-stroke:1.5px #e4572e;color:#fff;">Stroke</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">22</td>
+        <td class="prop"><code>-webkit-text-stroke-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-text-stroke-color: #e4572e</code> and a 1.5px stroke width set beside it, the letter outline turns orange. The left word uses <code>-webkit-text-stroke-color: #1f4b99</code> instead.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">#1f4b99</span><div class="p5-word" style="-webkit-text-stroke-width:1.5px;-webkit-text-stroke-color:#1f4b99;color:#fff;">Stroke</div></div>
+            <div><span class="cap">#e4572e</span><div class="p5-word" style="-webkit-text-stroke-width:1.5px;-webkit-text-stroke-color:#e4572e;color:#fff;">Stroke</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">23</td>
+        <td class="prop"><code>-webkit-text-stroke-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-text-stroke-width: 3px</code> and a blue stroke color set beside it, the letter outline is thick. With <code>-webkit-text-stroke-width: 0.5px</code> the blue outline is only a hairline.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">0.5px</span><div class="p5-word" style="-webkit-text-stroke-width:0.5px;-webkit-text-stroke-color:#1f4b99;color:#fff;font-size:12pt;line-height:30px;overflow:hidden;">Stroke</div></div>
+            <div><span class="cap">3px</span><div class="p5-word" style="-webkit-text-stroke-width:3px;-webkit-text-stroke-color:#1f4b99;color:#fff;font-size:12pt;line-height:30px;overflow:hidden;">Stroke</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">24</td>
+        <td class="prop"><code>-webkit-transform-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-transform-style: preserve-3d</code> on the wrapper beside it, the inner orange card is expected to keep its own 3D lift. In this printed screenshot the preserve-3d box paints no orange card at all, while the flat box beside it shows the card, so the two sides differ because the card is lost, not because it is lifted.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">preserve-3d</span><div class="p5-stage"><div style="width:72%;transform:rotateX(16deg);-webkit-transform-style:preserve-3d;transform-style:preserve-3d;"><div class="p5-card">3D</div></div></div></div>
+            <div><span class="cap">flat</span><div class="p5-stage"><div style="width:72%;transform:rotateX(16deg);-webkit-transform-style:flat;transform-style:flat;"><div class="p5-card">3D</div></div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">25</td>
+        <td class="prop"><code>align-content</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>align-content: space-between</code> the two rows of chips in the wrapped flex box are pushed to the top and bottom edges. With <code>align-content: center</code> the rows sit together in the middle.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">space-between</span><div class="p5-flex" style="align-content:space-between;"><div class="p5-chip"></div><div class="p5-chip"></div><div class="p5-chip"></div><div class="p5-chip"></div></div></div>
+            <div><span class="cap">center</span><div class="p5-flex" style="align-content:center;"><div class="p5-chip"></div><div class="p5-chip"></div><div class="p5-chip"></div><div class="p5-chip"></div></div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 5 of 125 in testdata/properties. Properties 21-25 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-005.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!--
+  prop-082 - separate property demo file 82 of 125 (5 properties per file).
+  Properties 406-410 of 625: math-shift, math-style, max-block-size,
+  max-height, max-inline-size.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 406-410: math-shift to max-inline-size</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .m82box { background: #1f4b99; color: #fff; border-radius: 3px; padding: 5px 7px; font-size: 8.5pt; overflow: hidden; }
+    .m82math { height: 42px; background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; text-align: center; line-height: 40px; font-size: 12pt; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 406 to 410 of 625</h1>
+      <p>Separate property data · file 82 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-082</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">406</td>
+        <td class="prop"><code>math-shift</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>math-shift: compact</code> on a math element, the limits of tall operators shift closer to the operator instead of staying centered. In print the pair is identical plain fractions at the same size and spacing, so compact shift makes no visible difference.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div class="m82math"><math style="math-shift:normal;"><mi>a</mi><mo>+</mo><mfrac><mi>b</mi><mi>c</mi></mfrac></math></div></div><div><span class="cap">compact</span><div class="m82math"><math style="math-shift:compact;"><mi>a</mi><mo>+</mo><mfrac><mi>b</mi><mi>c</mi></mfrac></math></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">407</td>
+        <td class="prop"><code>math-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>math-style: compact</code> on a math element, a fraction is set in the smaller compact style instead of display style. In print the pair is identical fractions at the same size and height, so the compact style makes no visible difference.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div class="m82math"><math style="math-style:normal;"><mfrac><mi>a</mi><mi>b</mi></mfrac></math></div></div><div><span class="cap">compact</span><div class="m82math"><math style="math-style:compact;"><mfrac><mi>a</mi><mi>b</mi></mfrac></math></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">408</td>
+        <td class="prop"><code>max-block-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>max-block-size: 36px</code> the box height in block direction is capped at 36px, so the third line of text is cut off. Compare the uncapped box, which grows to fit all three lines, with the capped box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">uncapped</span><div class="m82box">Block size caps this box at 36px tall, so lines below are cut.</div></div><div><span class="cap">36px</span><div class="m82box" style="max-block-size:36px;">Block size caps this box at 36px tall, so lines below are cut.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">409</td>
+        <td class="prop"><code>max-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>max-height: 36px</code> and hidden overflow, the box is capped at 36px tall and the remaining lines are clipped away. Compare the uncapped box with the capped box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">uncapped</span><div class="m82box">Height cap of 36px clips the lines that fall below it.</div></div><div><span class="cap">36px</span><div style="height:36px;overflow:hidden;line-height:1.2;"><div class="m82box" style="max-height:36px;overflow:hidden;line-height:1.2;">Height cap of 36px clips the lines that fall below it.</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">410</td>
+        <td class="prop"><code>max-inline-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>max-inline-size: 120px</code> the box width in inline direction stops at 120px, so the text wraps onto more lines instead of running wide. In print the pair is identical in width and wrap: both boxes fill the same narrow half cell and wrap at the same place, because the half cell is already narrower than 120px, so the cap has no visible effect.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wide</span><div class="m82box">Inline size cap makes this text wrap early.</div></div><div><span class="cap">120px</span><div class="m82box" style="max-inline-size:120px;">Inline size cap makes this text wrap early.</div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 82 of 125 in testdata/properties. Properties 406-410 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-082.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

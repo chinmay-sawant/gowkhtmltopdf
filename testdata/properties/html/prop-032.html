@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!--
+  prop-032 - separate property demo file 32 of 125 (5 properties per file).
+  Properties 156-160 of 625: box-shadow-spread, box-sizing, box-snap,
+  break-after, break-before.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 156-160: box-shadow-spread to break-before</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p32-card { height: 38px; background: #ffffff; border: 1px solid #b8c0cc; font-size: 8.5pt; text-align: center; padding-top: 10px; margin: 0 10px 10px 0; }
+    .p32-size { display: inline-block; width: 84px; padding: 6px; border: 3px solid #1f4b99; background: #dbeafe; font-size: 8pt; text-align: center; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 156 to 160 of 625</h1>
+      <p>Separate property data · file 32 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-032</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">156</td>
+        <td class="prop"><code>box-shadow-spread</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>box-shadow-spread: 8px</code> after a base shadow, the shadow is expected to grow 8px larger on every side before its blur is applied. In print both shadows look the same, so the spread difference does not show here.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">spread 0px</span><div class="p32-card" style="box-shadow: 4px 4px 6px #64748b; box-shadow-spread: 0px;">Spread</div></div><div><span class="cap">spread 8px</span><div class="p32-card" style="box-shadow: 4px 4px 6px #64748b; box-shadow-spread: 8px;">Spread</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">157</td>
+        <td class="prop"><code>box-sizing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>box-sizing: content-box</code> the 84px width covers only the text area, so padding and border add about 18px to the total. The border-box box keeps the total at 84px with padding inside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">content-box</span><div class="p32-size" style="box-sizing: content-box;">Content box</div></div><div><span class="cap">border-box</span><div class="p32-size" style="box-sizing: border-box;">Border box</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">158</td>
+        <td class="prop"><code>box-snap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>box-snap: block-start</code> scrolling is expected to snap the top edge of this box to the start edge of its snap container. In this printed cell only the labelled box is visible, because snapping happens during scrolling and leaves no mark on the page.</td>
+        <td class="effect"><div style="position: relative; height: 44px; border: 2px solid #1f4b99; background: #f7f9fc;"><div style="position: absolute; top: 8px; left: 8px; background: #f2b705; font-size: 8pt; padding: 3px 7px; border-radius: 3px; box-snap: block-start;">box-snap label</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">159</td>
+        <td class="prop"><code>break-after</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>break-after: avoid-page</code> this block and the block after it are kept on the same printed page. No page break is forced inside this one-page cell, so the two lines simply stay together here.</td>
+        <td class="effect"><div style="border: 1px solid #b8c0cc; background: #dbeafe; padding: 5px 7px; font-size: 8.5pt;"><div style="break-after: avoid-page;">Stay with next line</div><div>Next line, same page</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">160</td>
+        <td class="prop"><code>break-before</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>break-before: avoid-page</code> this block is kept on the same printed page as the block before it. No page break is forced inside this one-page cell, so the two lines simply stay together here.</td>
+        <td class="effect"><div style="border: 1px solid #b8c0cc; background: #dbeafe; padding: 5px 7px; font-size: 8.5pt;"><div>First line of the pair</div><div style="break-before: avoid-page;">Kept with the line above</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 32 of 125 in testdata/properties. Properties 156-160 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-032.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  prop-085 - separate property demo file 85 of 125 (5 properties per file).
+  Properties 421-425 of 625: object-fit, object-position, object-view-box,
+  offset, offset-anchor.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 421-425: object-fit to offset-anchor</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .m85frame { height: 40px; background: #dbeafe; border: 1px solid #b8c0cc; border-radius: 3px; overflow: hidden; }
+    .m85svg { height: 40px; display: block; }
+    .m85stage { height: 44px; position: relative; background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; overflow: hidden; }
+    .m85dot { position: absolute; left: 0; top: 13px; width: 32px; height: 18px; background: #e4572e; color: #fff; font-size: 7.5pt; text-align: center; line-height: 18px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 421 to 425 of 625</h1>
+      <p>Separate property data · file 85 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-085</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">421</td>
+        <td class="prop"><code>object-fit</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>object-fit: contain</code> on a replaced element, the whole SVG scene is scaled to fit inside the frame with empty bands where it does not reach. With <code>cover</code> it fills the frame and crops the sides. In print the two frames show the same SVG scene at the same size: no contain band and no cover crop can be read, so the object-fit difference is not readable in this output.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">cover</span><div class="m85frame"><svg class="m85svg" width="96" height="40" viewBox="0 0 200 100" style="object-fit:cover;" role="img" ><rect width="70" height="100" fill="#e4572e"/><rect x="70" width="60" height="100" fill="#f2b705"/><rect x="130" width="70" height="100" fill="#1f4b99"/><circle cx="100" cy="50" r="26" fill="#fff"/></svg></div></div><div><span class="cap">contain</span><div class="m85frame"><svg class="m85svg" width="96" height="40" viewBox="0 0 200 100" style="object-fit:contain;" role="img" ><rect width="70" height="100" fill="#e4572e"/><rect x="70" width="60" height="100" fill="#f2b705"/><rect x="130" width="70" height="100" fill="#1f4b99"/><circle cx="100" cy="50" r="26" fill="#fff"/></svg></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">422</td>
+        <td class="prop"><code>object-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>object-position: right center</code> on a replaced element, the fitted content is anchored to the right edge of its frame instead of the center. In print both frames show the same SVG scene in the same place: the left center against right center anchoring does not show, so the object-position difference is not readable in this output.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">left center</span><div class="m85frame"><svg class="m85svg" width="96" height="40" viewBox="0 0 200 100" style="object-fit:cover;object-position:left center;" role="img" ><rect width="70" height="100" fill="#e4572e"/><rect x="70" width="60" height="100" fill="#f2b705"/><rect x="130" width="70" height="100" fill="#1f4b99"/><circle cx="100" cy="50" r="26" fill="#fff"/></svg></div></div><div><span class="cap">right center</span><div class="m85frame"><svg class="m85svg" width="96" height="40" viewBox="0 0 200 100" style="object-fit:cover;object-position:right center;" role="img" ><rect width="70" height="100" fill="#e4572e"/><rect x="70" width="60" height="100" fill="#f2b705"/><rect x="130" width="70" height="100" fill="#1f4b99"/><circle cx="100" cy="50" r="26" fill="#fff"/></svg></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">423</td>
+        <td class="prop"><code>object-view-box</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>object-view-box: inset(0% 25% 0% 25%)</code> on a replaced element, the view box is cropped by 25% on both sides before fitting, so the side bars of the scene are cut away. In print both frames show the same uncropped SVG scene: the side inset does not cut the side bars away, so the object-view-box difference is not readable in this output.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div class="m85frame"><svg class="m85svg" width="96" height="40" viewBox="0 0 200 100" style="object-fit:contain;object-view-box:none;" role="img" ><rect width="70" height="100" fill="#e4572e"/><rect x="70" width="60" height="100" fill="#f2b705"/><rect x="130" width="70" height="100" fill="#1f4b99"/><circle cx="100" cy="50" r="26" fill="#fff"/></svg></div></div><div><span class="cap">inset sides</span><div class="m85frame"><svg class="m85svg" width="96" height="40" viewBox="0 0 200 100" style="object-fit:contain;object-view-box:inset(0% 25% 0% 25%);" role="img" ><rect width="70" height="100" fill="#e4572e"/><rect x="70" width="60" height="100" fill="#f2b705"/><rect x="130" width="70" height="100" fill="#1f4b99"/><circle cx="100" cy="50" r="26" fill="#fff"/></svg></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">424</td>
+        <td class="prop"><code>offset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>offset: path('M 6px 22px L 134px 22px')</code> and a 60% offset distance along it, the orange label is carried along the dashed path and placed 60% of the way along it. In print the box stays at its static start corner and is not carried onto the path, so the 60% text is a label only and names the declared distance, not where the box sits.</td>
+        <td class="effect"><span class="cap">60% label only</span><div class="m85stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m85dot" style="offset:path('M 6px 22px L 134px 22px');offset-distance:60%;offset-rotate:0deg;">Go</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">425</td>
+        <td class="prop"><code>offset-anchor</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>offset-anchor: bottom right</code> the point of the moving box that sticks to the path is its bottom right corner instead of its top left, so the box ends short of the 50% point. The pair puts the same box on the same path with anchors at opposite corners. In PDF output an unsupported anchor should use the default top left corner.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">top left</span><div class="m85stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m85dot" style="offset:path('M 6px 22px L 134px 22px');offset-distance:50%;offset-anchor:top left;offset-rotate:0deg;">Go</div></div></div><div><span class="cap">bottom right</span><div class="m85stage"><svg width="100%" height="44" viewBox="0 0 140 44" style="position:absolute;left:0;top:0;"><path d="M6 22 H134" stroke="#1f4b99" stroke-width="2" stroke-dasharray="5 3" fill="none"/></svg><div class="m85dot" style="offset:path('M 6px 22px L 134px 22px');offset-distance:50%;offset-anchor:bottom right;offset-rotate:0deg;">Go</div></div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 85 of 125 in testdata/properties. Properties 421-425 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-085.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

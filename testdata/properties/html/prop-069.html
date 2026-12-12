@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!--
+  prop-069 - separate property demo file 69 of 125 (5 properties per file).
+  Properties 341-345 of 625: inline-size, inline-sizing, inset, inset-block,
+  inset-block-end.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 341-345 of 625: inline-size to inset-block-end</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only. */
+    .p69-host { position: relative; height: 44px; background: #f1f5f9; border: 1px solid #94a3b8; }
+    .p69-chip { position: absolute; background: #1f4b99; color: #fff; font-size: 8pt; padding: 3px 6px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 341 to 345 of 625</h1>
+      <p>Separate property data · file 69 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-069</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">341</td>
+        <td class="prop"><code>inline-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inline-size: 170px</code> the box width along the writing direction is fixed at 170px, so the blue bar stops well short of the cell edge. The auto box below stretches full width for comparison.</td>
+        <td class="effect"><div><span class="cap">inline-size 170px</span><div style="inline-size:170px;height:30px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:30px;margin-bottom:6px;">170px wide</div><span class="cap">auto</span><div style="height:30px;background:#dbeafe;border:1px solid #1f4b99;text-align:center;font-size:8.5pt;line-height:30px;">Full width</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">342</td>
+        <td class="prop"><code>inline-sizing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inline-sizing: containing</code> the box inline size fits its containing block rule instead of stretching. This narrow blue box shows the containing sizing as a label for that fit.</td>
+        <td class="effect"><div style="inline-sizing:containing;width:150px;height:36px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:36px;">containing inline size</div></td>
+      </tr>
+      <tr>
+        <td class="idx">343</td>
+        <td class="prop"><code>inset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset: 6px 12px</code> on an absolutely positioned box, it is pulled 6px from top and bottom and 12px from left and right inside the grey host. The blue box floats inset on all four sides.</td>
+        <td class="effect"><div class="p69-host"><div class="p69-chip" style="inset:6px 12px;text-align:center;line-height:26px;">inset 6px 12px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">344</td>
+        <td class="prop"><code>inset-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset-block: 6px</code> the box is pulled 6px from the block start and block end (top and bottom here). It leaves a 6px gap above and below inside the host.</td>
+        <td class="effect"><div class="p69-host"><div class="p69-chip" style="inset-block:6px;left:20px;right:20px;text-align:center;line-height:26px;">inset-block 6px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">345</td>
+        <td class="prop"><code>inset-block-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>inset-block-end: 4px</code> the box is held 4px from the block end (bottom here). It sits near the bottom of the host with only a small gap below.</td>
+        <td class="effect"><div class="p69-host"><div class="p69-chip" style="inset-block-end:4px;left:20px;right:20px;text-align:center;">block-end 4px</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 69 of 125 in testdata/properties. Properties 341-345 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-069.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

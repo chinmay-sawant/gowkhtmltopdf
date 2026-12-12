@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<!--
+  prop-059 - separate property demo file 59 of 125 (5 properties per file).
+  Properties 291-295 of 625: font-synthesis, font-synthesis-position,
+  font-synthesis-small-caps, font-synthesis-style,
+  font-synthesis-weight.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 291-295: font-synthesis to font-synthesis-weight</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 291 to 295 of 625</h1>
+      <p>Separate property data · file 59 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-059</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">291</td>
+        <td class="prop"><code>font-synthesis</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis: none</code> the engine must not fake bold or oblique shapes that the font lacks. Both boxes ask for a very heavy weight with <code>font-weight: 900</code>; in print here both boxes show identical heavy text, so the right box is not visibly different from the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">synthesis allowed</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-weight: 900;">Synthesis</div></div>
+            <div><span class="cap">synthesis none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-weight: 900;font-synthesis: none;">Synthesis</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">292</td>
+        <td class="prop"><code>font-synthesis-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis-position: none</code> the engine must not fake a raised or lowered position for super and subscript text. In print here both boxes show H2O and x2 flat on the same line, with the sub and sup letters not raised or lowered in either box, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">default</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">H<sub>2</sub>O x<sup>2</sup></div></div>
+            <div><span class="cap">position none</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">H<sub style="font-synthesis-position: none;">2</sub>O x<sup style="font-synthesis-position: none;">2</sup></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">293</td>
+        <td class="prop"><code>font-synthesis-small-caps</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis-small-caps: none</code> the engine must not fake small caps when the font has no small cap face. Both boxes use <code>font-variant-caps: small-caps</code>. In print the left box shows lower case letters replaced by capitals, and the right box keeps the mixed case as typed, so the two boxes differ.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">small caps</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-caps: small-caps;">Small Caps Text</div></div>
+            <div><span class="cap">no synthesis</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-caps: small-caps;font-synthesis-small-caps: none;">Small Caps Text</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">294</td>
+        <td class="prop"><code>font-synthesis-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis-style: none</code> the engine must not fake an oblique slant when a real italic face is missing. Both boxes ask for <code>font-style: oblique 20deg</code>; in print here both boxes show identical upright text, with the left box not slanted either, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">oblique</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-style: oblique 20deg;">Slanted Text</div></div>
+            <div><span class="cap">no synthesis</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-style: oblique 20deg;font-synthesis-style: none;">Slanted Text</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">295</td>
+        <td class="prop"><code>font-synthesis-weight</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>font-synthesis-weight: none</code> the engine must not fake extra bold by thickening strokes when the font lacks the requested weight. Both boxes ask for <code>font-weight: 900</code>; in print here both boxes show identical heavy text, so the right box is not visibly different from the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">weight 900</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-weight: 900;">Heavy Text</div></div>
+            <div><span class="cap">no synthesis</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-weight: 900;font-synthesis-weight: none;">Heavy Text</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 59 of 125 in testdata/properties. Properties 291-295 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-059.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

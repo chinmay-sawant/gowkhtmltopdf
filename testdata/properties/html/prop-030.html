@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!--
+  prop-030 - separate property demo file 30 of 125 (5 properties per file).
+  Properties 146-150 of 625: border-top-width, border-width, bottom,
+  box-decoration-break, box-shadow.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 146-150: border-top-width to box-shadow</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p30-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+    .p30-frame { position: relative; height: 44px; border: 2px solid #1f4b99; background: #f7f9fc; }
+    .p30-chip { position: absolute; left: 8px; background: #f2b705; color: #1a1f24; font-size: 8pt; padding: 2px 6px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 146 to 150 of 625</h1>
+      <p>Separate property data · file 30 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-030</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">146</td>
+        <td class="prop"><code>border-top-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-width: 8px</code> the top edge becomes much thicker than the side edges. The thin box keeps a 2px top edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">8px top</span><div class="p30-box" style="border-top-width: 8px;">Top edge</div></div><div><span class="cap">2px top</span><div class="p30-box" style="border-top-width: 2px;">Top edge</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">147</td>
+        <td class="prop"><code>border-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-width: 6px</code> every edge of the box is drawn thick all the way round. The thin box keeps 1px edges.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">6px all</span><div class="p30-box" style="border-width: 6px;">Thick border</div></div><div><span class="cap">1px all</span><div class="p30-box" style="border-width: 1px;">Thin border</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">148</td>
+        <td class="prop"><code>bottom</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>bottom: 4px</code> on the absolutely positioned chip, the chip sits 4px above the bottom edge of its frame. Raising the value to 22px lifts the chip toward the middle of the frame.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">bottom: 4px</span><div class="p30-frame"><div class="p30-chip" style="bottom: 4px;">Chip</div></div></div><div><span class="cap">bottom: 22px</span><div class="p30-frame"><div class="p30-chip" style="bottom: 22px;">Chip</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">149</td>
+        <td class="prop"><code>box-decoration-break</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>box-decoration-break: clone</code> the yellow highlight, its padding and its rounded corners are drawn again on each line the span breaks across. The slice box joins the highlight into one shape across the break.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">clone</span><div style="font-size: 9pt; line-height: 1.5;">A <span style="background: #fde68a; padding: 0 6px; border-radius: 8px; box-decoration-break: clone;">highlighted words wrap</span> here</div></div><div><span class="cap">slice</span><div style="font-size: 9pt; line-height: 1.5;">A <span style="background: #fde68a; padding: 0 6px; border-radius: 8px; box-decoration-break: slice;">highlighted words wrap</span> here</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">150</td>
+        <td class="prop"><code>box-shadow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>box-shadow: 5px 5px 8px #64748b</code> a soft grey shadow falls below and right of the card. The plain card casts no shadow.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">shadow</span><div class="p30-box" style="background: #ffffff; border: 1px solid #b8c0cc; box-shadow: 5px 5px 8px #64748b; margin: 0 6px 6px 0;">Shadow card</div></div><div><span class="cap">no shadow</span><div class="p30-box" style="background: #ffffff; border: 1px solid #b8c0cc;">Plain card</div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 30 of 125 in testdata/properties. Properties 146-150 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-030.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

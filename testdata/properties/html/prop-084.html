@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!--
+  prop-084 - separate property demo file 84 of 125 (5 properties per file).
+  Properties 416-420 of 625: min-inline-size, min-intrinsic-sizing,
+  min-size, min-width, mix-blend-mode.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 416-420: min-inline-size to mix-blend-mode</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .m84short { display: inline-block; background: #1f4b99; color: #fff; border-radius: 3px; padding: 6px 8px; font-size: 8.5pt; }
+    .m84stage { height: 44px; background: #fff; border: 1px solid #b8c0cc; border-radius: 3px; position: relative; overflow: hidden; }
+    .m84circle { position: absolute; width: 36px; height: 36px; border-radius: 50%; top: 4px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 416 to 420 of 625</h1>
+      <p>Separate property data · file 84 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-084</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">416</td>
+        <td class="prop"><code>min-inline-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-inline-size: 100px</code> the box is forced to at least 100px wide in inline direction even though its word is short. Compare the narrow auto box with the forced wide box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">Short</span></div><div><span class="cap">100px</span><span class="m84short" style="min-inline-size:100px;">Short</span></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">417</td>
+        <td class="prop"><code>min-intrinsic-sizing</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-intrinsic-sizing: fit-content</code> the minimum intrinsic size of the box follows its fit content size instead of its longest word. The labelled box carries the declaration. In print this property is unsupported in the PDF catalog, so the box may not shrink to fit its text and the pair may look identical. The difference is a sizing rule, so it shows weakly in a static cell.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">A longer label</span></div><div><span class="cap">fit-content</span><span class="m84short" style="min-intrinsic-sizing:fit-content;">A longer label</span></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">418</td>
+        <td class="prop"><code>min-size</code><div class="meta">PDF catalog: implemented (extension) · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-size: 100px 38px</code> both the minimum width and the minimum height are forced at once on a short box. Compare the small auto box with the box stretched to the minimum size. This is an extension property, so PDF output may treat the two minimums as separate min width and min height limits.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">Short</span></div><div><span class="cap">100px 38px</span><span class="m84short" style="min-size:100px 38px;text-align:center;">Short</span></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">419</td>
+        <td class="prop"><code>min-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>min-width: 100px</code> the short box is forced to at least 100px wide. Compare the narrow auto box with the forced wide box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">Short</span></div><div><span class="cap">100px</span><span class="m84short" style="min-width:100px;">Short</span></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">420</td>
+        <td class="prop"><code>mix-blend-mode</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mix-blend-mode: multiply</code> the blue circle multiplies with the yellow circle under it, so the overlap turns a darker green brown instead of a plain blend. Compare the normal overlap with the multiply overlap.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div class="m84stage"><div class="m84circle" style="left:18px;background:#f2b705;opacity:0.85;"></div><div class="m84circle" style="left:42px;background:#1f4b99;opacity:0.85;"></div></div></div><div><span class="cap">multiply</span><div class="m84stage"><div class="m84circle" style="left:18px;background:#f2b705;opacity:0.85;"></div><div class="m84circle" style="left:42px;background:#1f4b99;opacity:0.85;mix-blend-mode:multiply;"></div></div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 84 of 125 in testdata/properties. Properties 416-420 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-084.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

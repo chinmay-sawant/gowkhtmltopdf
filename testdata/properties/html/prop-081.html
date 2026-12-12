@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!--
+  prop-081 - separate property demo file 81 of 125 (5 properties per file).
+  Properties 401-405 of 625: mask-position, mask-repeat, mask-size,
+  mask-type, math-depth.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 401-405: mask-position to math-depth</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .m81dots { height: 38px; border: 1px solid #b8c0cc; border-radius: 3px; background-color: #dbeafe; background-image: radial-gradient(circle, #1f4b99 4px, transparent 5px); background-size: 20px 20px; }
+    .m81svg { height: 38px; display: block; background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
+    .m81math { height: 42px; background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; text-align: center; line-height: 40px; font-size: 13pt; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 401 to 405 of 625</h1>
+      <p>Separate property data · file 81 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-081</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">401</td>
+        <td class="prop"><code>mask-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-position: right center</code> a single non repeating mask dot sits at the right edge instead of the left. In print the two boxes are identical solid blue boxes: no mask dot can be seen, and left center against right center looks the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">left center</span><div class="m81dots" style="mask-image:radial-gradient(circle,#000 4px,transparent 5px);mask-repeat:no-repeat;mask-position:left center;mask-size:20px 20px;"></div></div><div><span class="cap">right center</span><div class="m81dots" style="mask-image:radial-gradient(circle,#000 4px,transparent 5px);mask-repeat:no-repeat;mask-position:right center;mask-size:20px 20px;"></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">402</td>
+        <td class="prop"><code>mask-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-repeat: repeat-x</code> the mask dots tile along the row instead of showing once. In print the two boxes are identical solid blue boxes: no single mask dot shows in the first box and no mask dot row shows in the second, so the repeat difference does not appear.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no-repeat</span><div class="m81dots" style="mask-image:radial-gradient(circle,#000 4px,transparent 5px);mask-repeat:no-repeat;mask-size:20px 20px;"></div></div><div><span class="cap">repeat-x</span><div class="m81dots" style="mask-image:radial-gradient(circle,#000 4px,transparent 5px);mask-repeat:repeat-x;mask-size:20px 20px;"></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">403</td>
+        <td class="prop"><code>mask-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-size: 26px 26px</code> each mask dot tile is drawn 26px square instead of 12px. In print the two boxes are identical solid blue boxes with no dot pattern, so the 12px against 26px mask tile sizes do not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">12px</span><div class="m81dots" style="mask-image:radial-gradient(circle,#000 4px,transparent 5px);mask-repeat:repeat;mask-size:12px 12px;"></div></div><div><span class="cap">26px</span><div class="m81dots" style="mask-image:radial-gradient(circle,#000 4px,transparent 5px);mask-repeat:repeat;mask-size:26px 26px;"></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">404</td>
+        <td class="prop"><code>mask-type</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-type: luminance</code> on an SVG mask element, the brightness of the mask shapes decides opacity, so the dark end of the gradient lets the blue rectangle fade. With <code>alpha</code> the fully opaque gradient keeps the rectangle solid. In print both rectangles are identical solid blue rectangles and neither fades at the dark end, so the luminance against alpha difference does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">alpha</span><svg class="m81svg" width="96" height="38" viewBox="0 0 140 38" role="img"><defs><linearGradient id="g404a" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#333333"/></linearGradient><mask id="k404a" style="mask-type:alpha;"><rect width="140" height="38" fill="url(#g404a)"/></mask></defs><rect width="140" height="38" fill="#1f4b99" mask="url(#k404a)"/></svg></div><div><span class="cap">luminance</span><svg class="m81svg" width="96" height="38" viewBox="0 0 140 38" role="img"><defs><linearGradient id="g404l" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#333333"/></linearGradient><mask id="k404l" style="mask-type:luminance;"><rect width="140" height="38" fill="url(#g404l)"/></mask></defs><rect width="140" height="38" fill="#1f4b99" mask="url(#k404l)"/></svg></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">405</td>
+        <td class="prop"><code>math-depth</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>math-depth: 2</code> on math content, the nesting depth is raised by two levels, so nested scripts are set smaller and raised as if buried two levels deep. The labelled formula carries the depth declaration on its mrow. The baseline companion formula in the first box has no depth declaration, so the size of the x and its superscript can be judged against it. In PDF output a MathML formula with raised depth should show its scripts shrunk.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">baseline</span><div class="m81math"><math><mi>a</mi><mo>+</mo><mrow><mi>x</mi><msup><mi>y</mi><mn>2</mn></msup></mrow><mo>+</mo><mi>c</mi></math></div></div><div><span class="cap">math-depth: 2</span><div class="m81math"><math><mi>a</mi><mo>+</mo><mrow style="math-depth:2;"><mi>x</mi><msup><mi>y</mi><mn>2</mn></msup></mrow><mo>+</mo><mi>c</mi></math></div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 81 of 125 in testdata/properties. Properties 401-405 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-081.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

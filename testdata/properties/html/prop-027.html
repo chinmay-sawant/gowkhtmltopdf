@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!--
+  prop-027 - separate property demo file 27 of 125 (5 properties per file).
+  Properties 131-135 of 625: border-right-radius, border-right-style,
+  border-right-width, border-shape, border-spacing.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 131-135: border-right-radius to border-spacing</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p27-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+    .p27-tbl { border-collapse: separate; font-size: 8pt; }
+    .p27-tbl td { border: 1px solid #64748b; padding: 3px 6px; background: #e8eef8; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 131 to 135 of 625</h1>
+      <p>Separate property data · file 27 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-027</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">131</td>
+        <td class="prop"><code>border-right-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-radius: 0 14px 14px 0</code> the two right corners of the thick right edge are expected to curve instead of meeting at sharp points. In print both boxes look the same with square right corners, so the rounding does not show here. The labels name the declaration each box carries.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">rounded right</span><div class="p27-box" style="border-right: 6px solid #e4572e; border-right-radius: 0 14px 14px 0;">Right edge</div></div><div><span class="cap">square right</span><div class="p27-box" style="border-right: 6px solid #e4572e; border-right-radius: 0px;">Right edge</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">132</td>
+        <td class="prop"><code>border-right-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-style: double</code> the thick right edge is expected to show as two thin lines with a gap between them. In print the double box paints no right edge at all, while the solid box beside it shows its thick right edge, so the double effect does not show here.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">double</span><div class="p27-box" style="border-right-width: 6px; border-right-style: double; border-right-color: #1f4b99;">Right edge</div></div><div><span class="cap">solid</span><div class="p27-box" style="border-right-width: 6px; border-right-style: solid; border-right-color: #1f4b99;">Right edge</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">133</td>
+        <td class="prop"><code>border-right-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-width: 8px</code> the right edge is visibly thicker than the other edges. The thin box keeps a 2px right edge for comparison.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">8px</span><div class="p27-box" style="border-right-width: 8px;">Right edge</div></div><div><span class="cap">2px</span><div class="p27-box" style="border-right-width: 2px;">Right edge</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">134</td>
+        <td class="prop"><code>border-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-shape: rect(0 0 100% 100% round 6px)</code> the border is expected to follow the given rounded rectangle shape in print instead of the normal box edge. This box carries the declaration with a label because the shape function has no simple fallback picture.</td>
+        <td class="effect"><div class="p27-box" style="border: 3px solid #1f4b99; border-shape: rect(0 0 100% 100% round 6px);">border-shape label</div></td>
+      </tr>
+      <tr>
+        <td class="idx">135</td>
+        <td class="prop"><code>border-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-spacing: 8px 4px</code> the table cells are pushed apart with an 8px gap sideways and a 4px gap up and down. The zero-spacing table packs its cells edge to edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><table class="p27-tbl" style="border-spacing: 0px;"><tr><td>A</td><td>B</td></tr></table></div><div><span class="cap">8px 4px</span><table class="p27-tbl" style="border-spacing: 8px 4px;"><tr><td>A</td><td>B</td></tr></table></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 27 of 125 in testdata/properties. Properties 131-135 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-027.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

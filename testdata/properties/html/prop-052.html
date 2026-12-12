@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!--
+  prop-052 - separate property demo file 52 of 125 (5 properties per file).
+  Properties 256-260 of 625: fill-image, fill-opacity, fill-origin,
+  fill-position, fill-repeat.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 256-260: fill-image to fill-repeat</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p052-box {
+      height: 40px; background: #dbeafe; color: #1a1f24; border: 2px solid #1f4b99;
+      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 26px;
+    }
+    .p052-dots {
+      height: 40px; border: 3px dashed #12263f; padding: 6px; background-color: #dbeafe;
+      background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
+      background-repeat: repeat; background-size: 18px 18px; font-size: 8pt;
+    }
+    .p052-blob {
+      height: 40px; border: 1px solid #12263f; border-radius: 3px; background-color: #dbeafe;
+      background-image: radial-gradient(circle at 30% 50%, #e4572e 10px, transparent 11px);
+      font-size: 8pt; padding: 6px; text-align: right;
+    }
+    .p052-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 256 to 260 of 625</h1>
+      <p>Separate property data · file 52 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-052</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">256</td>
+        <td class="prop"><code>fill-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-image: linear-gradient(90deg, #f2b705, #e4572e)</code> on a box, the fill area of the box is painted with that gradient where the fill shows through in print. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fill-image gradient</span><div class="p052-box" style="fill-image:linear-gradient(90deg,#f2b705,#e4572e);">Gradient fill target</div></div>
+            <div><span class="cap">plain</span><div class="p052-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">257</td>
+        <td class="prop"><code>fill-opacity</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-opacity: 0.3</code> on a shape, the inside color of the shape turns mostly see-through, so the pale background shows through it. The orange bar stays solid at full opacity. Compare the two bars.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">full opacity</span><svg class="p052-svg" width="100%" height="36" viewBox="0 0 100 36" aria-label="Solid bar"><rect x="4" y="8" width="92" height="20" fill="#e4572e"/></svg></div>
+            <div><span class="cap">fill-opacity: 0.3</span><svg class="p052-svg" width="100%" height="36" viewBox="0 0 100 36" aria-label="See-through bar"><rect x="4" y="8" width="92" height="20" fill="#e4572e" style="fill-opacity:0.3;"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">258</td>
+        <td class="prop"><code>fill-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-origin: border-box</code> on a box, the fill pattern should be placed from the outer border edge. With <code>fill-origin: padding-box</code> it should be placed from inside the border. In print here both boxes are identical solid dark-blue blocks with no dot pattern at all. The border-box and padding-box boxes look the same, so fill-origin has no visible effect here.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">border-box</span><div class="p052-dots" style="fill-origin:border-box;background-origin:border-box;">Origin</div></div>
+            <div><span class="cap">padding-box</span><div class="p052-dots" style="fill-origin:padding-box;background-origin:padding-box;">Origin</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">259</td>
+        <td class="prop"><code>fill-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-position: right center</code> on a box, the fill picture should be placed at the right side instead of the left. In print here both boxes are solid orange with the dot at the top-right in both. The left center and right center boxes look the same in position, so fill-position has no visible effect here.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">left center</span><div class="p052-blob" style="fill-position:left center;background-position:left center;">Dot</div></div>
+            <div><span class="cap">right center</span><div class="p052-blob" style="fill-position:right center;background-position:right center;">Dot</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">260</td>
+        <td class="prop"><code>fill-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>fill-repeat: no-repeat</code> on a box, the fill picture should be drawn once and should not tile across the box. With <code>fill-repeat: repeat</code> it should tile everywhere. In print here both boxes are identical solid orange blocks with no tiling difference. The no-repeat and repeat boxes look the same, so fill-repeat has no visible effect here.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">no-repeat</span><div class="p052-blob" style="fill-repeat:no-repeat;background-repeat:no-repeat;">Once</div></div>
+            <div><span class="cap">repeat</span><div class="p052-blob" style="fill-repeat:repeat;background-repeat:repeat;">Tiled</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 52 of 125 in testdata/properties. Properties 256-260 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-052.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

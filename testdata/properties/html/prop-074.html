@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--
+  prop-074 - separate property demo file 74 of 125 (5 properties per file).
+  Properties 366-370 of 625: list-style, list-style-image, list-style-
+  position, list-style-type, margin.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 366-370 of 625: list-style to margin</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only. */
+    .p74-host { background: #f8fafc; border: 1px solid #94a3b8; padding: 4px 6px; font-size: 8.5pt; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 366 to 370 of 625</h1>
+      <p>Separate property data · file 74 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-074</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">366</td>
+        <td class="prop"><code>list-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>list-style: square inside</code> the list uses small square markers placed inside the text block. The two items show squares tight against the words.</td>
+        <td class="effect"><ul class="p74-host" style="list-style:square inside;margin:0;padding-left:18px;"><li style="padding-left:12px;">Square item one</li><li style="padding-left:12px;">Square item two</li></ul></td>
+      </tr>
+      <tr>
+        <td class="idx">367</td>
+        <td class="prop"><code>list-style-image</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>list-style-image: linear-gradient(#1f4b99,#f2b705)</code> each marker is meant to be that gradient image instead of a disc. No external image file is used, so the gradient declaration is carried on the list as the expected PDF marker image.</td>
+        <td class="effect"><ul class="p74-host" style="list-style-image:linear-gradient(#1f4b99,#f2b705);margin:0;padding-left:22px;"><li>Gradient marker one</li><li>Gradient marker two</li></ul></td>
+      </tr>
+      <tr>
+        <td class="idx">368</td>
+        <td class="prop"><code>list-style-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>list-style-position: inside</code> the marker sits inside the text block. In print here the inside marker does not print at all, so the comparison shows the outside dot only.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">inside</span><ul class="p74-host" style="margin:0;padding-left:6px;"><li style="list-style-position:inside;margin:0;padding:0;">Inside item</li></ul></div><div><span class="cap">outside</span><ul class="p74-host" style="list-style-position:outside;margin:0;padding-left:20px;"><li>Outside item</li></ul></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">369</td>
+        <td class="prop"><code>list-style-type</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>list-style-type: lower-roman</code> the ordered list is numbered i, ii, iii in small roman numerals. The three items show i. ii. iii. markers.</td>
+        <td class="effect"><ol class="p74-host" style="list-style-type:lower-roman;margin:0;padding-left:22px;"><li>First roman item</li><li>Second roman item</li><li>Third roman item</li></ol></td>
+      </tr>
+      <tr>
+        <td class="idx">370</td>
+        <td class="prop"><code>margin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin: 8px 18px</code> the inner blue box is pushed 8px from top and bottom and 18px from left and right inside the grey host. A clear gap shows on all four sides.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin:8px 18px;height:26px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:26px;">margin 8px 18px</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 74 of 125 in testdata/properties. Properties 366-370 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-074.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

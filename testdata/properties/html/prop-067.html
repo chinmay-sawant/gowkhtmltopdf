@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--
+  prop-067 - separate property demo file 67 of 125 (5 properties per file).
+  Properties 331-335 of 625: hyphenate-limit-last, hyphenate-limit-lines,
+  hyphenate-limit-zone, hyphens, image-orientation.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 331-335 of 625: hyphenate-limit-last to image-orientation</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only. */
+    .p67-narrow { width: 124px; font-size: 8.5pt; line-height: 1.25; background: #f1f5f9; border: 1px solid #94a3b8; padding: 4px 6px; hyphens: auto; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 331 to 335 of 625</h1>
+      <p>Separate property data · file 67 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-067</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">331</td>
+        <td class="prop"><code>hyphenate-limit-last</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>hyphenate-limit-last: always</code> the last line of the paragraph must not end with a hyphen. In print here no break appears anywhere in the narrow text, so there is no hyphen at the last line or anywhere else to check.</td>
+        <td class="effect"><div class="p67-narrow" style="hyphenate-limit-last:always;hyphens:auto;">An extraordinary determination makes this short paragraph wrap inside a narrow column today.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">332</td>
+        <td class="prop"><code>hyphenate-limit-lines</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>hyphenate-limit-lines: 1</code> at most one line in a row may end with a hyphen. In print here no word is broken at all, so no line ends with a hyphen, sparingly or otherwise.</td>
+        <td class="effect"><div class="p67-narrow" style="hyphenate-limit-lines:1;hyphens:auto;">An extraordinary determination makes this short paragraph wrap inside a narrow column today.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">333</td>
+        <td class="prop"><code>hyphenate-limit-zone</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>hyphenate-limit-zone: 12%</code> words are hyphenated only if the gap left at the line end is within 12 percent of the line width. In print here no breaks appear in the narrow text, so no word is hyphenated near the right edge or anywhere else.</td>
+        <td class="effect"><div class="p67-narrow" style="hyphenate-limit-zone:12%;hyphens:auto;">An extraordinary determination makes this short paragraph wrap inside a narrow column today.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">334</td>
+        <td class="prop"><code>hyphens</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>hyphens: auto</code> the browser may break a long word with a hyphen at a line end in the narrow box. In print here the <code>hyphens: auto</code> and <code>hyphens: none</code> boxes are identical, no break appears in either one, and the long word stays whole in both.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">hyphens auto</span><div class="p67-narrow" style="hyphens:auto;width:auto;">Extraordinary determination</div></div><div><span class="cap">hyphens none</span><div class="p67-narrow" style="hyphens:none;width:auto;">Extraordinary determination</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">335</td>
+        <td class="prop"><code>image-orientation</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>image-orientation: from-image</code> a photo is turned the way its own EXIF rotation tag says. No photo file is used here, so this gradient box only carries the declaration as a label for that print effect.</td>
+        <td class="effect"><div style="height:40px;border:1px solid #1f4b99;background:linear-gradient(90deg,#1f4b99,#f2b705);color:#fff;text-align:center;font-size:8.5pt;line-height:40px;image-orientation:from-image;">from-image (no EXIF photo)</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 67 of 125 in testdata/properties. Properties 331-335 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-067.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

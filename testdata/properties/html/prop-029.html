@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--
+  prop-029 - separate property demo file 29 of 125 (5 properties per file).
+  Properties 141-145 of 625: border-top-color, border-top-left-radius,
+  border-top-radius, border-top-right-radius, border-top-style.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 141-145: border-top-color to border-top-style</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p29-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 141 to 145 of 625</h1>
+      <p>Separate property data · file 29 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-029</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">141</td>
+        <td class="prop"><code>border-top-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-color: #e4572e</code> only the top edge turns orange, while the other edges stay blue. The blue-top box keeps every edge blue.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">#e4572e top</span><div class="p29-box" style="border-top-width: 5px; border-top-style: solid; border-top-color: #e4572e;">Top color</div></div><div><span class="cap">#1f4b99 top</span><div class="p29-box" style="border-top-width: 5px; border-top-style: solid; border-top-color: #1f4b99;">Top color</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">142</td>
+        <td class="prop"><code>border-top-left-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-left-radius: 16px</code> the top left corner curves and the fill follows the curve. The square box keeps a sharp top left corner.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">16px</span><div class="p29-box" style="border-top-left-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p29-box" style="border-top-left-radius: 0px;">Corner</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">143</td>
+        <td class="prop"><code>border-top-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-radius: 14px</code> both top corners curve together, so the top edge looks like a shallow arch. The square box keeps both top corners sharp.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">top radius</span><div class="p29-box" style="border-top-radius: 14px;">Top corners</div></div><div><span class="cap">square</span><div class="p29-box" style="border-top-radius: 0px;">Top corners</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">144</td>
+        <td class="prop"><code>border-top-right-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-right-radius: 16px</code> the top right corner curves and the fill follows the curve. The square box keeps a sharp top right corner.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">16px</span><div class="p29-box" style="border-top-right-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p29-box" style="border-top-right-radius: 0px;">Corner</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">145</td>
+        <td class="prop"><code>border-top-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-top-style: double</code> the thick top edge is expected to show as two thin orange lines with a gap between them. In print no double line shows, so a fallback solid orange top border is drawn on the double box instead and both boxes look the same here.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">double top</span><div class="p29-box" style="border-top-width: 6px; border-top-style: double; border-top-color: #e4572e; border-top-style: solid;">Top edge</div></div><div><span class="cap">solid top</span><div class="p29-box" style="border-top-width: 6px; border-top-style: solid; border-top-color: #e4572e;">Top edge</div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 29 of 125 in testdata/properties. Properties 141-145 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-029.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<!--
+  prop-044 - separate property demo file 44 of 125 (5 properties per file).
+  Properties 216-220 of 625: corner-bottom-right, corner-bottom-right-shape,
+  corner-bottom-shape, corner-end-end, corner-end-end-shape.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 216-220: corner-bottom-right to corner-end-end-shape</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p044-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 26px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 216 to 220 of 625</h1>
+      <p>Separate property data · file 44 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-044</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">216</td>
+        <td class="prop"><code>corner-bottom-right</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-bottom-right: bevel</code> on a box, only the bottom-right corner should change to a flat bevel cut. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom-right: bevel</span><div class="p044-box" style="corner-bottom-right:bevel;">Bottom-right bevel</div></div>
+            <div><span class="cap">plain</span><div class="p044-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">217</td>
+        <td class="prop"><code>corner-bottom-right-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-bottom-right-shape: squircle</code> on a box, only the bottom-right corner should take a squircle curve. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom-right-shape</span><div class="p044-box" style="corner-bottom-right-shape:squircle;">Bottom-right squircle</div></div>
+            <div><span class="cap">plain</span><div class="p044-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">218</td>
+        <td class="prop"><code>corner-bottom-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-bottom-shape: round</code> on a box, the two bottom corners should take a round curve shape. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom-shape: round</span><div class="p044-box" style="corner-bottom-shape:round;">Bottom round shape</div></div>
+            <div><span class="cap">plain</span><div class="p044-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">219</td>
+        <td class="prop"><code>corner-end-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-end-end: scoop</code> on a box, the corner where the block-end and inline-end meet (the bottom-right corner in normal left-to-right writing) should curve inward as a scoop. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">end-end: scoop</span><div class="p044-box" style="corner-end-end:scoop;">End-end scoop</div></div>
+            <div><span class="cap">plain</span><div class="p044-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">220</td>
+        <td class="prop"><code>corner-end-end-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-end-end-shape: notch</code> on a box, the corner where the block-end and inline-end meet (the bottom-right corner in normal left-to-right writing) should gain a small notch cut. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">end-end-shape</span><div class="p044-box" style="corner-end-end-shape:notch;">End-end notch</div></div>
+            <div><span class="cap">plain</span><div class="p044-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 44 of 125 in testdata/properties. Properties 216-220 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-044.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

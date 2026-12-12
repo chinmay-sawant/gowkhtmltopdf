@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+  prop-054 - separate property demo file 54 of 125 (5 properties per file).
+  Properties 266-270 of 625: flex-direction, flex-flow, flex-grow,
+  flex-line-count, flex-shrink.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 266-270: flex-direction to flex-shrink</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 266 to 270 of 625</h1>
+      <p>Separate property data · file 54 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-054</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">266</td>
+        <td class="prop"><code>flex-direction</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-direction: column</code> items stack top to bottom in one column instead of side by side. Compare with <code>flex-direction: row</code> on the left, where the same items sit in a row.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">row</span><div style="display:flex;flex-direction: row;gap:4px;height:36px;"><div style="flex:1;background:#1f4b99;color:#fff;text-align:center;line-height:36px;">1</div><div style="flex:1;background:#e4572e;color:#fff;text-align:center;line-height:36px;">2</div><div style="flex:1;background:#f2b705;text-align:center;line-height:36px;">3</div></div></div>
+            <div><span class="cap">column</span><div style="display:flex;flex-direction: column;gap:2px;height:48px;"><div style="flex:1;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:14px;">1</div><div style="flex:1;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:14px;">2</div><div style="flex:1;background:#f2b705;text-align:center;font-size:8pt;line-height:14px;">3</div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">267</td>
+        <td class="prop"><code>flex-flow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-flow: row wrap</code> items that do not fit move to a second row inside the box. With <code>flex-flow: row nowrap</code> they stay on one line and overflow the box instead.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">row wrap</span><div style="display:flex;flex-flow: row wrap;gap:3px;height:44px;overflow:hidden;align-content:flex-start;"><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 46%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Four</div></div></div>
+            <div><span class="cap">row nowrap</span><div style="display:flex;flex-flow: row nowrap;gap:3px;height:20px;overflow:hidden;"><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 46%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">268</td>
+        <td class="prop"><code>flex-grow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-grow: 2</code> the middle item takes twice the share of free space that a <code>flex-grow: 1</code> item takes. The wide middle box shows the extra growth.</td>
+        <td class="effect"><div style="display:flex;height:36px;gap:4px;"><div style="flex:0 1 0px;flex-grow: 1;background:#dbeafe;text-align:center;line-height:36px;font-size:8pt;">Grow 1</div><div style="flex:0 1 0px;flex-grow: 2;background:#1f4b99;color:#fff;text-align:center;line-height:36px;font-size:8pt;">Grow 2</div><div style="flex:0 1 0px;flex-grow: 1;background:#dbeafe;text-align:center;line-height:36px;font-size:8pt;">Grow 1</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">269</td>
+        <td class="prop"><code>flex-line-count</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-line-count: 2</code> on the wrapping flex box, the layout asks for two flex lines. In PDF print the wrapped second row below is the expected result if the hint is honoured, and this cell carries the declaration on that wrapping box.</td>
+        <td class="effect"><div><span class="cap">flex-line-count: 2</span><div style="display:flex;flex-wrap:wrap;gap:3px;height:42px;align-content:flex-start;flex-line-count: 2;"><div style="flex:0 0 47%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Line one</div><div style="flex:0 0 47%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Line one</div><div style="flex:0 0 47%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Line two</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">270</td>
+        <td class="prop"><code>flex-shrink</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-shrink: 0</code> the first item keeps its full width and the second item with <code>flex-shrink: 1</code> gives up space instead. The squeezed second box has shrunk to fit what is left.</td>
+        <td class="effect"><div style="display:flex;height:36px;gap:4px;"><div style="flex:0 0 130px;flex-shrink: 0;background:#1f4b99;color:#fff;text-align:center;line-height:36px;font-size:8pt;overflow:hidden;white-space:nowrap;">No shrink</div><div style="flex:0 1 130px;flex-shrink: 1;background:#e4572e;color:#fff;text-align:center;line-height:36px;font-size:8pt;overflow:hidden;white-space:nowrap;">Shrinks</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 54 of 125 in testdata/properties. Properties 266-270 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-054.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

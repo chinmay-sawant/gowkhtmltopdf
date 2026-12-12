@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!--
+  prop-080 - separate property demo file 80 of 125 (5 properties per file).
+  Properties 396-400 of 625: mask-clip, mask-composite, mask-image,
+  mask-mode, mask-origin.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 396-400: mask-clip to mask-origin</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .m80stripes { height: 36px; border: 4px solid #12263f; border-radius: 3px; background: repeating-linear-gradient(90deg, #1f4b99 0 12px, #dbeafe 12px 24px); }
+    .m80dots { height: 38px; border: 4px solid #12263f; background-color: #1f4b99; color: #fff; font-size: 8pt; text-align: center; line-height: 29px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 396 to 400 of 625</h1>
+      <p>Separate property data · file 80 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-080</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">396</td>
+        <td class="prop"><code>mask-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-clip: border-box</code> the mask is clipped to the border box, so fading can run under the border. With <code>padding-box</code> the fade stops inside the border. In print the two bars are identical striped bars with a hard right edge: no fade shows in either box, so the clip area difference cannot be seen.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">border-box</span><div class="m80stripes" style="mask-clip:border-box;mask-image:linear-gradient(90deg,#000 65%,transparent 95%);"></div></div><div><span class="cap">padding-box</span><div class="m80stripes" style="mask-clip:padding-box;mask-image:linear-gradient(90deg,#000 65%,transparent 95%);"></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">397</td>
+        <td class="prop"><code>mask-composite</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-composite: add</code> two mask layers are combined by adding them together, so the masked area is the union of both fades. In print the two bars are identical striped bars with a hard right edge: no combined fade appears in the second box, so the one layer against two layers difference does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">one layer</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000 65%,transparent 95%);"></div></div><div><span class="cap">add (2 layers)</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000 60%,transparent),linear-gradient(0deg,#000 60%,transparent);mask-composite:add;"></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">398</td>
+        <td class="prop"><code>mask-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-image: linear-gradient(90deg, #000 65%, transparent 95%)</code> the striped bar fades out to the right through the mask instead of ending at a hard edge. In print there is no fade: the masked bar is identical to the unmasked bar, hard edge and all.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no mask</span><div class="m80stripes"></div></div><div><span class="cap">mask-image</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000 65%,transparent 95%);"></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">399</td>
+        <td class="prop"><code>mask-mode</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-mode: alpha</code> the mask uses the alpha channel of the mask image, while <code>luminance</code> uses its brightness. In print both bars are identical striped bars with no fade: the middle gray does not fade in luminance mode, stays solid in alpha mode, and the mode difference does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">alpha</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000,#666 60%,#fff);mask-mode:alpha;"></div></div><div><span class="cap">luminance</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000,#666 60%,#fff);mask-mode:luminance;"></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">400</td>
+        <td class="prop"><code>mask-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>mask-origin: border-box</code> the mask image is positioned from the border box, so the dot pattern starts under the border. With <code>padding-box</code> it starts inside the border. In print both boxes are identical solid blue boxes: no dot mask pattern shows in either box, so the origin difference cannot be seen.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">border-box</span><div class="m80dots" style="mask-image:radial-gradient(circle,#000 3px,transparent 4px);mask-size:14px 14px;mask-origin:border-box;">Origin</div></div><div><span class="cap">padding-box</span><div class="m80dots" style="mask-image:radial-gradient(circle,#000 3px,transparent 4px);mask-size:14px 14px;mask-origin:padding-box;">Origin</div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 80 of 125 in testdata/properties. Properties 396-400 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-080.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

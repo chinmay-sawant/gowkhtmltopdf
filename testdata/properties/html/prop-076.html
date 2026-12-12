@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!--
+  prop-076 - separate property demo file 76 of 125 (5 properties per file).
+  Properties 376-380 of 625: margin-inline, margin-inline-end, margin-
+  inline-start, margin-left, margin-right.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 376-380 of 625: margin-inline to margin-right</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 376 to 380 of 625</h1>
+      <p>Separate property data · file 76 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-076</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">376</td>
+        <td class="prop"><code>margin-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-inline: 24px</code> the blue box gets a 24px margin on the left and right (inline start and end). It sits narrower in the middle of the grey host.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-inline:24px;height:34px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:34px;">margin-inline 24px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">377</td>
+        <td class="prop"><code>margin-inline-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-inline-end: 28px</code> the blue box gets a 28px margin on the right (inline end). A clear gap shows on the right side inside the host.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-inline-end:28px;height:34px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:34px;">inline-end 28px gap</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">378</td>
+        <td class="prop"><code>margin-inline-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-inline-start: 28px</code> the blue box gets a 28px margin on the left (inline start). A clear gap shows on the left side inside the host.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-inline-start:28px;height:34px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:34px;">inline-start 28px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">379</td>
+        <td class="prop"><code>margin-left</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-left: 30px</code> the blue box is pushed 30px away from the left edge of the grey host. The gap on the left is obvious and the box stops short on that side.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-left:30px;height:34px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:34px;">margin-left 30px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">380</td>
+        <td class="prop"><code>margin-right</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-right: 30px</code> the blue box stops 30px short of the right edge of the grey host. The gap on the right is obvious inside the host.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-right:30px;height:34px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:34px;">margin-right 30px</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 76 of 125 in testdata/properties. Properties 376-380 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-076.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

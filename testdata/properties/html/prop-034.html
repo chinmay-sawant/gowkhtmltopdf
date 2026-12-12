@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--
+  prop-034 - separate property demo file 34 of 125 (5 properties per file).
+  Properties 166-170 of 625: clip-rule, color, color-adjust,
+  color-interpolation, color-interpolation-filters.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 166-170: clip-rule to color-interpolation-filters</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p34-box { height: 38px; border: 2px solid #1f4b99; background: #dbeafe; font-size: 8.5pt; padding: 5px 7px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 166 to 170 of 625</h1>
+      <p>Separate property data · file 34 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-034</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">166</td>
+        <td class="prop"><code>clip-rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>clip-rule: evenodd</code> on a clip path, parts covered an even number of times are expected to be cut out, leaving holes where shapes overlap twice. In print no clip effect and no gradient show here, so the labelled box prints as a pale box with dark readable text and no holes appear.</td>
+        <td class="effect"><div class="p34-box" style="background: #dbeafe; background: linear-gradient(90deg, #1f4b99, #e4572e); color: #1a1f24; clip-path: circle(48% at 50% 50%); clip-rule: evenodd;">clip-rule label</div></td>
+      </tr>
+      <tr>
+        <td class="idx">167</td>
+        <td class="prop"><code>color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>color: #e4572e</code> the text itself turns orange while the box around it stays plain. The default box keeps dark text.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">orange text</span><div class="p34-box"><span style="color: #e4572e;">Orange text</span></div></div><div><span class="cap">dark text</span><div class="p34-box">Dark text</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">168</td>
+        <td class="prop"><code>color-adjust</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>color-adjust: exact</code> the yellow background is expected to print exactly as shown instead of being dropped to save ink. This is a printer-only limitation: in the screenshot both boxes look identical with the yellow fill kept, because the exact and auto difference only appears when a real printer decides whether to save ink.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">exact</span><div class="p34-box" style="background: #fde68a; color-adjust: exact;">Kept fill</div></div><div><span class="cap">auto</span><div class="p34-box" style="background: #fde68a;">Kept fill</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">169</td>
+        <td class="prop"><code>color-interpolation</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>color-interpolation: linearRGB</code> gradient colours in SVG are expected to mix in linear RGB space, which changes the middle shades of a blend. This HTML cell carries the declaration on a labelled gradient box because the mix happens inside SVG paint.</td>
+        <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #1f4b99, #f2b705); color: #ffffff; color-interpolation: linearRGB;">color-interpolation label</div></td>
+      </tr>
+      <tr>
+        <td class="idx">170</td>
+        <td class="prop"><code>color-interpolation-filters</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>color-interpolation-filters: linearRGB</code> filter effects in SVG are expected to work in linear RGB space, which changes how bright edges blend. This HTML cell carries the declaration on a labelled box because the effect happens inside SVG filters.</td>
+        <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #e4572e, #f2b705); color: #ffffff; color-interpolation-filters: linearRGB;">filter colour label</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 34 of 125 in testdata/properties. Properties 166-170 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-034.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

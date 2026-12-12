@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!--
+  prop-040 - separate property demo file 40 of 125 (5 properties per file).
+  Properties 196-200 of 625: contain-intrinsic-block-size,
+  contain-intrinsic-height, contain-intrinsic-inline-size,
+  contain-intrinsic-size, contain-intrinsic-width.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 196-200: contain-intrinsic-block-size to contain-intrinsic-width</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p040-block {
+      background: #dbeafe; border: 2px solid #1f4b99; border-radius: 3px;
+      padding: 6px; font-size: 8pt; overflow: hidden;
+    }
+    .p040-inline {
+      display: inline-block; height: 38px; background: #dbeafe;
+      border: 2px solid #1f4b99; border-radius: 3px; padding: 6px;
+      font-size: 8pt; vertical-align: top; overflow: hidden;
+    }
+    .p040-wrap { display: inline-block; vertical-align: top; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 196 to 200 of 625</h1>
+      <p>Separate property data · file 40 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-040</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">196</td>
+        <td class="prop"><code>contain-intrinsic-block-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>contain-intrinsic-block-size: 36px</code> and <code>content-visibility: hidden</code>, the skipped box keeps a 36px tall placeholder in print instead of collapsing flat. Boxes after it stay where they were placed. Compare with a hidden box that has no intrinsic block size.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">36px intrinsic</span><div class="p040-block" style="contain-intrinsic-block-size:36px;content-visibility:hidden;">Skipped content</div></div>
+            <div><span class="cap">no intrinsic</span><div class="p040-block" style="content-visibility:hidden;">Skipped content</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">197</td>
+        <td class="prop"><code>contain-intrinsic-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>contain-intrinsic-height: 34px</code> and <code>content-visibility: hidden</code>, the skipped box keeps a 34px tall placeholder in print. This is the plain height name for the same job. Compare with a hidden box that has no intrinsic height.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">34px intrinsic</span><div class="p040-block" style="contain-intrinsic-height:34px;content-visibility:hidden;">Skipped content</div></div>
+            <div><span class="cap">no intrinsic</span><div class="p040-block" style="content-visibility:hidden;">Skipped content</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">198</td>
+        <td class="prop"><code>contain-intrinsic-inline-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>contain-intrinsic-inline-size: 110px</code> and <code>content-visibility: hidden</code>, the skipped box keeps a 110px wide placeholder in print instead of shrinking to nothing. Text and boxes beside it keep their place. Compare with a hidden box that has no intrinsic inline size.</td>
+        <td class="effect">
+          <div>
+            <span class="p040-wrap"><span class="cap">110px intrinsic</span><span class="p040-inline" style="contain-intrinsic-inline-size:110px;content-visibility:hidden;">Skipped</span></span>
+            <span class="p040-wrap"><span class="cap">auto</span><span class="p040-inline" style="content-visibility:hidden;">Auto</span></span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">199</td>
+        <td class="prop"><code>contain-intrinsic-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>contain-intrinsic-size: 120px 36px</code> and <code>content-visibility: hidden</code>, the skipped box keeps both a 120px width and a 36px height placeholder in print. It is the two-in-one form of the width and height properties above. Compare with a hidden box that sets neither.</td>
+        <td class="effect">
+          <div>
+            <span class="p040-wrap"><span class="cap">120px by 36px</span><span class="p040-inline" style="contain-intrinsic-size:120px 36px;content-visibility:hidden;">Skipped</span></span>
+            <span class="p040-wrap"><span class="cap">auto</span><span class="p040-inline" style="content-visibility:hidden;">Auto</span></span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">200</td>
+        <td class="prop"><code>contain-intrinsic-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>contain-intrinsic-width: 120px</code> and <code>content-visibility: hidden</code>, the skipped box keeps a 120px wide placeholder in print instead of shrinking to nothing. This is the plain width name for the same job. Compare with a hidden box that has no intrinsic width.</td>
+        <td class="effect">
+          <div>
+            <span class="p040-wrap"><span class="cap">120px intrinsic</span><span class="p040-inline" style="contain-intrinsic-width:120px;content-visibility:hidden;">Skipped</span></span>
+            <span class="p040-wrap"><span class="cap">auto</span><span class="p040-inline" style="content-visibility:hidden;">Auto</span></span>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 40 of 125 in testdata/properties. Properties 196-200 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-040.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

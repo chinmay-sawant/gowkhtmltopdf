@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+  prop-055 - separate property demo file 55 of 125 (5 properties per file).
+  Properties 271-275 of 625: flex-wrap, float, float-defer,
+  float-offset, float-reference.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 271-275: flex-wrap to float-reference</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 271 to 275 of 625</h1>
+      <p>Separate property data · file 55 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-055</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">271</td>
+        <td class="prop"><code>flex-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>flex-wrap: wrap</code> items move to a second row when the box is full. With <code>flex-wrap: nowrap</code> they stay on one line and overflow instead. Compare the two rows of boxes.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">wrap</span><div style="display:flex;flex-wrap: wrap;gap:3px;height:44px;overflow:hidden;align-content:flex-start;"><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Alpha</div><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Beta</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Gamma</div></div></div>
+            <div><span class="cap">nowrap</span><div style="display:flex;flex-wrap: nowrap;gap:3px;height:20px;overflow:hidden;"><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Alpha</div><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Beta</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Gamma</div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">272</td>
+        <td class="prop"><code>float</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>float: left</code> the blue box pulls to the left and the following text wraps around its right side instead of starting below it.</td>
+        <td class="effect"><div style="height:44px;"><div style="float: left;width:66px;height:36px;background:#1f4b99;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8.5pt;">Float</div><span style="font-size:8.5pt;">Text wraps beside the floated box and carries on after it in this narrow cell for the float demo.</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">273</td>
+        <td class="prop"><code>float-defer</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>float-defer: defer</code> on a floated box, a float that does not fit where it appears is deferred in PDF print and placed later, in a following fragment. This cell carries the declaration on the floated box at its starting position, since the deferral itself needs a page break to show.</td>
+        <td class="effect"><div style="height:44px;"><div style="float: left;float-defer: defer;width:66px;height:36px;background:#e4572e;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Deferred?</div><span style="font-size:8.5pt;">Body text beside the box that carries the defer declaration for this demo cell.</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">274</td>
+        <td class="prop"><code>float-offset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>float-offset: 16px 4px</code> the floated box would be shifted along its float path by 16 pixels. In print here no 16px shift is visible and the offset box sits in the same place as the plain float on the left, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain float</span><div style="height:44px;overflow:hidden;"><div style="float:left;width:44px;height:32px;background:#1f4b99;color:#fff;text-align:center;line-height:32px;font-size:8pt;margin-right:4px;">Box</div><span style="font-size:7.5pt;">Wrap text here beside the plain floated box.</span></div></div>
+            <div><span class="cap">offset float</span><div style="height:44px;overflow:hidden;"><div style="float:left;float-offset: 16px 4px;width:44px;height:32px;background:#e4572e;color:#fff;text-align:center;line-height:32px;font-size:8pt;margin-right:4px;">Box</div><span style="font-size:7.5pt;">Wrap text here beside the shifted floated box.</span></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">275</td>
+        <td class="prop"><code>float-reference</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>float-reference: column</code> the floated box is placed relative to its column, so in a multi-column or paged PDF layout it stays with that column. This cell carries the declaration on a left float inside the box.</td>
+        <td class="effect"><div style="height:44px;"><div style="float: left;float-reference: column;width:66px;height:36px;background:#3a7d44;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Column</div><span style="font-size:8.5pt;">Text wraps beside the box that is referenced to this column for the demo.</span></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 55 of 125 in testdata/properties. Properties 271-275 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-055.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

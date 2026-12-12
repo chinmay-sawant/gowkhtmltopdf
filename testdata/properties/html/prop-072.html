@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--
+  prop-072 - separate property demo file 72 of 125 (5 properties per file).
+  Properties 356-360 of 625: lighting-color, line-break, line-clamp, line-
+  fit-edge, line-grid.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 356-360 of 625: lighting-color to line-grid</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only. */
+    .p72-clamp { font-size: 8.5pt; line-height: 1.3; height: 36px; overflow: hidden; background: #f8fafc; border: 1px solid #94a3b8; padding: 3px 6px; display: -webkit-box; -webkit-box-orient: vertical; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 356 to 360 of 625</h1>
+      <p>Separate property data · file 72 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-072</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">356</td>
+        <td class="prop"><code>lighting-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>lighting-color: #f2b705</code> the light used by an SVG lighting filter is yellow. No HTML box can show that filter light, so the SVG below carries the declaration as a label for the expected SVG/PDF lighting effect.</td>
+        <td class="effect"><svg width="100%" height="40" viewBox="0 0 160 40" style="background:#1e293b;border:1px solid #94a3b8;"><circle cx="50" cy="20" r="14" fill="#94a3b8" style="lighting-color:#f2b705;"/><text x="72" y="24" fill="#1f4b99" font-size="9">lighting #f2b705</text></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">357</td>
+        <td class="prop"><code>line-break</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-break: strict</code> line breaks follow strict punctuation rules for mixed scripts. The sentence below carries the declaration and wraps at the space without breaking around punctuation.</td>
+        <td class="effect"><div style="font-size:9pt;line-height:1.3;background:#f8fafc;border:1px solid #94a3b8;padding:5px 7px;line-break:strict;">Strict breaks keep punctuation with its word: done, signed, and filed at 10:30 today.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">358</td>
+        <td class="prop"><code>line-clamp</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-clamp: 2</code> the long text is cut off after two lines. Only two lines show in the 36px box and the rest is hidden.</td>
+        <td class="effect"><div class="p72-clamp" style="line-clamp:2;-webkit-line-clamp:2;">This long sentence keeps going with extra words that should be clamped after the second line so only two lines stay visible in this small box.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">359</td>
+        <td class="prop"><code>line-fit-edge</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-fit-edge: trim-start</code> the inline edge used when fitting a line is the trimmed start edge. This is a line-layout rule for print text fitting, so the labeled line below carries the declaration; the expected PDF effect is the trimmed edge alignment.</td>
+        <td class="effect"><div style="font-size:9pt;line-height:1.35;background:#f8fafc;border:1px solid #94a3b8;padding:5px 7px;line-fit-edge:trim-start;">Line fit edge label</div></td>
+      </tr>
+      <tr>
+        <td class="idx">360</td>
+        <td class="prop"><code>line-grid</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>line-grid: all</code> text lines are aligned to a shared line grid so baselines line up across columns. The two short lines below carry the declaration as a label for that grid alignment in print.</td>
+        <td class="effect"><div style="font-size:9pt;line-height:18px;background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;line-grid:all;">First grid line<br>Second grid line</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 72 of 125 in testdata/properties. Properties 356-360 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-072.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

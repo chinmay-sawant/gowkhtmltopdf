@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<!--
+  prop-110 - separate property demo file 110 of 125 (5 properties per file).
+  Properties 546-550 of 625: stroke-linejoin (546), stroke-miterlimit (547), stroke-opacity (548),
+  stroke-origin (549), stroke-position (550).
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 546-550: stroke-linejoin to stroke-position</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p110-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 546 to 550 of 625</h1>
+      <p>Separate property data · file 110 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-110</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">546</td>
+        <td class="prop"><code>stroke-linejoin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-linejoin: round</code> the corner where two thick line segments meet should be filled in with a round join, so the bend looks smooth and curved. With <code>stroke-linejoin: miter</code> the corner comes to a sharp point. In print here both apexes are pointed and look identical, with no round join visible on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">round</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="18,30 60,8 102,30" style="stroke-linejoin:round;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
+            <div><span class="cap">miter</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="18,30 60,8 102,30" style="stroke-linejoin:miter;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">547</td>
+        <td class="prop"><code>stroke-miterlimit</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-miterlimit: 2</code> a too-sharp corner on a thick line should be beveled off flat, because the pointed join would stretch more than twice the line width. In print here both corners stay pointed at limit 2, with no bevel visible on the left, so the pair looks identical.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">2</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="18,32 60,6 102,32" style="stroke-miterlimit:2;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
+            <div><span class="cap">10</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="18,32 60,6 102,32" style="stroke-miterlimit:10;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">548</td>
+        <td class="prop"><code>stroke-opacity</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-opacity: 0.3</code> the outline of the shape is painted at 30 percent strength, so it looks pale and see-through compared with the solid fill. With <code>stroke-opacity: 1</code> the outline is fully solid. The pair compares the pale outline with the solid one. In the PDF the faded outline is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">0.3</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-opacity:0.3;stroke:#1f4b99;stroke-width:4;fill:#dbeafe;"/></svg></div></div>
+            <div><span class="cap">1</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-opacity:1;stroke:#1f4b99;stroke-width:4;fill:#dbeafe;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">549</td>
+        <td class="prop"><code>stroke-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-origin: fill-box</code> the thick outline of the shape should be laid out from the edge of the filled box, so the outline band hugs the filled rectangle exactly. In print here both sides show identical orange bands around the blue shape, with no origin difference visible.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">fill-box</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="9" width="92" height="20" style="stroke-origin:fill-box;stroke:#e4572e;stroke-width:6;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="9" width="92" height="20" style="stroke:#e4572e;stroke-width:6;fill:#1f4b99;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">550</td>
+        <td class="prop"><code>stroke-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>stroke-position: inside</code> the thick outline should sit fully inside the edge of the filled shape, so the shape stays its drawn size. In print here both sides look identical, with the same orange band in the same place and no inside shift visible on the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">inside</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-position:inside;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">center</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-position:center;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 110 of 125 in testdata/properties. Properties 546-550 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-110.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

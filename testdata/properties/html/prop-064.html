@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!--
+  prop-064 - separate property demo file 64 of 125 (5 properties per file).
+  Properties 316-320 of 625: grid-auto-rows, grid-column,
+  grid-column-end, grid-column-start, grid-row.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 316-320: grid-auto-rows to grid-row</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 316 to 320 of 625</h1>
+      <p>Separate property data · file 64 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-064</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">316</td>
+        <td class="prop"><code>grid-auto-rows</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-auto-rows: 14px</code> rows created implicitly beyond the explicit template are 14 pixels tall. The container sets one explicit 24px row, so the second row of boxes is visibly shorter than the first.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:24px;grid-auto-rows: 14px;gap:3px;height:42px;"><div style="background:#1f4b99;color:#fff;text-align:center;line-height:24px;font-size:8pt;">Row 24</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:24px;font-size:8pt;">Row 24</div><div style="background:#f2b705;text-align:center;line-height:24px;font-size:8pt;">Row 24</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:14px;font-size:8pt;">Row 14</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">317</td>
+        <td class="prop"><code>grid-column</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-column: 2 / span 2</code> the wide item starts at column 2 and spans 2 columns on the first row, leaving the first cell to the box before it. The second row is filled underneath.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;background:#dbeafe;"><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">First</div><div style="grid-column: 2 / span 2;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Span 2</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">318</td>
+        <td class="prop"><code>grid-column-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-column-end: 4</code> on an item that starts at column 1, the item runs to line 4 and spans all three columns on the top row. The three small boxes sit underneath it.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;"><div style="grid-column-start:1;grid-column-end: 4;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">To line 4</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">319</td>
+        <td class="prop"><code>grid-column-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-column-start: 2</code> the marked item starts at the second column line, so it sits in column 2 and leaves the first cell on its row empty. The pale gap at the top left is that empty cell.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;background:#dbeafe;"><div style="grid-row:1;grid-column-start: 2;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Start 2</div><div style="grid-row:1;grid-column:3;background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">End</div><div style="grid-row:2;grid-column:1;background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="grid-row:2;grid-column:2;background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="grid-row:2;grid-column:3;background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">320</td>
+        <td class="prop"><code>grid-row</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-row: 1 / span 2</code> the tall item starts at row 1 and spans both rows in its column, so it stands twice as tall as the boxes beside it.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:20px 20px;gap:3px;height:44px;"><div style="grid-row: 1 / span 2;background:#1f4b99;color:#fff;text-align:center;line-height:43px;font-size:8pt;">Tall</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">C</div><div style="background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">D</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 64 of 125 in testdata/properties. Properties 316-320 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-064.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

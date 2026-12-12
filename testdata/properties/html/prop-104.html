@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<!--
+  prop-104 - separate property demo file 104 of 125 (5 properties per file).
+  Properties 516-520 of 625: rule-overlap (516), rule-style (517), rule-visibility-items (518),
+  rule-width (519), rx (520).
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 516-520: rule-overlap to rx</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p104-col {
+      height: 54px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 8px;
+      font-size: 8pt; line-height: 1.15; columns: 2; column-gap: 14px; border-radius: 3px; overflow: hidden;
+    }
+    .p104-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 516 to 520 of 625</h1>
+      <p>Separate property data · file 104 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-104</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">516</td>
+        <td class="prop"><code>rule-overlap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-overlap: 6px</code> the line between the columns should be allowed to overlap its neighbours by 6px where rules meet, extending past the join point. In print here there is no join in the demo and both sides show the same single line with no overlap, so the pair looks identical.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">6px</span><div class="p104-col" style="rule-overlap:6px;column-rule:2px solid #1f4b99;">One two three four five six.</div></div>
+            <div><span class="cap">0px</span><div class="p104-col" style="rule-overlap:0px;column-rule:2px solid #1f4b99;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">517</td>
+        <td class="prop"><code>rule-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-style: dashed</code> the line between the columns should be drawn as short dashes with gaps, instead of one solid line. In the PDF a dashed vertical line between the columns is the expected result. The pair compares dashed with solid.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">dashed</span><div class="p104-col" style="rule-style:dashed;column-rule:2px dashed #e4572e;">One two three four five six.</div></div>
+            <div><span class="cap">solid</span><div class="p104-col" style="rule-style:solid;column-rule:2px solid #e4572e;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">518</td>
+        <td class="prop"><code>rule-visibility-items</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-visibility-items: all</code> every column rule in the box should be shown, including rules between all columns. Both sides now carry the same blue column rule, and in print the pair looks identical, so no visibility difference is visible between the two settings.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">all</span><div class="p104-col" style="rule-visibility-items:all;column-rule:2px solid #1f4b99;">One two three four five six.</div></div>
+            <div><span class="cap">none</span><div class="p104-col" style="column-rule:2px solid #1f4b99;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">519</td>
+        <td class="prop"><code>rule-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-width: 4px</code> the line between the columns should be 4px thick, noticeably fatter than a hairline. In the PDF a thick vertical line between the columns is the expected result. The pair compares 4px with 1px.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">4px</span><div class="p104-col" style="rule-width:4px;column-rule:4px solid #1f4b99;">One two three four five six.</div></div>
+            <div><span class="cap">1px</span><div class="p104-col" style="rule-width:1px;column-rule:1px solid #1f4b99;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">520</td>
+        <td class="prop"><code>rx</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rx: 15px</code> on a shape, the corners round off sideways by 15px, so a rectangle ends up with pill-shaped left and right ends. With <code>rx: 2px</code> the corners stay almost square. The pair shows the same blue shape with large and small horizontal corner rounding. In the PDF the rounded shape corners are the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">rx 15px</span><div class="p104-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" rx="15" style="rx:15px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Round</text></svg></div></div>
+            <div><span class="cap">rx 2px</span><div class="p104-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" rx="2" style="rx:2px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Square</text></svg></div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 104 of 125 in testdata/properties. Properties 516-520 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-104.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<!--
+  prop-038 - separate property demo file 38 of 125 (5 properties per file).
+  Properties 186-190 of 625: column-rule-inset-junction-start,
+  column-rule-inset-start, column-rule-style,
+  column-rule-visibility-items, column-rule-width.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 186-190: column-rule-inset-junction-start to column-rule-width</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p38-text { font-size: 8pt; line-height: 1.35; }
+    .p38-frame { border: 1px solid #b8c0cc; background: #ffffff; padding: 4px 6px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 186 to 190 of 625</h1>
+      <p>Separate property data · file 38 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-038</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">186</td>
+        <td class="prop"><code>column-rule-inset-junction-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-junction-start: round</code> the near joint where an inset rule meets the column edge is expected to be rounded. This box carries the declaration and a normal rule because the joint only appears at the near inset end.</td>
+        <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-junction-start: round;">Junction start label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">187</td>
+        <td class="prop"><code>column-rule-inset-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-inset-start: 6px</code> the inset centre rule is expected to start 6px in from the near column edge. This box carries the declaration and a normal rule because the short start is hard to see without an inset rule.</td>
+        <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-inset-start: 6px;">Inset start label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">188</td>
+        <td class="prop"><code>column-rule-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-style: dashed</code> the centre line between the columns is drawn as dashes instead of one unbroken line. The solid box keeps a continuous rule.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">dashed rule</span><div class="p38-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: dashed; column-rule-color: #1f4b99;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">solid rule</span><div class="p38-text" style="min-height: 52px; column-count: 2; column-gap: 12px; column-rule-width: 2px; column-rule-style: solid; column-rule-color: #1f4b99;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">189</td>
+        <td class="prop"><code>column-rule-visibility-items</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-visibility-items: all</code> the centre rule is expected to show even where column items would normally hide it. This box carries the declaration and a normal rule because the hidden-item case needs a page edge to appear.</td>
+        <td class="effect"><div class="p38-frame"><div class="p38-text" style="column-count: 2; column-gap: 16px; column-rule: 2px solid #e4572e; column-rule-visibility-items: all; padding-left: 12px; padding-right: 8px;">Visibility label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">190</td>
+        <td class="prop"><code>column-rule-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>column-rule-width: 5px</code> on a solid orange rule, the centre line between the columns becomes much thicker. The 1px box keeps a hairline rule.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">5px rule</span><div class="p38-text" style="min-height: 52px; column-count: 2; column-gap: 14px; column-rule-width: 5px; column-rule-style: solid; column-rule-color: #e4572e;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div><div><span class="cap">1px rule</span><div class="p38-text" style="min-height: 52px; column-count: 2; column-gap: 14px; column-rule-width: 1px; column-rule-style: solid; column-rule-color: #e4572e;">Morning light crossed the harbour wall. Boats rested near ropes, crates and old nets.</div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 38 of 125 in testdata/properties. Properties 186-190 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-038.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

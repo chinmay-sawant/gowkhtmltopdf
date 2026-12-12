@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!--
+  prop-011 - separate property demo file 11 of 125 (5 properties per file).
+  Properties 51-55 of 625: background-repeat-y, background-size, baseline-shift,
+  baseline-source, block-ellipsis.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 51 to 55 of 625: background-repeat-y to block-ellipsis</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p11-tile {
+      height: 44px; border: 1px solid #12263f; background-color: #dbeafe;
+      background-image: radial-gradient(circle at 8px 8px, #e4572e 5px, transparent 6px);
+      background-size: 22px 22px; background-repeat: repeat;
+    }
+    .p11-size {
+      height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
+      background-image: radial-gradient(circle, #e4572e 6px, transparent 7px);
+      background-repeat: no-repeat;
+    }
+    .p11-text {
+      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8; padding: 8px; font-size: 11pt;
+    }
+    .p11-flexbase {
+      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
+      display: flex; align-items: baseline; gap: 6px; padding: 6px; font-size: 11pt;
+    }
+    .p11-ellipsis {
+      height: 40px; border: 1px solid #b8c0cc; background: #e8eef8;
+      padding: 6px; font-size: 9pt; overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 51 to 55 of 625</h1>
+      <p>Separate property data · file 11 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-011</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">51</td>
+        <td class="prop"><code>background-repeat-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-repeat-y: repeat</code> the solid orange blocks repeat down the vertical axis, but only in the first column because horizontal repeat is set to no-repeat beside it. With <code>background-repeat-y: no-repeat</code> only one small solid orange block shows.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">y repeat</span><div class="p11-tile" style="background-repeat-x:no-repeat;background-repeat-y:repeat;"></div></div>
+            <div><span class="cap">y no-repeat</span><div class="p11-tile" style="background-repeat-x:no-repeat;background-repeat-y:no-repeat;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">52</td>
+        <td class="prop"><code>background-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>background-size: 90% 90%</code> the single solid orange block image is scaled up to fill most of the box. With <code>background-size: 20px 20px</code> it stays a small solid orange square at the top left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">20px 20px</span><div class="p11-size" style="background-size:20px 20px;"></div></div>
+            <div><span class="cap">90% 90%</span><div class="p11-size" style="background-size:90% 90%;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">53</td>
+        <td class="prop"><code>baseline-shift</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>baseline-shift: 6px</code> on the small middle word, the word is lifted 6px above the normal text baseline. The left box keeps the word on the baseline.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">baseline</span><div class="p11-text">A<span style="font-size:8.5pt;">up</span>B</div></div>
+            <div><span class="cap">shift 6px</span><div class="p11-text">A<span style="font-size:8.5pt;baseline-shift:6px;">up</span>B</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">54</td>
+        <td class="prop"><code>baseline-source</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>baseline-source: last</code> on the large middle item, both boxes look identical in this printed screenshot. No first or last baseline shift shows, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">first</span><div class="p11-flexbase"><span>Ag</span><span style="font-size:16pt;baseline-source:first;">Qq</span><span>Ag</span></div></div>
+            <div><span class="cap">last</span><div class="p11-flexbase"><span>Ag</span><span style="font-size:16pt;baseline-source:last;">Qq</span><span>Ag</span></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">55</td>
+        <td class="prop"><code>block-ellipsis</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>block-ellipsis: ellipsis</code> on a fixed-height overflowing box, no clipping and no ellipsis end mark show here in this printed screenshot. The full text shows inside the box with no cut off lines.</td>
+        <td class="effect"><div class="p11-ellipsis" style="block-ellipsis:ellipsis;">First line of long text that keeps going past the bottom of this small fixed height box and past the next line too.</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 11 of 125 in testdata/properties. Properties 51-55 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-011.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

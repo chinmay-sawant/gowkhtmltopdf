@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!--
+  prop-026 - separate property demo file 26 of 125 (5 properties per file).
+  Properties 126-130 of 625: border-limit, border-radius, border-right,
+  border-right-clip, border-right-color.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 126-130 of 625: border-limit to border-right-color</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 126 to 130 of 625</h1>
+      <p>Separate property data · file 26 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-026</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">126</td>
+        <td class="prop"><code>border-limit</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-limit: left 40pt</code> only the first 40pt of the top and bottom borders, measured from the left side, keep painting, and the rest of those two edges are trimmed away. Compared with the whole edges box on the left, the box with the limit shows the top and bottom borders trimmed after 40pt in print.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">whole edges</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">left 40pt</span><div style="height: 36px; width: 76px; max-width: 100%; margin-right: 6px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-limit: left 40pt;">Edge</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">127</td>
+        <td class="prop"><code>border-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-radius: 14px</code> all four corners of the bordered box curve away at once. The left box keeps square corners for comparison.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">square</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99;">Square corners</div></div>
+            <div><span class="cap">rounded</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-radius: 14px;">Rounded corners</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">128</td>
+        <td class="prop"><code>border-right</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right: 4px solid #1f4b99</code> only the right edge gets a thick blue border, like a bar down the right side of the box.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-right: 4px solid #1f4b99;">Right bar</div></td>
+      </tr>
+      <tr>
+        <td class="idx">129</td>
+        <td class="prop"><code>border-right-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-clip: 14pt 6pt</code> a 6pt gap is cut into the right border, starting 14pt from the top end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the right edge in print.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-right-clip: 14pt 6pt;">Edge</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">130</td>
+        <td class="prop"><code>border-right-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-right-color: #e4572e</code> on a box with solid borders all round, only the right edge turns orange.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-right-color: #e4572e;">Right edge orange</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 26 of 125 in testdata/properties. Properties 126-130 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-026.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

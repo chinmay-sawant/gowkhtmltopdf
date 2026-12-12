@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<!--
+  prop-050 - separate property demo file 50 of 125 (5 properties per file).
+  Properties 246-250 of 625: cy, d, direction, display, dominant-baseline.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 246-250: cy to dominant-baseline</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    .p050-box {
+      height: 40px; border: 2px solid #1f4b99; background: #dbeafe;
+      padding: 6px; font-size: 9pt; border-radius: 3px;
+    }
+    .p050-chip {
+      display: inline-block; background: #1f4b99; color: #fff;
+      padding: 5px 9px; border-radius: 3px; font-weight: bold; font-size: 9pt;
+    }
+    .p050-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 246 to 250 of 625</h1>
+      <p>Separate property data · file 50 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-050</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">246</td>
+        <td class="prop"><code>cy</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>cy: 28px</code> on a shape, the center of the shape moves down to 28px in its drawing box. The blue circle keeps its plain center higher up, and the orange circle sits lower. The PDF catalog lists this property as unsupported, so print may keep the plain center.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain center</span><svg class="p050-svg" width="100%" height="48" viewBox="0 0 100 48" aria-label="Plain circle"><circle cx="50" cy="18" r="10" fill="#1f4b99"/></svg></div>
+            <div><span class="cap">cy: 28px</span><svg class="p050-svg" width="100%" height="48" viewBox="0 0 100 48" aria-label="Circle moved by cy"><circle cx="50" cy="18" r="10" fill="#e4572e" style="cy:28px;"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">247</td>
+        <td class="prop"><code>d</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>d: path("M5 32 L50 8 L95 32")</code> on a path shape, the path takes its outline from that path text. The blue line stays straight across, and the orange line rises to a peak in the middle. The PDF catalog lists this property as unsupported, so print may keep the plain path.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain path</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Plain path"><path d="M5 20 H95" fill="none" stroke="#1f4b99" stroke-width="3"/></svg></div>
+            <div><span class="cap">d: path(...)</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Path set by d"><path d="M5 20 H95" fill="none" stroke="#e4572e" stroke-width="3" style="d:path('M5 32 L50 8 L95 32');"/></svg></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">248</td>
+        <td class="prop"><code>direction</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>direction: rtl</code> on a box, text should read right to left and lines should start at the right edge. In print here the ltr and rtl boxes look identical. Both show the same words starting at the left edge in the same place, so no direction difference shows in print.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">ltr</span><div class="p050-box" style="direction:ltr;">Invoice 42 due</div></div>
+            <div><span class="cap">rtl</span><div class="p050-box" style="direction:rtl;">Invoice 42 due</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">249</td>
+        <td class="prop"><code>display</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>display: none</code> on the middle chip, that chip makes no box at all, so the other two chips sit side by side with no gap where it was. Shown chips use <code>display: inline-block</code>.</td>
+        <td class="effect">
+          <div style="height:40px;padding:6px 0;">
+            <span class="p050-chip" style="display:inline-block;">A</span>
+            <span class="p050-chip" style="display:none;">B hidden</span>
+            <span class="p050-chip" style="display:inline-block;">C</span>
+            <span style="font-size:8pt;color:#445;">B removed</span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">250</td>
+        <td class="prop"><code>dominant-baseline</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>dominant-baseline: central</code> on a text shape, the text should center on its line instead of resting its baseline on it. In print here both texts sit on the line the same way. The plain text and the central text look the same on the marker line, so there is no clear central shift in print. The PDF catalog lists this property as unsupported, so print may keep the plain baseline.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain baseline</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Text on plain baseline"><line x1="0" y1="20" x2="100" y2="20" stroke="#e4572e" stroke-width="1"/><text x="6" y="20" font-size="11" fill="#1a1f24">Baseline</text></svg></div>
+            <div><span class="cap">central</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Text centered on line"><line x1="0" y1="20" x2="100" y2="20" stroke="#e4572e" stroke-width="1"/><text x="6" y="20" font-size="11" fill="#1a1f24" style="dominant-baseline:central;">Central</text></svg></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 50 of 125 in testdata/properties. Properties 246-250 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-050.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

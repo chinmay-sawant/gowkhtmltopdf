@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  prop-122 - separate property demo file 122 of 125 (5 properties per file).
+  Properties 606-610 of 625: visibility, white-space, white-space-collapse, white-space-trim, widows.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 606-610 of 625: visibility to widows</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 606 to 610 of 625</h1>
+      <p>Separate property data · file 122 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-122</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">606</td>
+        <td class="prop"><code>visibility</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>visibility: hidden</code> the middle word disappears from the print but its space stays in the line, so the words on both sides do not move together.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;">Before <span style="visibility: hidden;">hidden word</span> after</div></td>
+      </tr>
+      <tr>
+        <td class="idx">607</td>
+        <td class="prop"><code>white-space</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>white-space: pre-wrap</code> the line break and the extra spaces in the source print as typed. The short lines here end at source breaks only and do not reach the box edge. Compare with collapsed spaces on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">pre-wrap</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;">a  b
+c   d end</div></div><div><span class="cap">normal</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;">a  b
+c   d end</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">608</td>
+        <td class="prop"><code>white-space-collapse</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>white-space-collapse: preserve</code> runs of spaces and the line break print as typed instead of collapsing to one space. Compare with the collapsed text on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">preserve</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space-collapse: preserve;">a   b
+c  d end</div></div><div><span class="cap">collapse</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space-collapse: collapse;">a   b
+c  d end</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">609</td>
+        <td class="prop"><code>white-space-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>white-space-trim: all</code> together with preserved spaces, leading spaces at the start of each line should be trimmed away. In this print both sides keep the leading spaces and look the same, so no trim is shown here.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">trim all</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;white-space-trim: all;">   indented line
+   second line</div></div><div><span class="cap">trim none</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;white-space-trim: none;">   indented line
+   second line</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">610</td>
+        <td class="prop"><code>widows</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>widows: 3</code> on a paragraph that breaks across pages, at least three lines must stay together at the top of the next page instead of leaving one or two lines stranded there. The box carries the declaration; the effect only shows at a real page break, which this single cell is too small to force.</td>
+        <td class="effect"><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9.5pt;line-height:1.3;padding:5px 7px;widows: 3;">Widows 3 keeps at least 3 lines together at the top of the next page.</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 122 of 125 in testdata/properties. Properties 606-610 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-122.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

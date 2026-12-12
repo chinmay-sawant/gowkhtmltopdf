@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!--
+  prop-077 - separate property demo file 77 of 125 (5 properties per file).
+  Properties 381-385 of 625: margin-top, margin-trim, marker, marker-end,
+  marker-mid.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 381-385 of 625: margin-top to marker-mid</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 381 to 385 of 625</h1>
+      <p>Separate property data · file 77 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-077</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">381</td>
+        <td class="prop"><code>margin-top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-top: 16px</code> the blue box is pushed 16px down from the top of the grey host. A tall clear gap shows above the box.</td>
+        <td class="effect"><div style="background:#f1f5f9;border:1px solid #94a3b8;"><div style="margin-top:16px;height:24px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:24px;">margin-top 16px</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">382</td>
+        <td class="prop"><code>margin-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>margin-trim: block-start</code> the margin at the block start is trimmed when the box breaks across pages. A single cell cannot show a break, so the labeled box carries the declaration; the expected PDF effect is no top margin after a break in print.</td>
+        <td class="effect"><div style="height:38px;background:#dbeafe;border:1px solid #1f4b99;text-align:center;font-size:8.5pt;line-height:38px;margin-trim:block-start;">margin-trim: block-start</div></td>
+      </tr>
+      <tr>
+        <td class="idx">383</td>
+        <td class="prop"><code>marker</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>marker: url(#p77arrow)</code> on an SVG shape, the shape gets the named arrow marker. The small SVG line below carries the declaration; the expected PDF effect is the arrow marker on the SVG line.</td>
+        <td class="effect"><svg width="100%" height="40" viewBox="0 0 160 40" style="background:#f8fafc;border:1px solid #94a3b8;"><defs><marker id="p77arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f4b99"/></marker></defs><line x1="14" y1="20" x2="120" y2="20" stroke="#1f4b99" stroke-width="3" style="marker:url(#p77arrow);"/><text x="126" y="24" font-size="8" fill="#334155">marker</text></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">384</td>
+        <td class="prop"><code>marker-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>marker-end: url(#p77arrow)</code> on an SVG shape, an arrow marker is drawn at the end point of the shape. The small SVG line below carries the declaration; the expected PDF effect is the end arrow.</td>
+        <td class="effect"><svg width="100%" height="40" viewBox="0 0 160 40" style="background:#f8fafc;border:1px solid #94a3b8;"><defs><marker id="p77arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e4572e"/></marker></defs><line x1="14" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="3" style="marker-end:url(#p77arrow);"/><text x="126" y="24" font-size="8" fill="#334155">end</text></svg></td>
+      </tr>
+      <tr>
+        <td class="idx">385</td>
+        <td class="prop"><code>marker-mid</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>marker-mid: url(#p77arrow)</code> on an SVG polyline, an arrow marker is drawn at each middle point of the shape. The small SVG polyline below carries the declaration; the expected PDF effect is arrows at the middle vertices.</td>
+        <td class="effect"><svg width="100%" height="40" viewBox="0 0 160 40" style="background:#f8fafc;border:1px solid #94a3b8;"><defs><marker id="p77arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f4b99"/></marker></defs><polyline points="14,28 60,10 106,28" fill="none" stroke="#1f4b99" stroke-width="3" style="marker-mid:url(#p77arrow);"/><text x="112" y="24" font-size="8" fill="#334155">mid</text></svg></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 77 of 125 in testdata/properties. Properties 381-385 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-077.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

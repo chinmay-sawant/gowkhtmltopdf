@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<!--
+  prop-116 - separate property demo file 116 of 125 (5 properties per file).
+  Properties 576-580 of 625: text-emphasis, text-emphasis-color, text-emphasis-position, text-emphasis-skip, text-emphasis-style.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 576-580 of 625: text-emphasis to text-emphasis-style</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 576 to 580 of 625</h1>
+      <p>Separate property data · file 116 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-116</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">576</td>
+        <td class="prop"><code>text-emphasis</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis: filled circle #c0392b</code> small solid red-brown dots print above the letters, one over each character.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:14pt;letter-spacing:2px;"><span style="text-emphasis: filled circle #c0392b;">Emphasis</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">577</td>
+        <td class="prop"><code>text-emphasis-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis-color: #e4572e</code> together with a filled circle style, the emphasis dots print orange-red while the letters stay dark.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:14pt;letter-spacing:2px;"><span style="text-emphasis-style: filled circle; text-emphasis-color: #e4572e;">Emphasis</span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">578</td>
+        <td class="prop"><code>text-emphasis-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis-position: under</code> the dots sit below the letters instead of above them. Compare with the dots on top on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">under</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:13pt;"><span style="text-emphasis-style: filled circle; text-emphasis-position: under;">Under dots</span></div></div><div><span class="cap">over</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:13pt;"><span style="text-emphasis-style: filled circle; text-emphasis-position: over;">Over dots</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">579</td>
+        <td class="prop"><code>text-emphasis-skip</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis-skip: spaces</code> in a supporting renderer the dots would print over the letters but skip the spaces between words. In this print both sides look identical, with the same dot gaps over the spaces, so the skip difference is not shown and the right side shows no extra dot over a gap.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">skip spaces</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-emphasis-style: filled circle; text-emphasis-skip: spaces;">Skip spaces here</span></div></div><div><span class="cap">skip none</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-emphasis-style: filled circle; text-emphasis-skip: none;">Skip spaces here</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">580</td>
+        <td class="prop"><code>text-emphasis-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-emphasis-style: filled triangle</code> solid triangles print above the letters instead of round dots. At this size the marks are small and can read as dots in the screenshot.</td>
+        <td class="effect"><div style="height:52px;line-height:52px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:18pt;letter-spacing:2px;"><span style="text-emphasis-style: filled triangle;">Triangles</span></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 116 of 125 in testdata/properties. Properties 576-580 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-116.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

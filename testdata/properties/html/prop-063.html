@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  prop-063 - separate property demo file 63 of 125 (5 properties per file).
+  Properties 311-315 of 625: glyph-orientation-vertical, grid,
+  grid-area, grid-auto-columns, grid-auto-flow.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 311-315: glyph-orientation-vertical to grid-auto-flow</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 311 to 315 of 625</h1>
+      <p>Separate property data · file 63 of 125 · 5 properties per file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-063</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">311</td>
+        <td class="prop"><code>glyph-orientation-vertical</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>glyph-orientation-vertical: 0deg</code> glyphs in vertical text stay upright instead of rotating sideways. The right strip is vertical writing with upright glyphs, while the left strip uses <code>glyph-orientation-vertical: auto</code> and turns Latin glyphs on their side. In print the right strip stacks the glyphs upright, but they sit too close and the g and the digits overlap each other.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">auto</span><div style="writing-mode:vertical-rl;height:48px;font-size:9pt;line-height:14px;background:#eef2f8;padding:2px;glyph-orientation-vertical: auto;">Ag12</div></div>
+            <div><span class="cap">0deg upright</span><div style="writing-mode:vertical-rl;height:48px;font-size:9pt;line-height:14px;background:#eef2f8;padding:2px;glyph-orientation-vertical: 0deg;">Ag12</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">312</td>
+        <td class="prop"><code>grid</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid: 20px 20px / 34px 1fr 34px</code> the shorthand sets two 20px rows and three columns with fixed side columns and a flexible middle column. The six boxes fill the cells it creates.</td>
+        <td class="effect"><div style="display:grid;grid: 20px 20px / 34px 1fr 34px;gap:3px;height:44px;"><div style="background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">A</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">B</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">C</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">D</div><div style="background:#7a4ba3;color:#fff;text-align:center;line-height:20px;font-size:8pt;">E</div><div style="background:#8899aa;color:#fff;text-align:center;line-height:20px;font-size:8pt;">F</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">313</td>
+        <td class="prop"><code>grid-area</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-area: 1 / 2 / 2 / 4</code> the wide item starts at row 1 column 2 and ends at row 2 column 4, so it spans columns 2 and 3 on the top row. The other boxes fill the cells that are left.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:30px 1fr 30px;grid-template-rows:20px 20px;gap:3px;height:44px;background:#dbeafe;"><div style="grid-area: 1 / 2 / 2 / 4;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Wide area</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">1</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">2</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">3</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">314</td>
+        <td class="prop"><code>grid-auto-columns</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-auto-columns: 30px</code> columns created implicitly beyond the explicit template would be 30 pixels wide. In print here the items stack vertically in a single column instead of creating new 30px columns to the right of the 40px first column, and the container height grows to fit the stack with no overflow.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:40px;grid-auto-columns: 30px;grid-auto-flow:column;gap:3px;"><div style="background:#1f4b99;color:#fff;text-align:center;line-height:18px;font-size:8pt;">40</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:18px;font-size:8pt;">30</div><div style="background:#f2b705;text-align:center;line-height:18px;font-size:8pt;">30</div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">315</td>
+        <td class="prop"><code>grid-auto-flow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>grid-auto-flow: dense</code> later small items are packed back into gaps left by larger items instead of leaving holes. The last small box fills the top right gap that the two wide boxes skip over.</td>
+        <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:20px;gap:3px;height:44px;grid-auto-flow: dense;"><div style="grid-column:span 2;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Wide A</div><div style="grid-column:span 2;background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Wide B</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">Fills gap</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Last</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 63 of 125 in testdata/properties. Properties 311-315 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-063.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>
