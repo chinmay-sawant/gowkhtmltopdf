@@ -14,9 +14,11 @@ import (
 // ValidPrintGapRuleCascadeValue, expandShorthandDeclaration routes the
 // shorthands through ExpandPrintGapRuleDeclaration, applyRowRuleProps
 // (below) is the styleGroups adapter reached from the multicol group,
-// and layoutStandardGrid calls paintGridRowRules after emitGridBoxes.
-// Content-edge rules for visibility around/all are not painted yet:
-// the junction derivation only covers inter-row gaps.
+// and layoutStandardGrid calls paintGridGapRules (grid_rule_inset.go)
+// after emitGridBoxes. That shared entry paints the inter-row rules
+// through paintGridRowRules below, adds the visibility around/all
+// content-edge lines and the grid column rules, and applies the
+// rule-overlap ordering.
 //
 // Upstream Blinkless at 12057074894d already does all three steps:
 // style_gap_rules.go (store, expand, validate) and gap_rules.go
@@ -1216,8 +1218,9 @@ func applyRowRuleProps(style *ResolvedStyle, prop, value string, fsize float64) 
 // paintGridRowRules paints the container's row rules centered in each
 // inter-row gap of a standard grid, after the items are emitted. The
 // placement conversion allocates once per painting container; grids
-// without a painting row rule return before any work. Visibility
-// around/all content-edge rules are not painted (inter-row gaps only).
+// without a painting row rule return before any work. This painter
+// covers inter-row gaps only; the visibility around/all content-edge
+// lines are painted by paintGridRowRuleEdges in grid_rule_inset.go.
 func (e *engine) paintGridRowRules(
 	sty ResolvedStyle, pboxes []gridPlacedBox, cols []float64,
 	columnGap, rowGap, contentX, posY float64, rows, rowYs []float64,

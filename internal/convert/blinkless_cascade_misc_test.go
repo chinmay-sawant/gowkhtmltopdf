@@ -1,0 +1,318 @@
+package convert
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+)
+
+// Phase 97.1.1 (all), 97.4.13 (z-index), 99.3.7 (reading-flow) and
+// 100.1.2 (background-attachment) tail cases. Each subtest differs from
+// its control by one declaration and reads the answer back from the PDF.
+
+func miscTailText(t *testing.T, ops *pdf.PageOps, want string) pdf.TextRun {
+	t.Helper()
+
+	for _, txt := range ops.Texts {
+		if txt.Text == want {
+			return txt
+		}
+	}
+
+	t.Fatalf("texts %v, want a run %q", ops.Texts, want)
+
+	return pdf.TextRun{}
+}
+
+func miscTailFillIndex(t *testing.T, ops *pdf.PageOps, color [3]float64) int {
+	t.Helper()
+
+	for idx, fill := range ops.Fills {
+		if fill.Color == color {
+			return idx
+		}
+	}
+
+	t.Fatalf("fills %v, want a fill of color %v", ops.Fills, color)
+
+	return -1
+}
+
+func miscTailTextIndex(t *testing.T, ops *pdf.PageOps, want string) int {
+	t.Helper()
+
+	for idx, txt := range ops.Texts {
+		if txt.Text == want {
+			return idx
+		}
+	}
+
+	t.Fatalf("texts %v, want a run %q", ops.Texts, want)
+
+	return -1
+}
+
+// 97.1.1 all:initial resets inherited values (color to black, size to
+// the 12pt initial, weight to regular) where the control inherits red
+// 40pt bold. direction is not reset by all (style_reset.go
+// resetsProperty), so an rtl parent still aligns start at the right in
+// both the initial and inherit forms. Exact revert-layer rollback stays
+// open; see the skipped subtest in TestPrintAllInherit.
+func TestPrintAllCascadeMiscTail(t *testing.T) {
+	t.Parallel()
+
+	t.Run("initial resets color size and weight", func(t *testing.T) {
+		t.Parallel()
+
+		const body = "<span>inkone</span>"
+
+		control := miscTailText(t, printBoxOps(t, "body{color:red;font-size:40pt;font-weight:bold}", body, true), "inkone")
+		reset := miscTailText(t, printBoxOps(t, "body{color:red;font-size:40pt;font-weight:bold}span{all:initial}", body, true), "inkone")
+		bogus := miscTailText(t, printBoxOps(t, "body{color:red;font-size:40pt}span{color:blue;all:bogus}", body, true), "inkone")
+
+		if control.Color != [3]float64{1, 0, 0} || !tableNear(control.Size, 40) || !strings.Contains(control.Font, "Bold") {
+			t.Fatalf("control = %+v, want red 40pt bold", control)
+		}
+
+		if reset.Color != [3]float64{0, 0, 0} || !tableNear(reset.Size, 12) || strings.Contains(reset.Font, "Bold") {
+			t.Fatalf("all:initial = %+v, want black 12pt regular", reset)
+		}
+
+		if bogus.Color != [3]float64{0, 0, 1} || !tableNear(bogus.Size, 40) {
+			t.Fatalf("all:bogus = %+v, want earlier blue 40pt kept", bogus)
+		}
+	})
+
+	t.Run("direction survives initial and inherit", func(t *testing.T) {
+		t.Parallel()
+
+		const body = `<div class="p"><div class="c">inkdir</div></div>`
+
+		ltr := miscTailText(t, printBoxOps(t,
+			".p{direction:ltr;width:200pt;font-size:10pt}.c{all:initial}", body, true), "inkdir")
+		rtlInitial := miscTailText(t, printBoxOps(t,
+			".p{direction:rtl;width:200pt;font-size:10pt}.c{all:initial}", body, true), "inkdir")
+		rtlInherit := miscTailText(t, printBoxOps(t,
+			".p{direction:rtl;width:200pt;font-size:10pt}.c{all:inherit}", body, true), "inkdir")
+
+		if ltr.X >= 1 {
+			t.Fatalf("ltr all:initial x = %.2f, want left edge", ltr.X)
+		}
+
+		if rtlInitial.X <= 150 || !tableNear(rtlInitial.Size, 12) {
+			t.Fatalf("rtl all:initial = %+v, want right aligned at 12pt (direction kept)", rtlInitial)
+		}
+
+		if rtlInherit.X <= 150 || !tableNear(rtlInherit.Size, 10) {
+			t.Fatalf("rtl all:inherit = %+v, want right aligned at copied 10pt (direction kept)", rtlInherit)
+		}
+	})
+}
+
+// 97.4.13 z-index: a negative z-index box inside a non-stacking-context
+// container paints above the canvas background and below the container
+// background, then in-flow and positioned siblings. Fill indices are
+// stream (paint) order from pdf.ParsePageOps.
+func TestPrintZIndexNegativeRootMisc(t *testing.T) {
+	t.Parallel()
+
+	white := [3]float64{1, 1, 1}
+	yellow := [3]float64{1, 1, 0}
+	redFill := [3]float64{1, 0, 0}
+	blueFill := [3]float64{0, 0, 1}
+
+	boxes := `<div class="c"><div class="r">red</div><div class="b">blue</div>inflow</div>`
+	redRule := ".r{position:absolute;left:10pt;top:10pt;width:50pt;height:20pt;background:#ff0000}"
+	blueRule := ".b{position:absolute;left:30pt;top:20pt;width:50pt;height:20pt;background:#0000ff;z-index:-1}"
+
+	t.Run("transparent container paints above root background", func(t *testing.T) {
+		t.Parallel()
+
+		ops := printBoxOps(t,
+			"body{background:#ffffff}.c{position:relative;width:200pt;height:100pt}"+redRule+blueRule,
+			boxes, true)
+
+		whiteIdx := miscTailFillIndex(t, ops, white)
+		blueIdx := miscTailFillIndex(t, ops, blueFill)
+		redIdx := miscTailFillIndex(t, ops, redFill)
+
+		if !(whiteIdx < blueIdx && blueIdx < redIdx) {
+			t.Fatalf("fill paint order white=%d blue=%d red=%d, want root < negative child < red; fills %v",
+				whiteIdx, blueIdx, redIdx, ops.Fills)
+		}
+
+		blueText := miscTailTextIndex(t, ops, "blue")
+		inflowText := miscTailTextIndex(t, ops, "inflow")
+		redText := miscTailTextIndex(t, ops, "red")
+
+		if !(blueText < inflowText && inflowText < redText) {
+			t.Fatalf("text paint order blue=%d inflow=%d red=%d; texts %v", blueText, inflowText, redText, ops.Texts)
+		}
+	})
+
+	t.Run("container background paints above negative child", func(t *testing.T) {
+		t.Parallel()
+
+		ops := printBoxOps(t,
+			"body{background:#ffffff}.c{position:relative;width:200pt;height:100pt;background:#ffff00}"+redRule+blueRule,
+			boxes, true)
+
+		whiteIdx := miscTailFillIndex(t, ops, white)
+		blueIdx := miscTailFillIndex(t, ops, blueFill)
+		yellowIdx := miscTailFillIndex(t, ops, yellow)
+		redIdx := miscTailFillIndex(t, ops, redFill)
+
+		if !(whiteIdx < blueIdx && blueIdx < yellowIdx && yellowIdx < redIdx) {
+			t.Fatalf("fill paint order white=%d blue=%d yellow=%d red=%d, want root < negative < container < red; fills %v",
+				whiteIdx, blueIdx, yellowIdx, redIdx, ops.Fills)
+		}
+	})
+
+	t.Run("nested stacking contexts stay open", func(t *testing.T) {
+		t.Skip("97.4.13 open: the paint sort is flat and nested stacking " +
+			"contexts need ancestor context identity at stamp time. " +
+			"A(z-index:1) holding A1(z-index:9999) beside B(z-index:2) " +
+			"must paint A, A1, B; see paintOrderBefore in paint_order.go")
+	})
+}
+
+// 99.3.7 reading-flow: normal reads in DOM order even when flex layout
+// stored the kids in visual placement order. grid-order reads in
+// order-modified DOM order (normal when no kid sets order), not by row
+// geometry. Structure order is read back through the PDF/UA helpers in
+// blinkless_reading_test.go; paint order must not change.
+func TestPrintReadingFlowNormalGridOrderMisc(t *testing.T) {
+	t.Parallel()
+
+	t.Run("normal keeps DOM order in a reversed flex row", func(t *testing.T) {
+		t.Parallel()
+
+		tokens := []string{"AAAPara", "BBBPara"}
+		const body = `<div class="c"><p>AAAPara</p><p>BBBPara</p></div>`
+		const container = `.c{display:flex;flex-direction:row-reverse}`
+
+		for _, variant := range []struct{ name, flow string }{
+			{"default is normal", ""},
+			{"explicit normal", ".c{reading-flow:normal}"},
+			{"malformed keeps normal", ".c{reading-flow:normal;reading-flow:bogus}"},
+		} {
+			readingWantReadingOrder(t, variant.name,
+				readingUAPDF(t, container+variant.flow, body), tokens, []string{"AAAPara", "BBBPara"})
+		}
+	})
+
+	// Source A B C D placed at A(2,2) order:1, B(1,2), C(2,1), D(1,1).
+	// Row geometry reads D B C A. Order-modified DOM reads B C D A.
+	// With no order values grid-order falls back to DOM order A B C D.
+	grid := func(withOrder bool) (string, string) {
+		order := ""
+		if withOrder {
+			order = ";order:1"
+		}
+
+		rules := `.c{display:grid;grid-template-columns:30pt 30pt;grid-template-rows:10pt 10pt}` +
+			`.i1{grid-row:2;grid-column:2` + order + `}.i2{grid-row:1;grid-column:2}` +
+			`.i3{grid-row:2;grid-column:1}.i4{grid-row:1;grid-column:1}`
+		body := `<div class="c"><p class="i1">AAAPara</p><p class="i2">BBBPara</p><p class="i3">CCCPara</p><p class="i4">DDDPara</p></div>`
+
+		return rules, body
+	}
+
+	assertAscending := func(t *testing.T, label string, data []byte) {
+		t.Helper()
+
+		flat := []int{}
+		for _, group := range readingParagraphGroups(data) {
+			flat = append(flat, group...)
+		}
+
+		for idx, mcid := range flat {
+			if mcid != idx {
+				t.Fatalf("%s P groups = %v, want ascending MCIDs", label, readingParagraphGroups(data))
+			}
+		}
+	}
+
+	t.Run("grid-order follows order-modified DOM order", func(t *testing.T) {
+		t.Parallel()
+
+		four := []string{"AAAPara", "BBBPara", "CCCPara", "DDDPara"}
+		rules, body := grid(true)
+
+		control := readingUAPDF(t, rules+`.c{reading-flow:source-order}`, body)
+		assertAscending(t, "grid-order source control", control)
+
+		readingWantReadingOrderRel(t, "grid-order with order:1 on first item", control,
+			readingUAPDF(t, rules+`.c{reading-flow:grid-order}`, body),
+			four, []string{"BBBPara", "CCCPara", "DDDPara", "AAAPara"})
+	})
+
+	t.Run("grid-order without order behaves as normal", func(t *testing.T) {
+		t.Parallel()
+
+		four := []string{"AAAPara", "BBBPara", "CCCPara", "DDDPara"}
+		rules, body := grid(false)
+
+		control := readingUAPDF(t, rules+`.c{reading-flow:normal}`, body)
+		assertAscending(t, "grid-order no-order control", control)
+
+		readingWantReadingOrderRel(t, "grid-order with no order values", control,
+			readingUAPDF(t, rules+`.c{reading-flow:grid-order}`, body),
+			four, []string{"AAAPara", "BBBPara", "CCCPara", "DDDPara"})
+	})
+}
+
+// 100.1.2 background-attachment: fixed paints as scroll by product
+// decision in this paginated engine (background_image.go
+// tileBackgroundRepeat). The target sits alone on page 2: a viewport
+// fixed layer would also paint on page 1 at the same page position.
+func TestPrintBackgroundAttachmentFixedAsScrollMisc(t *testing.T) {
+	t.Parallel()
+
+	attachPDF := func(t *testing.T, decl string) *pdf.PageOps {
+		t.Helper()
+
+		source := `<!DOCTYPE html><html><head><style>@page{size:200pt 200pt;margin:0}body{margin:0}` +
+			`.s{height:200pt}.t{width:80pt;height:40pt;background-image:` + bgLayerURL(t) +
+			`;background-repeat:no-repeat;background-size:20pt 20pt;` + decl + `}` +
+			`</style></head><body><div class="s"></div><div class="t"></div></body></html>`
+		req, _ := newCommand(t, source, "")
+		req.Global.Background = true
+		req.Global.SmartShrinking = false
+
+		ops, err := pdf.ParsePageOps(runPDF(t, req))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return ops
+	}
+
+	scroll := attachPDF(t, "background-attachment:scroll")
+	fixed := attachPDF(t, "background-attachment:fixed")
+	malformed := attachPDF(t, "background-attachment:fixed;background-attachment:bogus")
+
+	if scroll.Pages != 2 {
+		t.Fatalf("scroll pages = %d, want 2 (target alone on page 2)", scroll.Pages)
+	}
+
+	if len(scroll.Images) == 0 {
+		t.Fatalf("scroll images = %v, want the page 2 tile", scroll.Images)
+	}
+
+	if !slices.Equal(fixed.Images, scroll.Images) {
+		t.Fatalf("fixed images = %v, want scroll images %v (fixed paints as scroll)", fixed.Images, scroll.Images)
+	}
+
+	if !slices.Equal(malformed.Images, scroll.Images) {
+		t.Fatalf("malformed-after-fixed images = %v, want scroll images %v", malformed.Images, scroll.Images)
+	}
+
+	for _, img := range fixed.Images {
+		if img.Page != 1 {
+			t.Fatalf("fixed image %+v paints on page %d, want only page 2 (index 1); a viewport fixed layer would repeat on page 1", img, img.Page)
+		}
+	}
+}

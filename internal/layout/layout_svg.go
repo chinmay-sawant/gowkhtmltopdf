@@ -265,6 +265,37 @@ func svgMarkerValue(raw string) (string, bool) {
 	return "", false
 }
 
+// svgClipPathURLValue accepts one clip-path url(#id) reference in the
+// exact form the SVG clip resolver reads. The HTML clip-path cascade
+// stores only basic shapes, so an inline url() declaration would
+// otherwise be lost when the style attribute is dropped.
+func svgClipPathURLValue(raw string) (string, bool) {
+	v := strings.TrimSpace(raw)
+	lower := strings.ToLower(v)
+
+	if !strings.HasPrefix(lower, "url(#") || !strings.HasSuffix(lower, ")") {
+		return "", false
+	}
+
+	id := strings.TrimSpace(v[len("url(#") : len(v)-1])
+	if id == "" || strings.ContainsAny(id, " \t\"'<>&") {
+		return "", false
+	}
+
+	return v, true
+}
+
+// svgClipRuleValue accepts the two clip-rule keywords a clipPath child
+// may carry into the resolver.
+func svgClipRuleValue(raw string) (string, bool) {
+	switch v := strings.ToLower(strings.TrimSpace(raw)); v {
+	case "nonzero", "evenodd":
+		return v, true
+	}
+
+	return "", false
+}
+
 // svgGeomLengthValue validates a CSS geometry value for the cx/cy/x/y bake.
 // Only units the canvas rasterizer resolves (plain numbers, px, pt, pc, cm,
 // mm, q, in, %) pass: font and viewport units stay unbaked so a value the
@@ -905,6 +936,30 @@ func svgMarkerIndex(prop string) int {
 }
 
 func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, written map[string]bool, overrides *svgGeomOverrides) {
+	// Inline clip-path url(#id) and clip-rule on a clipPath child reach
+	// the SVG rasterizer as attributes: the HTML cascade stores neither
+	// (clip-path url() is not a basic shape), and the style attribute
+	// itself is never serialized. Mirrors upstream layout_svg.go
+	// clip-path / clip-rule bakes.
+	if !written["clip-path"] {
+		if v, ok := svgInlineValidValue(node.Attrs["style"], "clip-path", svgClipPathURLValue); ok {
+			fmt.Fprintf(b, ` clip-path="%s"`, escapeXML(v))
+			written["clip-path"] = true
+		}
+	}
+
+	if node.Parent != nil && strings.EqualFold(node.Parent.Name, "clipPath") && !written["clip-rule"] {
+		rule, ok := svgInlineValidValue(node.Attrs["style"], "clip-rule", svgClipRuleValue)
+		if !ok && e.hasStyle(node) && e.stylePtr(node).ClipRule == "evenodd" {
+			rule, ok = "evenodd", true
+		}
+
+		if ok {
+			fmt.Fprintf(b, ` clip-rule="%s"`, escapeXML(rule))
+			written["clip-rule"] = true
+		}
+	}
+
 	if !e.hasStyle(node) {
 		return
 	}
@@ -1003,6 +1058,15 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 
 	if nodeName == "text" || nodeName == "tspan" || nodeName == "textpath" {
 		bake("text-anchor", st.TextAnchor)
+		bake("baseline-shift", svgBaselineShiftAttr(st))
+	}
+
+	if nodeName == "tref" {
+		bake("baseline-shift", svgBaselineShiftAttr(st))
+	}
+
+	if svgMarkedShapeName(nodeName) {
+		bake("marker-side", svgMarkerSideAttr(st))
 	}
 
 	if nodeName == "text" {

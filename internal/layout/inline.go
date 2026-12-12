@@ -546,6 +546,17 @@ func (e *engine) packInlineLine(
 		// Exception: never break before attaching punctuation / mid-cite
 		// (")[37]" → ")\n[" or "[\n37]" or "saying.[\n7]").
 		if lineAdv > 0 && lineAdv+adv > lineW+1e-6 {
+			// Hanging-punctuation force-end (text_lines_tail.go): the
+			// trailing mark may hang outside the line, so its advance
+			// does not force this item to wrap. Allow-end gets no
+			// packing credit and wraps here at full advance.
+			if e.forceEndPackCredit(*items, idx, lineAdv, adv, lineW) > 0 {
+				lineAdv += adv
+				idx++
+
+				continue
+			}
+
 			// Last chance: SHY-split the current item into the remaining room.
 			if allowHyphen {
 				if parts := e.maybeSplitHyphen(*item, remain, lineW); len(parts) > 1 {
@@ -1046,6 +1057,12 @@ func (e *engine) splitTextToWidth(
 			if soft := lastSoftBreak(runes[:node], mode); soft > 0 {
 				node = soft
 			}
+
+			// Line-break strict/loose/normal/auto (text_lines_tail.go):
+			// keep the chunk end off a forbidden break. The grapheme
+			// path above (softBreakNone) is break-all/anywhere and
+			// stays unconditional.
+			node = lineBreakAdjustChunk(style, runes, node)
 		}
 
 		chunks = append(chunks, string(runes[:node]))

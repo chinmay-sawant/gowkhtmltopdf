@@ -127,7 +127,12 @@ type trackIntrinsic struct {
 
 // measureTrackIntrinsics estimates min/max-content contributions per track
 // using text measure APIs. Spanning items contribute to the first track only
-// (lite). axisColumns=true measures widths; false measures preferred heights.
+// (lite). axisColumns=true measures widths through measureCellMinMax, so
+// minContent is the true min-content width (longest word, with inline
+// min-intrinsic compression already applied there); false measures
+// preferred heights with the single-line approximation for both bounds.
+// resolveTrackSide keeps auto track bases at the old max-content value,
+// so only min-content tracks change size when this measure splits.
 func measureTrackIntrinsics(eng *engine, kids []*html.Node, nTracks int, axisColumns bool) []trackIntrinsic {
 	if nTracks < 1 {
 		return nil
@@ -142,22 +147,24 @@ func measureTrackIntrinsics(eng *engine, kids []*html.Node, nTracks int, axisCol
 		cstate := eng.stylePtr(kid)
 		tidx := i % nTracks
 
-		var val float64
+		var minVal, maxVal float64
+
 		if axisColumns {
-			val = eng.measureCellContent(kid, *cstate)
+			minVal, maxVal = eng.measureCellMinMax(kid, *cstate)
 		} else {
 			// Height intrinsic: single-line text approximation via font size.
-			val = eng.scalePt(cstate.FontSize) * textLineHeightFactor
-			val += eng.scalePt(cstate.PaddingTop) + eng.scalePt(cstate.PaddingBottom) +
+			maxVal = eng.scalePt(cstate.FontSize) * textLineHeightFactor
+			maxVal += eng.scalePt(cstate.PaddingTop) + eng.scalePt(cstate.PaddingBottom) +
 				eng.scalePt(cstate.BorderTop.Width) + eng.scalePt(cstate.BorderBottom.Width)
+			minVal = maxVal
 		}
 
-		if val > out[tidx].minContent {
-			out[tidx].minContent = val
+		if minVal > out[tidx].minContent {
+			out[tidx].minContent = minVal
 		}
 
-		if val > out[tidx].maxContent {
-			out[tidx].maxContent = val
+		if maxVal > out[tidx].maxContent {
+			out[tidx].maxContent = maxVal
 		}
 	}
 
@@ -400,7 +407,11 @@ func resolveTrackSide(
 		return intr.maxContent
 	case trackAuto:
 		if isMin {
-			return intr.minContent // auto min ~= min-content lite
+			// Bounded change: auto bases keep the pre-split max-content
+			// measure, so auto and fr tracks in indefinite containers do
+			// not shrink to their longest word. Only trackMinContent
+			// sides above read the true min-content measure.
+			return intr.maxContent
 		}
 
 		return math.Inf(1)

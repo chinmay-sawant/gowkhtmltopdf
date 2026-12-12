@@ -27,6 +27,15 @@ type groupStack struct {
 	bbox      [4]float64
 	remaining map[*BlendGroup]int
 	frames    []groupFrame
+	// Canvas-to-PDF geometry for soft-mask form placement
+	// (mask_place.go placedMask). geomSet is false until the
+	// paint entry points record it, keeping legacy placement.
+	geomPageIdx  int
+	geomContentH float64
+	geomMarginL  float64
+	geomMarginT  float64
+	geomPageH    float64
+	geomSet      bool
 }
 
 func newGroupStack(page *pdf.Page) groupStack {
@@ -188,7 +197,7 @@ func (s *groupStack) closeReady(fallback *pdf.Content) error {
 		var err error
 
 		if frame.group.Mask != nil {
-			err = parent.EndTransparencyGroupWithSoftMask(frame.content, frame.group.Mode, s.bbox, frame.group.Mask)
+			err = parent.EndTransparencyGroupWithSoftMask(frame.content, frame.group.Mode, s.bbox, s.placedMask(frame.group))
 		} else {
 			err = parent.EndTransparencyGroup(frame.content, frame.group.Mode, s.bbox)
 		}

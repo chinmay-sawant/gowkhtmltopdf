@@ -111,6 +111,13 @@ func maskStyleField(dst *maskStyleValues, prop string) *string {
 }
 
 func maskStyleInitial(prop string) string {
+	// mask-type resolves wide keywords to luminance (upstream
+	// style_mask_props.go:136); the untouched stored field stays ""
+	// in defaultMaskStyleValues, matching upstream MaskType "".
+	if prop == maskTypeProperty {
+		return maskModeLuminance
+	}
+
 	var values maskStyleValues
 
 	values = defaultMaskStyleValues()
@@ -118,8 +125,6 @@ func maskStyleInitial(prop string) string {
 		return *field
 	}
 
-	// mask-type initial is only meaningful through cssWideValue callers;
-	// the stored initial stays empty (upstream MaskType "").
 	return ""
 }
 
@@ -167,8 +172,12 @@ func applyMaskProps(
 // parent supplies inherit/unset resolution. Returns true when prop
 // is a mask property, whether or not the value was accepted.
 func applyMaskValues(dst, parent *maskStyleValues, prop, value string, hasParent bool) bool {
+	base, known := canonicalMaskProperty(prop)
+	if !known {
+		return false
+	}
+
 	webkit := strings.HasPrefix(prop, "-webkit-")
-	base := strings.TrimPrefix(prop, "-webkit-")
 
 	if base == maskShorthandProperty {
 		applyMaskShorthand(dst, parent, value, webkit, hasParent)
@@ -225,15 +234,13 @@ func maskStyleLowercase(prop string) bool {
 }
 
 // isMaskProperty reports whether prop is any spelling in rows 101.5.1-18.
+// canonicalMaskProperty (mask_webkit.go) carries the spelling table:
+// the five webkit longhands alias the standard fields, and there is
+// no -webkit-mask-type or -webkit-mask-mode spelling upstream.
 func isMaskProperty(prop string) bool {
-	switch strings.TrimPrefix(prop, "-webkit-") {
-	case maskShorthandProperty, maskImageProperty, maskModeProperty,
-		maskCompositeProperty, maskPositionProperty, maskRepeatProperty,
-		maskSizeProperty, maskOriginProperty, maskClipProperty, maskTypeProperty:
-		return true
-	default:
-		return false
-	}
+	_, known := canonicalMaskProperty(prop)
+
+	return known
 }
 
 // --- cascade validation -------------------------------------------------
@@ -289,12 +296,7 @@ func validMaskLonghandValue(base string, webkit bool, value string) bool {
 			return ok
 		})
 	case maskTypeProperty:
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case maskModeAlpha, maskModeLuminance:
-			return true
-		default:
-			return false
-		}
+		return maskTypeValueAccepted(value)
 	case maskOriginProperty:
 		return maskLayerListAccepted(value, func(layer string) bool {
 			return validMaskBoxToken(layer, webkit)
@@ -951,7 +953,7 @@ func (e *engine) resolveMaskLayers(values maskStyleValues) []resolvedMaskLayer {
 	for _, layer := range layers {
 		entry := resolvedMaskLayer{ //nolint:exhaustruct // Data stays nil until fetched
 			Source:    layer.Source,
-			Mode:      layer.Mode,
+			Mode:      effectiveMaskSampleMode(layer.Mode, values.MaskType, maskSourceHasFragment(layer.Source)),
 			Composite: layer.Composite,
 		}
 

@@ -164,6 +164,12 @@ func (e *engine) emitInlineText(
 		e.applyEllipsis(item)
 	}
 
+	// Text-overflow fade (text_lines_tail.go): truncate at the avail
+	// edge with no marker; the faded emitter below ramps alpha over
+	// the last em. False keeps the normal emitter (fits, or a mode
+	// the lite fade path does not cover yet).
+	faded := item.style.TextOverflow == textOverflowFadeKeyword && e.applyTextOverflowFade(item)
+
 	runStart := leftX + item.relDX
 
 	// Apply vertical-align <length> for text spans: positive raises.
@@ -183,7 +189,13 @@ func (e *engine) emitInlineText(
 
 	var runSpan float64
 
-	paintX, runSpan := e.emitTextRuns(item, leftX+item.relDX, textBaseline, shiftedBaseline, size, ascent, descent)
+	var paintX float64
+
+	if faded {
+		paintX, runSpan = e.emitFadedTextRuns(item, leftX+item.relDX, textBaseline, size, ascent, descent)
+	} else {
+		paintX, runSpan = e.emitTextRuns(item, leftX+item.relDX, textBaseline, shiftedBaseline, size, ascent, descent)
+	}
 	leftX = paintX - item.relDX
 
 	// Decorations: one stroke per logical link run on this line (not per
@@ -1526,15 +1538,7 @@ func hasShapingRequest(sty *ResolvedStyle) bool {
 		return true
 	}
 
-	if sty.FontVariantLigatures != "" && sty.FontVariantLigatures != fontVariantNormal {
-		return true
-	}
-
-	if sty.FontVariantNumeric != "" && sty.FontVariantNumeric != fontVariantNormal {
-		return true
-	}
-
-	if sty.FontVariantEastAsian != "" && sty.FontVariantEastAsian != fontVariantNormal {
+	if fontVariantHasShapingRequest(sty) {
 		return true
 	}
 

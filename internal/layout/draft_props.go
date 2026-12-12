@@ -413,13 +413,16 @@ func draftPropBaselineShift(text string) (string, bool) {
 		return "", false
 	}
 
-	number, unit, ok := css.ParseLength(word)
-	if !ok {
-		return "", false
+	// css.ParseLength defaults a bare number to px, so a unitless value
+	// must be caught before it: only a bare 0 is valid (upstream
+	// svgBaselineShift rejects a unitless nonzero at declared_svg.go:74).
+	if number, bare := css.ParseNumber(word); bare {
+		return "0", number == 0
 	}
 
-	if unit == "" {
-		return "0", number == 0
+	_, unit, ok := css.ParseLength(word)
+	if !ok {
+		return "", false
 	}
 
 	if unit == "%" || draftPropLengthUnit(unit) {

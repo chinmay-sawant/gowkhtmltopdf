@@ -432,6 +432,8 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 		return
 	}
 
+	canvasBG := e.isCanvasBackgroundBox(boxNode)
+
 	var chrome []Op
 	radii, radiiY := usedBorderRadiiXY(sty, width, height)
 	radius := uniformRadius(radii)
@@ -448,16 +450,35 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 		shapedOutline = cornerShapeOutlinePoints(posX, posY, width, height, radii, radiiY, shapeK)
 	}
 
+	// Border-shape outline replacement (border_shape_paint.go). A shaped
+	// corner box keeps the corner-shape paint, so these ops are only used
+	// when no corner is shaped.
+	borderShapeFillOp, borderShapeBorderOp, borderShapeFill, borderShapeBorder := e.borderShapePaintOps(sty, posX, posY, width, height)
+
 	if sty.BGColor[3] > 0 && e.backgroundPaintEnabled(&sty) {
 		if shaped {
 			if fillOp, ok := shapedFillOp(sty, posX, posY, width, height, radii, radiiY, shapeK, shapedOutline); ok {
+				if canvasBG {
+					fillOp.setCanvasBackground()
+				}
+
 				chrome = append(chrome, fillOp)
 			}
+		} else if borderShapeFill {
+			if canvasBG {
+				borderShapeFillOp.setCanvasBackground()
+			}
+
+			chrome = append(chrome, borderShapeFillOp)
 		} else {
 			bgOp := Op{ //nolint:exhaustruct // intentional zero fields
 				Kind: OpFillRect, X: posX, Y: posY, W: width, H: height,
 				R: sty.BGColor[0], G: sty.BGColor[1], B: sty.BGColor[2], Alpha: sty.BGColor[3], Radius: radius,
 				RadiusTopLeft: radii[0], RadiusTopRight: radii[1], RadiusBottomRight: radii[2], RadiusBottomLeft: radii[3],
+			}
+
+			if canvasBG {
+				bgOp.setCanvasBackground()
 			}
 
 			bgClip := strings.ToLower(strings.TrimSpace(sty.BackgroundClip))
@@ -475,7 +496,15 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 			}
 		}
 	}
+	bgImageStart := len(chrome)
 	chrome = e.appendBackgroundImage(chrome, sty, posX, posY, width, height)
+
+	if canvasBG {
+		for i := bgImageStart; i < len(chrome); i++ {
+			chrome[i].setCanvasBackground()
+		}
+	}
+
 	chrome = e.appendBoxShadow(chrome, sty, posX, posY, width, height, radii, radiiY, true)
 
 	borderStart := len(chrome)
@@ -504,6 +533,8 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 		case shaped && len(shapedOutline) > 0 && uniformRoundedBorder(sty) &&
 			!sty.BorderTop.Transparent && borderPaint(sty.BorderTop) > 0:
 			chrome = append(chrome, e.shapedBorderOps(sty, posX, posY, width, height, shapedOutline)...)
+		case borderShapeBorder && !shaped:
+			chrome = append(chrome, borderShapeBorderOp)
 		case hasRoundedRadii(radii) && roundedSolidBorder(sty):
 			chrome = append(chrome, e.roundedBorderOps(sty, posX, posY, width, height, radii)...)
 		case hasRoundedRadii(radii) && roundedAccentBorder(sty):
@@ -881,6 +912,8 @@ func (e *engine) roundedAccentBorderOps(
 // at the same index follows document order (ancestors before descendants,
 // earlier siblings before later ones).
 func (e *engine) finalizeChrome(root *box) {
+	e.addBorderBoundary(root)
+
 	if len(e.deferredChrome) > 0 {
 		entries := e.deferredChrome
 		e.deferredChrome = nil

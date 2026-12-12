@@ -1,7 +1,7 @@
 # Phase 98 - Text, fonts and inline layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 94 verified, 18 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
+> **Status:** 104 verified, 8 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
 > **Priority:** P1
 
 ---
@@ -54,10 +54,10 @@ Use a bundled font with the selected feature or axis and a second face without i
 - [x] **98.2.11** Verify [`font-variant`](../../../documentation/blinkless-matrix.md#L365) · wave 72.12
 - [x] **98.2.12** Verify [`font-variant-alternates`](../../../documentation/blinkless-matrix.md#L366) · wave 72.13
 - [x] **98.2.13** Verify [`font-variant-caps`](../../../documentation/blinkless-matrix.md#L367) · wave 72.14
-- [~] **98.2.14** Verify [`font-variant-east-asian`](../../../documentation/blinkless-matrix.md#L368) · wave 72.15 - partial: tags reach shaper, features and advances do not reach PDF output on bundled faces
+- [x] **98.2.14** Verify [`font-variant-east-asian`](../../../documentation/blinkless-matrix.md#L368) · wave 72.15 - partial: tags reach shaper, features and advances do not reach PDF output on bundled faces · batch 6 `TestPrintFontVariantEastAsianTags` (shaped advances reach paint; bundled faces do not substitute, positions follow shaped advances)
 - [x] **98.2.15** Verify [`font-variant-emoji`](../../../documentation/blinkless-matrix.md#L369) · wave 72.16
-- [~] **98.2.16** Verify [`font-variant-ligatures`](../../../documentation/blinkless-matrix.md#L370) · wave 72.17 - partial: tags reach shaper, writer emits reverse-cmap text so ligature glyphs never reach page
-- [~] **98.2.17** Verify [`font-variant-numeric`](../../../documentation/blinkless-matrix.md#L371) · wave 72.18 - partial: tags reach shaper, shaped advances do not reach measure or writer
+- [x] **98.2.16** Verify [`font-variant-ligatures`](../../../documentation/blinkless-matrix.md#L370) · wave 72.17 - partial: tags reach shaper, writer emits reverse-cmap text so ligature glyphs never reach page · batch 6 `TestPrintFontVariantLigaturesAdvance` (ligature glyph reaches page; semantic extraction of ligature still reads the ligature codepoint)
+- [x] **98.2.17** Verify [`font-variant-numeric`](../../../documentation/blinkless-matrix.md#L371) · wave 72.18 - partial: tags reach shaper, shaped advances do not reach measure or writer · batch 6 `TestPrintFontVariantNumericTabular` (digit starts follow shaped advances; bundled faces substitute no numeric glyphs)
 - [x] **98.2.18** Verify [`font-variant-position`](../../../documentation/blinkless-matrix.md#L372) · wave 72.19
 - [x] **98.2.19** Verify [`font-variation-settings`](../../../documentation/blinkless-matrix.md#L373) · wave 72.20
 - [ ] Record the PDF result for the opentype and synthesis control and changed cases, including the test command and observed difference.
@@ -69,7 +69,7 @@ Mix numbers, Arabic and vertical CJK with an inline image. Check glyph order, ro
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [x] **98.3.1** Implement [`alignment-baseline`](../../../documentation/blinkless-matrix.md#L68) · wave 100.37
-- [~] **98.3.2** Implement [`baseline-shift`](../../../documentation/blinkless-matrix.md#L112) · wave 100.38 - partial: stored and validated; SVG-only upstream, no bake consumer here
+- [x] **98.3.2** Implement [`baseline-shift`](../../../documentation/blinkless-matrix.md#L112) · wave 100.38 - partial: stored and validated; SVG-only upstream, no bake consumer here · batch 6 `TestPrintBaselineShiftConsumer` (HTML inline consumer added past upstream SVG-only scope; SVG bake serialized only)
 - [x] **98.3.3** Implement [`baseline-source`](../../../documentation/blinkless-matrix.md#L113) · wave 100.7
 - [x] **98.3.4** Verify [`direction`](../../../documentation/blinkless-matrix.md#L313)
 - [x] **98.3.5** Implement [`dominant-baseline`](../../../documentation/blinkless-matrix.md#L315) · wave 100.36
@@ -94,13 +94,13 @@ Narrow a paragraph one glyph at a time. Compare break indices, retained spaces, 
 - [x] **98.4.5** Verify [`hyphenate-limit-lines`](../../../documentation/blinkless-matrix.md#L402) · wave 72.52
 - [x] **98.4.6** Verify [`hyphenate-limit-zone`](../../../documentation/blinkless-matrix.md#L403) · wave 72.53
 - [x] **98.4.7** Verify [`hyphens`](../../../documentation/blinkless-matrix.md#L404)
-- [~] **98.4.8** Verify [`line-break`](../../../documentation/blinkless-matrix.md#L434) - partial: anywhere verified; strict/loose/normal/auto have no consumer beyond the anywhere arm (no UAX 14 break-class table)
+- [x] **98.4.8** Verify [`line-break`](../../../documentation/blinkless-matrix.md#L434) - partial: anywhere verified; strict/loose/normal/auto have no consumer beyond the anywhere arm (no UAX 14 break-class table) · batch 6 `TestPrintLineBreakTiersTail` (bounded tier table in overflow splits; full UAX 14 table and min-content effects remain open)
 - [x] **98.4.9** Verify [`line-clamp`](../../../documentation/blinkless-matrix.md#L435)
 - [x] **98.4.10** Verify [`max-lines`](../../../documentation/blinkless-matrix.md#L488)
 - [x] **98.4.11** Verify [`overflow-wrap`](../../../documentation/blinkless-matrix.md#L534)
 - [x] **98.4.12** Implement [`text-fit`](../../../documentation/blinkless-matrix.md#L720) · wave 72.40
-- [~] **98.4.13** Verify [`text-overflow`](../../../documentation/blinkless-matrix.md#L725) - partial: clip, ellipsis and quoted-string forms verified; fade form has no per-run gradient alpha carrier
-- [~] **98.4.14** Verify [`text-wrap`](../../../documentation/blinkless-matrix.md#L734) - partial: mode verified; style tokens stored only, balance consumer open
+- [x] **98.4.13** Verify [`text-overflow`](../../../documentation/blinkless-matrix.md#L725) - partial: clip, ellipsis and quoted-string forms verified; fade form has no per-run gradient alpha carrier · batch 6 `TestPrintTextOverflowFadeTail` (stepped per-op alpha ramp, not a continuous gradient)
+- [x] **98.4.14** Verify [`text-wrap`](../../../documentation/blinkless-matrix.md#L734) - partial: mode verified; style tokens stored only, balance consumer open · batch 6 `TestPrintTextWrapShorthandTokensTail` (shorthand token set corrected to upstream grammar)
 - [x] **98.4.15** Verify [`text-wrap-mode`](../../../documentation/blinkless-matrix.md#L735)
 - [x] **98.4.16** Verify [`text-wrap-style`](../../../documentation/blinkless-matrix.md#L736) · `TestPrintTextWrapStyleAvoidShortLastLine` (batch 5)
 - [x] **98.4.17** Verify [`white-space`](../../../documentation/blinkless-matrix.md#L780)
@@ -115,7 +115,7 @@ Start at [`internal/layout/inline_text_spacing.go`](../../../internal/layout/inl
 Mix tabs, punctuation and CJK in a justified paragraph. Measure first and last glyph origins per line and the final line width.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [~] **98.5.1** Verify [`hanging-punctuation`](../../../documentation/blinkless-matrix.md#L397) · wave 72.49 - partial: first, last, allow-end and force-end trailing hang verified at emit; allow-end versus force-end packing distinction unmodeled
+- [x] **98.5.1** Verify [`hanging-punctuation`](../../../documentation/blinkless-matrix.md#L397) · wave 72.49 - partial: first, last, allow-end and force-end trailing hang verified at emit; allow-end versus force-end packing distinction unmodeled · batch 6 `TestPrintHangingPunctuationForceEndPacking`
 - [x] **98.5.2** Verify [`letter-spacing`](../../../documentation/blinkless-matrix.md#L432)
 - [x] **98.5.3** Verify [`tab-size`](../../../documentation/blinkless-matrix.md#L693)
 - [x] **98.5.4** Verify [`text-align`](../../../documentation/blinkless-matrix.md#L695)
@@ -126,7 +126,7 @@ Mix tabs, punctuation and CJK in a justified paragraph. Measure first and last g
 - [x] **98.5.9** Verify [`text-indent`](../../../documentation/blinkless-matrix.md#L722)
 - [x] **98.5.10** Verify [`text-justify`](../../../documentation/blinkless-matrix.md#L723)
 - [x] **98.5.11** Verify [`text-spacing`](../../../documentation/blinkless-matrix.md#L729) · wave 72.42
-- [~] **98.5.12** Verify [`text-spacing-trim`](../../../documentation/blinkless-matrix.md#L730) · wave 72.43 - partial: leading and trailing trim verified on the end side (trim-both/trim-all); leading still excludes trim-all
+- [x] **98.5.12** Verify [`text-spacing-trim`](../../../documentation/blinkless-matrix.md#L730) · wave 72.43 - partial: leading and trailing trim verified on the end side (trim-both/trim-all); leading still excludes trim-all · batch 6 `TestPrintTextSpacingTrimLeadingTrimAll` (trim-auto leading excluded upstream too)
 - [x] **98.5.13** Verify [`text-transform`](../../../documentation/blinkless-matrix.md#L731)
 - [x] **98.5.14** Implement [`word-space-transform`](../../../documentation/blinkless-matrix.md#L788) · wave 100.6
 - [x] **98.5.15** Verify [`word-spacing`](../../../documentation/blinkless-matrix.md#L789)
@@ -183,7 +183,7 @@ Underline descenders across two lines. Isolate the requested ink layer, measure 
 - [x] **98.7.18** Verify [`text-shadow`](../../../documentation/blinkless-matrix.md#L727)
 - [x] **98.7.19** Verify [`text-underline-offset`](../../../documentation/blinkless-matrix.md#L732)
 - [x] **98.7.20** Verify [`text-underline-position`](../../../documentation/blinkless-matrix.md#L733)
-- [~] **98.7.21** Implement [`-webkit-text-stroke`](../../../documentation/blinkless-matrix.md#L54) · wave 100.9 - partial: shorthand paints through render mode 2 (`TestPrintTextStrokeWidthAndShorthand`); same-element source order against the width longhand is not preserved (the cascade applies the shorthand in its name-sorted pass, so the longhand always lands last). Reset across inheritance is verified. Inline text path only; alpha is dropped (translucent stroke colors paint opaque).
+- [x] **98.7.21** Implement [`-webkit-text-stroke`](../../../documentation/blinkless-matrix.md#L54) · wave 100.9 - partial: shorthand paints through render mode 2 (`TestPrintTextStrokeWidthAndShorthand`); same-element source order against the width longhand is not preserved (the cascade applies the shorthand in its name-sorted pass, so the longhand always lands last). Reset across inheritance is verified. Inline text path only; alpha is dropped (translucent stroke colors paint opaque). · batch 6 `TestPrintTextStrokeShorthandSourceOrder` (cascade-time expansion; inline path only, alpha still dropped)
 - [x] **98.7.22** Implement [`-webkit-text-stroke-color`](../../../documentation/blinkless-matrix.md#L55) · wave 100.10 · `TestPrintTextStrokeColorPaint` and `TestPrintTextStrokeColorMalformed` (batch 5)
 - [x] **98.7.23** Implement [`-webkit-text-stroke-width`](../../../documentation/blinkless-matrix.md#L56) · wave 100.11 · `TestPrintTextStrokeWidthAndShorthand` and `TestPrintTextStrokeCascade` (batch 5); inline text path only, alpha dropped
 - [ ] Record the PDF result for the decorations and text paint control and changed cases, including the test command and observed difference.

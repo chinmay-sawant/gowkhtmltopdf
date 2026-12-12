@@ -553,6 +553,7 @@ func paintPages(
 		var groups groupStack
 		if hasGroups {
 			groups = newGroupStack(page)
+			groups.setGeom(pageIdx, contentH, opts.forPage(pageIdx).MarginLeft, opts.forPage(pageIdx).MarginTop, page.Height())
 			groups.prepare(res.Ops, pageOrder, fixedOrder)
 		}
 
@@ -984,6 +985,7 @@ func paintBandOps(
 
 	if hasGroups {
 		groups = newGroupStack(page)
+		groups.setGeom(0, contentH, margins.MarginLeft, margins.MarginTop, pageH)
 		groups.prepare(ops, ordered)
 	}
 

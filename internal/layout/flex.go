@@ -1851,7 +1851,9 @@ func (e *engine) flexMinCrossMainSize(node *html.Node, baseH, mainSize float64) 
 	was := e.noEmit
 	e.noEmit = true
 	start := len(e.ops)
-	contentSug := e.layoutCell(node, *cstate, indefiniteContentCap)
+	// Block-axis min-intrinsic compression folds compressed
+	// descendants to chrome inside this measure (min_intrinsic_block.go).
+	contentSug := e.minIntrinsicBlockContentHeight(node, *cstate)
 	e.ops = e.ops[:start]
 	e.noEmit = was
 

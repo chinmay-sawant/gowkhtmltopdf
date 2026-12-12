@@ -31,7 +31,7 @@ func applyAdvancedProps(style *ResolvedStyle, prop, value string, fsize float64)
 			return true
 		}
 
-		if val == "clip" || val == "ellipsis" {
+		if val == "clip" || val == "ellipsis" || val == "fade" {
 			style.TextOverflow = val
 
 			if style.CustomProps != nil {

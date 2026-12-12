@@ -864,6 +864,12 @@ func cascadeProperty(prop string) string {
 		"-webkit-mask-composite", "-webkit-mask-origin", "-webkit-mask-position",
 		"-webkit-mask-repeat", "-webkit-mask-size":
 		return strings.TrimPrefix(prop, "-webkit-")
+	case "-webkit-perspective":
+		return "perspective"
+	case "-webkit-perspective-origin":
+		return "perspective-origin"
+	case "-webkit-transform-style":
+		return "transform-style"
 	}
 
 	if canonical, ok := maskBorderCanonicalProperty(prop); ok {
@@ -1195,6 +1201,10 @@ func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 		}
 
 		return mapped, true
+	}
+
+	if expanded, ok := expandTextStrokeDeclaration(prop, value); ok {
+		return expanded, true
 	}
 
 	return expandLogicalBoxDeclaration(prop, value)

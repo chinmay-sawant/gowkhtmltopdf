@@ -52,14 +52,34 @@ func (e *engine) buildMulticol(node *html.Node, style ResolvedStyle, availW, x, 
 		return e.flowMulticolSingleColumn(boxNode, node, style, contentX, contentW, yPos, curY, contentStart)
 	}
 
-	for _, seg := range e.collectMulticolSegs(node) {
+	segs := e.collectMulticolSegs(node)
+	prevBandH := 0.0
+	hasPrevBand := false
+
+	for segIdx, seg := range segs {
 		if seg.spanner {
-			curY = e.flowMulticolSpanner(boxNode, seg.nodes, contentW, contentX, yPos, curY)
+			bandStartCy := curY
+			curY = e.flowMulticolSpanner(boxNode, seg.nodes, style, nCols, colW, gap, contentW, contentX, yPos, curY)
+			prevBandH = curY - bandStartCy
+			hasPrevBand = true
 
 			continue
 		}
 
-		curY = e.flowMulticolSegment(boxNode, seg.nodes, style, nCols, colW, gap, contentX, yPos, curY)
+		edges := columnRuleLineEdges{} //nolint:exhaustruct // junction flags set below
+
+		if hasPrevBand {
+			edges.topJunction = true
+			edges.topCrossSize = prevBandH
+		}
+
+		if segIdx+1 < len(segs) && segs[segIdx+1].spanner {
+			edges.bottomJunction = true
+			edges.bottomCrossSize = e.columnRuleSpannerBandHeight(segs[segIdx+1].nodes, contentW)
+		}
+
+		curY = e.flowMulticolSegment(boxNode, seg.nodes, style, nCols, colW, gap, contentX, yPos, curY, edges)
+		hasPrevBand = false
 	}
 
 	e.deferFloatsToColumns(boxNode, contentX, colW, gap, nCols)
@@ -206,9 +226,12 @@ func (e *engine) flowMulticolSingleColumn(
 
 // flowMulticolSpanner lays out column-span:all children across the full
 // content width. Returns the advanced content-relative cy.
-func (e *engine) flowMulticolSpanner(boxNode *box, nodes []*html.Node, contentW, contentX, yPos, curY float64) float64 {
+func (e *engine) flowMulticolSpanner(
+	boxNode *box, nodes []*html.Node, style ResolvedStyle, nCols int, colW, gap, contentW, contentX, yPos, curY float64,
+) float64 {
 	for _, kid := range nodes {
 		cs := e.stylePtr(kid)
+		bandTop := yPos + curY
 		curY += collapseMargins(0, e.scalePt(cs.MarginTop))
 
 		cblock := e.build(kid, contentW, contentX, yPos+curY)
@@ -218,6 +241,7 @@ func (e *engine) flowMulticolSpanner(boxNode *box, nodes []*html.Node, contentW,
 
 		curY += cblock.height
 		boxNode.children = append(boxNode.children, cblock)
+		e.paintColumnRuleSpannerContinuation(style, contentX, colW, gap, nCols, bandTop, yPos+curY)
 	}
 
 	return curY
@@ -355,6 +379,7 @@ func columnWidth(n int, avail, gap float64) float64 {
 // boundary. Returns the advanced content-relative cy.
 func (e *engine) flowMulticolSegment(
 	parent *box, nodes []*html.Node, style ResolvedStyle, nCols int, colW, gap, contentX, yPos, curY float64,
+	edges columnRuleLineEdges,
 ) float64 {
 	if nCols < 1 {
 		nCols = 1
@@ -390,12 +415,13 @@ func (e *engine) flowMulticolSegment(
 			parent, items[0], style, nCols, colW, gap, contentX, yPos, curY, maxColH, balance,
 		)
 		lineH = e.finalizeMulticolLineHeight(style, lineH, maxColH)
-		e.emitColumnRules(style, contentX, colW, gap, nCols, lineTop, lineH)
+		e.emitColumnRules(style, contentX, colW, gap, nCols, lineTop, lineH, edges)
 
 		return curY + lineH
 	}
 
 	idx := 0
+	emittedAny := false
 	for idx < len(items) {
 		maxColH, snappedCy, snap := e.multicolColumnHeight(items, idx, style, balance, definiteH, padTop, yPos, curY, pageH)
 		if snap {
@@ -416,7 +442,21 @@ func (e *engine) flowMulticolSegment(
 			parent, batch, style, nCols, colW, gap, contentX, yPos, curY, maxColH, balance, totalH,
 		)
 		lineH = e.finalizeMulticolLineHeight(style, lineH, maxColH)
-		e.emitColumnRules(style, contentX, colW, gap, nCols, lineTop, lineH)
+
+		lineEdges := columnRuleLineEdges{} //nolint:exhaustruct // junction flags set below
+
+		if !emittedAny {
+			lineEdges.topJunction = edges.topJunction
+			lineEdges.topCrossSize = edges.topCrossSize
+		}
+
+		if idx >= len(items) {
+			lineEdges.bottomJunction = edges.bottomJunction
+			lineEdges.bottomCrossSize = edges.bottomCrossSize
+		}
+
+		e.emitColumnRules(style, contentX, colW, gap, nCols, lineTop, lineH, lineEdges)
+		emittedAny = true
 		curY += lineH
 
 		// column-wrap:nowrap: one row only; remaining items are not packed
@@ -831,8 +871,10 @@ func (e *engine) measureMulticolChildHeight(n *html.Node, availW float64) float6
 
 // emitColumnRules paints the column rules between columns for one multicol
 // line. The rule is centered in the gap and spans lineH.
-func (e *engine) emitColumnRules(style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64) {
-	e.paintColumnRules(style, contentX, colW, gap, nCols, yTop, lineH)
+func (e *engine) emitColumnRules(
+	style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64, edges columnRuleLineEdges,
+) {
+	e.paintColumnRules(style, contentX, colW, gap, nCols, yTop, lineH, edges)
 }
 
 // --- float-defer (99.5.3) ---

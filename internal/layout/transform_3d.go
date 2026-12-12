@@ -9,8 +9,9 @@ import (
 //
 // Row-major 4x4, column vectors, CSS handedness (+x right, +y down, +z toward
 // viewer). The paint pipeline stays 2D: a 3D list flattens onto the page plane
-// through flatten3D. No 3D scene graph exists locally, so preserve-3d flatten
-// composition (nested chains) stays a reported gap.
+// through flatten3D. Flat boxes flatten per level; preserve-3d boxes compose
+// absolute-baked matrices in the stamp walk and flatten once (see
+// bakedBox3DAbsolute in position_tail.go).
 
 type matrix3D [16]float64
 

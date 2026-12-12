@@ -59,7 +59,7 @@ func (e *engine) effectiveVerticalAlignShift(style *ResolvedStyle) float64 {
 		}
 	}
 
-	return style.VerticalAlignShift + e.alignmentBaselineShift(style)
+	return style.VerticalAlignShift + e.alignmentBaselineShift(style) + e.baselineShiftValue(style)
 }
 
 // Baseline selector spellings and fallbacks for the metric shift table below.

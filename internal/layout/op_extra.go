@@ -45,6 +45,11 @@ type opExtra struct {
 	// IsOutline marks CSS outline operations, which paint above descendant
 	// content even though ordinary backgrounds and borders paint below it.
 	IsOutline bool
+	// IsCanvasBackground marks background ops propagated to the canvas
+	// from the root element (or the body when the root has none). They
+	// paint below negative z-index content, unlike ordinary ancestor
+	// backgrounds, which paint above it.
+	IsCanvasBackground bool
 	// BlendGroup is the owning CSS element group (mix-blend-mode or
 	// isolation: isolate). GroupMark flags begin/end boundary markers that
 	// carry the group without painting.

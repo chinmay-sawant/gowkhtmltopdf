@@ -50,7 +50,7 @@ func validLineBreakCascadeValue(prop, value string) bool {
 
 		return err == nil && n > 0
 	case "text-overflow":
-		return val == "clip" || val == "ellipsis" || isQuotedStringValue(strings.TrimSpace(value))
+		return val == "clip" || val == "ellipsis" || val == "fade" || isQuotedStringValue(strings.TrimSpace(value))
 	case "text-wrap":
 		return validTextWrapValue(val)
 	case "text-wrap-mode":
@@ -155,7 +155,12 @@ func validTextWrapValue(val string) bool {
 			}
 
 			seenMode = true
-		case "balance", "pretty", "stable":
+		// Shorthand style set mirrors upstream
+		// textWrapShorthandValueAccepted (auto/balance/stable only):
+		// pretty and avoid-short-last-line are longhand-only there,
+		// so text-wrap:pretty drops here and keeps an earlier valid
+		// shorthand winner. Auto was missing locally and dropped.
+		case overflowAuto, "balance", "stable":
 			if seenStyle {
 				return false
 			}

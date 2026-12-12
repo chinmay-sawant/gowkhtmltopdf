@@ -3,6 +3,7 @@ package layout
 import (
 	"strings"
 
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 )
 
@@ -900,7 +901,7 @@ func (e *engine) placeAnchorTarget(target, root, cb *box) bool {
 	visibility := sty.PositionVisibility
 	area := strings.TrimSpace(sty.PositionArea)
 
-	if (area == "" || strings.EqualFold(area, "none")) && !anchorVisibilityHas(visibility, "anchor-valid") {
+	if (area == "" || strings.EqualFold(area, "none")) && !anchorVisibilityRequiresAnchor(visibility) {
 		return false
 	}
 
@@ -912,7 +913,7 @@ func (e *engine) placeAnchorTarget(target, root, cb *box) bool {
 
 	anchor := e.findAnchorForTarget(root, target, explicit)
 	if anchor == nil {
-		if explicit != "" && anchorVisibilityHas(visibility, "anchor-valid") {
+		if explicit != "" && anchorVisibilityRequiresAnchor(visibility) {
 			hideAnchorTarget(e, target)
 
 			return true
@@ -927,7 +928,7 @@ func (e *engine) placeAnchorTarget(target, root, cb *box) bool {
 
 	cbX, cbY, cbW, cbH := anchorContainingRect(sty, cb, root, e.opts.Width, e.opts.Height)
 
-	cands := collectAnchorCandidates(sty, anchor, target, cbX, cbY, cbW, cbH)
+	cands := collectAnchorCandidates(sty, anchor, target, cbX, cbY, cbW, cbH, e.opts.Sheets)
 	if len(cands) == 0 {
 		return false
 	}
@@ -941,6 +942,16 @@ func (e *engine) placeAnchorTarget(target, root, cb *box) bool {
 
 	if win == nil {
 		return false
+	}
+
+	// anchor-visible (bounded): hide when the anchor sits on a different
+	// nominal page band than the placed target. See
+	// anchorVisibleOnPlacedPage for the reachable-data limit.
+	if sty.Position == positionAbsolute && anchorVisibilityHas(visibility, "anchor-visible") &&
+		!anchorVisibleOnPlacedPage(anchor.y, anchor.height, win.y, target.height, e.opts.Height) {
+		hideAnchorTarget(e, target)
+
+		return true
 	}
 
 	dx := win.x - target.x
@@ -1136,12 +1147,13 @@ func anchorAncestorDistance(target, ancestor *html.Node) int {
 
 // collectAnchorCandidates builds the bounded option list: the base area
 // first, then resolved fallback entries in order, finally reordered by
-// position-try-order. Dashed-ident entries are skipped because this tree
-// has no @position-try rule store; tactic entries flip the base area.
+// position-try-order. Dashed-ident entries resolve their position-area
+// from the @position-try rule store (see position_tail.go); unknown
+// idents are skipped. Tactic entries flip the base (or resolved) area.
 // Each candidate point is clamped into the containing block and carries
 // its area region rect for the fit test.
 func collectAnchorCandidates(
-	sty *ResolvedStyle, anchor, target *box, cbX, cbY, cbW, cbH float64,
+	sty *ResolvedStyle, anchor, target *box, cbX, cbY, cbW, cbH float64, sheets []*css.Stylesheet,
 ) []anchorCandidate {
 	cands := make([]anchorCandidate, 0, 1+anchorMaxFallbacks)
 
@@ -1190,7 +1202,7 @@ func collectAnchorCandidates(
 			break
 		}
 
-		area, flipV, flipH, ok := resolveAnchorFallbackEntry(strings.TrimSpace(entry), sty.PositionArea)
+		area, flipV, flipH, ok := resolveAnchorFallbackEntry(strings.TrimSpace(entry), sty.PositionArea, sheets)
 		if !ok {
 			continue
 		}
@@ -1203,10 +1215,10 @@ func collectAnchorCandidates(
 
 // resolveAnchorFallbackEntry resolves one stored fallback entry to an
 // area plus inset-flip parity. Pure areas return as written. Tactic-only
-// entries flip the base area. Entries carrying a dashed-ident are
-// rejected here: without an @position-try store they cannot resolve, so
-// the caller skips them instead of guessing.
-func resolveAnchorFallbackEntry(entry, base string) (string, bool, bool, bool) {
+// entries flip the base area. An entry carrying one dashed-ident reads
+// its area from the @position-try store (unknown idents are rejected so
+// the caller skips the entry) and tactics then flip that resolved area.
+func resolveAnchorFallbackEntry(entry, base string, sheets []*css.Stylesheet) (string, bool, bool, bool) {
 	fields := strings.Fields(strings.ToLower(strings.TrimSpace(entry)))
 	if len(fields) == 0 || len(fields) > 4 {
 		return "", false, false, false
@@ -1216,12 +1228,18 @@ func resolveAnchorFallbackEntry(entry, base string) (string, bool, bool, bool) {
 		return normalizeCSSValue(entry), false, false, true
 	}
 
+	ident := ""
+
 	tactics := make([]string, 0, len(fields))
 
 	for _, tok := range fields {
 		switch {
 		case isAnchorDashedIdent(tok):
-			return "", false, false, false
+			if ident != "" {
+				return "", false, false, false
+			}
+
+			ident = tok
 		case isAnchorTryTactic(tok):
 			tactics = append(tactics, tok)
 		default:
@@ -1229,11 +1247,19 @@ func resolveAnchorFallbackEntry(entry, base string) (string, bool, bool, bool) {
 		}
 	}
 
-	if len(tactics) == 0 {
+	area := base
+
+	if ident != "" {
+		resolved, ok := resolvePositionTryIdentArea(ident, sheets)
+		if !ok {
+			return "", false, false, false
+		}
+
+		area = resolved
+	} else if len(tactics) == 0 {
 		return "", false, false, false
 	}
 
-	area := base
 	flipV, flipH := false, false
 
 	for _, tactic := range tactics {

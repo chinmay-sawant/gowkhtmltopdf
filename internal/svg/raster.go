@@ -108,8 +108,9 @@ func rasterizeCanvas(data []byte, maxSide int) (pngBytes []byte, w, h int, err e
 		}
 	}()
 
+	data = EmulateSVGClipPaths(data)
 	data = emulateSVGPaint101(data)
-	data = EmulateSVGFillTiles(EmulateSVGFilters(data))
+	data = EmulateSVGFillTiles(EmulateSVGFillTilesTail(EmulateSVGFilters(EmulateSVGPointLightFalloff(EmulateSVGFilterInterpStyleFirst(data)))))
 	data = EmulateSVGStrokeDashCorner(data)
 	data = emulateStrokeAlign(data)
 	data = EmulateSVGStrokeImageTiles(data)

@@ -27,9 +27,14 @@ import "math"
 //     note earlier pagination pushed whole to a page top gets its
 //     first line back on the previous page when that slot is free.
 //
-// There is still no per-page footnote area and no separator line:
-// notes are adjusted in flow at the pagination seam, not collected
-// into a bottom-of-page area. That placement is the follow-up seam.
+// Per-page footnote area (footnote_area.go, upstream follow-up seam):
+// block-display notes collect at the bottom of their call page above
+// the bottom margin, under a separator line, and body ops at or below
+// the reserved area top shift down so notes never overlap body text.
+// Inline notes (and compact notes that fit the call line) keep the
+// in-flow placement above with no area and no separator. Areas taller
+// than one page, and call lines inside the reserved zone, fall back
+// to the in-flow placement.
 //
 // Detection requires float: footnote to reach ResolvedStyle.Float.
 // The handler (setFloatKeyword) and cascade gate
@@ -447,4 +452,9 @@ func applyCollectedFootnotes(res *Result, items []footnoteItem, contentH float64
 			applyFootnotePolicySplitBack(res, items, group, contentH)
 		}
 	}
+
+	// Per-page footnote area last: display and policy have settled
+	// call lines and group destinations, so areas collect from
+	// final positions (internal/layout/footnote_area.go).
+	applyFootnoteAreas(res, items, contentH)
 }

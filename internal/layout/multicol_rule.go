@@ -362,12 +362,13 @@ func columnRulePaintsEdges(style ResolvedStyle) bool {
 
 // paintColumnRules paints the column rules between columns for one
 // multicol line, plus the content-edge rules when visibility asks for
-// them. Each gap rule is the cap-inset segment of the line: cap-start
-// moves the top end down, cap-end moves the bottom end up, and a
-// collapsed segment paints nothing. The caller is emitColumnRules in
-// multicol.go; see the file comment for the delegation patch.
+// them. Each gap rule is one segment of the line: cap-start moves the
+// top end down and cap-end moves the bottom end up, unless an edge
+// touches a spanner band, in which case that end is a junction
+// endpoint (see column_rule_inset.go). A collapsed segment paints
+// nothing. The caller is emitColumnRules in multicol.go.
 func (e *engine) paintColumnRules(
-	style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64,
+	style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64, edges columnRuleLineEdges,
 ) {
 	if e == nil || e.noEmit || nCols <= 1 || lineH <= 0 {
 		return
@@ -389,9 +390,9 @@ func (e *engine) paintColumnRules(
 		brk = style.CustomProps[columnRuleBreakKey]
 	}
 
-	segments := e.computeColumnRuleSegments(
-		[2]float64{yTop, yTop + lineH}, insets, brk, nil, nil, 0,
-	)
+	segments := []columnRuleSegment{
+		e.columnRuleLineSegment(insets, brk, [2]float64{yTop, yTop + lineH}, edges),
+	}
 
 	var col [3]float64
 	if style.ColumnRuleColorSet {

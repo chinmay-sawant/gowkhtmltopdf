@@ -41,8 +41,9 @@ func sortPaintIndices(ops []Op, idxs []int) {
 	})
 }
 
-// paintOrderBefore is a flat sort by the innermost stacking context's
-// z-index. Nested stacking contexts cannot be ordered here: an op carries
+// paintOrderBefore puts canvas backgrounds first, then sorts flat by the
+// innermost stacking context's z-index. Nested stacking contexts cannot
+// be ordered here: an op carries
 // only the innermost context's ZIndex (stamped in add from e.zIndex, which
 // enterStackingContext overwrites per element) and the innermost positioned
 // element's PositionedSeq. Two documents can stamp identical (ZIndex,
@@ -58,6 +59,13 @@ func sortPaintIndices(ops []Op, idxs []int) {
 // See the phase 97 report for the full sketch.
 func paintOrderBefore(ops []Op, left, right int) bool {
 	leftOp, rightOp := &ops[left], &ops[right]
+
+	// Canvas-propagated backgrounds paint below every stacking band,
+	// including negative z-index content. Ordinary ancestor backgrounds
+	// keep their z-index band and paint above negative descendants.
+	if leftCanvas, rightCanvas := leftOp.isCanvasBackground(), rightOp.isCanvasBackground(); leftCanvas != rightCanvas {
+		return leftCanvas
+	}
 
 	var leftZ, rightZ int32
 	if leftOp.ZIndexSet {

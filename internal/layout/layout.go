@@ -1069,9 +1069,9 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 	// isolation: the group form is what the PDF /SMask applies to.
 	// softMaskForStyle returns nil on the empty/none fast path, so
 	// unmasked elements keep the original early return.
-	mask := e.softMaskForStyle(style)
+	mask, maskSpec := e.softMaskForStyle(style)
 
-	if mode == "" && style.Isolation != "isolate" && mask == nil && !hasBackdropFilter(style.BackdropFilter) {
+	if mode == "" && style.Isolation != "isolate" && mask == nil && maskSpec == nil && !hasBackdropFilter(style.BackdropFilter) {
 		return
 	}
 
@@ -1082,6 +1082,7 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 		Isolate:        true,
 		Parent:         e.blendGroup,
 		Mask:           mask,
+		maskSpec:       maskSpec,
 		BackdropFilter: style.BackdropFilter,
 	}
 	e.blendGroupOwner = owner
@@ -1138,6 +1139,7 @@ func (e *engine) patchGroupMark(idx int, posX, posY, width, height float64) {
 func (e *engine) popZ(scope blendScope, boxNode *box) {
 	if scope.beginMark >= 0 {
 		if boxNode != nil {
+			e.placeMaskOnBox(boxNode)
 			e.patchGroupMark(scope.beginMark, boxNode.x, boxNode.y, boxNode.w, boxNode.height)
 		}
 

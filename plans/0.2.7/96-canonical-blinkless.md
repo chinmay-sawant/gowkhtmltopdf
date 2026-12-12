@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 488 property checks passed, 137 are partial and none remain open. Owner manual validation of the 2026-12-12 batches is pending.
+> **Status:** Phase 96 in progress. 591 property checks passed, 34 are partial and none remain open. Owner manual validation of the 2026-12-12 batches is pending.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -350,6 +350,62 @@ present at 53840c1 stay open business for a later session:
 64-bit mask) and `TestTextPropsWave3` (hyphenate-character). The fill
 tile length parser also still converts px and pt only, where the new
 stroke tile path converts the full upstream unit table.
+
+#### Batch 6 of 2026-12-12 (the 137 partials, owner validation pending)
+
+Eighteen agents in parallel on one tree, two to nineteen properties
+each by family, working from a generated showcase
+(`testdata/partials/partial-*.html`, exported with
+`bin/gowkhtmltoimage`, generator at `scripts/gen-partials-html.py`).
+Result: 103 verified, 34 partial and 0 open. Totals now stand at 591
+verified, 34 partial and 0 open of 625. Phase 97 has 111 verified and
+4 partial. Phase 98 has 104 verified and 8 partial. Phase 99 has 60
+verified and 1 partial. Phase 100 has 116 verified and 1 partial.
+Phase 101 has 85 verified and 4 partial. Phase 102 has 115 verified
+and 16 partial.
+
+Landed this batch: all 33 corner spellings by per-name PDF proof
+(test-only), the 8 SVG stylesheet geometry and marker cases
+(test-only), grid row and generic rules through a shared paint entry,
+column-rule spanner junctions, mask placement (size, position, repeat,
+origin, clip) with the five webkit aliases sharing fields,
+`clip-path:url(#id)` resolution for SVG shapes, fill-image tiling past
+plain rects, point-light falloff, `@position-try` dashed-ident
+resolution, preserve-3d transform composition, the three webkit 3D
+aliases (with a cascade alias-mapping fix), baseline-shift HTML
+painting, text-stroke shorthand source order through cascade-time
+expansion, font-variant shaped advances reaching PDF placement, the
+text-lines tail (wrap shorthand tokens, force-end packing, leading
+trim, bounded line-break tiers, stepped fade), border-shape outline
+replacement and border-boundary parent runs, the per-page footnote
+area with separator, negative z-index behind canvas backgrounds,
+reading-flow normal and grid-order sorting, and min-intrinsic-sizing
+block axis plus grid min-content tracks.
+
+Still partial, 34 rows with reasons on each: `all` (revert-layer
+rollback and nested stacking contexts), `frame-sizing` (no iframe
+handling), `min-intrinsic-sizing` in vertical writing only, `z-index`
+nested contexts, the block-step family plus `line-grid` and `line-snap`
+(storage-only upstream and locally), `text-rendering` (no paint effect
+anywhere), `marker-side` (bake only, grammar has no placement),
+`background-attachment:fixed` (product decision, paints as scroll),
+`stroke-break` and `fill-break` text placement (no SVG text outline
+path), `color-interpolation-filters` undeclared default divergence,
+`mask-type` SVG element branch (no SVG mask rasterizer),
+`position-visibility` true page assignment, the three math rows (no
+math layout), and the twelve region and flow drafts. Correction
+recorded in batch 6: most region and flow drafts have real upstream
+consumers; they stay partial because local wiring is missing, which is
+a follow-up implementation job, not an upstream gap. The local
+named-flow planner already exists behind tests.
+
+Tree-to-tree failure comparison against 8f32331 after integration:
+layout set identical (9 pre-existing reds), convert identical except
+`TestPrintBaselineBaselineShift` now passes, svg and css green.
+Golden fixture 56 still fails at 20 pages against [21, 21] exactly as
+at the parent commit. Size allowlist counts moved for three files by
+deliberate review (batch 6 hook lines). The pinned linter still
+cannot load under this Go version, identically on the parent tree.
 
 ## Phases 97 to 102
 

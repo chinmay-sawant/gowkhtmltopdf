@@ -463,7 +463,8 @@ func readingFlexOrderValue(child *box) int {
 // readingVisualLess orders two kids by placed geometry for a visual
 // reading-flow value. Rows read top to bottom, then along the inline
 // axis; columns read left to right (right to left under rtl), then top
-// to bottom. grid-order puts the order-modified value first, then rows.
+// to bottom. grid-order puts the order-modified value first, then DOM
+// source order, so it behaves as normal when no kid sets order.
 func readingVisualLess(container, a, b *box, flow string) bool {
 	if a == nil || b == nil {
 		return false
@@ -507,11 +508,7 @@ func readingVisualLess(container, a, b *box, flow string) bool {
 			return oa < ob
 		}
 
-		if cmp := readingCoordCmp(a.y, b.y); cmp != 0 {
-			return cmp < 0
-		}
-
-		return inlineCmp() < 0
+		return readingSourceLess(a, b)
 	default: // grid-rows
 		if cmp := readingCoordCmp(a.y, b.y); cmp != 0 {
 			return cmp < 0
@@ -557,7 +554,7 @@ func readingChildLess(container, a, b *box, flow string, useOrder bool) bool {
 	}
 
 	switch {
-	case flow == "source-order":
+	case flow == "source-order" || flow == "normal":
 		return readingSourceLess(a, b)
 	case readingFlowVisual(flow):
 		return readingVisualLess(container, a, b, flow)
@@ -566,16 +563,56 @@ func readingChildLess(container, a, b *box, flow string, useOrder bool) bool {
 	}
 }
 
+// readingTreeIsDOMOrder reports whether kids already appear in DOM
+// sibling order. Flex and grid layout store kids in placement order, so
+// tree order alone cannot prove DOM order for them.
+func readingTreeIsDOMOrder(children []*box) bool {
+	if len(children) == 0 {
+		return true
+	}
+
+	first := children[0]
+	if first == nil || first.node == nil || first.node.Parent == nil {
+		return false
+	}
+
+	parent := first.node.Parent
+	siblings := parent.Children
+	pos := 0
+
+	for _, child := range children {
+		if child == nil || child.node == nil || child.node.Parent != parent {
+			return false
+		}
+
+		found := false
+
+		for ; pos < len(siblings); pos++ {
+			if siblings[pos] == child.node {
+				found = true
+				pos++
+
+				break
+			}
+		}
+
+		if !found {
+			return false
+		}
+	}
+
+	return true
+}
+
 // orderedStructureChildren returns b's kids in reading order: by child
 // reading-order ordinal first (unset counts as 0), then by the container's
-// reading-flow. The sort is stable: source-order breaks ties by DOM
-// sibling index, normal keeps tree order.
+// reading-flow. The sort is stable. normal and source-order break ties by
+// DOM sibling index: normal is the initial value and reads in DOM order,
+// which a flex or grid tree does not keep.
 //
-// No slice is allocated unless a direct kid sets reading-order or the
-// container declares a non-normal reading-flow, so the default path
-// returns b.children unchanged and byte-identical structure order
-// follows. source-order allocates when declared because a flex tree
-// already holds kids in visual placement order, not DOM source order.
+// No slice is allocated unless a direct kid sets reading-order, the
+// container declares a visual reading-flow, or a normal or source-order
+// container's tree order differs from DOM order.
 //
 // Reordering the walk only changes the order StructElems are created in.
 // MCIDs do not exist yet at walk time: paint allocates them later in op
@@ -606,7 +643,11 @@ func orderedStructureChildren(b *box) []*box {
 		}
 	}
 
-	if !hasOrder && flow != "source-order" && !readingFlowVisual(flow) {
+	if !hasOrder && flow != "source-order" && flow != "normal" && !readingFlowVisual(flow) {
+		return b.children
+	}
+
+	if !hasOrder && (flow == "source-order" || flow == "normal") && readingTreeIsDOMOrder(b.children) {
 		return b.children
 	}
 

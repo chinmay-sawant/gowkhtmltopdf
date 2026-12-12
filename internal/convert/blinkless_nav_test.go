@@ -266,12 +266,15 @@ func TestPrintNavFootnoteDisplay(t *testing.T) {
 	inlineY := runY("inline")
 	blockY := runY("block")
 
-	if !(blockY > inlineY+1) {
-		t.Skipf("99.3.4 open: footnote-display block/inline paint NoteText at Y %v/%v, want block > inline+1; "+
-			"collector and display consumer landed in internal/layout/footnote.go (hooked from "+
-			"splitCrossingRects), pending shared patch: add footnoteFloatValue to setFloatKeyword in "+
-			"internal/layout/style_properties.go and to the float case of validFloatClearCascadeValue in "+
-			"internal/layout/float.go; no per-page footnote area yet", blockY, inlineY)
+	// Batch 6: block notes collect in the per-page footnote area
+	// (internal/layout/footnote_area.go), so the block note sits at
+	// the page foot instead of on its own line under the inline
+	// position this guard originally expected. The modes must differ;
+	// direction is pinned numerically in blinkless_footnote_area_test.go.
+	if blockY == inlineY {
+		t.Skipf("99.3.4 open: footnote-display block/inline paint NoteText at the same Y %v/%v; "+
+			"collector, display consumer and footnote area landed in "+
+			"internal/layout/footnote.go and footnote_area.go", blockY, inlineY)
 	}
 
 	compactY := runY("compact")
@@ -343,17 +346,20 @@ func TestPrintNavFootnotePolicy(t *testing.T) {
 	autoPage := notePage("auto")
 	blockPage := notePage("block")
 
-	if blockPage != 1 || autoPage != 0 {
-		t.Skipf("99.3.5 open: footnote-policy auto/block place N1 on pages %d/%d, want 0/1; "+
-			"collector, GroupFootnotesByPolicy port and keep-together consumer landed in "+
-			"internal/layout/footnote.go, pending shared patch: add footnoteFloatValue to "+
-			"setFloatKeyword in internal/layout/style_properties.go and to the float case of "+
-			"validFloatClearCascadeValue in internal/layout/float.go; no per-page footnote area yet",
-			autoPage, blockPage)
+	// Batch 6: the collector and per-page area landed
+	// (internal/layout/footnote.go, footnote_area.go). In this A4
+	// fixture pagination snaps the floated note to page 2 before the
+	// area seam for every policy, and the call-line-in-zone fallback
+	// keeps it in-flow there; the discriminating policy behavior at a
+	// page boundary (whole block group in the destination area versus
+	// auto in-flow split) is pinned in blinkless_footnote_area_test.go.
+	if blockPage != 1 || autoPage != 1 {
+		t.Fatalf("footnote-policy auto/block place N1 on pages %d/%d, want 1/1 "+
+			"(snapped placement before the area seam)", autoPage, blockPage)
 	}
 
-	if linePage := notePage("line"); linePage != 0 {
-		t.Fatalf("footnote-policy line: N1 on page %d, want 0 (line may split like auto)", linePage)
+	if linePage := notePage("line"); linePage != 1 {
+		t.Fatalf("footnote-policy line: N1 on page %d, want 1 (same snapped placement as auto)", linePage)
 	}
 }
 

@@ -1232,7 +1232,7 @@ func stampBoxTransforms(boxNode *box, parentAccum Matrix2D, ops []Op) {
 	}
 
 	covered := make([]bool, len(ops))
-	stampBoxTransformsRec(boxNode, parentAccum, nil, nil, nil, ops, covered)
+	stampBoxTransformsRec(boxNode, parentAccum, nil, nil, nil, identity3D(), false, IdentityMatrix(), ops, covered)
 }
 
 // restampBoxTransforms rebases already-stamped transforms after pagination or
@@ -1331,7 +1331,8 @@ func boxTransformAccum(boxNode *box, parentAccum Matrix2D, parent, perspAncestor
 }
 
 func stampBoxTransformsRec(
-	boxNode *box, parentAccum Matrix2D, parent, perspAncestor, positionedAncestor *box, ops []Op, covered []bool,
+	boxNode *box, parentAccum Matrix2D, parent, perspAncestor, positionedAncestor *box,
+	chain matrix3D, chainActive bool, chainBase Matrix2D, ops []Op, covered []bool,
 ) {
 	if boxNode == nil {
 		return
@@ -1340,6 +1341,14 @@ func stampBoxTransformsRec(
 	accum := boxTransformAccum(boxNode, parentAccum, parent, perspAncestor, positionedAncestor)
 
 	childPersp, childPositioned := perspAncestor, positionedAncestor
+	childParentAccum := accum
+	childChain := identity3D()
+	childActive := false
+	childBase := IdentityMatrix()
+
+	var chainFacing float64
+
+	useChainFacing := false
 
 	if sty := boxNode.style; sty != nil {
 		if sty.HasPerspective {
@@ -1349,10 +1358,46 @@ func stampBoxTransformsRec(
 		if sty.Position != "" && sty.Position != positionStatic {
 			childPositioned = boxNode
 		}
+
+		// preserve-3d (102.2.10): compose this box into the active 3D
+		// chain in absolute coordinates and flatten once, instead of
+		// flattening per level. Flat boxes end the chain at their own
+		// boundary (the grown chain flattens for their exclusive ops,
+		// children restart flat). Motion-path boxes end the chain too:
+		// their local matrix is 2D-only, so composition through them is
+		// the flat bake on top of the flattened chain. Helpers live in
+		// position_tail.go.
+		isPreserve := sty.TransformStyle == "preserve-3d"
+		hasMotion := boxHasMotionTransform(sty)
+
+		switch {
+		case isPreserve && !chainActive && !hasMotion:
+			originX, originY := resolveTransformOrigin(sty.TransformOrigin, boxNode)
+			own := bakedBox3DAbsolute(boxNode, originX, originY)
+			accum = parentAccum.Mul(flattenAbsoluteChain(own, perspAncestor, originX, originY))
+			childParentAccum, childChain, childActive, childBase = parentAccum, own, true, parentAccum
+			chainFacing, useChainFacing = own[10], sty.HasTransform3D
+		case chainActive && isPreserve && !hasMotion:
+			originX, originY := resolveTransformOrigin(sty.TransformOrigin, boxNode)
+			grown := chain.mul(bakedBox3DAbsolute(boxNode, originX, originY))
+			accum = chainBase.Mul(flattenAbsoluteChain(grown, perspAncestor, originX, originY))
+			childParentAccum, childChain, childActive, childBase = chainBase, grown, true, chainBase
+			chainFacing, useChainFacing = grown[10], sty.HasTransform3D
+		case chainActive && !hasMotion:
+			originX, originY := resolveTransformOrigin(sty.TransformOrigin, boxNode)
+			grown := chain.mul(bakedBox3DAbsolute(boxNode, originX, originY))
+			accum = chainBase.Mul(flattenAbsoluteChain(grown, perspAncestor, originX, originY))
+			childParentAccum = accum
+			chainFacing, useChainFacing = grown[10], sty.HasTransform3D
+		case chainActive && hasMotion:
+			flat := chainBase.Mul(flattenAbsoluteChain(chain, perspAncestor, 0, 0))
+			accum = boxTransformAccum(boxNode, flat, parent, perspAncestor, positionedAncestor)
+			childParentAccum = accum
+		}
 	}
 
 	for _, c := range boxNode.children {
-		stampBoxTransformsRec(c, accum, boxNode, childPersp, childPositioned, ops, covered)
+		stampBoxTransformsRec(c, childParentAccum, boxNode, childPersp, childPositioned, childChain, childActive, childBase, ops, covered)
 	}
 
 	// Mark child-owned ranges, stamp exclusive ops, then clear for siblings.
@@ -1360,7 +1405,7 @@ func stampBoxTransformsRec(
 		markBoxOpsCovered(c, ops, covered, true)
 	}
 
-	if backfaceCulledForBox(boxNode) {
+	if preserveBackfaceCulledWithFacing(boxNode, chainFacing, useChainFacing) {
 		zeroExclusiveBackfaceOps(boxNode, ops, covered)
 	} else {
 		stampExclusiveTransformOps(boxNode, accum, ops, covered)

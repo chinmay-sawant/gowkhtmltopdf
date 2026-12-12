@@ -43,15 +43,15 @@ import (
 // alpha mode samples 1, luminance samples 0.2126 (upstream
 // svg maskPixelAlpha coefficients, maskSampleAlpha).
 //
-// Known partials the assertions below do not hide: the geometry
-// longhands (mask-position, mask-size, mask-repeat, mask-origin,
-// mask-clip) are parsed and validated by mask_props.go but do not
-// change placement yet - the raster stretches over the group
-// placement in every case, so those rows assert the unmoved raster.
-// Gradient mask sources have no local rasterizer and fall back to
-// painting unmasked. Inline-element masks are not wired (the inline
-// group scope is owned by another agent), and the SVG <mask>
-// baseline at the bottom is unchanged.
+// Placement (phase 101.5.1/.2/.6/.7/.8/.9) landed in
+// internal/layout/mask_place.go: the geometry longhands now move
+// the raster, and blinkless_mask_placement_test.go pins each one
+// with coordinate probes. The contain case below is the visible
+// flip: a centered 48pt tile on the 96pt box leaves both edge
+// samples transparent. Remaining limits the assertions do not
+// hide: inline-element masks create no group (pushInlineBlend
+// ignores mask), the image rasterizer ignores group masks, and
+// the SVG <mask> baseline at the bottom is unchanged.
 
 // maskLayerPNG encodes a w by h image whose left half is left and
 // right half is right, as a base64 data URI.
@@ -291,11 +291,15 @@ func TestPrintMaskLayerOpenRows(t *testing.T) {
 		{"mask-image:url($A),url($B);mask-composite:exclude;", 1, half},
 		{"mask-image:url($A),url($B);-webkit-mask-composite:source-over;", 1, half},
 		{"mask-image:url($A),url($B);-webkit-mask-composite:source-in;", 0, 0},
-		// 101.5.7 mask-position, 101.5.8 mask-repeat, 101.5.9 mask-size
-		// and 101.5.6/101.5.2 origin/clip: parsed and valid, placement
-		// not applied yet (partial, see header), so the unmoved A
-		// raster (1, 0) is the assertion.
-		{"mask-image:url($A);mask-position:50% 50%;mask-repeat:no-repeat;mask-size:contain;", 1, 0},
+		// 101.5.7 mask-position, 101.5.8 mask-repeat, 101.5.9 mask-size:
+		// placement applied. Contain scales the 8x8 A raster to a
+		// 48x48pt tile and 50% 50% centers it at x=24..72 on the
+		// 96pt box, so both edge samples fall outside the tile.
+		{"mask-image:url($A);mask-position:50% 50%;mask-repeat:no-repeat;mask-size:contain;", 0, 0},
+		// 101.5.6/101.5.2 origin/clip with no border or padding on
+		// the box: padding-box and content-box equal border-box,
+		// so the unmoved A raster (1, 0) still holds. The chrome
+		// cases that separate the boxes live in the placement tests.
 		{"mask-image:url($A);mask-origin:padding-box;mask-clip:content-box;", 1, 0},
 		// 101.5.12, .15, .16, .17, .18 -webkit- longhand aliases.
 		{"-webkit-mask-image:url($A);-webkit-mask-clip:border-box;" +

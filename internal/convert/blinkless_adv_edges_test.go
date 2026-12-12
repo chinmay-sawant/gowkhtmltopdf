@@ -653,10 +653,11 @@ func TestPrintBorderClipEdgesBoundaryRuns(t *testing.T) {
 // renders a 120x60pt border-box div (the upstream fixture shape) against
 // the no-declaration control, then reads painted spans per edge in
 // points from the edge start (left end for horizontal edges, top end for
-// vertical ones). border-shape and border-boundary paint replacement is
-// not wired yet, so those cases pin control-identical paint; a malformed
-// clip value must also keep control paint (the gate rejects it, so the
-// earlier state stands).
+// vertical ones). Border-shape ellipse paint has its own PDF cases in
+// blinkless_border_shape_test.go; the boundary and malformed cases here
+// pin control-identical paint (a malformed clip value must also keep
+// control paint because the gate rejects it, so the earlier state
+// stands).
 func TestPrintBorderClipEdgesPDFControls(t *testing.T) {
 	t.Parallel()
 
@@ -705,13 +706,15 @@ func TestPrintBorderClipEdgesPDFControls(t *testing.T) {
 		}
 	}
 
-	// Unwired paint replacement and malformed values keep control paint.
+	// Border-shape paint replacement is wired (see
+	// blinkless_border_shape_test.go); border-boundary parent adds runs
+	// only inside a rounded parent corner, which this flat fixture lacks,
+	// so it and malformed values keep control paint here.
 	for _, tc := range []struct {
 		name string
 		decl string
 	}{
-		{"border-shape not yet painted", "border-shape:ellipse(50% 50%);"},
-		{"border-boundary parent not yet painted", "border-boundary:parent;"},
+		{"border-boundary parent on flat box adds no run", "border-boundary:parent;"},
 		{"border-boundary display keeps rect border", "border-boundary:display;"},
 		{"malformed clip preserves control paint", "border-clip:bogus;"},
 	} {

@@ -26,7 +26,7 @@ Start at [`internal/layout/style_cascade.go`](../../../internal/layout/style_cas
 Override a parent color inside a hidden block, then reset the child. Compare reserved space, painted ink and the winning print declaration.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [~] **97.1.1** Implement [`all`](../../../documentation/blinkless-matrix.md#L69) · wave 100.1
+- [~] **97.1.1** Implement [`all`](../../../documentation/blinkless-matrix.md#L69) · wave 100.1 Batch 6 update: discriminating PDF proof added (`TestPrintAllCascadeMiscTail`, direction exception measured); exact revert-layer rollback and nested stacking contexts remain partial as recorded in the phase proof notes.
 - [x] **97.1.2** Verify [`color`](../../../documentation/blinkless-matrix.md#L229)
 - [x] **97.1.3** Verify [`color-adjust`](../../../documentation/blinkless-matrix.md#L230)
 - [x] **97.1.4** Verify [`color-scheme`](../../../documentation/blinkless-matrix.md#L233)
@@ -84,7 +84,7 @@ Fit a 96px square in a constrained cell. Compare used width and height, intrinsi
 - [x] **97.2.14** Verify [`min-block-size`](../../../documentation/blinkless-matrix.md#L491)
 - [x] **97.2.15** Verify [`min-height`](../../../documentation/blinkless-matrix.md#L492)
 - [x] **97.2.16** Verify [`min-inline-size`](../../../documentation/blinkless-matrix.md#L493)
-- [~] **97.2.17** Implement [`min-intrinsic-sizing`](../../../documentation/blinkless-matrix.md#L494) · wave 100.80 - partial: inline-axis min-content compression verified (`zero-if-scroll` with inline scroll overflow, `zero-if-extrinsic` with absolute width or max-width) through flex floors in PDF fills (`TestPrintMinIntrinsicSizing*`). Block-axis compression, vertical writing modes, percentage extrinsic sizes and grid min-content tracks remain open (grid intrinsics measure max-content here).
+- [~] **97.2.17** Implement [`min-intrinsic-sizing`](../../../documentation/blinkless-matrix.md#L494) · wave 100.80 - partial: inline-axis min-content compression verified (`zero-if-scroll` with inline scroll overflow, `zero-if-extrinsic` with absolute width or max-width) through flex floors in PDF fills (`TestPrintMinIntrinsicSizing*`). Block-axis compression, vertical writing modes, percentage extrinsic sizes and grid min-content tracks remain open (grid intrinsics measure max-content here). Batch 6 update: block-axis compression and grid min-content tracks landed (`TestPrintMinIntrinsicSizingBlockAxisColumnFlex`, `TestPrintMinIntrinsicSizingGridMinContentTracks`); only vertical writing modes remain (no axis-parameterized intrinsic measure exists).
 - [x] **97.2.18** Resolve and implement [`min-size`](../../../documentation/blinkless-matrix.md#L495)
 - [x] **97.2.19** Verify [`min-width`](../../../documentation/blinkless-matrix.md#L496)
 - [x] **97.2.20** Verify [`width`](../../../documentation/blinkless-matrix.md#L784)
@@ -190,7 +190,7 @@ Overlap two labelled positioned siblings in a padded containing block. Check off
 - [x] **97.4.10** Verify [`position`](../../../documentation/blinkless-matrix.md#L567)
 - [x] **97.4.11** Verify [`right`](../../../documentation/blinkless-matrix.md#L583)
 - [x] **97.4.12** Verify [`top`](../../../documentation/blinkless-matrix.md#L747)
-- [~] **97.4.13** Verify [`z-index`](../../../documentation/blinkless-matrix.md#L798)
+- [~] **97.4.13** Verify [`z-index`](../../../documentation/blinkless-matrix.md#L798) Batch 6 update: negative z-index behind canvas-propagated root background fixed (`TestPrintZIndexNegativeRootMisc`); nested stacking contexts remain partial in the flat sort.
 - [ ] Record the PDF result for the position and stacking control and changed cases, including the test command and observed difference.
 
 #### Position evidence
