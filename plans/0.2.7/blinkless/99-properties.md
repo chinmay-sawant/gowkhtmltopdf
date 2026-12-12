@@ -1,7 +1,7 @@
 # Phase 99 - Paged flow and document structure
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** Open. Counts below describe the initial catalog.
+> **Status:** 33 verified, 0 partial, 28 open. Counts below describe the initial catalog.
 > **Estimated effort:** XL across 6 families
 > **Priority:** P1
 
@@ -28,14 +28,14 @@ Use a short first page and a named second page. Check the exact first and last l
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [ ] **99.1.1** Verify [`box-decoration-break`](../../../documentation/blinkless-matrix.md#L208)
-- [ ] **99.1.2** Verify [`break-after`](../../../documentation/blinkless-matrix.md#L218)
-- [ ] **99.1.3** Verify [`break-before`](../../../documentation/blinkless-matrix.md#L219)
-- [ ] **99.1.4** Verify [`break-inside`](../../../documentation/blinkless-matrix.md#L220)
-- [ ] **99.1.5** Verify [`margin-break`](../../../documentation/blinkless-matrix.md#L452)
-- [ ] **99.1.6** Verify [`orphans`](../../../documentation/blinkless-matrix.md#L513)
+- [x] **99.1.2** Verify [`break-after`](../../../documentation/blinkless-matrix.md#L218)
+- [x] **99.1.3** Verify [`break-before`](../../../documentation/blinkless-matrix.md#L219)
+- [x] **99.1.4** Verify [`break-inside`](../../../documentation/blinkless-matrix.md#L220)
+- [x] **99.1.5** Verify [`margin-break`](../../../documentation/blinkless-matrix.md#L452)
+- [x] **99.1.6** Verify [`orphans`](../../../documentation/blinkless-matrix.md#L513)
 - [x] **99.1.7** Verify [`page`](../../../documentation/blinkless-matrix.md#L818)
 - [x] **99.1.8** Resolve and implement [`size`](../../../documentation/blinkless-matrix.md#L662)
-- [ ] **99.1.9** Verify [`widows`](../../../documentation/blinkless-matrix.md#L783)
+- [x] **99.1.9** Verify [`widows`](../../../documentation/blinkless-matrix.md#L783)
 - [ ] Record the PDF result for the page selection and fragmentation control and changed cases, including the test command and observed difference.
 
 #### Phase 96 pilot
@@ -59,16 +59,16 @@ Start at [`internal/layout/inline_collect.go`](../../../internal/layout/inline_c
 Nest two numbered lists with quotes and a reset across a page. Compare marker text or image position and continuation numbering.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **99.2.1** Verify [`content`](../../../documentation/blinkless-matrix.md#L266)
-- [ ] **99.2.2** Verify [`counter-increment`](../../../documentation/blinkless-matrix.md#L304)
-- [ ] **99.2.3** Verify [`counter-reset`](../../../documentation/blinkless-matrix.md#L305)
-- [ ] **99.2.4** Verify [`counter-set`](../../../documentation/blinkless-matrix.md#L306) · wave 72.72
-- [ ] **99.2.5** Verify [`list-style`](../../../documentation/blinkless-matrix.md#L443)
-- [ ] **99.2.6** Verify [`list-style-image`](../../../documentation/blinkless-matrix.md#L444)
-- [ ] **99.2.7** Verify [`list-style-position`](../../../documentation/blinkless-matrix.md#L445)
-- [ ] **99.2.8** Verify [`list-style-type`](../../../documentation/blinkless-matrix.md#L446)
+- [x] **99.2.1** Verify [`content`](../../../documentation/blinkless-matrix.md#L266)
+- [x] **99.2.2** Verify [`counter-increment`](../../../documentation/blinkless-matrix.md#L304)
+- [x] **99.2.3** Verify [`counter-reset`](../../../documentation/blinkless-matrix.md#L305)
+- [x] **99.2.4** Verify [`counter-set`](../../../documentation/blinkless-matrix.md#L306) · wave 72.72
+- [x] **99.2.5** Verify [`list-style`](../../../documentation/blinkless-matrix.md#L443)
+- [x] **99.2.6** Verify [`list-style-image`](../../../documentation/blinkless-matrix.md#L444)
+- [x] **99.2.7** Verify [`list-style-position`](../../../documentation/blinkless-matrix.md#L445)
+- [x] **99.2.8** Verify [`list-style-type`](../../../documentation/blinkless-matrix.md#L446)
 - [ ] **99.2.9** Implement [`marker-side`](../../../documentation/blinkless-matrix.md#L463)
-- [ ] **99.2.10** Verify [`quotes`](../../../documentation/blinkless-matrix.md#L575)
+- [x] **99.2.10** Verify [`quotes`](../../../documentation/blinkless-matrix.md#L575)
 - [ ] Record the PDF result for the counters and generated text control and changed cases, including the test command and observed difference.
 
 ### 99.3 Navigation and reading order
@@ -127,23 +127,38 @@ Start at [`internal/layout/style_overflow_logical.go`](../../../internal/layout/
 Place contrasting ink on both sides of a clip boundary. Sample just inside and outside each logical edge after a vertical writing-mode switch.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **99.6.1** Verify [`overflow`](../../../documentation/blinkless-matrix.md#L519)
-- [ ] **99.6.2** Verify [`overflow-block`](../../../documentation/blinkless-matrix.md#L521) · wave 72.69
-- [ ] **99.6.3** Verify [`overflow-clip-margin`](../../../documentation/blinkless-matrix.md#L522)
-- [ ] **99.6.4** Verify [`overflow-clip-margin-block`](../../../documentation/blinkless-matrix.md#L523)
-- [ ] **99.6.5** Verify [`overflow-clip-margin-block-end`](../../../documentation/blinkless-matrix.md#L524)
-- [ ] **99.6.6** Verify [`overflow-clip-margin-block-start`](../../../documentation/blinkless-matrix.md#L525)
-- [ ] **99.6.7** Verify [`overflow-clip-margin-bottom`](../../../documentation/blinkless-matrix.md#L526)
-- [ ] **99.6.8** Verify [`overflow-clip-margin-inline`](../../../documentation/blinkless-matrix.md#L527)
-- [ ] **99.6.9** Verify [`overflow-clip-margin-inline-end`](../../../documentation/blinkless-matrix.md#L528)
-- [ ] **99.6.10** Verify [`overflow-clip-margin-inline-start`](../../../documentation/blinkless-matrix.md#L529)
-- [ ] **99.6.11** Verify [`overflow-clip-margin-left`](../../../documentation/blinkless-matrix.md#L530)
-- [ ] **99.6.12** Verify [`overflow-clip-margin-right`](../../../documentation/blinkless-matrix.md#L531)
-- [ ] **99.6.13** Verify [`overflow-clip-margin-top`](../../../documentation/blinkless-matrix.md#L532)
-- [ ] **99.6.14** Verify [`overflow-inline`](../../../documentation/blinkless-matrix.md#L533) · wave 72.70
-- [ ] **99.6.15** Verify [`overflow-x`](../../../documentation/blinkless-matrix.md#L535)
-- [ ] **99.6.16** Verify [`overflow-y`](../../../documentation/blinkless-matrix.md#L536)
+- [x] **99.6.1** Verify [`overflow`](../../../documentation/blinkless-matrix.md#L519)
+- [x] **99.6.2** Verify [`overflow-block`](../../../documentation/blinkless-matrix.md#L521) · wave 72.69
+- [x] **99.6.3** Verify [`overflow-clip-margin`](../../../documentation/blinkless-matrix.md#L522)
+- [x] **99.6.4** Verify [`overflow-clip-margin-block`](../../../documentation/blinkless-matrix.md#L523)
+- [x] **99.6.5** Verify [`overflow-clip-margin-block-end`](../../../documentation/blinkless-matrix.md#L524)
+- [x] **99.6.6** Verify [`overflow-clip-margin-block-start`](../../../documentation/blinkless-matrix.md#L525)
+- [x] **99.6.7** Verify [`overflow-clip-margin-bottom`](../../../documentation/blinkless-matrix.md#L526)
+- [x] **99.6.8** Verify [`overflow-clip-margin-inline`](../../../documentation/blinkless-matrix.md#L527)
+- [x] **99.6.9** Verify [`overflow-clip-margin-inline-end`](../../../documentation/blinkless-matrix.md#L528)
+- [x] **99.6.10** Verify [`overflow-clip-margin-inline-start`](../../../documentation/blinkless-matrix.md#L529)
+- [x] **99.6.11** Verify [`overflow-clip-margin-left`](../../../documentation/blinkless-matrix.md#L530)
+- [x] **99.6.12** Verify [`overflow-clip-margin-right`](../../../documentation/blinkless-matrix.md#L531)
+- [x] **99.6.13** Verify [`overflow-clip-margin-top`](../../../documentation/blinkless-matrix.md#L532)
+- [x] **99.6.14** Verify [`overflow-inline`](../../../documentation/blinkless-matrix.md#L533) · wave 72.70
+- [x] **99.6.15** Verify [`overflow-x`](../../../documentation/blinkless-matrix.md#L535)
+- [x] **99.6.16** Verify [`overflow-y`](../../../documentation/blinkless-matrix.md#L536)
 - [ ] Record the PDF result for the overflow control and changed cases, including the test command and observed difference.
+
+#### Batch evidence (2026-12-12, owner validation pending)
+
+Families 99.1, 99.2 and 99.6 ran. Test files: `internal/convert/blinkless_breaks_test.go`,
+`blinkless_counters_test.go` and `blinkless_overflow_test.go`, each run with its
+own anchored pattern such as
+`go test -p 2 -parallel 2 ./internal/convert -run '^TestPrintOverflow' -count=1`
+(ok, 16 of 16). Shared fixes: break and counter cascade gates
+(`validBreakCascadeValue`, `style_counter_valid.go`), `break-inside` storing
+`avoid-column` distinctly, list-style-image inheritance, bare `data:` list
+images, overflow cascade gate, guarded physical clip margins, logical
+clip-margin mapping by writing mode and direction, and clip axis isolation in
+`internal/layout/overflow_clip.go`. `box-decoration-break` stays open: the
+slice consumer needs the upstream decoration-break port into `inline.go`.
+`marker-side` stays open because upstream also has no placement consumer.
 
 ## Dependencies
 

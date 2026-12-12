@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 83 property checks passed, 6 are partial and 536 remain open.
+> **Status:** Phase 96 in progress. 235 property checks passed, 18 are partial and 372 remain open. Owner manual validation of the 2026-12-12 batch is pending.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -211,6 +211,41 @@ These commands exited 0 on the working tree:
 
 `internal/layout/layout.go` shrank from 2365 to 2332 lines when the textarea
 helper moved to `layout_widgets.go`, and its allowlist entry follows.
+
+#### Batch of 2026-12-12 (phases 97.6 to 99.6, owner validation pending)
+
+Twelve family agents ran in parallel, one family and one new
+`internal/convert/blinkless_*_test.go` file each, with disjoint layout files.
+Shared cascade files stayed with the integrator. Every family used only its
+own anchored capped test command, for example
+`go test -p 2 -parallel 2 ./internal/convert -run '^TestPrintGrid' -count=1`.
+No full gate ran in this batch.
+
+Result: 152 of the 181 batch names verified, 12 partial, 17 open. With the
+earlier pilot and phase 97 batches, totals stand at 235 verified, 18 partial
+and 372 open of 625. Phase 97 is closed except `frame-sizing` and
+`min-intrinsic-sizing` (drafts with no shipped behavior). Phase 98 has 85
+verified, 12 partial and 15 open. Phase 99 sections 99.1, 99.2 and 99.6 are
+done; 99.3 to 99.5 are untouched.
+
+The one shared root cause across families was cascade validation: a bogus
+later declaration won the winner map and erased the earlier valid value before
+any handler ran. The batch added per-family gates in `validCascadeValue`
+delegating to existing parsers, shorthand expansion for `gap`, `flex`,
+`place-*` and `text-box`, and consumers for the deferred inline list
+( baselines, line padding and fit edge, white-space trim, text-justify modes,
+first-line indent, tab paint measuring, word-space core replacement,
+underline position, emphasis skip, second inset value, image vertical-align).
+New style fields are value types only: `FlexLineCount`, `DominantBaseline`,
+`AlignmentBaseline`, `BaselineSource`, `GlyphOrientationVertical`,
+`FontSizeAdjustFromFont`, `TextDecorationInsetEnd`, `WordSpaceTransform`,
+`LinePadding`, `LineFitEdge`.
+
+Deferred to later batches, each with its failing test already written:
+`box-decoration-break` slice port, `text-fit`, balanced wrap, Tz glyph
+scaling, shaped advances in measure and writer, `-webkit-text-stroke`,
+`baseline-shift` (no upstream HTML consumer), the `block-step` draft family
+(no upstream consumer), and `marker-side` (no upstream consumer).
 
 ## Phases 97 to 102
 

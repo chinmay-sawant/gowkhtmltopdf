@@ -486,6 +486,10 @@ func clipOpToPaintArea(op *Op, clip clipRect) {
 // backgroundImageSrc returns the fetch target for a layer. Accepts url("x"),
 // url('x'), url(x), or a bare path. empty / none / gradients yield "".
 func backgroundImageSrc(layer string) string {
+	if trimmed := strings.TrimSpace(layer); strings.HasPrefix(strings.ToLower(trimmed), "data:") {
+		return strings.Trim(trimmed, `"'`)
+	}
+
 	layers := splitCommaLayers(layer)
 	if len(layers) > 1 {
 		layer = layers[0]

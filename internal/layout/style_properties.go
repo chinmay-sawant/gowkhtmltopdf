@@ -249,7 +249,7 @@ func applyFlexGroup(
 		"align-content", "align-self", "justify-items", "justify-self",
 		"flex-flow", "place-content", "place-items", "place-self":
 		return applyFlexAlignmentProps(style, prop, value)
-	case flexKeyword, "flex-grow", "flex-shrink", "flex-basis", "order":
+	case flexKeyword, "flex-grow", "flex-shrink", "flex-basis", "flex-line-count", "order":
 		return applyFlexBasisProps(style, prop, value, fsize, ctx)
 	default:
 		return false
@@ -374,6 +374,8 @@ func applyFlexBasisProps(style *ResolvedStyle, prop, value string, fsize float64
 		setFlexShrinkValue(style, value)
 	case "flex-basis":
 		setFlexBasisValue(style, value, fsize, ctx.viewportW)
+	case "flex-line-count":
+		setFlexLineCountValue(style, value)
 	case "order":
 		setFlexOrderValue(style, value)
 	default:
@@ -405,6 +407,12 @@ func setFlexBasisValue(style *ResolvedStyle, value string, fsize, viewportW floa
 	} else if v, ok := lengthBox(value, fsize, viewportW, overflowAuto); ok {
 		style.FlexBasis = v
 		style.FlexBasisPercent = -1
+	}
+}
+
+func setFlexLineCountValue(style *ResolvedStyle, value string) {
+	if v, err := strconv.Atoi(strings.TrimSpace(value)); err == nil && v > 0 {
+		style.FlexLineCount = v
 	}
 }
 
@@ -1408,6 +1416,10 @@ func applyTextGroup(
 func applyTextLayoutProps(style *ResolvedStyle, prop, value string) bool {
 	switch prop {
 	case "line-height":
+		if !validLineHeightValue(strings.ToLower(strings.TrimSpace(value))) {
+			return false
+		}
+
 		style.LineHeightUnitless = 0
 		if ratio, ok := css.ParseNumber(value); ok {
 			style.LineHeightUnitless = ratio
@@ -1529,17 +1541,44 @@ func setWordBreakValue(style *ResolvedStyle, value string) {
 func applyTextDecorationProps(style *ResolvedStyle, prop, value string, parent *ResolvedStyle, hasParent bool) bool {
 	switch prop {
 	case "text-decoration":
-		switch value {
-		case cssTextDecorationUnderline:
-			style.TextDecoration = cssTextDecorationUnderline
-		case cssTextDecorationLineThrough:
-			style.TextDecoration = cssTextDecorationLineThrough
-		case cssDisplayNone:
-			style.TextDecoration = cssDisplayNone
-		case inheritKeyword:
+		if strings.EqualFold(strings.TrimSpace(value), inheritKeyword) {
 			if hasParent && parent != nil {
 				style.TextDecoration = parent.TextDecoration
 			}
+
+			return true
+		}
+
+		parts, _, ok := parseTextDecorationShorthandTokens(value, style.FontSize, style.Color)
+		if !ok {
+			return true
+		}
+
+		// The shorthand resets every longhand it does not carry.
+		style.TextDecorationStyle = ""
+		style.TextDecorationColorSet = false
+		style.TextDecorationThickness = 0
+
+		if len(parts.lines) > 0 {
+			setTextDecorationLine(style, strings.Join(parts.lines, " "))
+		} else {
+			style.TextDecorationLine = cssDisplayNone
+			style.TextDecoration = cssDisplayNone
+		}
+
+		if parts.style != "" {
+			setTextDecorationStyle(style, parts.style)
+		}
+
+		if parts.hasColor {
+			if color, parsed := parseUsedColor(parts.color, style.Color); parsed {
+				style.TextDecorationColor = color
+				style.TextDecorationColorSet = true
+			}
+		}
+
+		if parts.thickness != "" {
+			setTextDecorationThickness(style, parts.thickness, style.FontSize)
 		}
 	default:
 		return false
@@ -1715,17 +1754,60 @@ func applyBreakAfterProps(style *ResolvedStyle, value string) bool {
 }
 
 func applyBreakInsideProps(style *ResolvedStyle, value string) bool {
-	// avoid-column: ignored for page pagination.
-	switch value {
+	// avoid-column is stored distinctly: it is column-only and the page
+	// pagination pass must not page-keep for it (isAvoidInsideBreak).
+	switch strings.ToLower(strings.TrimSpace(value)) {
 	case pageBreakAlways, pageKeyword:
 		style.PageBreakInside = pageBreakAlways
 	case avoidKeyword, avoidPageValue:
 		style.PageBreakInside = avoidKeyword
+	case "avoid-column":
+		style.PageBreakInside = "avoid-column"
+	case overflowAuto:
+		style.PageBreakInside = ""
 	default:
 		return false
 	}
 
 	return true
+}
+
+// validBreakCascadeValue rejects malformed break, margin-break, orphans,
+// widows and box-decoration-break values before the cascade picks a
+// winner, so a bad later declaration leaves the earlier valid one in
+// force. Accepted sets mirror the apply handlers below. var() and
+// CSS-wide keywords pass through unchanged.
+func validBreakCascadeValue(prop, value string) bool {
+	val := strings.ToLower(strings.TrimSpace(value))
+	if containsVarFunc(val) || tableWideKeyword(val) {
+		return true
+	}
+
+	switch prop {
+	case "break-before", "page-break-before", "break-after", "page-break-after":
+		switch val {
+		case pageBreakAlways, fxCol, pageKeyword, floatLeft, floatRight, avoidKeyword, avoidPageValue:
+			return true
+		}
+	case "break-inside", "page-break-inside":
+		switch val {
+		case pageBreakAlways, pageKeyword, avoidKeyword, avoidPageValue, "avoid-column", overflowAuto:
+			return true
+		}
+	case "margin-break":
+		switch val {
+		case overflowAuto, marginBreakKeep, "discard":
+			return true
+		}
+	case "box-decoration-break", "-webkit-box-decoration-break":
+		return val == "slice" || val == "clone"
+	case "orphans", "widows":
+		_, ok := parseOrphansWidowsInt(val)
+
+		return ok
+	}
+
+	return false
 }
 
 func applyPageNameProp(style *ResolvedStyle, value string, parent *ResolvedStyle) bool {

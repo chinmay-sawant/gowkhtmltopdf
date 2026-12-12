@@ -79,6 +79,7 @@ func copyInheritedFontShapingProps(dst, src *ResolvedStyle) {
 	dst.FontKerning = src.FontKerning
 	dst.FontSizeAdjust = src.FontSizeAdjust
 	dst.FontSizeAdjustSet = src.FontSizeAdjustSet
+	dst.FontSizeAdjustFromFont = src.FontSizeAdjustFromFont
 	dst.FontWidth = src.FontWidth
 	dst.FontSynthesisWeight = src.FontSynthesisWeight
 	dst.FontSynthesisStyle = src.FontSynthesisStyle

@@ -549,6 +549,12 @@ func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[
 		return
 	}
 
+	if node.Name == wordSpaceTagWBR {
+		e.collectWbr(node, &sty, out)
+
+		return
+	}
+
 	if node.Name == cssTagImg {
 		e.collectImageItem(node, sty, out)
 
@@ -584,6 +590,7 @@ func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[
 			img: true, w: cblock.w, h: cblock.height, style: e.stylePtr(node),
 			blockBox: cblock, opStart: opStart, opEnd: opEnd,
 		})
+		e.noteInlineBaselineSource(&(*out)[len(*out)-1])
 	}
 }
 
@@ -618,6 +625,7 @@ func (e *engine) collectInlineBlockItem(node *html.Node, sty ResolvedStyle, out 
 			blockBox: cblock, opStart: opStart, opEnd: opEnd,
 			marginL: e.scalePt(sty.MarginLeft), marginR: e.scalePt(sty.MarginRight),
 		})
+		e.noteInlineBaselineSource(&(*out)[len(*out)-1])
 	}
 }
 
@@ -814,6 +822,7 @@ func (e *engine) nestedBlockHChrome(node *html.Node) float64 {
 func availWForInline() float64 { return inlineMeasureWidth }
 
 func (e *engine) textItem(text string, style *ResolvedStyle) inlineItem {
+	text = transformWordSpaceText(text, style)
 	textWidth := e.measureTextFace(transformInlineText(text, style.TextTransform), style)
 	lineHeight := lineHeightOf(style) * e.scale
 

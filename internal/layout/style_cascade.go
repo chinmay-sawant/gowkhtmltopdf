@@ -298,6 +298,10 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		},
 	},
 	{
+		[]string{"dominant-baseline"},
+		func(dst, src *ResolvedStyle) { dst.DominantBaseline = src.DominantBaseline },
+	},
+	{
 		[]string{"text-decoration"},
 		func(dst, src *ResolvedStyle) { dst.TextDecoration = src.TextDecoration },
 	},
@@ -309,6 +313,10 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		[]string{"word-spacing"},
 		func(dst, src *ResolvedStyle) { dst.WordSpacing = src.WordSpacing },
 	},
+	{
+		[]string{"word-space-transform"},
+		func(dst, src *ResolvedStyle) { dst.WordSpaceTransform = src.WordSpaceTransform },
+	},
 	{[]string{inlineSizingProperty}, func(dst, src *ResolvedStyle) { dst.InlineSizing = src.InlineSizing }},
 	{[]string{"visibility"}, func(dst, src *ResolvedStyle) { dst.Visibility = src.Visibility }},
 	{[]string{propCaptionSide}, func(dst, src *ResolvedStyle) { dst.CaptionSide = src.CaptionSide }},
@@ -319,6 +327,10 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	{
 		[]string{"list-style-position", "list-style"},
 		func(dst, src *ResolvedStyle) { dst.ListStylePosition = src.ListStylePosition },
+	},
+	{
+		[]string{"list-style-image", "list-style"},
+		func(dst, src *ResolvedStyle) { dst.ListStyleImage = src.ListStyleImage },
 	},
 	{
 		[]string{"quotes"},
@@ -404,10 +416,13 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		"text-autospace", "text-box-edge", "text-spacing", "text-spacing-trim",
 		"hanging-punctuation",
 		"hyphenate-limit-chars", "hyphenate-limit-last", "hyphenate-limit-lines", "hyphenate-limit-zone",
+		"line-padding", "line-fit-edge",
 	}, func(dst, src *ResolvedStyle) {
 		dst.TextAutospace = src.TextAutospace
 		dst.TextBoxEdgeOver = src.TextBoxEdgeOver
 		dst.TextBoxEdgeUnder = src.TextBoxEdgeUnder
+		dst.LinePadding = src.LinePadding
+		dst.LineFitEdge = src.LineFitEdge
 		dst.TextSpacing = src.TextSpacing
 		dst.TextSpacingTrim = src.TextSpacingTrim
 		dst.HangingPunctuation = src.HangingPunctuation
@@ -425,6 +440,9 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		dst.InitialLetterWrap = src.InitialLetterWrap
 	}},
 	{[]string{"text-orientation"}, func(dst, src *ResolvedStyle) { dst.TextOrientation = src.TextOrientation }},
+	{[]string{"glyph-orientation-vertical"}, func(dst, src *ResolvedStyle) {
+		dst.GlyphOrientationVertical = src.GlyphOrientationVertical
+	}},
 }
 
 // inheritablePropBits maps an inheritable property name to the bit set of its
@@ -764,6 +782,72 @@ func validCascadeValue(prop, value string) bool {
 		cssPropInsetBlockStart, cssPropInsetBlockEnd,
 		cssPropInsetInlineStart, cssPropInsetInlineEnd:
 		return validPositionCascadeValue(prop, value)
+	case "grid-template-columns", "grid-template-rows",
+		"grid-auto-columns", "grid-auto-rows":
+		if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
+			return true
+		}
+
+		return validGridTrackListValue(value)
+	case "break-before", "page-break-before", "break-after", "page-break-after",
+		"break-inside", "page-break-inside", "margin-break",
+		"box-decoration-break", "-webkit-box-decoration-break",
+		"orphans", "widows":
+		return validBreakCascadeValue(prop, value)
+	case "text-box", "text-box-trim", "text-box-edge",
+		"initial-letter", "initial-letter-align", "initial-letter-wrap",
+		"line-height", "line-padding", "line-fit-edge":
+		return validLineGeometryCascadeValue(prop, value)
+	case "overflow", "overflow-x", "overflow-y", "overflow-block", "overflow-inline",
+		"overflow-clip-margin", "overflow-clip-margin-block", "overflow-clip-margin-block-end",
+		"overflow-clip-margin-block-start", "overflow-clip-margin-bottom",
+		"overflow-clip-margin-inline", "overflow-clip-margin-inline-end",
+		"overflow-clip-margin-inline-start", "overflow-clip-margin-left",
+		"overflow-clip-margin-right", "overflow-clip-margin-top":
+		return validOverflowCascadeValue(prop, value)
+	case "flex-direction", "flex-wrap", "justify-content", "align-items",
+		"align-content", "align-self", "justify-items", "justify-self",
+		"flex-flow", "place-content", "place-items", "place-self",
+		flexKeyword, "flex-grow", "flex-shrink", "flex-basis", "flex-line-count", "order",
+		gapKeyword, "grid-gap", "row-gap", "column-gap", "grid-row-gap", "grid-column-gap":
+		return validFlexCascadeValue(prop, value)
+	case "counter-reset", "counter-increment", "counter-set",
+		"quotes", "list-style-type", "list-style-position":
+		return validCounterCascadeValue(prop, value)
+	case "font", "font-family", "font-size", "font-size-adjust", "font-style",
+		"font-weight", "font-width", "font-stretch",
+		"font-feature-settings", "font-kerning", "font-language-override",
+		"font-optical-sizing", "font-palette", "font-synthesis",
+		"font-synthesis-position", "font-synthesis-small-caps",
+		"font-synthesis-style", "font-synthesis-weight",
+		"font-variant", "font-variant-alternates", "font-variant-caps",
+		"font-variant-east-asian", "font-variant-emoji", "font-variant-ligatures",
+		"font-variant-numeric", "font-variant-position", "font-variation-settings":
+		return validFontCascadeValue(prop, value)
+	case "block-ellipsis", "hyphens", "hyphenate-character",
+		"hyphenate-limit-chars", "hyphenate-limit-last", "hyphenate-limit-lines",
+		"hyphenate-limit-zone", "line-clamp", "max-lines", "text-overflow",
+		"text-wrap", "text-wrap-mode", "text-wrap-style",
+		"white-space", "white-space-collapse", "white-space-trim",
+		"overflow-wrap", "word-wrap", "word-break", "line-break":
+		return validLineBreakCascadeValue(prop, value)
+	case "text-decoration", "text-decoration-line", "text-decoration-color",
+		"text-decoration-style", "text-decoration-thickness", "text-decoration-inset",
+		"text-decoration-skip", "text-decoration-skip-box", "text-decoration-skip-ink",
+		"text-decoration-skip-self", "text-decoration-skip-spaces",
+		"text-emphasis", "text-emphasis-color", "text-emphasis-position",
+		"text-emphasis-skip", "text-emphasis-style", "text-shadow",
+		"text-underline-offset", "text-underline-position":
+		return validDecorationCascadeValue(prop, value)
+	case "hanging-punctuation", "letter-spacing", "word-spacing", "tab-size",
+		"text-align", "text-align-all", "text-align-last", "text-autospace",
+		"text-group-align", "text-indent", "text-justify",
+		"text-spacing", "text-spacing-trim", "text-transform", "word-space-transform":
+		return validSpacingCascadeValue(prop, value)
+	case "direction", "writing-mode", "vertical-align", "unicode-bidi",
+		"text-orientation", "text-combine-upright", "glyph-orientation-vertical",
+		"dominant-baseline", "alignment-baseline", "baseline-source":
+		return validBaselineCascadeValue(prop, value)
 	default:
 		return validBackgroundBox(prop, value)
 	}
@@ -836,6 +920,14 @@ func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 	}
 
 	if expanded, ok := expandBackgroundDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
+	if expanded, ok := expandTextBoxDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
+	if expanded, ok := expandFlexDeclaration(prop, value); ok {
 		return expanded, true
 	}
 
@@ -1545,6 +1637,10 @@ var styleGroups = [...]styleGroupFn{ //nolint:gochecknoglobals // static dispatc
 	applyOverflowLogicalProps,
 	applyAspectRatioProps,
 	applyTextBoxProps,
+	applyLinePaddingProps,
+	applyLineFitEdgeProps,
+	applyWordSpaceTransformProps,
+	applyBaselineSourceProps,
 	applyTextAutospaceProps,
 	applyHyphenationProps,
 	applyInitialLetterProps,

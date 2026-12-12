@@ -58,6 +58,11 @@ type inlineItem struct {
 	alt        string
 	href       string
 	forceBreak bool
+	// sourceBaseline is the distance from the border-box top to the
+	// baseline-source alignment point. Used only when
+	// sourceBaselineSet is true.
+	sourceBaseline    float64
+	sourceBaselineSet bool
 	// block-in-inline: a laid-out block box whose ops live in
 	// e.ops[opStart:opEnd] and need relocating when placed on a line.
 	blockBox *box
@@ -84,6 +89,117 @@ func (e *engine) collectAndPrepareInlineItems(
 
 	if len(items) >= minInlinePairLen {
 		items = squeezeInlineSpaces(items)
+	}
+
+	items = e.applyWhiteSpaceTrim(items, blockStyle)
+
+	return items
+}
+
+func whiteSpaceTrimHas(trim, tok string) bool {
+	for _, field := range strings.Fields(strings.ToLower(trim)) {
+		if field == tok {
+			return true
+		}
+	}
+
+	return false
+}
+
+// applyWhiteSpaceTrim discards block-edge whitespace for
+// white-space-trim. discard-before trims the start, discard-after the
+// end, discard-inner both (block-container subset). Leading and
+// trailing force breaks and whitespace-only runs are dropped; a
+// surviving edge run keeps its ink but loses its edge spaces and tabs,
+// with measured width refreshed. No trim value returns items untouched.
+func (e *engine) applyWhiteSpaceTrim(items []inlineItem, blockStyle *ResolvedStyle) []inlineItem {
+	if len(items) == 0 || blockStyle == nil {
+		return items
+	}
+
+	trim := blockStyle.WhiteSpaceTrim
+	if trim == "" {
+		return items
+	}
+
+	wantBefore := whiteSpaceTrimHas(trim, "discard-before") || whiteSpaceTrimHas(trim, "discard-inner")
+	wantAfter := whiteSpaceTrimHas(trim, "discard-after") || whiteSpaceTrimHas(trim, "discard-inner")
+	if !wantBefore && !wantAfter {
+		return items
+	}
+
+	if wantBefore {
+		items = trimInlineLeading(items, e)
+	}
+
+	if wantAfter {
+		items = trimInlineTrailing(items, e)
+	}
+
+	return items
+}
+
+// trimInlineLeading drops leading blank breaks and whitespace-only
+// runs, then strips leading spaces and tabs from the first ink run.
+func trimInlineLeading(items []inlineItem, eng *engine) []inlineItem {
+	for len(items) > 0 {
+		first := &items[0]
+		if first.forceBreak {
+			items = items[1:]
+
+			continue
+		}
+
+		if first.img || first.blockBox != nil || first.style == nil {
+			return items
+		}
+
+		if strings.TrimSpace(first.text) == "" {
+			items = items[1:]
+
+			continue
+		}
+
+		trimmed := strings.TrimLeft(first.text, " \t")
+		if trimmed != first.text {
+			first.text = trimmed
+			first.w = eng.inlineTextWidth(trimmed, first.style, first.chrome)
+		}
+
+		return items
+	}
+
+	return items
+}
+
+// trimInlineTrailing drops trailing blank breaks and whitespace-only
+// runs, then strips trailing spaces and tabs from the last ink run.
+func trimInlineTrailing(items []inlineItem, eng *engine) []inlineItem {
+	for len(items) > 0 {
+		last := &items[len(items)-1]
+		if last.forceBreak {
+			items = items[:len(items)-1]
+
+			continue
+		}
+
+		if last.img || last.blockBox != nil || last.style == nil {
+			return items
+		}
+
+		if strings.TrimSpace(last.text) == "" {
+			items = items[:len(items)-1]
+
+			continue
+		}
+
+		trimmed := strings.TrimRight(last.text, " \t")
+		if trimmed != last.text {
+			last.text = trimmed
+			last.w = eng.inlineTextWidth(trimmed, last.style, last.chrome)
+		}
+
+		return items
 	}
 
 	return items
@@ -161,7 +277,7 @@ func (e *engine) inflowPseudoImage(
 //nolint:cyclop,gocognit,gocyclo,funlen,mnd,wsl // hot path: per-line wrap against float exclusion zones
 func (e *engine) layoutInlineFloats(
 	boxNode *box, nodes []*html.Node, contentW, contentX, lineY float64,
-	floats *floatState,
+	floats *floatState, firstRun bool,
 ) float64 {
 	var blockStyle *ResolvedStyle
 	if boxNode != nil {
@@ -216,7 +332,7 @@ func (e *engine) layoutInlineFloats(
 	for idx < len(items) {
 		lineX, lineW := e.lineBounds(floats, contentX, contentW, leftY)
 
-		if idx == 0 && boxNode != nil && boxNode.style != nil && boxNode.style.TextIndent != 0 {
+		if firstRun && idx == 0 && boxNode != nil && boxNode.style != nil && boxNode.style.TextIndent != 0 {
 			indent := e.scalePt(boxNode.style.TextIndent)
 			lineX += indent
 			lineW -= indent
@@ -225,6 +341,8 @@ func (e *engine) layoutInlineFloats(
 				lineW = 0
 			}
 		}
+
+		lineX, lineW = e.linePaddingInset(boxNode, lineX, lineW)
 
 		// Short remaining tail beside a float: if it fits as one full-width
 		// line under the float, drop there instead of leaving an orphan in
@@ -975,6 +1093,16 @@ func (e *engine) emitLine( //nolint:funlen
 
 	textAlign = resolveTextGroupAlign(blockStyle, textAlign)
 
+	// text-justify:none disables justification even when text-align asks
+	// for it; the line start-aligns instead.
+	if textAlign == cssTextAlignJustify && textJustifyMode(blockStyle) == textJustifyNone {
+		if blockStyle != nil && blockStyle.Direction == cssDirectionRTL {
+			textAlign = floatRight
+		} else {
+			textAlign = floatLeft
+		}
+	}
+
 	// A vertical-rl block advances columns right-to-left, so a single column
 	// anchors at the content box's right edge. text-align along the vertical
 	// axis is not implemented; justify keeps the shared path.
@@ -999,6 +1127,12 @@ func (e *engine) emitLine( //nolint:funlen
 		totalW += line[i].marginL + line[i].w + line[i].marginR
 	}
 
+	// text-justify:inter-character distributes slack between every
+	// character as extra letter spacing.
+	if textAlign == cssTextAlignJustify && textJustifyMode(blockStyle) == textJustifyInterCharacter {
+		totalW = e.applyInterCharJustify(line, availW, totalW, lastLine, blockStyle)
+	}
+
 	hang := 0.0
 	trimLead := 0.0
 
@@ -1012,7 +1146,7 @@ func (e *engine) emitLine( //nolint:funlen
 		alignW = 0
 	}
 
-	leftX, justifyGap := e.lineOriginAndGap(textAlign, startX, availW, alignW, line, lastLine)
+	leftX, justifyGap := e.lineOriginAndGap(textAlign, startX, availW, alignW, line, lastLine, blockStyle)
 	leftX -= hang + trimLead
 
 	e.emitLineItems(boxNode, line, leftX, baseline, lineH, lineY, justifyGap)
@@ -1235,10 +1369,7 @@ func (e *engine) lineMetrics( //nolint:funlen
 			ascent, descent, extra, trimStart, trimEnd,
 		)
 
-		if item.chrome {
-			itemAscent += e.inlineChromeTop(item.style)
-			itemDescent += e.inlineChromeBottom(item.style)
-		}
+		itemAscent, itemDescent = e.lineFitEdgeContribution(item, itemAscent, itemDescent)
 
 		if itemAscent > maxAscent {
 			maxAscent = itemAscent
@@ -1270,11 +1401,16 @@ func (e *engine) atomicInlineAlign(item *inlineItem) (float64, float64) {
 
 	shift := 0.0
 	if item.style != nil {
-		shift = e.scalePt(item.style.VerticalAlignShift)
+		// Use the effective shift (keywords, percents, baseline
+		// selectors) like the paint placement path. The raw stored
+		// VerticalAlignShift has the opposite sign for sub/super, which
+		// double-counted atomic items against text.
+		shift = e.scalePt(e.effectiveVerticalAlignShift(item.style))
 	}
 
-	ascent := item.h + shift
-	descent := -shift
+	ascent, descent := applyBaselineSourceEdges(item, item.h, 0)
+	ascent += shift
+	descent -= shift
 
 	if ascent < 0 {
 		descent -= ascent
@@ -1293,7 +1429,7 @@ func (e *engine) atomicInlineAlign(item *inlineItem) (float64, float64) {
 // inter-word space added by text-align:justify (0 unless justifying).
 func (e *engine) lineOriginAndGap(
 	textAlign string, originX, availW, totalW float64,
-	line []inlineItem, lastLine bool,
+	line []inlineItem, lastLine bool, blockStyle *ResolvedStyle,
 ) (float64, float64) {
 	switch textAlign {
 	case floatRight:
@@ -1301,7 +1437,7 @@ func (e *engine) lineOriginAndGap(
 	case fxCenter:
 		return originX + (availW-totalW)/2, 0
 	case cssTextAlignJustify:
-		return originX, e.justifyGapOf(line, availW, totalW, lastLine)
+		return originX, e.justifyGapOf(line, availW, totalW, lastLine, blockStyle)
 	default:
 		return originX, 0
 	}
@@ -1314,7 +1450,12 @@ func (e *engine) lineOriginAndGap(
 // ("word [1]"), and apostrophes ("Roth 's") on wiki print pages.
 //
 //nolint:cyclop // text justification spacing
-func (e *engine) justifyGapOf(line []inlineItem, availW, totalW float64, lastLine bool) float64 {
+func (e *engine) justifyGapOf(line []inlineItem, availW, totalW float64, lastLine bool, blockStyle *ResolvedStyle) float64 {
+	mode := textJustifyMode(blockStyle)
+	if mode == textJustifyNone || mode == textJustifyInterCharacter {
+		return 0
+	}
+
 	allowLastLine := lastLine && len(line) > 0 &&
 		line[0].style != nil && line[0].style.TextAlignLast == cssTextAlignJustify
 	if (lastLine && !allowLastLine) || availW <= totalW || len(line) <= 1 {
@@ -1346,6 +1487,115 @@ func (e *engine) justifyGapOf(line []inlineItem, availW, totalW float64, lastLin
 	}
 
 	return raw
+}
+
+// applyInterCharJustify spreads slack between every character of a
+// justified line as extra letter spacing. It clones each counted item
+// style so shared resolved styles are never mutated. Returns the new
+// total width.
+func (e *engine) applyInterCharJustify(
+	line []inlineItem, availW, totalW float64, lastLine bool, blockStyle *ResolvedStyle,
+) float64 {
+	if !justifyLineEligible(lastLine, line, blockStyle) || availW <= totalW || len(line) == 0 {
+		return totalW
+	}
+
+	counts, totalRunes := countLineSpacingRunes(line)
+	if totalRunes == 0 {
+		return totalW
+	}
+
+	perChar, ok := capInterCharGap(availW-totalW, totalRunes, e.justifyMaxGap(line))
+	if !ok {
+		return totalW
+	}
+
+	delta := perChar
+	if e.scale > 0 {
+		delta = perChar / e.scale
+	}
+
+	spreadInterCharSpacing(line, counts, perChar, delta)
+
+	return totalW + perChar*float64(totalRunes)
+}
+
+// justifyLineEligible reports whether a line may justify: non-last
+// lines always, last lines only with text-align-last:justify.
+func justifyLineEligible(lastLine bool, line []inlineItem, blockStyle *ResolvedStyle) bool {
+	allowLastLine := lastLine && len(line) > 0 &&
+		line[0].style != nil && line[0].style.TextAlignLast == cssTextAlignJustify
+
+	if blockStyle != nil && blockStyle.TextAlignLast == cssTextAlignJustify {
+		allowLastLine = allowLastLine || lastLine
+	}
+
+	return !lastLine || allowLastLine
+}
+
+func capInterCharGap(slack float64, totalRunes int, maxGap float64) (float64, bool) {
+	perChar := slack / float64(totalRunes)
+	if perChar > maxGap*2 || perChar <= 0 {
+		return 0, false
+	}
+
+	if perChar > maxGap {
+		perChar = maxGap
+	}
+
+	return perChar, true
+}
+
+// countLineSpacingRunes counts spacing runes per item, skipping
+// breaks, images, boxes and empty text.
+func countLineSpacingRunes(line []inlineItem) ([]int, int) {
+	counts := make([]int, len(line))
+	totalRunes := 0
+
+	for idx := range line {
+		item := &line[idx]
+		if item.forceBreak || item.img || item.blockBox != nil || item.style == nil || item.text == "" {
+			continue
+		}
+
+		n := countSpacingRunes(item.text)
+		counts[idx] = n
+		totalRunes += n
+	}
+
+	return counts, totalRunes
+}
+
+// spreadInterCharSpacing adds per-character letter spacing to every
+// counted item by cloning its style.
+func spreadInterCharSpacing(line []inlineItem, counts []int, perChar, delta float64) {
+	for idx := range line {
+		if counts[idx] == 0 {
+			continue
+		}
+
+		cloned := *line[idx].style
+		cloned.LetterSpacing += delta
+		line[idx].style = &cloned
+		line[idx].w += perChar * float64(counts[idx])
+	}
+}
+
+// countSpacingRunes counts runes that carry letter spacing: every
+// rune except soft hyphens and variation selectors, matching
+// measureTextFace.
+func countSpacingRunes(text string) int {
+	count := 0
+
+	for _, r := range text {
+		if r == softHyphenRune || isVariationSelector(r) {
+			continue
+		}
+
+		count++
+	}
+
+	return count
 }
 
 // justifyMaxGap returns the largest inter-word gap allowed for the line,

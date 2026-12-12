@@ -16,35 +16,51 @@ func applyFontSizeAdjustProps(
 		return false
 	}
 
-	if adjust, set, ok := parseFontSizeAdjustValue(value); ok {
+	if adjust, set, fromFont, ok := parseFontSizeAdjustValue(value); ok {
 		style.FontSizeAdjust = adjust
 		style.FontSizeAdjustSet = set
+		style.FontSizeAdjustFromFont = fromFont
 	}
 
 	return true
 }
 
-func parseFontSizeAdjustValue(raw string) (float64, bool, bool) {
+// parseFontSizeAdjustValue accepts none, from-font, a plain ex-height
+// number, or the two-token ex-height form. from-font reports set=false
+// with fromFont=true: the used size stays the specified size.
+func parseFontSizeAdjustValue(raw string) (float64, bool, bool, bool) {
 	value := strings.ToLower(strings.TrimSpace(raw))
 	if value == "" {
-		return 0, false, false
+		return 0, false, false, false
 	}
 
-	if value == "none" {
-		return 0, false, true
+	switch value {
+	case cssDisplayNone:
+		return 0, false, false, true
+	case "from-font":
+		return 0, false, true, true
 	}
 
-	// from-font / metric keywords need richer face probing; drop for now.
-	if strings.Contains(value, " ") || value == "from-font" {
-		return 0, false, false
+	fields := strings.Fields(value)
+	if len(fields) == 2 && fields[0] == "ex-height" {
+		n, err := strconv.ParseFloat(fields[1], 64)
+		if err != nil || n < 0 {
+			return 0, false, false, false
+		}
+
+		return n, true, false, true
+	}
+
+	if len(fields) != 1 {
+		return 0, false, false, false
 	}
 
 	n, err := strconv.ParseFloat(value, 64)
 	if err != nil || n < 0 {
-		return 0, false, false
+		return 0, false, false, false
 	}
 
-	return n, true, true
+	return n, true, false, true
 }
 
 // usedFontSize returns the font size after font-size-adjust. When the face has
@@ -55,7 +71,7 @@ func usedFontSize(sty *ResolvedStyle, face *pdf.Font) float64 {
 	}
 
 	size := sty.FontSize
-	if !sty.FontSizeAdjustSet || face == nil {
+	if sty.FontSizeAdjustFromFont || !sty.FontSizeAdjustSet || face == nil {
 		return size
 	}
 

@@ -250,13 +250,15 @@ func (e *engine) flowChildren(
 	firstBlockIdx, lastBlockIdx := e.flowTrimBounds(children, parentTrim)
 
 	idx := 0
+	seenContent := false
+
 	for idx < len(children) {
 		if e.checkContext() {
 			return curY
 		}
 
-		curY, prevBottom, idx, deferred = e.flowOneChild(parent, children, idx, sty,
-			contentW, contentX, posY, curY, prevBottom, floats, deferred, parentTrim, firstBlockIdx, lastBlockIdx)
+		curY, prevBottom, idx, deferred, seenContent = e.flowOneChild(parent, children, idx, sty,
+			contentW, contentX, posY, curY, prevBottom, floats, deferred, parentTrim, firstBlockIdx, lastBlockIdx, seenContent)
 	}
 
 	if sizeContained {
@@ -391,8 +393,8 @@ func (e *engine) flushDeferredFlowChildren(
 func (e *engine) flowOneChild(
 	parent *box, children []*html.Node, idx int, sty ResolvedStyle,
 	contentW, contentX, posY, curY, prevBottom float64, floats *floatState, deferred []*html.Node,
-	parentTrim string, firstBlockIdx, lastBlockIdx int,
-) (float64, float64, int, []*html.Node) {
+	parentTrim string, firstBlockIdx, lastBlockIdx int, seenContent bool,
+) (float64, float64, int, []*html.Node, bool) {
 	node := children[idx]
 	// Fetch the child's resolved style once; all flow-child predicates and
 	// the float branch reuse it (was four e.styles map lookups per child).
@@ -422,7 +424,8 @@ func (e *engine) flowOneChild(
 	case e.isInlineChild(node):
 		run, next := collectInlineRun(children, idx, e)
 		idx = next
-		curY, prevBottom = e.layoutInlineRun(parent, sty, run, contentW, contentX, posY, curY, floats, prevBottom)
+		curY, prevBottom = e.layoutInlineRun(parent, sty, run, contentW, contentX, posY, curY, floats, prevBottom, !seenContent)
+		seenContent = true
 	case node.Type == html.ElementNode:
 		var cblock *box
 
@@ -434,20 +437,21 @@ func (e *engine) flowOneChild(
 			parentTrim, isFirst, isLast,
 		)
 		attachFlowBox(parent, cblock, e)
+		seenContent = true
 
 		idx++
 	default:
 		idx++
 	}
 
-	return curY, prevBottom, idx, deferred
+	return curY, prevBottom, idx, deferred, seenContent
 }
 
 // layoutInlineRun lays out one maximal inline run, returning the advanced cy
 // and the margin accumulator.
 func (e *engine) layoutInlineRun(
 	parent *box, _ ResolvedStyle, run []*html.Node, contentW, contentX, posY, curY float64,
-	floats *floatState, prevBottom float64,
+	floats *floatState, prevBottom float64, firstRun bool,
 ) (float64, float64) {
 	if onlyCollapsibleWS(run) {
 		return curY, prevBottom
@@ -457,7 +461,7 @@ func (e *engine) layoutInlineRun(
 		// Pass the real parent only. Synthetic measure-only boxes used to
 		// allocate a full ResolvedStyle per inline run (hot on table cells);
 		// emitLine tolerates a nil box (skips firstBaseline / text-align).
-		h := e.layoutInlineFloats(parent, run, contentW, contentX, posY+curY, floats)
+		h := e.layoutInlineFloats(parent, run, contentW, contentX, posY+curY, floats, firstRun)
 		curY += h
 
 		if h > 0 {

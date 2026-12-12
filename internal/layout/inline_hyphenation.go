@@ -36,6 +36,13 @@ func hyphenateCharacterOf(style *ResolvedStyle) string {
 		return "-"
 	}
 
+	// A marker with a space can only be a malformed multi-token value that
+	// reached the style layer (the wave-3 setter strips quotes without
+	// validating); fall back to "-" instead of emitting the bogus tokens.
+	if strings.Contains(style.HyphenateCharacter, " ") {
+		return "-"
+	}
+
 	return style.HyphenateCharacter
 }
 
@@ -155,10 +162,59 @@ func countLetters(runes []rune) int {
 	return letters
 }
 
+// applyBlockEllipsisMarker rewrites the trailing clamp ellipsis that
+// inline.go appends to a line cut by line-clamp/max-lines into the marker
+// block-ellipsis names. The default (unset or ellipsis) already appended
+// the single U+2026 character, so it is kept; no-ellipsis drops it and a
+// string replaces it. This runs once per packed line, gates on the suffix
+// check, and only allocates when a custom marker actually replaces text.
+func applyBlockEllipsisMarker(item *inlineItem) {
+	if item == nil || item.style == nil || item.style.CustomProps == nil {
+		return
+	}
+
+	if !strings.HasSuffix(item.text, "…") {
+		return
+	}
+
+	switch marker := item.style.CustomProps[blockEllipsisCustomKey]; marker {
+	case "", "ellipsis":
+		// Default U+2026 already appended by the clamp path.
+	case "no-ellipsis":
+		item.text = strings.TrimSuffix(item.text, "…")
+	default:
+		item.text = strings.TrimSuffix(item.text, "…") + blockEllipsisString(marker)
+	}
+}
+
+// blockEllipsisString removes the quotes and backslash escapes of one
+// quoted block-ellipsis string (upstream fragUnquote).
+func blockEllipsisString(text string) string {
+	if len(text) < 2 {
+		return text
+	}
+
+	var out strings.Builder
+
+	out.Grow(len(text) - 2)
+
+	for i := 1; i < len(text)-1; i++ {
+		if text[i] == '\\' && i+1 < len(text)-1 {
+			i++
+		}
+
+		out.WriteByte(text[i])
+	}
+
+	return out.String()
+}
+
 // lineEndsWithHyphen reports that the packed line finished with a hyphenation
 // character (used for hyphenate-limit-lines consecutive tracking).
 func lineEndsWithHyphen(line []inlineItem) bool {
 	for idx := len(line) - 1; idx >= 0; idx-- {
+		applyBlockEllipsisMarker(&line[idx])
+
 		text := strings.TrimRight(line[idx].text, " ")
 		if text == "" {
 			continue

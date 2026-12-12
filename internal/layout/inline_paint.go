@@ -298,6 +298,10 @@ func inlineRunRotation(sty *ResolvedStyle, text string) float32 {
 		return 0
 	}
 
+	if degrees, ok := glyphOrientationVerticalDegrees(sty); ok && degrees == 0 {
+		return 0
+	}
+
 	switch strings.ToLower(strings.TrimSpace(sty.TextOrientation)) {
 	case textOrientationUpright:
 		return 0
@@ -372,8 +376,8 @@ func (e *engine) emitInlineTextRun(
 	}
 	widthScale := fontWidthScale(item.style)
 	textWidth := run.w
-	if shaped != run.text || paintSize != size || widthScale != 1 {
-		textWidth = e.measureTextFace(shaped, item.style) * (paintSize / size) * widthScale
+	if shaped != run.text || paintSize != size {
+		textWidth = e.measureTextFace(shaped, item.style) * (paintSize / size)
 	}
 
 	textX := leftX
@@ -584,7 +588,7 @@ func (s *decoSegSet) get(i int) decoSeg { return s.segs[i] }
 //
 //nolint:cyclop,funlen // per-rune spacer skip and segment accumulation in one pass
 func (e *engine) decorationSegments(
-	item *inlineItem, runStart, runSpan float64, policy textDecorationSkipPolicy, inset float64,
+	item *inlineItem, runStart, runSpan float64, policy textDecorationSkipPolicy, insetStart, insetEnd float64,
 ) decoSegSet {
 	var segs decoSegSet
 
@@ -670,9 +674,9 @@ func (e *engine) decorationSegments(
 	}
 
 	// Inset applies to the decoration as a whole: trim the first segment's
-	// start and the last segment's end.
-	segs.segs[0].start += inset
-	segs.segs[segs.n-1].end -= inset
+	// start by the start inset and the last segment's end by the end inset.
+	segs.segs[0].start += insetStart
+	segs.segs[segs.n-1].end -= insetEnd
 
 	var out decoSegSet
 
@@ -760,7 +764,8 @@ func (e *engine) paintDecoration(
 		uWidth = item.style.TextDecorationThickness
 	}
 
-	underY := baseline + descent + size*0.22 + item.style.TextUnderlineOffset
+	underY := baseline + descent + size*0.22 + item.style.TextUnderlineOffset +
+		underlinePositionShift(item.style, size, descent)
 
 	if wsOnly {
 		// Do not start a decoration on whitespace-only, but extend an active
@@ -780,8 +785,9 @@ func (e *engine) paintDecoration(
 		und.flush(e)
 	}
 
-	inset := e.scalePt(item.style.TextDecorationInset)
-	segs := e.decorationSegments(item, runStart, runSpan, policy, inset)
+	insetStart := e.scalePt(item.style.TextDecorationInset)
+	insetEnd := e.scalePt(item.style.TextDecorationInsetEnd)
+	segs := e.decorationSegments(item, runStart, runSpan, policy, insetStart, insetEnd)
 
 	if segs.count() == 0 {
 		// Every rune was a skipped spacer: nothing to paint.
@@ -827,7 +833,7 @@ func (e *engine) paintDecoration(
 
 	bodySegs := segs
 	if !policy.skipSpacesAll {
-		bodySegs = e.decorationSegments(item, runStart, runSpan, bodyPolicy, inset)
+		bodySegs = e.decorationSegments(item, runStart, runSpan, bodyPolicy, insetStart, insetEnd)
 	}
 
 	if wantLineThrough {
@@ -1277,6 +1283,7 @@ func (e *engine) paintEmphasis(item *inlineItem, runStart, runSpan, baseline, as
 	}
 
 	curX := runStart
+	skipSpaces, skipPunct, skipSymbols, skipNarrow := emphasisSkipModes(item.style)
 
 	for _, runic := range item.text {
 		if runic == ' ' || runic == '\t' {
@@ -1288,6 +1295,12 @@ func (e *engine) paintEmphasis(item *inlineItem, runStart, runSpan, baseline, as
 		adv := e.measureRuneFace(runic, item.style)
 		if adv <= 0 {
 			adv = size * fallbackAdvanceRatio
+		}
+
+		if skipEmphasisRune(runic, skipSpaces, skipPunct, skipSymbols, skipNarrow) {
+			curX += adv
+
+			continue
 		}
 
 		cx := curX + adv/two - mark.dotD/two
@@ -1525,7 +1538,7 @@ func (e *engine) measureTextFace(cssSheet string, sty *ResolvedStyle) float64 {
 		total += wstyle * float64(spaceCount)
 	}
 
-	return total
+	return total * fontWidthScale(sty)
 }
 
 func (e *engine) accumulateTextFaceWidth(
@@ -1730,7 +1743,11 @@ func (e *engine) splitTextByFace(cssSheet string, sty *ResolvedStyle) []faceRun 
 
 		current = face
 		if face != nil {
-			width += face.AdvanceInPoints(runic, size)
+			if runic == '\t' {
+				width += e.tabStopAdvance(sty, face, size)
+			} else {
+				width += face.AdvanceInPoints(runic, size)
+			}
 		}
 
 		width += gap
@@ -1779,7 +1796,12 @@ func (e *engine) primaryFaceRun(cssSheet string, sty *ResolvedStyle) (faceRun, b
 	var prev rune
 
 	for _, runic := range paintText {
-		width += primary.AdvanceInPoints(runic, size)
+		if runic == '\t' {
+			width += e.tabStopAdvance(sty, primary, size)
+		} else {
+			width += primary.AdvanceInPoints(runic, size)
+		}
+
 		width += textAutospaceGap(sty, prev, runic, size)
 		runeCount++
 

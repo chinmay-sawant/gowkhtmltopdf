@@ -36,13 +36,18 @@ func applyTextSupportProps(
 		if val == textOrientationMixed || val == textOrientationUpright || val == textOrientationSideways {
 			style.TextOrientation = val
 		}
+	case "glyph-orientation-vertical":
+		if _, ok := glyphOrientationVerticalDegreesValue(val); ok {
+			style.GlyphOrientationVertical = val
+		}
 	case "text-combine-upright":
 		if combined, ok := parseTextCombineUpright(val); ok {
 			style.TextCombineUpright = combined
 		}
 	case "text-decoration-inset":
-		if off, ok := parseTextDecorationInset(val, fsize); ok {
-			style.TextDecorationInset = off
+		if start, end, ok := parseTextDecorationInsetPair(val, fsize); ok {
+			style.TextDecorationInset = start
+			style.TextDecorationInsetEnd = end
 		}
 	case "text-decoration-skip":
 		applyTextDecorationSkipShorthand(style, val)
@@ -84,6 +89,30 @@ const (
 	textDecorationSkipStartEnd = "start end"
 )
 
+// glyphOrientationVerticalDegreesValue reports the degrees for a
+// glyph-orientation-vertical token: 0 and 90, with optional deg. auto
+// and anything else report false (no override).
+func glyphOrientationVerticalDegreesValue(val string) (int, bool) {
+	switch strings.ToLower(strings.TrimSpace(val)) {
+	case "0", "0deg":
+		return 0, true
+	case "90", "90deg":
+		return 90, true
+	default:
+		return 0, false
+	}
+}
+
+// glyphOrientationVerticalDegrees returns the declared orientation
+// degrees for a style, if any.
+func glyphOrientationVerticalDegrees(style *ResolvedStyle) (int, bool) {
+	if style == nil {
+		return 0, false
+	}
+
+	return glyphOrientationVerticalDegreesValue(style.GlyphOrientationVertical)
+}
+
 // isUnicodeBidiValue reports the six legal unicode-bidi keywords.
 func isUnicodeBidiValue(val string) bool {
 	switch val {
@@ -114,39 +143,48 @@ func parseTextCombineUpright(val string) (string, bool) {
 	return "digits " + strconv.Itoa(n), true
 }
 
-// parseTextDecorationInset accepts auto or 1-2 lengths and returns the first
-// endpoint in points, matching the single TextDecorationInset field. One
-// stored value applies to both endpoints. Percentages are rejected because
-// the style pass has no final containing size and the field has no basis to
+// parseTextDecorationInset accepts auto or 1-2 lengths and returns the
+// first endpoint in points. Percentages are rejected because the style
+// pass has no final containing size and the fields have no basis to
 // resolve them against.
 func parseTextDecorationInset(val string, fsize float64) (float64, bool) {
+	first, _, ok := parseTextDecorationInsetPair(val, fsize)
+
+	return first, ok
+}
+
+// parseTextDecorationInsetPair returns the start and end insets. One
+// length applies to both endpoints; two lengths are start then end.
+func parseTextDecorationInsetPair(val string, fsize float64) (float64, float64, bool) {
 	if val == overflowAuto {
-		return 0, true
+		return 0, 0, true
 	}
 
 	toks := strings.Fields(val)
 	if len(toks) < 1 || len(toks) > two {
-		return 0, false
+		return 0, 0, false
 	}
 
-	first := 0.0
+	values := make([]float64, 0, len(toks))
 
-	for idx, tok := range toks {
+	for _, tok := range toks {
 		if strings.Contains(tok, "%") {
-			return 0, false
+			return 0, 0, false
 		}
 
 		pt, ok := plainLength(tok, fsize, 0)
 		if !ok {
-			return 0, false
+			return 0, 0, false
 		}
 
-		if idx == 0 {
-			first = pt
-		}
+		values = append(values, pt)
 	}
 
-	return first, true
+	if len(values) == 1 {
+		return values[0], values[0], true
+	}
+
+	return values[0], values[1], true
 }
 
 // applyTextDecorationSkipShorthand expands the shorthand onto its longhands:

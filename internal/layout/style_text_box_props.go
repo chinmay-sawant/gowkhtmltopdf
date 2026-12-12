@@ -14,16 +14,22 @@ func applyTextBoxProps(
 
 	switch prop {
 	case "text-box":
-		applyTextBoxShorthand(style, val)
+		return applyTextBoxShorthand(style, val)
 	case "text-box-trim":
-		if trim, ok := parseTextBoxTrim(val); ok {
-			style.TextBoxTrim = trim
+		trim, ok := parseTextBoxTrim(val)
+		if !ok {
+			return false
 		}
+
+		style.TextBoxTrim = trim
 	case "text-box-edge":
-		if over, under, ok := parseTextBoxEdge(val); ok {
-			style.TextBoxEdgeOver = over
-			style.TextBoxEdgeUnder = under
+		over, under, ok := parseTextBoxEdge(val)
+		if !ok {
+			return false
 		}
+
+		style.TextBoxEdgeOver = over
+		style.TextBoxEdgeUnder = under
 	default:
 		return false
 	}
@@ -31,35 +37,51 @@ func applyTextBoxProps(
 	return true
 }
 
-func applyTextBoxShorthand(style *ResolvedStyle, val string) {
+// applyTextBoxShorthand validates every token before writing any field, so a
+// shorthand with a bogus edge token does not apply its trim token either.
+func applyTextBoxShorthand(style *ResolvedStyle, val string) bool {
 	if val == contentNormal {
 		style.TextBoxTrim = cssDisplayNone
 		style.TextBoxEdgeOver = "auto"
 		style.TextBoxEdgeUnder = "auto"
 
-		return
+		return true
 	}
 
 	parts := strings.Fields(val)
 	if len(parts) == 0 {
-		return
+		return false
 	}
 
 	rest := parts
+	trim := ""
+	hasTrim := false
 
-	if trim, ok := parseTextBoxTrim(parts[0]); ok {
-		style.TextBoxTrim = trim
-		rest = parts[1:]
+	if parsed, ok := parseTextBoxTrim(parts[0]); ok {
+		trim, hasTrim, rest = parsed, true, parts[1:]
 	}
 
 	if len(rest) == 0 {
-		return
+		if hasTrim {
+			style.TextBoxTrim = trim
+		}
+
+		return hasTrim
 	}
 
-	if over, under, ok := parseTextBoxEdge(strings.Join(rest, " ")); ok {
-		style.TextBoxEdgeOver = over
-		style.TextBoxEdgeUnder = under
+	over, under, ok := parseTextBoxEdge(strings.Join(rest, " "))
+	if !ok {
+		return false
 	}
+
+	if hasTrim {
+		style.TextBoxTrim = trim
+	}
+
+	style.TextBoxEdgeOver = over
+	style.TextBoxEdgeUnder = under
+
+	return true
 }
 
 func parseTextBoxTrim(val string) (string, bool) {

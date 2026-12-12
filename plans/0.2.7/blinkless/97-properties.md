@@ -1,7 +1,7 @@
 # Phase 97 - Cascade, boxes and layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 71 verified, 6 partial, 38 open. Counts below describe the initial catalog.
+> **Status:** 107 verified, 6 partial, 2 open. Counts below describe the initial catalog.
 > **Estimated effort:** L across 8 families
 > **Priority:** P1
 
@@ -297,27 +297,27 @@ Start at [`internal/layout/flex.go`](../../../internal/layout/flex.go).
 Fit unequal children into two rows with one fixed item. Measure residual space, baseline positions and wrap order in both directions.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **97.6.1** Verify [`align-content`](../../../documentation/blinkless-matrix.md#L65)
-- [ ] **97.6.2** Verify [`align-items`](../../../documentation/blinkless-matrix.md#L66)
-- [ ] **97.6.3** Verify [`align-self`](../../../documentation/blinkless-matrix.md#L67)
-- [ ] **97.6.4** Verify [`column-gap`](../../../documentation/blinkless-matrix.md#L236)
-- [ ] **97.6.5** Verify [`flex`](../../../documentation/blinkless-matrix.md#L333)
-- [ ] **97.6.6** Verify [`flex-basis`](../../../documentation/blinkless-matrix.md#L334)
-- [ ] **97.6.7** Verify [`flex-direction`](../../../documentation/blinkless-matrix.md#L335)
-- [ ] **97.6.8** Verify [`flex-flow`](../../../documentation/blinkless-matrix.md#L336)
-- [ ] **97.6.9** Verify [`flex-grow`](../../../documentation/blinkless-matrix.md#L337)
-- [ ] **97.6.10** Implement [`flex-line-count`](../../../documentation/blinkless-matrix.md#L338)
-- [ ] **97.6.11** Verify [`flex-shrink`](../../../documentation/blinkless-matrix.md#L339)
-- [ ] **97.6.12** Verify [`flex-wrap`](../../../documentation/blinkless-matrix.md#L340)
-- [ ] **97.6.13** Verify [`gap`](../../../documentation/blinkless-matrix.md#L380)
-- [ ] **97.6.14** Verify [`justify-content`](../../../documentation/blinkless-matrix.md#L428)
-- [ ] **97.6.15** Verify [`justify-items`](../../../documentation/blinkless-matrix.md#L429)
-- [ ] **97.6.16** Verify [`justify-self`](../../../documentation/blinkless-matrix.md#L430)
-- [ ] **97.6.17** Verify [`order`](../../../documentation/blinkless-matrix.md#L512)
-- [ ] **97.6.18** Verify [`place-content`](../../../documentation/blinkless-matrix.md#L561)
-- [ ] **97.6.19** Verify [`place-items`](../../../documentation/blinkless-matrix.md#L562)
-- [ ] **97.6.20** Verify [`place-self`](../../../documentation/blinkless-matrix.md#L563)
-- [ ] **97.6.21** Verify [`row-gap`](../../../documentation/blinkless-matrix.md#L585)
+- [x] **97.6.1** Verify [`align-content`](../../../documentation/blinkless-matrix.md#L65)
+- [x] **97.6.2** Verify [`align-items`](../../../documentation/blinkless-matrix.md#L66)
+- [x] **97.6.3** Verify [`align-self`](../../../documentation/blinkless-matrix.md#L67)
+- [x] **97.6.4** Verify [`column-gap`](../../../documentation/blinkless-matrix.md#L236)
+- [x] **97.6.5** Verify [`flex`](../../../documentation/blinkless-matrix.md#L333)
+- [x] **97.6.6** Verify [`flex-basis`](../../../documentation/blinkless-matrix.md#L334)
+- [x] **97.6.7** Verify [`flex-direction`](../../../documentation/blinkless-matrix.md#L335)
+- [x] **97.6.8** Verify [`flex-flow`](../../../documentation/blinkless-matrix.md#L336)
+- [x] **97.6.9** Verify [`flex-grow`](../../../documentation/blinkless-matrix.md#L337)
+- [x] **97.6.10** Implement [`flex-line-count`](../../../documentation/blinkless-matrix.md#L338)
+- [x] **97.6.11** Verify [`flex-shrink`](../../../documentation/blinkless-matrix.md#L339)
+- [x] **97.6.12** Verify [`flex-wrap`](../../../documentation/blinkless-matrix.md#L340)
+- [x] **97.6.13** Verify [`gap`](../../../documentation/blinkless-matrix.md#L380)
+- [x] **97.6.14** Verify [`justify-content`](../../../documentation/blinkless-matrix.md#L428)
+- [x] **97.6.15** Verify [`justify-items`](../../../documentation/blinkless-matrix.md#L429)
+- [x] **97.6.16** Verify [`justify-self`](../../../documentation/blinkless-matrix.md#L430)
+- [x] **97.6.17** Verify [`order`](../../../documentation/blinkless-matrix.md#L512)
+- [x] **97.6.18** Verify [`place-content`](../../../documentation/blinkless-matrix.md#L561)
+- [x] **97.6.19** Verify [`place-items`](../../../documentation/blinkless-matrix.md#L562)
+- [x] **97.6.20** Verify [`place-self`](../../../documentation/blinkless-matrix.md#L563)
+- [x] **97.6.21** Verify [`row-gap`](../../../documentation/blinkless-matrix.md#L585)
 - [ ] Record the PDF result for the flex and alignment control and changed cases, including the test command and observed difference.
 
 ### 97.7 Grid tracks
@@ -326,21 +326,21 @@ Start at [`internal/layout/grid_tracks.go`](../../../internal/layout/grid_tracks
 Place a spanning cell beside an auto-placed cell. Check track edges and the row selected for the next item when the width shrinks.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **97.7.1** Verify [`grid`](../../../documentation/blinkless-matrix.md#L382)
-- [ ] **97.7.2** Verify [`grid-area`](../../../documentation/blinkless-matrix.md#L383)
-- [ ] **97.7.3** Verify [`grid-auto-columns`](../../../documentation/blinkless-matrix.md#L384) · wave 72.44
-- [ ] **97.7.4** Verify [`grid-auto-flow`](../../../documentation/blinkless-matrix.md#L385)
-- [ ] **97.7.5** Verify [`grid-auto-rows`](../../../documentation/blinkless-matrix.md#L386) · wave 72.45
-- [ ] **97.7.6** Verify [`grid-column`](../../../documentation/blinkless-matrix.md#L387)
-- [ ] **97.7.7** Verify [`grid-column-end`](../../../documentation/blinkless-matrix.md#L388)
-- [ ] **97.7.8** Verify [`grid-column-start`](../../../documentation/blinkless-matrix.md#L389)
-- [ ] **97.7.9** Verify [`grid-row`](../../../documentation/blinkless-matrix.md#L390)
-- [ ] **97.7.10** Verify [`grid-row-end`](../../../documentation/blinkless-matrix.md#L391)
-- [ ] **97.7.11** Verify [`grid-row-start`](../../../documentation/blinkless-matrix.md#L392)
-- [ ] **97.7.12** Verify [`grid-template`](../../../documentation/blinkless-matrix.md#L393)
-- [ ] **97.7.13** Verify [`grid-template-areas`](../../../documentation/blinkless-matrix.md#L394)
-- [ ] **97.7.14** Verify [`grid-template-columns`](../../../documentation/blinkless-matrix.md#L395)
-- [ ] **97.7.15** Verify [`grid-template-rows`](../../../documentation/blinkless-matrix.md#L396)
+- [x] **97.7.1** Verify [`grid`](../../../documentation/blinkless-matrix.md#L382)
+- [x] **97.7.2** Verify [`grid-area`](../../../documentation/blinkless-matrix.md#L383)
+- [x] **97.7.3** Verify [`grid-auto-columns`](../../../documentation/blinkless-matrix.md#L384) · wave 72.44
+- [x] **97.7.4** Verify [`grid-auto-flow`](../../../documentation/blinkless-matrix.md#L385)
+- [x] **97.7.5** Verify [`grid-auto-rows`](../../../documentation/blinkless-matrix.md#L386) · wave 72.45
+- [x] **97.7.6** Verify [`grid-column`](../../../documentation/blinkless-matrix.md#L387)
+- [x] **97.7.7** Verify [`grid-column-end`](../../../documentation/blinkless-matrix.md#L388)
+- [x] **97.7.8** Verify [`grid-column-start`](../../../documentation/blinkless-matrix.md#L389)
+- [x] **97.7.9** Verify [`grid-row`](../../../documentation/blinkless-matrix.md#L390)
+- [x] **97.7.10** Verify [`grid-row-end`](../../../documentation/blinkless-matrix.md#L391)
+- [x] **97.7.11** Verify [`grid-row-start`](../../../documentation/blinkless-matrix.md#L392)
+- [x] **97.7.12** Verify [`grid-template`](../../../documentation/blinkless-matrix.md#L393)
+- [x] **97.7.13** Verify [`grid-template-areas`](../../../documentation/blinkless-matrix.md#L394)
+- [x] **97.7.14** Verify [`grid-template-columns`](../../../documentation/blinkless-matrix.md#L395)
+- [x] **97.7.15** Verify [`grid-template-rows`](../../../documentation/blinkless-matrix.md#L396)
 - [ ] Record the PDF result for the grid tracks control and changed cases, including the test command and observed difference.
 
 ### 97.8 Tables
@@ -380,6 +380,20 @@ All cases use a 200pt table.
   `cellHoldsBlankText` stops a no-break-space cell counting as empty.
 - Not asserted: collapse with `empty-cells:hide` still drops the empty cell
   background.
+
+#### Batch evidence (2026-12-12, owner validation pending)
+
+Flex and grid rows moved on agent-run evidence. Tests:
+`internal/convert/blinkless_flex_test.go` and `internal/convert/blinkless_grid_test.go`.
+Commands: `go test -p 2 -parallel 2 ./internal/convert -run '^TestPrintFlex' -count=1`
+(ok) and `go test -p 2 -parallel 2 ./internal/convert -run '^TestPrintGrid' -count=1`
+(ok after the cascade gate). Two engine fixes came out of the batch: two-value
+`gap` in `internal/layout/style_gap_props.go`, and `validGridTrackListValue` in
+`internal/layout/grid_parse.go`. Shared integration added flex and gap cascade
+validation plus shorthand expansion in `style_flex_valid.go`, and the
+`FlexLineCount` field with its setter. The flex agent wired the line cap
+consumer in `internal/layout/flex.go`. Full suite and golden gates were not run
+in this batch; the owner validates manually.
 
 ## Dependencies
 

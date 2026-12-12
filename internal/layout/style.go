@@ -157,6 +157,7 @@ type ResolvedStyle struct {
 	FlexBasis          float64 // -1 = auto
 	FlexBasisPercent   float64 // >=0 means % of flex container content main size (width/height)
 	FlexOrder          int
+	FlexLineCount      int // max flex lines before nowrap overflow; 0 = no cap (draft)
 	ZIndex             int
 	ZIndexSet          bool
 	// WritingMode is CSS writing-mode ("horizontal-tb" | "vertical-rl" | "vertical-lr").
@@ -238,6 +239,11 @@ type ResolvedStyle struct {
 	TextTransform      string  // "none" | "uppercase" | "lowercase" | "capitalize"
 	VerticalAlign      string  // "baseline" | "top" | "middle" | cssVerticalAlignBottom
 	VerticalAlignShift float64 // pt; CSS length vertical-align (positive raises)
+	// DominantBaseline and AlignmentBaseline are the CSS Inline 3 baseline
+	// selectors. DominantBaseline is inherited, AlignmentBaseline is not.
+	// Empty or "auto" defers to the alphabetic baseline.
+	DominantBaseline  string
+	AlignmentBaseline string
 	WhiteSpace         string  // "normal" | "nowrap" | "pre" | "pre-wrap" | "pre-line"
 	WhiteSpaceCollapse string  // "collapse" | "preserve" | "preserve-breaks" | "preserve-spaces" | "break-spaces"
 	WhiteSpaceTrim     string  // "none" | "discard-before" | "discard-after" | "discard-inner"
@@ -278,7 +284,12 @@ type ResolvedStyle struct {
 	TextShadowSet           bool
 	LetterSpacing           float64
 	// WordSpacing is CSS word-spacing in points; 0 is normal.
-	WordSpacing     float64
+	WordSpacing float64
+	// WordSpaceTransform is CSS word-space-transform. "none" (initial)
+	// leaves U+200B and wbr alone. "space" replaces them with U+0020.
+	// "ideographic-space" replaces them with U+3000. Either may pair
+	// with auto-phrase; no phrase breaks are inserted.
+	WordSpaceTransform string
 	TextIndent      float64
 	ListStyleType   string // "disc" | "circle" | "square" | "decimal" | cssDisplayNone | …
 	BorderCollapse  string // "separate" | "collapse"
@@ -401,6 +412,7 @@ type ResolvedStyle struct {
 	FontKerning            string  // "auto" | "normal" | "none"
 	FontSizeAdjust         float64 // aspect number; used when FontSizeAdjustSet
 	FontSizeAdjustSet      bool
+	FontSizeAdjustFromFont bool // from-font: used size keeps the specified size
 	FontWidth              float64 // percent; 100 = normal
 	FontSynthesisWeight    bool    // true = auto (allow fake bold)
 	FontSynthesisStyle     bool    // true = auto; no consumer yet
@@ -433,17 +445,32 @@ type ResolvedStyle struct {
 	FloatReference     string  // "inline" | "column" | "region" | "page"
 	// Advanced text support.
 	TextCombineUpright       string  // "none" | "all" | "digits N"
-	TextDecorationInset      float64 // pt
+	TextDecorationInset      float64 // pt; start inset
+	TextDecorationInsetEnd   float64 // pt; end inset (defaults to start inset)
 	TextDecorationSkip       string  // raw shorthand value
 	TextDecorationSkipBox    string
 	TextDecorationSkipSelf   string
 	TextDecorationSkipSpaces string
 	TextOrientation          string // "mixed" | "upright" | "sideways"
+	// GlyphOrientationVertical is the SVG glyph orientation in vertical
+	// text: ""/auto keeps text-orientation behavior, 0 stacks glyphs
+	// upright, 90 keeps the rotated form.
+	GlyphOrientationVertical string
+	// BaselineSource picks the first or last baseline set of an
+	// inline-level box for alignment with the parent line. Not
+	// inherited. Initial auto.
+	BaselineSource string
 	UnicodeBidi              string // "normal" | "embed" | "isolate" | "bidi-override" | "isolate-override" | "plaintext"
 	// CSS Inline 3 text-box family (trim is not inherited; edge is).
 	TextBoxTrim      string // "none" | "trim-start" | "trim-end" | "trim-both"
 	TextBoxEdgeOver  string // "auto" | "text" | "cap" | "ex" | …
 	TextBoxEdgeUnder string // "auto" | "text" | "alphabetic" | …
+	// LinePadding is CSS line-padding in points. It insets both ends
+	// of every line, including lines after the first. Zero is initial.
+	LinePadding float64
+	// LineFitEdge is line-fit-edge. "leading" (initial) keeps the
+	// span padding and border in the line box. "text" leaves them out.
+	LineFitEdge string
 	// CSS Text 4/5 spacing + group align + fit.
 	TextAutospace   string // "no-autospace" | "ideograph-alpha" | …
 	TextSpacing     string // "normal" | "trim-start" | …
@@ -534,6 +561,9 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		FontWeight:            400,
 		TextTransform:         textTransformNone,
 		VerticalAlign:         "baseline",
+		DominantBaseline:      "auto",
+		AlignmentBaseline:     "auto",
+		BaselineSource:        baselineSourceAuto,
 		WhiteSpace:            "normal",
 		TabSize:               defaultTabSize,
 		HyphenateCharacter:    "-",
@@ -613,7 +643,9 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		TextBoxTrim:                cssDisplayNone,
 		TextBoxEdgeOver:            "auto",
 		TextBoxEdgeUnder:           "auto",
+		LineFitEdge:                lineFitEdgeLeading,
 		TextAutospace:              "no-autospace",
+		WordSpaceTransform:         wordSpaceTransformNone,
 		TextSpacing:                contentNormal,
 		TextSpacingTrim:            "space-all",
 		TextGroupAlign:             cssDisplayNone,

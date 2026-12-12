@@ -146,6 +146,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.FlexBasis == b.FlexBasis &&
 		a.FlexBasisPercent == b.FlexBasisPercent &&
 		a.FlexOrder == b.FlexOrder &&
+		a.FlexLineCount == b.FlexLineCount &&
 		a.ZIndex == b.ZIndex &&
 		a.ZIndexSet == b.ZIndexSet &&
 		a.WritingMode == b.WritingMode &&
@@ -224,6 +225,8 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.TextTransform == b.TextTransform &&
 		a.VerticalAlign == b.VerticalAlign &&
 		a.VerticalAlignShift == b.VerticalAlignShift &&
+		a.DominantBaseline == b.DominantBaseline &&
+		a.AlignmentBaseline == b.AlignmentBaseline &&
 		a.WhiteSpace == b.WhiteSpace &&
 		a.WhiteSpaceCollapse == b.WhiteSpaceCollapse &&
 		a.WhiteSpaceTrim == b.WhiteSpaceTrim &&
@@ -260,6 +263,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.TextShadowSet == b.TextShadowSet &&
 		a.LetterSpacing == b.LetterSpacing &&
 		a.WordSpacing == b.WordSpacing &&
+		a.WordSpaceTransform == b.WordSpaceTransform &&
 		a.TextIndent == b.TextIndent &&
 		a.ListStyleType == b.ListStyleType &&
 		a.BorderCollapse == b.BorderCollapse &&
@@ -369,6 +373,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.FontKerning == b.FontKerning &&
 		a.FontSizeAdjust == b.FontSizeAdjust &&
 		a.FontSizeAdjustSet == b.FontSizeAdjustSet &&
+		a.FontSizeAdjustFromFont == b.FontSizeAdjustFromFont &&
 		a.FontWidth == b.FontWidth &&
 		a.FontSynthesisWeight == b.FontSynthesisWeight &&
 		a.FontSynthesisStyle == b.FontSynthesisStyle &&
@@ -398,15 +403,20 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.FloatReference == b.FloatReference &&
 		a.TextCombineUpright == b.TextCombineUpright &&
 		a.TextDecorationInset == b.TextDecorationInset &&
+		a.TextDecorationInsetEnd == b.TextDecorationInsetEnd &&
 		a.TextDecorationSkip == b.TextDecorationSkip &&
 		a.TextDecorationSkipBox == b.TextDecorationSkipBox &&
 		a.TextDecorationSkipSelf == b.TextDecorationSkipSelf &&
 		a.TextDecorationSkipSpaces == b.TextDecorationSkipSpaces &&
 		a.TextOrientation == b.TextOrientation &&
+		a.GlyphOrientationVertical == b.GlyphOrientationVertical &&
+		a.BaselineSource == b.BaselineSource &&
 		a.UnicodeBidi == b.UnicodeBidi &&
 		a.TextBoxTrim == b.TextBoxTrim &&
 		a.TextBoxEdgeOver == b.TextBoxEdgeOver &&
 		a.TextBoxEdgeUnder == b.TextBoxEdgeUnder &&
+		a.LinePadding == b.LinePadding &&
+		a.LineFitEdge == b.LineFitEdge &&
 		a.TextAutospace == b.TextAutospace &&
 		a.TextSpacing == b.TextSpacing &&
 		a.TextSpacingTrim == b.TextSpacingTrim &&
@@ -472,6 +482,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashFloat64(h, s.FlexBasis)
 	h = styleInternHashFloat64(h, s.FlexBasisPercent)
 	h = styleInternHashInt(h, s.FlexOrder)
+	h = styleInternHashInt(h, s.FlexLineCount)
 	h = styleInternHashInt(h, s.ZIndex)
 	h = styleInternHashBool(h, s.ZIndexSet)
 	h = styleInternHashString(h, s.WritingMode)
@@ -556,6 +567,8 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.TextTransform)
 	h = styleInternHashString(h, s.VerticalAlign)
 	h = styleInternHashFloat64(h, s.VerticalAlignShift)
+	h = styleInternHashString(h, s.DominantBaseline)
+	h = styleInternHashString(h, s.AlignmentBaseline)
 	h = styleInternHashString(h, s.WhiteSpace)
 	h = styleInternHashString(h, s.WhiteSpaceCollapse)
 	h = styleInternHashString(h, s.WhiteSpaceTrim)
@@ -596,6 +609,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashBool(h, s.TextShadowSet)
 	h = styleInternHashFloat64(h, s.LetterSpacing)
 	h = styleInternHashFloat64(h, s.WordSpacing)
+	h = styleInternHashString(h, s.WordSpaceTransform)
 	h = styleInternHashFloat64(h, s.TextIndent)
 	h = styleInternHashString(h, s.ListStyleType)
 	h = styleInternHashString(h, s.BorderCollapse)
@@ -713,6 +727,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.FontKerning)
 	h = styleInternHashFloat64(h, s.FontSizeAdjust)
 	h = styleInternHashBool(h, s.FontSizeAdjustSet)
+	h = styleInternHashBool(h, s.FontSizeAdjustFromFont)
 	h = styleInternHashFloat64(h, s.FontWidth)
 	h = styleInternHashBool(h, s.FontSynthesisWeight)
 	h = styleInternHashBool(h, s.FontSynthesisStyle)
@@ -742,15 +757,20 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.FloatReference)
 	h = styleInternHashString(h, s.TextCombineUpright)
 	h = styleInternHashFloat64(h, s.TextDecorationInset)
+	h = styleInternHashFloat64(h, s.TextDecorationInsetEnd)
 	h = styleInternHashString(h, s.TextDecorationSkip)
 	h = styleInternHashString(h, s.TextDecorationSkipBox)
 	h = styleInternHashString(h, s.TextDecorationSkipSelf)
 	h = styleInternHashString(h, s.TextDecorationSkipSpaces)
 	h = styleInternHashString(h, s.TextOrientation)
+	h = styleInternHashString(h, s.GlyphOrientationVertical)
+	h = styleInternHashString(h, s.BaselineSource)
 	h = styleInternHashString(h, s.UnicodeBidi)
 	h = styleInternHashString(h, s.TextBoxTrim)
 	h = styleInternHashString(h, s.TextBoxEdgeOver)
 	h = styleInternHashString(h, s.TextBoxEdgeUnder)
+	h = styleInternHashFloat64(h, s.LinePadding)
+	h = styleInternHashString(h, s.LineFitEdge)
 	h = styleInternHashString(h, s.TextAutospace)
 	h = styleInternHashString(h, s.TextSpacing)
 	h = styleInternHashString(h, s.TextSpacingTrim)
@@ -816,6 +836,7 @@ func styleInternFields() []string {
 		"FlexBasis",
 		"FlexBasisPercent",
 		"FlexOrder",
+		"FlexLineCount",
 		"ZIndex",
 		"ZIndexSet",
 		"WritingMode",
@@ -894,6 +915,8 @@ func styleInternFields() []string {
 		"TextTransform",
 		"VerticalAlign",
 		"VerticalAlignShift",
+		"DominantBaseline",
+		"AlignmentBaseline",
 		"WhiteSpace",
 		"WhiteSpaceCollapse",
 		"WhiteSpaceTrim",
@@ -930,6 +953,7 @@ func styleInternFields() []string {
 		"TextShadowSet",
 		"LetterSpacing",
 		"WordSpacing",
+		"WordSpaceTransform",
 		"TextIndent",
 		"ListStyleType",
 		"BorderCollapse",
@@ -1039,6 +1063,7 @@ func styleInternFields() []string {
 		"FontKerning",
 		"FontSizeAdjust",
 		"FontSizeAdjustSet",
+		"FontSizeAdjustFromFont",
 		"FontWidth",
 		"FontSynthesisWeight",
 		"FontSynthesisStyle",
@@ -1068,15 +1093,20 @@ func styleInternFields() []string {
 		"FloatReference",
 		"TextCombineUpright",
 		"TextDecorationInset",
+		"TextDecorationInsetEnd",
 		"TextDecorationSkip",
 		"TextDecorationSkipBox",
 		"TextDecorationSkipSelf",
 		"TextDecorationSkipSpaces",
 		"TextOrientation",
+		"GlyphOrientationVertical",
+		"BaselineSource",
 		"UnicodeBidi",
 		"TextBoxTrim",
 		"TextBoxEdgeOver",
 		"TextBoxEdgeUnder",
+		"LinePadding",
+		"LineFitEdge",
 		"TextAutospace",
 		"TextSpacing",
 		"TextSpacingTrim",

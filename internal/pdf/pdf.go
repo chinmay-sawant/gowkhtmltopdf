@@ -1621,8 +1621,11 @@ func winAnsiFold(rVal rune) rune {
 		return '\''
 	case '\u201C', '\u201D': // curly double quotes
 		return '"'
-	case '\u2022', '\u2023', '\u25E6', '\u2043': // bullets
+	case '\u2022', '\u2023', '\u2043': // bullets
 		return '\u00B7' // middle dot
+		// U+25E6 (white bullet, list-style-type:circle) is deliberately not
+		// folded: it keeps its own glyph on the Type0 path so disc and
+		// circle markers stay distinct.
 	case '\u2026': // ellipsis
 		return '.'
 	case '\u00A0', '\u2009', '\u200A', '\u2008', '\u2002', '\u2003':

@@ -22,8 +22,10 @@ func isAvoidInsideBreak(style *ResolvedStyle) bool {
 		return false
 	}
 
+	// "avoid-column" is column-only upstream (Blinkless PageBreaks matches
+	// avoid/avoid-page only), so it must never page-keep here.
 	switch style.PageBreakInside {
-	case pageBreakAvoid, "avoid-page", "avoid-column":
+	case pageBreakAvoid, "avoid-page":
 		return true
 	default:
 		return false

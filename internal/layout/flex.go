@@ -241,7 +241,7 @@ func (e *engine) flowFlexRow(
 	reverse := flexRowPhysicalReverse(style)
 	contentH := resolveContentHeight(style, e)
 	items := e.flexRowItems(kids, contentW, contentH)
-	lines := e.flexWrapLines(items, wrap, reverse, style.FlexWrap == fxWrapRev, colGap, contentW)
+	lines := e.flexWrapLines(items, wrap, reverse, style.FlexWrap == fxWrapRev, colGap, contentW, style.FlexLineCount)
 
 	lineCross := -1.0
 	if !wrap {
@@ -385,12 +385,21 @@ func (e *engine) flexAspectContentWidth(node *html.Node, style ResolvedStyle, cr
 	return width
 }
 
+// flexAtLineCap reports whether the current flex line is the last one
+// flex-line-count allows. closed is the number of lines already closed, so
+// the current line is number closed+1. maxLines of 0 means no cap.
+func flexAtLineCap(closed, maxLines int) bool {
+	return maxLines > 0 && closed+1 >= maxLines
+}
+
 // flexWrapLines packs measured items into flex lines, honoring wrap mode and
 // reverse direction (item order within each line, then line order). The trial
 // line is checked after flex grow/shrink and min/max clamping, because a
 // content-based minimum can make a line overflow even when raw flex bases fit.
+// Once flex-line-count (maxLines, 0 for no cap) lines are reached the current
+// line never closes, so remaining items stay on it and shrink or overflow.
 func (e *engine) flexWrapLines(
-	items []flexMeas, wrap, reverse, wrapReverse bool, colGap, contentW float64,
+	items []flexMeas, wrap, reverse, wrapReverse bool, colGap, contentW float64, maxLines int,
 ) [][]flexMeas {
 	if !wrap {
 		if reverse {
@@ -419,7 +428,7 @@ func (e *engine) flexWrapLines(
 		}
 
 		trial := append(append([]flexMeas(nil), line...), item)
-		if len(line) > 0 && !e.flexLineFits(trial, contentW, colGap) {
+		if len(line) > 0 && !flexAtLineCap(len(lines), maxLines) && !e.flexLineFits(trial, contentW, colGap) {
 			lines = append(lines, finalizeFlexLine(line, reverse))
 			line = nil
 			used = 0

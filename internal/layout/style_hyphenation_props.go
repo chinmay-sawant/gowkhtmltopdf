@@ -5,9 +5,17 @@ import (
 	"strings"
 )
 
+// blockEllipsisCustomKey stores the normalized block-ellipsis value in
+// CustomProps, following the internal-key precedent for text-emphasis.
+// CustomProps is already interned and inherited, so no new ResolvedStyle
+// field is needed; the map is cloned on write so a shared parent map is
+// never mutated.
+const blockEllipsisCustomKey = "__block_ellipsis"
+
 // applyHyphenationProps owns hanging-punctuation and hyphenate-limit-*.
 // Existing hyphens / hyphenate-character stay in applyTextPropsWave3; this
-// group only adds the limit longhands and hanging punctuation.
+// group only adds the limit longhands and hanging punctuation. It also owns
+// block-ellipsis, whose marker consumer lives in inline_hyphenation.go.
 func applyHyphenationProps(
 	style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext,
 	_ *ResolvedStyle, _ bool,
@@ -18,6 +26,10 @@ func applyHyphenationProps(
 	}
 
 	switch prop {
+	case "block-ellipsis":
+		// Use the original value, not the lower-cased val: a quoted marker
+		// keeps its case (upstream normalizeBlockEllipsis in declared_frag.go).
+		applyBlockEllipsis(style, strings.TrimSpace(value))
 	case "hanging-punctuation":
 		if isHangingPunctuationValue(val) {
 			style.HangingPunctuation = val
@@ -104,6 +116,50 @@ func applyHyphenateLimitChars(style *ResolvedStyle, val string) {
 }
 
 const maxHyphenateLimitValues = 3
+
+// applyBlockEllipsis accepts no-ellipsis, ellipsis, or one quoted string
+// (upstream normalizeBlockEllipsis). Any other value leaves the earlier
+// valid marker untouched.
+func applyBlockEllipsis(style *ResolvedStyle, text string) {
+	low := strings.ToLower(text)
+
+	var normalized string
+
+	switch {
+	case low == "no-ellipsis" || low == "ellipsis":
+		normalized = low
+	case isBlockEllipsisString(text):
+		normalized = text
+	default:
+		return
+	}
+
+	props := make(map[string]string, len(style.CustomProps)+1)
+	for key, value := range style.CustomProps {
+		props[key] = value
+	}
+
+	props[blockEllipsisCustomKey] = normalized
+	style.CustomProps = props
+}
+
+// isBlockEllipsisString reports whether text is one complete quoted string.
+func isBlockEllipsisString(text string) bool {
+	if len(text) < 2 || (text[0] != '"' && text[0] != '\'') {
+		return false
+	}
+
+	for i := 1; i < len(text); i++ {
+		switch text[i] {
+		case '\\':
+			i++
+		case text[0]:
+			return i == len(text)-1
+		}
+	}
+
+	return false
+}
 
 func isHyphenateLimitLastValue(val string) bool {
 	switch val {
