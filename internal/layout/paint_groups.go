@@ -185,7 +185,15 @@ func (s *groupStack) closeReady(fallback *pdf.Content) error {
 			parent = content
 		}
 
-		if err := parent.EndTransparencyGroup(frame.content, frame.group.Mode, s.bbox); err != nil {
+		var err error
+
+		if frame.group.Mask != nil {
+			err = parent.EndTransparencyGroupWithSoftMask(frame.content, frame.group.Mode, s.bbox, frame.group.Mask)
+		} else {
+			err = parent.EndTransparencyGroup(frame.content, frame.group.Mode, s.bbox)
+		}
+
+		if err != nil {
 			return fmt.Errorf("layout: transparency group: %w", err)
 		}
 	}

@@ -41,6 +41,21 @@ func sortPaintIndices(ops []Op, idxs []int) {
 	})
 }
 
+// paintOrderBefore is a flat sort by the innermost stacking context's
+// z-index. Nested stacking contexts cannot be ordered here: an op carries
+// only the innermost context's ZIndex (stamped in add from e.zIndex, which
+// enterStackingContext overwrites per element) and the innermost positioned
+// element's PositionedSeq. Two documents can stamp identical (ZIndex,
+// PositionedSeq, document order) triples yet need different paint orders:
+// A(z-index:1) containing A1(z-index:9999) beside B(z-index:2) must paint
+// A, A1, B, while a top-level X(z-index:9999) beside the same A and B must
+// paint A, B, X. The ancestor context identity is lost at stamp time, so
+// no comparator over Op alone can tell them apart. Fixing this needs a
+// stamp-time change (integrator patch): retain the stacking-context parent
+// chain, for example a StackCtxID plus StackCtxParentID pair on Op stamped
+// in add from an engine context stack pushed in pushZ, then compare root
+// to leaf paths in PaintOrder by rebuilding the parent map once per call.
+// See the phase 97 report for the full sketch.
 func paintOrderBefore(ops []Op, left, right int) bool {
 	leftOp, rightOp := &ops[left], &ops[right]
 

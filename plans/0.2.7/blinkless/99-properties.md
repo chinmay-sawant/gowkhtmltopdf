@@ -1,8 +1,7 @@
 # Phase 99 - Paged flow and document structure
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 56 verified, 0 partial, 5 open. Counts below describe the initial catalog.
-> **Estimated effort:** XL across 6 families
+> **Status:** 57 verified, 4 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
 > **Priority:** P1
 
 ---
@@ -67,7 +66,7 @@ Nest two numbered lists with quotes and a reset across a page. Compare marker te
 - [x] **99.2.6** Verify [`list-style-image`](../../../documentation/blinkless-matrix.md#L444)
 - [x] **99.2.7** Verify [`list-style-position`](../../../documentation/blinkless-matrix.md#L445)
 - [x] **99.2.8** Verify [`list-style-type`](../../../documentation/blinkless-matrix.md#L446)
-- [ ] **99.2.9** Implement [`marker-side`](../../../documentation/blinkless-matrix.md#L463)
+- [~] **99.2.9** Implement [`marker-side`](../../../documentation/blinkless-matrix.md#L463) - partial: stored and validated; SVG-only upstream, no bake consumer here
 - [x] **99.2.10** Verify [`quotes`](../../../documentation/blinkless-matrix.md#L575)
 - [ ] Record the PDF result for the counters and generated text control and changed cases, including the test command and observed difference.
 
@@ -80,11 +79,11 @@ Move a heading and note onto page two. Inspect outline hierarchy, destination, r
 - [x] **99.3.1** Verify [`bookmark-label`](../../../documentation/blinkless-matrix.md#L121)
 - [x] **99.3.2** Verify [`bookmark-level`](../../../documentation/blinkless-matrix.md#L122)
 - [x] **99.3.3** Verify [`bookmark-state`](../../../documentation/blinkless-matrix.md#L123)
-- [ ] **99.3.4** Verify [`footnote-display`](../../../documentation/blinkless-matrix.md#L376)
-- [ ] **99.3.5** Verify [`footnote-policy`](../../../documentation/blinkless-matrix.md#L377)
+- [~] **99.3.4** Verify [`footnote-display`](../../../documentation/blinkless-matrix.md#L376) - partial: collector, display modes and in-flow placement verified; no per-page footnote area or separator
+- [~] **99.3.5** Verify [`footnote-policy`](../../../documentation/blinkless-matrix.md#L377) - partial: grouping and whole-group page move verified; no per-page footnote area
 - [x] **99.3.6** Implement [`link-parameters`](../../../documentation/blinkless-matrix.md#L442)
-- [ ] **99.3.7** Implement [`reading-flow`](../../../documentation/blinkless-matrix.md#L577)
-- [ ] **99.3.8** Implement [`reading-order`](../../../documentation/blinkless-matrix.md#L578)
+- [~] **99.3.7** Implement [`reading-flow`](../../../documentation/blinkless-matrix.md#L577) - partial: flex-visual, flex-flow, grid-rows, grid-columns and source-order verified; normal and grid-order semantics partial
+- [x] **99.3.8** Implement [`reading-order`](../../../documentation/blinkless-matrix.md#L578)
 - [x] **99.3.9** Verify [`string-set`](../../../documentation/blinkless-matrix.md#L671)
 - [ ] Record the PDF result for the navigation and reading order control and changed cases, including the test command and observed difference.
 
@@ -177,6 +176,19 @@ decoration-break port in `internal/layout/inline_decoration_break.go`. Still
 open: footnote collector and area, link-parameters substitution, reading-order
 structure sorting, string-set table, float-defer, shape-image-threshold,
 shape-inside and shape-padding consumers.
+
+#### Batch 4 evidence (2026-12-12, owner validation pending)
+
+Reading order now sorts structure children in `tagging.go` without
+renumbering MCIDs (paint allocates them later in paint order), verified
+by `TestPrintReadingOrder`. `reading-flow` is partial: flex-visual,
+flex-flow, grid-rows, grid-columns and source-order verified; explicit
+`normal` is indistinguishable from the initial value and `grid-order`
+semantics are not fully pinned. Footnote collector and in-flow placement
+landed (display modes, policy grouping, whole-group page move); there is
+still no per-page footnote area or separator, so both footnote rows stay
+partial. Margin-box `content:string(name)` consumption remains open: the
+css margin-box parser drops function tokens before layout sees them.
 
 ## Dependencies
 

@@ -13,6 +13,8 @@ const (
 	containerNoneKeyword = "none"
 	featInlineSize       = "inline-size"
 	featWidth            = "width"
+	featHeight           = "height"
+	featBlockSize        = "block-size"
 	unitRem              = "rem"
 )
 
@@ -35,7 +37,8 @@ type ContainerCond struct {
 }
 
 // SizeFeature is one container size query feature comparison.
-// Name is "width" or "inline-size". Op is "<", ">", "<=", ">=", or "=".
+// Name is "width", "inline-size", "height", or "block-size". Op is "<", ">",
+// "<=", ">=", or "=".
 // For min-/max- forms, Op is ">=" or "<=" respectively.
 type SizeFeature struct {
 	Name  string
@@ -46,25 +49,37 @@ type SizeFeature struct {
 
 // Matches reports whether cond holds for a container whose content-box
 // inline size is inlineSizePt and whose used font-size is fontSizePt (for em).
+// Height and block-size features never match here: the caller supplied no
+// block size. Use MatchesWithSize when the container has one.
 func (c ContainerCond) Matches(inlineSizePt, fontSizePt float64) bool {
+	return c.MatchesWithSize(inlineSizePt, -1, fontSizePt)
+}
+
+// MatchesWithSize reports whether cond holds for a container with the given
+// content-box inline and block sizes in points and used font-size (for em).
+// A negative blockSizePt means the container has no block axis (an
+// inline-size container, or an unknown height), so height and block-size
+// features do not match. The media-query path shares SizeFeature parsing
+// and matchesAxis; this entry point is the container-query form.
+func (c ContainerCond) MatchesWithSize(inlineSizePt, blockSizePt, fontSizePt float64) bool {
 	switch c.Kind {
 	case condKindFeat:
-		return c.Feat != nil && c.Feat.matches(inlineSizePt, fontSizePt)
+		return c.Feat != nil && c.Feat.matchesWithSize(inlineSizePt, blockSizePt, fontSizePt)
 	case condKindNot:
-		return len(c.Kids) > 0 && !c.Kids[0].Matches(inlineSizePt, fontSizePt)
+		return len(c.Kids) > 0 && !c.Kids[0].MatchesWithSize(inlineSizePt, blockSizePt, fontSizePt)
 	case condKindAnd:
-		return matchAllKids(c.Kids, inlineSizePt, fontSizePt)
+		return matchAllKids(c.Kids, inlineSizePt, blockSizePt, fontSizePt)
 	case condKindOr:
-		return matchAnyKid(c.Kids, inlineSizePt, fontSizePt)
+		return matchAnyKid(c.Kids, inlineSizePt, blockSizePt, fontSizePt)
 	default:
 		return false
 	}
 }
 
 // matchAllKids reports whether every kid matches (false when there are none).
-func matchAllKids(kids []ContainerCond, inlineSizePt, fontSizePt float64) bool {
+func matchAllKids(kids []ContainerCond, inlineSizePt, blockSizePt, fontSizePt float64) bool {
 	for _, k := range kids {
-		if !k.Matches(inlineSizePt, fontSizePt) {
+		if !k.MatchesWithSize(inlineSizePt, blockSizePt, fontSizePt) {
 			return false
 		}
 	}
@@ -73,9 +88,9 @@ func matchAllKids(kids []ContainerCond, inlineSizePt, fontSizePt float64) bool {
 }
 
 // matchAnyKid reports whether any kid matches.
-func matchAnyKid(kids []ContainerCond, inlineSizePt, fontSizePt float64) bool {
+func matchAnyKid(kids []ContainerCond, inlineSizePt, blockSizePt, fontSizePt float64) bool {
 	for _, k := range kids {
-		if k.Matches(inlineSizePt, fontSizePt) {
+		if k.MatchesWithSize(inlineSizePt, blockSizePt, fontSizePt) {
 			return true
 		}
 	}
@@ -83,10 +98,16 @@ func matchAnyKid(kids []ContainerCond, inlineSizePt, fontSizePt float64) bool {
 	return false
 }
 
-func (f SizeFeature) matches(inlineSizePt, fontSizePt float64) bool {
+func (f SizeFeature) matchesWithSize(inlineSizePt, blockSizePt, fontSizePt float64) bool {
 	switch f.Name {
 	case featWidth, featInlineSize:
 		return f.matchesAxis(inlineSizePt, fontSizePt)
+	case featHeight, featBlockSize:
+		if blockSizePt < 0 {
+			return false
+		}
+
+		return f.matchesAxis(blockSizePt, fontSizePt)
 	default:
 		return false
 	}
@@ -521,22 +542,12 @@ func parseSizeFeature(inner string) (SizeFeature, bool) {
 			return SizeFeature{}, false //nolint:exhaustruct // intentional zero-value fields
 		}
 
-		switch name {
-		case "min-width", "min-inline-size":
-			feat := featWidth
-			if strings.HasSuffix(name, featInlineSize) {
-				feat = featInlineSize
-			}
-
-			return SizeFeature{Name: feat, Op: ">=", Value: val, Unit: unit}, true
-		case "max-width", "max-inline-size":
-			feat := featWidth
-			if strings.HasSuffix(name, featInlineSize) {
-				feat = featInlineSize
-			}
-
-			return SizeFeature{Name: feat, Op: "<=", Value: val, Unit: unit}, true
-		case featWidth, featInlineSize:
+		switch {
+		case strings.HasPrefix(name, "min-") && isSizeFeatureName(strings.TrimPrefix(name, "min-")):
+			return SizeFeature{Name: strings.TrimPrefix(name, "min-"), Op: ">=", Value: val, Unit: unit}, true
+		case strings.HasPrefix(name, "max-") && isSizeFeatureName(strings.TrimPrefix(name, "max-")):
+			return SizeFeature{Name: strings.TrimPrefix(name, "max-"), Op: "<=", Value: val, Unit: unit}, true
+		case isSizeFeatureName(name):
 			return SizeFeature{Name: name, Op: "=", Value: val, Unit: unit}, true
 		default:
 			return SizeFeature{}, false //nolint:exhaustruct // intentional zero-value fields
@@ -676,19 +687,31 @@ func isRangeUnitChar(c byte) bool {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '%'
 }
 
+// isSizeFeatureName reports whether name is a container/media size feature
+// this engine answers: width and inline-size on one axis, height and
+// block-size on the other.
+func isSizeFeatureName(name string) bool {
+	switch name {
+	case featWidth, featInlineSize, featHeight, featBlockSize:
+		return true
+	default:
+		return false
+	}
+}
+
 // rangeFeatureFromTokens matches the two supported 3-token range forms:
 // name op num  OR  num op name (flipped to name op num).
 func rangeFeatureFromTokens(toks []rangeTok) (SizeFeature, bool) {
 	if toks[0].kind == "ident" && toks[2].kind == "num" {
 		name := toks[0].val
-		if name == featWidth || name == featInlineSize {
+		if isSizeFeatureName(name) {
 			return SizeFeature{Name: name, Op: toks[1].val, Value: toks[2].num, Unit: toks[2].unit}, true
 		}
 	}
 
 	if toks[0].kind == "num" && toks[2].kind == "ident" {
 		name := toks[2].val
-		if name == featWidth || name == featInlineSize {
+		if isSizeFeatureName(name) {
 			// flip: 20em < width  →  width > 20em
 			op := flipOp(toks[1].val)
 			if op != "" {

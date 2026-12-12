@@ -48,6 +48,60 @@ func (e *engine) zIndexApplies(node *html.Node, sty ResolvedStyle) ResolvedStyle
 	return sty
 }
 
+// relativeInsetDelta returns the paint offset for a position:relative box:
+// left over right and top over bottom, with percentages resolved against
+// the containing block. Block-level relatives apply it in applyRelativeOffset
+// (flex.go) from finishBuiltBox. Inline-level boxes never reach that path:
+// a span flattens into inline items and an inline image or inline-block is
+// relocated onto its line by emitInlineText, emitInlineImage and
+// emitInlineBlock, each of which recomputes the box position from the line
+// cursor and so cancels or never sees the offset.
+//
+// Integrator wiring (shared patch, exact): stamp this delta on the inline
+// item at collect time, where the containing width is known, and add it at
+// emit time without moving the line cursor.
+//   - inline.go: add relDX, relDY float64 to inlineItem.
+//   - inline_collect.go collectInlineSpan: after collecting children, if
+//     sty.Position is relative, add relativeInsetDelta(sty, e.inlineCBW,
+//     e.containingBlockHeight()) to relDX/relDY of every new item. Do the
+//     same in collectImageItem and collectInlineBlockItem for the single
+//     item they append (nested spans accumulate with +=).
+//   - inline_collect.go inlineChromeApplies: drop the Position != static
+//     condition on the parent, or a relative span keeps no background or
+//     border chrome at all. Absolute inline spans flatten here too, so
+//     judge that case when applying.
+//   - inline_paint.go emitInlineText: paint chrome and runs at
+//     leftX+item.relDX and baseline+item.relDY; advance the cursor from
+//     the unshifted leftX as today.
+//   - inline_image.go emitInlineImage: paint borders and bitmap at the
+//     shifted leftX/top; keep the cursor advance from the unshifted leftX.
+//   - inline_paint.go emitInlineBlock: add item.relDX/relDY to dx/dy.
+//     finishBuiltBox already shifted the throwaway build by the same
+//     delta, and dx cancels it today; adding the delta back restores the
+//     relative offset on the line.
+func (e *engine) relativeInsetDelta(sty ResolvedStyle, cbW, cbH float64) (float64, float64) {
+	if sty.Position != positionRelative {
+		return 0, 0
+	}
+
+	resolved := e.resolveInsetPercents(sty, cbW, cbH)
+	dx, dy := 0.0, 0.0
+
+	if !resolved.LeftAuto {
+		dx = e.scalePt(resolved.Left)
+	} else if !resolved.RightAuto {
+		dx = -e.scalePt(resolved.Right)
+	}
+
+	if !resolved.TopAuto {
+		dy = e.scalePt(resolved.Top)
+	} else if !resolved.BottomAuto {
+		dy = -e.scalePt(resolved.Bottom)
+	}
+
+	return dx, dy
+}
+
 // absFrame is the containing block an absolute descendant resolves against:
 // the padding box of the nearest positioned ancestor, as page coordinates.
 type absFrame struct {

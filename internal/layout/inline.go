@@ -69,6 +69,10 @@ type inlineItem struct {
 	blockBox *box
 	opStart  int
 	opEnd    int
+	// relDX/relDY is the position:relative paint offset stamped at
+	// collect time. Paint shifts by it; the line cursor never moves.
+	relDX float64
+	relDY float64
 }
 
 func (e *engine) collectAndPrepareInlineItems(
@@ -95,6 +99,9 @@ func (e *engine) collectAndPrepareInlineItems(
 	e.applyTextFit(items, blockStyle, contentW)
 
 	items = e.applyWhiteSpaceTrim(items, blockStyle)
+
+	leadBreak, trailBreak := e.wordSpaceRunEdgeBreaks(nodes)
+	e.guardWordSpaceItems(items, leadBreak, trailBreak)
 
 	return items
 }
@@ -345,6 +352,8 @@ func (e *engine) layoutInlineFloats(
 
 	idx := 0
 	consecHyphenLines := 0
+	segEnd := -1
+	segW := 0.0
 
 	for idx < len(items) {
 		lineX, lineW := e.lineBounds(floats, inside, contentX, contentW, leftY)
@@ -383,9 +392,35 @@ func (e *engine) layoutInlineFloats(
 			}
 		}
 
+		// text-wrap-style balance/pretty: cap the pack width for this
+		// forced-break segment. Alignment keeps the full line width.
+		fullLineW := lineW
+		capped := false
+
+		if balanceCanApply(floats, clampLimit, blockStyle) || prettyCanApply(floats, clampLimit, blockStyle) {
+			if idx >= segEnd {
+				segEnd = inlineSegmentEnd(items, idx)
+
+				if balanceCanApply(floats, clampLimit, blockStyle) {
+					segW = e.balanceSegmentWidth(items, idx, lineW)
+				} else {
+					segW = prettyLineWidth(items[idx:segEnd], lineW, pxToPt(1)*e.scale)
+				}
+			}
+
+			if segW > 0 && segW < lineW {
+				lineW = segW
+				capped = true
+			}
+		}
+
 		idx, lineX, lineW, leftY = e.packInlineLine(
 			&items, start, lineX, lineW, leftY, contentX, contentW, floats, blockHyphen,
 		)
+
+		if capped {
+			lineW = fullLineW
+		}
 
 		end := idx
 
@@ -1157,6 +1192,8 @@ func (e *engine) emitLine( //nolint:funlen
 		line = e.coalesceTextItems(line)
 	}
 
+	overflowTruncated := e.applyTextOverflowMarker(line, availW)
+
 	trimStart, trimEnd := textBoxTrimFlags(blockStyle, firstLine, lastLine)
 	lineH, baseline := e.lineMetrics(line, lineY, blockStyle, trimStart, trimEnd)
 
@@ -1179,7 +1216,18 @@ func (e *engine) emitLine( //nolint:funlen
 		trimLead = e.textSpacingTrimLeading(line[0].style, line[0].text)
 	}
 
-	alignW := totalW - hang - trimLead
+	hangTrail := 0.0
+	trimTrail := 0.0
+
+	if !overflowTruncated && len(line) > 0 {
+		last := &line[len(line)-1]
+		if last.style != nil && last.text != "" && !last.img && last.blockBox == nil {
+			hangTrail = e.hangingPunctuationTrailingWidth(last.style, last.text, lastLine)
+			trimTrail = e.textSpacingTrimTrailing(last.style, last.text)
+		}
+	}
+
+	alignW := totalW - hang - trimLead - hangTrail - trimTrail
 	if alignW < 0 {
 		alignW = 0
 	}
@@ -1233,7 +1281,13 @@ func (e *engine) emitLineItems(boxNode *box, line []inlineItem, leftX, baseline,
 		case item.img:
 			leftX = e.emitInlineImage(item, leftX, lineY, lineH, baseline, justifyGap, idx < len(line)-1, &und)
 		default:
-			leftX = e.emitInlineText(item, leftX, lineY, lineH, baseline, justifyGap, idx < len(line)-1, &und)
+			itemBaseline := baseline
+
+			if annot, _ := rubyAnnotStamp(item.style); annot {
+				itemBaseline = e.rubyAnnotBaseline(item, lineY, lineH)
+			}
+
+			leftX = e.emitInlineText(item, leftX, lineY, lineH, itemBaseline, justifyGap, idx < len(line)-1, &und)
 		}
 		e.popInlineBlend(&blendScope)
 
@@ -1355,6 +1409,7 @@ func (e *engine) lineMetrics( //nolint:funlen
 	line []inlineItem, lineY float64, block *ResolvedStyle, trimStart, trimEnd bool,
 ) (float64, float64) {
 	maxAscent, maxDescent := 0.0, 0.0
+	annotOverH, annotUnderH := 0.0, 0.0
 	edgeStyle := block
 
 	// Explicit inline sizing needs the parent's line box even when every
@@ -1409,6 +1464,18 @@ func (e *engine) lineMetrics( //nolint:funlen
 
 		itemAscent, itemDescent = e.lineFitEdgeContribution(item, itemAscent, itemDescent)
 
+		if annot, under := rubyAnnotStamp(item.style); annot {
+			annotH := itemAscent + itemDescent
+
+			if under {
+				if annotH > annotUnderH {
+					annotUnderH = annotH
+				}
+			} else if annotH > annotOverH {
+				annotOverH = annotH
+			}
+		}
+
 		if itemAscent > maxAscent {
 			maxAscent = itemAscent
 		}
@@ -1417,6 +1484,12 @@ func (e *engine) lineMetrics( //nolint:funlen
 			maxDescent = itemDescent
 		}
 	}
+
+	// Ruby annotations stack outside the base ascent/descent: the line box
+	// reserves the full annotation height above (over) or below (under),
+	// matching RubyLineBoxGrowth in ruby_props.go.
+	maxAscent += annotOverH
+	maxDescent += annotUnderH
 
 	lineH := maxAscent + maxDescent
 	if lineH <= 0 {

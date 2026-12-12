@@ -814,3 +814,106 @@ func TestPrintPositionPercentUnknownHeight(t *testing.T) {
 		t.Errorf("unknown height: %+v, want %+v", got.Fills[0], want.rect())
 	}
 }
+
+// Inline relative offsets move the item without moving the cursor (P4:
+// relDX/relDY stamped at collect time, applied at emit time; see
+// relativeInsetDelta in style_position_stacking.go). Block relatives pass
+// TestPrintPositionRelative. A relative span moves its text but not the
+// following text, an inline image moves by its offsets from its static
+// line position, and an inline-block keeps its offset on the line.
+func TestPrintPositionInlineRelative(t *testing.T) {
+	t.Parallel()
+
+	// Span: its text baseline moves with the box, the following block's
+	// text stays put. Separate blocks keep the runs unmerged.
+	const spanRules = "span{position:relative;left:10pt;top:5pt}"
+
+	const spanBody = "<div><span>ink</span></div><div>tail</div>"
+
+	control := printBoxOps(t, "span{position:static}", spanBody, true)
+	moved := printBoxOps(t, spanRules, spanBody, true)
+
+	if len(control.Texts) != 2 || len(moved.Texts) != 2 {
+		t.Fatalf("span texts control %v moved %v", control.Texts, moved.Texts)
+	}
+
+	if dx := moved.Texts[0].X - control.Texts[0].X; math.Abs(dx-10) > 0.01 {
+		t.Errorf("span text dx %g, want 10 (%+v vs %+v)", dx, moved.Texts[0], control.Texts[0])
+	}
+
+	if dy := control.Texts[0].Y - moved.Texts[0].Y; math.Abs(dy-5) > 0.01 {
+		t.Errorf("span text dy %g, want 5 down (%+v vs %+v)", dy, moved.Texts[0], control.Texts[0])
+	}
+
+	if moved.Texts[1].X != control.Texts[1].X || moved.Texts[1].Y != control.Texts[1].Y {
+		t.Errorf("tail text moved: %+v vs control %+v", moved.Texts[1], control.Texts[1])
+	}
+
+	// Inline image inside #cb: static position x 15, top 25, so the
+	// relative offsets land at x 24, top 32.
+	logo, err := os.ReadFile("../../testdata/golden/logo.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	image := `<img src="data:image/png;base64,` + base64.StdEncoding.EncodeToString(logo) + `">`
+	imgOps := posOps(t, "#cb img{width:30pt;height:20pt;position:relative;left:9pt;top:7pt}",
+		`<div id="cb">`+image+`</div>`, 1)
+
+	wantImg := pdf.ImageBox{X: 24, Y: posPageH - 32 - 20, W: 30, H: 20}
+	if len(imgOps.Images) != 1 || math.Abs(imgOps.Images[0].X-wantImg.X) > 0.01 ||
+		math.Abs(imgOps.Images[0].Y-wantImg.Y) > 0.01 {
+		t.Errorf("inline relative image: %v, want %+v", imgOps.Images, wantImg)
+	}
+
+	// Inline-block: fill moves 9pt right and 7pt down from its line spot
+	// at the content origin, the following line does not move.
+	ibControl := printBoxOps(t, ".ib{display:inline-block;width:30pt;height:20pt;background:red}",
+		`<div><div class="ib"></div></div><aside>next</aside>`, true)
+	ibMoved := printBoxOps(t, ".ib{display:inline-block;width:30pt;height:20pt;background:red;position:relative;left:9pt;top:7pt}",
+		`<div><div class="ib"></div></div><aside>next</aside>`, true)
+
+	if len(ibControl.Fills) != 1 || len(ibMoved.Fills) != 1 {
+		t.Fatalf("inline-block fills control %v moved %v", ibControl.Fills, ibMoved.Fills)
+	}
+
+	if dx := ibMoved.Fills[0].X - ibControl.Fills[0].X; math.Abs(dx-9) > 0.01 {
+		t.Errorf("inline-block dx %g, want 9 (%+v vs %+v)", dx, ibMoved.Fills[0], ibControl.Fills[0])
+	}
+
+	if dy := ibControl.Fills[0].Y - ibMoved.Fills[0].Y; math.Abs(dy-7) > 0.01 {
+		t.Errorf("inline-block dy %g, want 7 (%+v vs %+v)", dy, ibMoved.Fills[0], ibControl.Fills[0])
+	}
+
+	if len(ibControl.Texts) != 1 || len(ibMoved.Texts) != 1 || ibMoved.Texts[0] != ibControl.Texts[0] {
+		t.Errorf("next line moved: %v vs control %v", ibMoved.Texts, ibControl.Texts)
+	}
+}
+
+// Skipped until P5 lands: stacking contexts stamp their parent chain
+// (see the paintOrderBefore blocker note in paint_order.go). A child
+// stacking context paints inside its parent context: A1 at z-index 9999
+// (or -5) still paints between A and the sibling B at z-index 2. The
+// flat sort stamps A1 with its own z-index and orders it outside A.
+func TestPrintPositionNestedStackingDeferred(t *testing.T) {
+	t.Parallel()
+
+	t.Skip("P5 not landed: op carries only innermost context (flat sort stamps " +
+		"the child context with its own z-index); needs stamp-time context parent ids")
+
+	const body = `<div id="a"><div id="a1"></div></div><div id="b"></div>`
+
+	const rules = "#a{position:absolute;z-index:1;width:30pt;height:20pt;background:red}" +
+		"#b{position:absolute;z-index:2;width:30pt;height:20pt;background:blue}" +
+		"#a1{position:absolute;width:30pt;height:20pt;background:lime}"
+
+	for _, testCase := range []struct{ name, a1z string }{
+		{"child high z stays inside parent", "z-index:9999"},
+		{"child negative z stays inside parent", "z-index:-5"},
+	} {
+		ops := printBoxOps(t, rules+"#a1{"+testCase.a1z+"}", body, true)
+		if got := posFillColors(ops.Fills); got != "rgb" {
+			t.Errorf("%s: paint order %q, want %q (fills %v)", testCase.name, got, "rgb", ops.Fills)
+		}
+	}
+}

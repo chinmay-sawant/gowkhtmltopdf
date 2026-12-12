@@ -832,30 +832,7 @@ func (e *engine) measureMulticolChildHeight(n *html.Node, availW float64) float6
 // emitColumnRules paints the column rules between columns for one multicol
 // line. The rule is centered in the gap and spans lineH.
 func (e *engine) emitColumnRules(style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64) {
-	if e == nil || e.noEmit || nCols <= 1 || lineH <= 0 {
-		return
-	}
-
-	if style.ColumnRuleStyle == "" || style.ColumnRuleStyle == cssDisplayNone {
-		return
-	}
-
-	ruleW := e.scalePt(style.ColumnRuleWidth)
-	if ruleW <= 0 {
-		return
-	}
-
-	var col [3]float64
-	if style.ColumnRuleColorSet {
-		col = style.ColumnRuleColor
-	} else {
-		col = style.Color
-	}
-
-	for i := 0; i < nCols-1; i++ {
-		ruleX := contentX + float64(i+1)*(colW+gap) - gap/2
-		e.emitBorderLine(ruleX, yTop, 0, lineH, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
-	}
+	e.paintColumnRules(style, contentX, colW, gap, nCols, yTop, lineH)
 }
 
 // --- float-defer (99.5.3) ---

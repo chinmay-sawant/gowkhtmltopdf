@@ -1,0 +1,1015 @@
+package layout
+
+import (
+	"strings"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
+)
+
+// Named flows and wrapping (phase 102.7, rows 102.7.1 to 102.7.12):
+// box-snap, continue, copy-into, flow-from, flow-into, flow-tolerance,
+// region-fragment, wrap-after, wrap-before, wrap-flow, wrap-inside and
+// wrap-through.
+//
+// This file is the storage, validation and planning layer only. It has no
+// local layout consumer today: ResolvedStyle (style.go) carries none of
+// these fields, the cascade does not route these names, and no layout,
+// inline or paint code reads them. A valid declaration therefore changes
+// no PDF output yet, and the convert tests pin that invariant instead of
+// claiming an effect. Counted as Verified only after the hooks below
+// land; until then every row in this family stays Open here.
+//
+// Upstream Blinkless at 12057074894d (module
+// github.com/chinmay-sawant/blinkless) already has real consumers for
+// most of the family: named_flow.go (flow-into, flow-from,
+// region-fragment), wrap_break.go plus inline_collect.go and
+// flex_lines.go (wrap-before, wrap-after, wrap-inside), exclusion.go
+// (wrap-flow, wrap-through), masonry_tolerance.go plus grid_masonry.go
+// (flow-tolerance) and continue_clamp.go (continue). Two names are
+// storage only upstream: box-snap lives in declared_fields.go and
+// declared_draft.go with no consumer in draft_layout.go or elsewhere,
+// and copy-into is stored in declared_fields.go and exported as named
+// copies by frag_outline.go (CopiedFragments), which is an outline
+// export, not a flow layout consumer. The grammars below follow the
+// upstream parsers named_flow.go, wrap_break.go, exclusion.go,
+// masonry_tolerance.go, continue_clamp.go, declared_draft.go and
+// declared_frag.go, with two allocation differences: keyword matches use
+// EqualFold and return interned constants instead of a lowered copy,
+// and custom idents are returned as subslices of the declared value.
+//
+// Wiring the integrator asked for, in shared files this change must not
+// touch:
+//
+//  1. style.go: add the NamedFlowStyle fields (strings only, plus the
+//     existing intern and equality handling for the style group).
+//  2. style_cascade.go: route the 12 names in validCascadeValue to
+//     ValidNamedFlowCascadeValue, so a malformed later declaration
+//     cannot win over an earlier valid one.
+//  3. style_properties.go: route the 12 names to ApplyNamedFlowProps.
+//  4. Layout consumers: a named-flow relocation pass modelled on
+//     upstream named_flow.go, wrap-break hooks in inline collection,
+//     exclusion sides in float placement, masonry slack in grid
+//     placement, and the continue line clamp. PlanNamedFlows below is
+//     the reference semantics for the fragment order those hooks need.
+//
+// Allocation rules for this file: validators scan the value in place and
+// store interned keywords or subslices, never a rebuilt string. The
+// planner appends fragments to a caller owned slice and region space to
+// a caller owned scratch slice, so a caller with spare capacity pays no
+// heap cost per fragment. Nothing here runs in a pagination hot path.
+
+// Property names owned by this file.
+const (
+	namedFlowBoxSnapProp        = "box-snap"
+	namedFlowContinueProp       = "continue"
+	namedFlowCopyIntoProp       = "copy-into"
+	namedFlowFlowFromProp       = "flow-from"
+	namedFlowFlowIntoProp       = "flow-into"
+	namedFlowFlowToleranceProp  = "flow-tolerance"
+	namedFlowRegionFragmentProp = "region-fragment"
+	namedFlowWrapAfterProp      = "wrap-after"
+	namedFlowWrapBeforeProp     = "wrap-before"
+	namedFlowWrapFlowProp       = "wrap-flow"
+	namedFlowWrapInsideProp     = "wrap-inside"
+	namedFlowWrapThroughProp    = "wrap-through"
+)
+
+// Keyword constants. Parsers return these interned values for keyword
+// input, so storing a keyword never allocates.
+const (
+	namedFlowKeywordNone         = "none"
+	namedFlowKeywordBlockStart   = "block-start"
+	namedFlowKeywordBlockEnd     = "block-end"
+	namedFlowKeywordCenter       = "center"
+	namedFlowKeywordBaseline     = "baseline"
+	namedFlowKeywordLastBaseline = "last-baseline"
+	namedFlowKeywordNormal       = "normal"
+	namedFlowKeywordDiscard      = "discard"
+	namedFlowKeywordCollapse     = "collapse"
+	namedFlowKeywordWebkitLegacy = "-webkit-legacy"
+	namedFlowKeywordInfinite     = "infinite"
+	namedFlowKeywordBreak        = "break"
+	namedFlowKeywordElement      = "element"
+	namedFlowKeywordContent      = "content"
+	namedFlowKeywordText         = "text"
+	namedFlowKeywordLine         = "line"
+	namedFlowKeywordAvoid        = "avoid"
+	namedFlowKeywordAvoidLine    = "avoid-line"
+	namedFlowKeywordFlex         = "flex"
+	namedFlowKeywordAvoidFlex    = "avoid-flex"
+	namedFlowKeywordBoth         = "both"
+	namedFlowKeywordStart        = "start"
+	namedFlowKeywordEnd          = "end"
+	namedFlowKeywordMinimum      = "minimum"
+	namedFlowKeywordMaximum      = "maximum"
+	namedFlowKeywordClear        = "clear"
+	namedFlowKeywordWrap         = "wrap"
+	namedFlowKeywordAttrPrefix   = "attr("
+	namedFlowKeywordDefault      = "default"
+	namedFlowMaxCopyIntoEntries  = 8
+	namedFlowEpsilon             = 1e-9
+)
+
+// NamedFlowStyle is the proposed string only store for the 12 names.
+// Empty means the initial value for every field except box-snap,
+// continue, copy-into and flow-tolerance, whose parsers keep the
+// canonical keyword ("none", "normal") so an explicit initial keyword
+// stays visible in the store. FlowIntoKind is "element" or empty:
+// content and none both store empty, matching the upstream boolean.
+type NamedFlowStyle struct {
+	BoxSnap        string
+	Continue       string
+	CopyInto       string
+	FlowTolerance  string
+	RegionFragment string
+	WrapAfter      string
+	WrapBefore     string
+	WrapFlow       string
+	WrapInside     string
+	WrapThrough    string
+	FlowInto       string
+	FlowIntoKind   string
+	FlowFrom       string
+}
+
+// namedFlowIsWide reports whether term is a CSS-wide keyword, compared
+// without building a lowered copy.
+func namedFlowIsWide(term string) bool {
+	switch {
+	case strings.EqualFold(term, "initial"), strings.EqualFold(term, "inherit"),
+		strings.EqualFold(term, "unset"), strings.EqualFold(term, "revert"),
+		strings.EqualFold(term, "revert-layer"):
+		return true
+	default:
+		return false
+	}
+}
+
+func namedFlowIsSpace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\f'
+}
+
+// namedFlowTokens splits value into whitespace separated subslices
+// stored in toks and returns the full token count, which may exceed
+// len(toks). It never allocates.
+func namedFlowTokens(value string, toks []string) int {
+	count := 0
+	idx := 0
+
+	for idx < len(value) {
+		for idx < len(value) && namedFlowIsSpace(value[idx]) {
+			idx++
+		}
+
+		if idx >= len(value) {
+			break
+		}
+
+		start := idx
+
+		for idx < len(value) && !namedFlowIsSpace(value[idx]) {
+			idx++
+		}
+
+		if count < len(toks) {
+			toks[count] = value[start:idx]
+		}
+
+		count++
+	}
+
+	return count
+}
+
+// namedFlowIdentUsable reports whether ident is a flow custom ident:
+// a valid CSS ident that is not none, default or a wide keyword,
+// following upstream flowIdentUsable in named_flow.go.
+func namedFlowIdentUsable(ident string) bool {
+	if !css.IsIdentToken(ident) {
+		return false
+	}
+
+	if strings.EqualFold(ident, namedFlowKeywordNone) ||
+		strings.EqualFold(ident, namedFlowKeywordDefault) {
+		return false
+	}
+
+	return !namedFlowIsWide(ident)
+}
+
+// ParseBoxSnapValue parses box-snap: none | block-start | block-end |
+// center | baseline | last-baseline. A wide keyword parses to the
+// empty reset sentinel. Upstream storage is declared_draft.go
+// (normalizeDraftDeclared); upstream has no layout consumer for it.
+func ParseBoxSnapValue(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return "", false
+	}
+
+	if namedFlowIsWide(trimmed) {
+		return "", true
+	}
+
+	switch {
+	case strings.EqualFold(trimmed, namedFlowKeywordNone):
+		return namedFlowKeywordNone, true
+	case strings.EqualFold(trimmed, namedFlowKeywordBlockStart):
+		return namedFlowKeywordBlockStart, true
+	case strings.EqualFold(trimmed, namedFlowKeywordBlockEnd):
+		return namedFlowKeywordBlockEnd, true
+	case strings.EqualFold(trimmed, namedFlowKeywordCenter):
+		return namedFlowKeywordCenter, true
+	case strings.EqualFold(trimmed, namedFlowKeywordBaseline):
+		return namedFlowKeywordBaseline, true
+	case strings.EqualFold(trimmed, namedFlowKeywordLastBaseline):
+		return namedFlowKeywordLastBaseline, true
+	default:
+		return "", false
+	}
+}
+
+// ParseContinueValue parses continue: normal | discard | collapse |
+// -webkit-legacy. A wide keyword parses to the empty reset sentinel.
+// Upstream applyContinueProps in continue_clamp.go stores these tokens
+// and clamps lines only for collapse, discard and the webkit legacy
+// vertical box case.
+func ParseContinueValue(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return "", false
+	}
+
+	if namedFlowIsWide(trimmed) {
+		return "", true
+	}
+
+	switch {
+	case strings.EqualFold(trimmed, namedFlowKeywordNormal):
+		return namedFlowKeywordNormal, true
+	case strings.EqualFold(trimmed, namedFlowKeywordDiscard):
+		return namedFlowKeywordDiscard, true
+	case strings.EqualFold(trimmed, namedFlowKeywordCollapse):
+		return namedFlowKeywordCollapse, true
+	case strings.EqualFold(trimmed, namedFlowKeywordWebkitLegacy):
+		return namedFlowKeywordWebkitLegacy, true
+	default:
+		return "", false
+	}
+}
+
+// namedFlowCopyEntries scans a copy-into comma list into name and level
+// subslices, at most namedFlowMaxCopyIntoEntries entries. Each entry is
+// one custom ident and one level: element, content, text or
+// attr(ident) with no space inside the parentheses. ok is false for an
+// empty entry, a bad ident, a bad level or too many entries. The value
+// must already be trimmed and must not be none or a wide keyword.
+func namedFlowCopyEntries(value string, entries *[namedFlowMaxCopyIntoEntries][2]string) (int, bool) {
+	count := 0
+	rest := value
+
+	for {
+		item := rest
+		more := false
+
+		if comma := strings.IndexByte(rest, ','); comma >= 0 {
+			item, rest, more = rest[:comma], rest[comma+1:], true
+		}
+
+		var toks [2]string
+
+		if namedFlowTokens(item, toks[:]) != 2 || !namedFlowCopyNameUsable(toks[0]) ||
+			!namedFlowCopyLevelOK(toks[1]) {
+			return 0, false
+		}
+
+		if count >= len(entries) {
+			return 0, false
+		}
+
+		entries[count] = toks
+		count++
+
+		if !more {
+			break
+		}
+	}
+
+	return count, count > 0
+}
+
+// namedFlowCopyNameUsable mirrors upstream isCSSIdent in
+// declared_frag.go: a valid ident that is not none or wide.
+func namedFlowCopyNameUsable(ident string) bool {
+	if !css.IsIdentToken(ident) || strings.EqualFold(ident, namedFlowKeywordNone) {
+		return false
+	}
+
+	return !namedFlowIsWide(ident)
+}
+
+func namedFlowCopyLevelOK(token string) bool {
+	switch {
+	case strings.EqualFold(token, namedFlowKeywordElement),
+		strings.EqualFold(token, namedFlowKeywordContent),
+		strings.EqualFold(token, namedFlowKeywordText):
+		return true
+	}
+
+	prefix := len(namedFlowKeywordAttrPrefix)
+	if len(token) <= prefix || token[len(token)-1] != ')' ||
+		!strings.EqualFold(token[:prefix], namedFlowKeywordAttrPrefix) {
+		return false
+	}
+
+	return namedFlowCopyNameUsable(token[prefix : len(token)-1])
+}
+
+// ParseCopyIntoValue parses copy-into: none | <ident> <level> [, ...]
+// with at most 8 entries, following upstream normalizeCopyInto in
+// declared_frag.go. The stored form is the trimmed declared value as a
+// subslice; upstream rebuilds a joined canonical string, which this
+// layer avoids for allocation reasons. A wide keyword parses to the
+// empty reset sentinel.
+func ParseCopyIntoValue(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return "", false
+	}
+
+	if namedFlowIsWide(trimmed) {
+		return "", true
+	}
+
+	if strings.EqualFold(trimmed, namedFlowKeywordNone) {
+		return namedFlowKeywordNone, true
+	}
+
+	var entries [namedFlowMaxCopyIntoEntries][2]string
+
+	if _, ok := namedFlowCopyEntries(trimmed, &entries); !ok {
+		return "", false
+	}
+
+	return trimmed, true
+}
+
+// ParseFlowIntoValue parses flow-into: none | <custom-ident>
+// [element | content]? following upstream parseFlowInto in
+// named_flow.go. none and wide keywords parse to an empty ident that
+// still reports ok. element reports true only for the element
+// keyword; the second keyword defaults to content.
+func ParseFlowIntoValue(value string) (string, bool, bool) {
+	var toks [2]string
+
+	count := namedFlowTokens(value, toks[:])
+	if count == 0 || count > 2 {
+		return "", false, false
+	}
+
+	if count == 1 && namedFlowIsWide(toks[0]) {
+		return "", false, true
+	}
+
+	if count == 1 && strings.EqualFold(toks[0], namedFlowKeywordNone) {
+		return "", false, true
+	}
+
+	if !namedFlowIdentUsable(toks[0]) {
+		return "", false, false
+	}
+
+	element := false
+
+	if count == 2 {
+		switch {
+		case strings.EqualFold(toks[1], namedFlowKeywordElement):
+			element = true
+		case strings.EqualFold(toks[1], namedFlowKeywordContent):
+			element = false
+		default:
+			return "", false, false
+		}
+	}
+
+	return toks[0], element, true
+}
+
+// ParseFlowFromValue parses the flow-from value none |
+// <custom-ident>. none and wide keywords parse to an empty
+// ident that still reports ok, following upstream parseFlowFrom in
+// named_flow.go.
+func ParseFlowFromValue(value string) (string, bool) {
+	var toks [1]string
+
+	count := namedFlowTokens(value, toks[:])
+	if count != 1 {
+		return "", false
+	}
+
+	if namedFlowIsWide(toks[0]) || strings.EqualFold(toks[0], namedFlowKeywordNone) {
+		return "", true
+	}
+
+	if !namedFlowIdentUsable(toks[0]) {
+		return "", false
+	}
+
+	return toks[0], true
+}
+
+// ParseRegionFragmentValue parses region-fragment: auto | break. auto
+// and wide keywords store empty, following upstream
+// parseRegionFragment in named_flow.go.
+func ParseRegionFragmentValue(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return "", false
+	}
+
+	if namedFlowIsWide(trimmed) || strings.EqualFold(trimmed, "auto") {
+		return "", true
+	}
+
+	if strings.EqualFold(trimmed, namedFlowKeywordBreak) {
+		return namedFlowKeywordBreak, true
+	}
+
+	return "", false
+}
+
+// ParseFlowToleranceValue parses flow-tolerance: normal |
+// <length [0,inf]> | infinite, following upstream parseFlowTolerance
+// in masonry_tolerance.go. normal and wide keywords store "normal" so
+// an explicit initial value stays visible. A percentage is not a
+// length here. The stored length is the trimmed declared token.
+func ParseFlowToleranceValue(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return "", false
+	}
+
+	if namedFlowIsWide(trimmed) || strings.EqualFold(trimmed, namedFlowKeywordNormal) {
+		return namedFlowKeywordNormal, true
+	}
+
+	if strings.EqualFold(trimmed, namedFlowKeywordInfinite) {
+		return namedFlowKeywordInfinite, true
+	}
+
+	length, unit, ok := css.ParseLength(trimmed)
+	if !ok || length < 0 || unit == "%" {
+		return "", false
+	}
+
+	if unit == "" && length != 0 {
+		return "", false
+	}
+
+	return trimmed, true
+}
+
+// ParseWrapBreakValue parses the shared wrap-break grammar used by
+// wrap-before and wrap-after: auto | line | avoid | avoid-line |
+// flex | avoid-flex. auto and wide keywords store empty, following
+// upstream parseWrapBreak in wrap_break.go.
+func ParseWrapBreakValue(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return "", false
+	}
+
+	if namedFlowIsWide(trimmed) || strings.EqualFold(trimmed, "auto") {
+		return "", true
+	}
+
+	switch {
+	case strings.EqualFold(trimmed, namedFlowKeywordLine):
+		return namedFlowKeywordLine, true
+	case strings.EqualFold(trimmed, namedFlowKeywordAvoid):
+		return namedFlowKeywordAvoid, true
+	case strings.EqualFold(trimmed, namedFlowKeywordAvoidLine):
+		return namedFlowKeywordAvoidLine, true
+	case strings.EqualFold(trimmed, namedFlowKeywordFlex):
+		return namedFlowKeywordFlex, true
+	case strings.EqualFold(trimmed, namedFlowKeywordAvoidFlex):
+		return namedFlowKeywordAvoidFlex, true
+	default:
+		return "", false
+	}
+}
+
+// ParseWrapFlowValue parses wrap-flow: auto | both | start | end |
+// minimum | maximum | clear. auto and wide keywords store empty,
+// following upstream parseWrapFlow in exclusion.go.
+func ParseWrapFlowValue(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return "", false
+	}
+
+	if namedFlowIsWide(trimmed) || strings.EqualFold(trimmed, "auto") {
+		return "", true
+	}
+
+	switch {
+	case strings.EqualFold(trimmed, namedFlowKeywordBoth):
+		return namedFlowKeywordBoth, true
+	case strings.EqualFold(trimmed, namedFlowKeywordStart):
+		return namedFlowKeywordStart, true
+	case strings.EqualFold(trimmed, namedFlowKeywordEnd):
+		return namedFlowKeywordEnd, true
+	case strings.EqualFold(trimmed, namedFlowKeywordMinimum):
+		return namedFlowKeywordMinimum, true
+	case strings.EqualFold(trimmed, namedFlowKeywordMaximum):
+		return namedFlowKeywordMaximum, true
+	case strings.EqualFold(trimmed, namedFlowKeywordClear):
+		return namedFlowKeywordClear, true
+	default:
+		return "", false
+	}
+}
+
+// ParseWrapThroughValue parses wrap-through: wrap | none. wrap and
+// wide keywords store empty, following upstream parseWrapThrough in
+// exclusion.go.
+func ParseWrapThroughValue(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return "", false
+	}
+
+	if namedFlowIsWide(trimmed) || strings.EqualFold(trimmed, namedFlowKeywordWrap) {
+		return "", true
+	}
+
+	if strings.EqualFold(trimmed, namedFlowKeywordNone) {
+		return namedFlowKeywordNone, true
+	}
+
+	return "", false
+}
+
+// ValidNamedFlowCascadeValue is the cascade gate for the 12 names. Wire
+// it into validCascadeValue (style_cascade.go): a false return rejects
+// the declaration before it can win, so a malformed later value
+// preserves the earlier valid winner. var() values and CSS-wide
+// keywords pass, matching the other family gates. Unknown properties
+// also pass.
+func ValidNamedFlowCascadeValue(prop, value string) bool {
+	switch prop {
+	case namedFlowBoxSnapProp:
+		_, ok := ParseBoxSnapValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowContinueProp:
+		_, ok := ParseContinueValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowCopyIntoProp:
+		_, ok := ParseCopyIntoValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowFlowFromProp:
+		_, ok := ParseFlowFromValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowFlowIntoProp:
+		_, _, ok := ParseFlowIntoValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowFlowToleranceProp:
+		_, ok := ParseFlowToleranceValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowRegionFragmentProp:
+		_, ok := ParseRegionFragmentValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowWrapAfterProp, namedFlowWrapBeforeProp, namedFlowWrapInsideProp:
+		_, ok := ParseWrapBreakValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowWrapFlowProp:
+		_, ok := ParseWrapFlowValue(value)
+
+		return ok || containsVarFunc(value)
+	case namedFlowWrapThroughProp:
+		_, ok := ParseWrapThroughValue(value)
+
+		return ok || containsVarFunc(value)
+	default:
+		return true
+	}
+}
+
+// ApplyNamedFlowProps stores one of the 12 properties into store and
+// reports whether the property is owned here. A malformed value stores
+// nothing, so the previous declaration stays. A wide keyword stores
+// the parser reset sentinel. A nil store still validates and drops the
+// value, for callers that probe before the style fields land. Wire it
+// into the apply dispatch in style_properties.go once the fields in
+// step 1 of the header exist. wrap-inside shares the wrap-break
+// grammar here, matching upstream wrap_break.go; only its avoid values
+// have a consumer upstream.
+// applyNamedFlowProps adapts the store-based dispatch to the
+// style-group signature used by the integrator registration.
+func applyNamedFlowProps(
+	style *ResolvedStyle, prop, value string, _ float64, _ *styleContext, _ *ResolvedStyle, _ bool,
+) bool {
+	store := NamedFlowStyle{
+		BoxSnap: style.BoxSnap, Continue: style.Continue, CopyInto: style.CopyInto,
+		FlowFrom: style.FlowFrom, FlowInto: style.FlowInto, FlowIntoKind: style.FlowIntoKind,
+		FlowTolerance: style.FlowTolerance, RegionFragment: style.RegionFragment,
+		WrapAfter: style.WrapAfter, WrapBefore: style.WrapBefore, WrapFlow: style.WrapFlow,
+		WrapInside: style.WrapInside, WrapThrough: style.WrapThrough,
+	}
+
+	if !ApplyNamedFlowProps(&store, prop, value) {
+		return false
+	}
+
+	style.BoxSnap, style.Continue, style.CopyInto = store.BoxSnap, store.Continue, store.CopyInto
+	style.FlowFrom, style.FlowInto, style.FlowIntoKind = store.FlowFrom, store.FlowInto, store.FlowIntoKind
+	style.FlowTolerance, style.RegionFragment = store.FlowTolerance, store.RegionFragment
+	style.WrapAfter, style.WrapBefore, style.WrapFlow = store.WrapAfter, store.WrapBefore, store.WrapFlow
+	style.WrapInside, style.WrapThrough = store.WrapInside, store.WrapThrough
+
+	return true
+}
+
+func ApplyNamedFlowProps(store *NamedFlowStyle, prop, value string) bool {
+	switch prop {
+	case namedFlowBoxSnapProp:
+		used, ok := ParseBoxSnapValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.BoxSnap = used
+		}
+	case namedFlowContinueProp:
+		used, ok := ParseContinueValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.Continue = used
+		}
+	case namedFlowCopyIntoProp:
+		used, ok := ParseCopyIntoValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.CopyInto = used
+		}
+	case namedFlowFlowFromProp:
+		used, ok := ParseFlowFromValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.FlowFrom = used
+		}
+	case namedFlowFlowIntoProp:
+		ident, element, ok := ParseFlowIntoValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.FlowInto = ident
+			store.FlowIntoKind = ""
+
+			if element {
+				store.FlowIntoKind = namedFlowKeywordElement
+			}
+		}
+	case namedFlowFlowToleranceProp:
+		used, ok := ParseFlowToleranceValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.FlowTolerance = used
+		}
+	case namedFlowRegionFragmentProp:
+		used, ok := ParseRegionFragmentValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.RegionFragment = used
+		}
+	case namedFlowWrapAfterProp:
+		used, ok := ParseWrapBreakValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.WrapAfter = used
+		}
+	case namedFlowWrapBeforeProp:
+		used, ok := ParseWrapBreakValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.WrapBefore = used
+		}
+	case namedFlowWrapInsideProp:
+		used, ok := ParseWrapBreakValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.WrapInside = used
+		}
+	case namedFlowWrapFlowProp:
+		used, ok := ParseWrapFlowValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.WrapFlow = used
+		}
+	case namedFlowWrapThroughProp:
+		used, ok := ParseWrapThroughValue(value)
+		if !ok {
+			return true
+		}
+
+		if store != nil {
+			store.WrapThrough = used
+		}
+	default:
+		return false
+	}
+
+	return true
+}
+
+// NamedFlowBlock is one numbered source block for the planner. Flow is
+// its flow-into ident; empty blocks stay out of every named flow.
+// CopyInto is its declared copy-into value: copies are enumerated by
+// AppendNamedFlowCopies and never consume flow space.
+type NamedFlowBlock struct {
+	ID       string
+	Flow     string
+	Height   float64
+	CopyInto string
+}
+
+// NamedFlowRegion is one region for the planner. Flow is its
+// flow-from ident, Height its content height, and Fragment its
+// region-fragment value (empty for auto, "break" to move a straddling
+// remainder whole). Next optionally names an explicit successor
+// region; empty means the next region in slice order with the same
+// flow. An explicit Next may point at any region, including backwards,
+// which is how the cycle recovery path is exercised.
+type NamedFlowRegion struct {
+	Name     string
+	Flow     string
+	Height   float64
+	Fragment string
+	Next     string
+}
+
+// NamedFlowFragment is one placed piece: block ID, zero based piece
+// index within that block, region name and piece height.
+type NamedFlowFragment struct {
+	Block  string
+	Piece  int
+	Region string
+	Height float64
+}
+
+// NamedFlowCopy is one deliberate copy-into entry: the source block
+// ID, the copy name and its declared level token.
+type NamedFlowCopy struct {
+	Block string
+	Name  string
+	Level string
+}
+
+// NamedFlowPlan reports planner outcomes that are not fragments.
+// Dropped counts blocks whose content was not fully placed because
+// space ran out or the region chain cycled. Cyclic reports that a
+// chain walk revisited regions and the remainder was dropped instead
+// of looping.
+type NamedFlowPlan struct {
+	Dropped int
+	Cyclic  bool
+}
+
+// AppendNamedFlowCopies appends every deliberate copy made by the
+// blocks CopyInto declarations, in block order and declaration order
+// within a block. none, wide keywords and malformed values add
+// nothing. The caller owns dst capacity; passing a slice with spare
+// capacity covering the copy count keeps the call allocation free.
+func AppendNamedFlowCopies(dst []NamedFlowCopy, blocks []NamedFlowBlock) []NamedFlowCopy {
+	for _, block := range blocks {
+		trimmed := strings.TrimSpace(block.CopyInto)
+		if trimmed == "" || namedFlowIsWide(trimmed) ||
+			strings.EqualFold(trimmed, namedFlowKeywordNone) {
+			continue
+		}
+
+		var entries [namedFlowMaxCopyIntoEntries][2]string
+
+		count, ok := namedFlowCopyEntries(trimmed, &entries)
+		if !ok {
+			continue
+		}
+
+		for idx := 0; idx < count; idx++ {
+			dst = append(dst, NamedFlowCopy{
+				Block: block.ID, Name: entries[idx][0], Level: entries[idx][1],
+			})
+		}
+	}
+
+	return dst
+}
+
+// PlanNamedFlows assigns numbered blocks to regions in document
+// order. Blocks flow in slice order; each block starts at the first
+// region whose flow-from matches its flow-into (case insensitive,
+// matching the upstream lowered store) and continues through the
+// region chain. With region-fragment auto a block splits at a region
+// boundary. With region-fragment break the whole remainder moves to
+// the next region instead of splitting, unless no successor exists,
+// in which case the fitting piece is placed and the rest is dropped.
+//
+// Termination is structural: each step either places a piece, moves
+// to a successor, or drops the remainder, and a block walk may take at
+// most one step per region before the planner rules it cyclic and
+// drops the remainder. Overflow with no successor drops the remainder
+// and counts it in the plan. Zero, negative and NaN block heights are
+// skipped without consuming space. Region heights that are not
+// positive read as zero space. Only the first len(scratch) regions
+// are usable, so a short scratch shrinks the chain instead of
+// panicking.
+//
+// scratch holds remaining region space and is overwritten. dst is
+// appended to; give it spare capacity to keep the call allocation
+// free. This planner is a reference for the layout hook in the header:
+// nothing calls it from layout or pagination today, so it adds no
+// per-fragment work to any hot path.
+func PlanNamedFlows(
+	dst []NamedFlowFragment, scratch []float64, blocks []NamedFlowBlock, regions []NamedFlowRegion,
+) ([]NamedFlowFragment, NamedFlowPlan) {
+	var plan NamedFlowPlan
+
+	usable := len(regions)
+	if len(scratch) < usable {
+		usable = len(scratch)
+	}
+
+	for idx := 0; idx < usable; idx++ {
+		if regions[idx].Height > 0 {
+			scratch[idx] = regions[idx].Height
+		} else {
+			scratch[idx] = 0
+		}
+	}
+
+	for _, block := range blocks {
+		dst = planNamedFlowBlock(dst, scratch, regions, usable, block, &plan)
+	}
+
+	return dst, plan
+}
+
+func planNamedFlowBlock(
+	dst []NamedFlowFragment, scratch []float64, regions []NamedFlowRegion,
+	usable int, block NamedFlowBlock, plan *NamedFlowPlan,
+) []NamedFlowFragment {
+	if block.Flow == "" || !(block.Height > 0) {
+		return dst
+	}
+
+	cur := -1
+
+	for idx := 0; idx < usable; idx++ {
+		if strings.EqualFold(regions[idx].Flow, block.Flow) {
+			cur = idx
+
+			break
+		}
+	}
+
+	if cur < 0 {
+		plan.Dropped++
+
+		return dst
+	}
+
+	remain := block.Height
+	piece := 0
+
+	for steps := 0; ; {
+		steps++
+		if steps > usable {
+			plan.Cyclic = true
+			plan.Dropped++
+
+			return dst
+		}
+
+		if remain <= namedFlowEpsilon {
+			return dst
+		}
+
+		space := scratch[cur]
+		if !(space > 0) {
+			next := namedFlowSuccessor(regions, usable, cur)
+			if next < 0 {
+				plan.Dropped++
+
+				return dst
+			}
+
+			cur = next
+
+			continue
+		}
+
+		movesWhole := strings.EqualFold(regions[cur].Fragment, namedFlowKeywordBreak) &&
+			remain > space+namedFlowEpsilon
+
+		if movesWhole {
+			next := namedFlowSuccessor(regions, usable, cur)
+			if next >= 0 {
+				cur = next
+
+				continue
+			}
+		}
+
+		height := remain
+		if space < height {
+			height = space
+		}
+
+		dst = append(dst, NamedFlowFragment{
+			Block: block.ID, Piece: piece, Region: regions[cur].Name, Height: height,
+		})
+		piece++
+		scratch[cur] -= height
+		remain -= height
+
+		if remain > namedFlowEpsilon {
+			next := namedFlowSuccessor(regions, usable, cur)
+			if next < 0 {
+				plan.Dropped++
+
+				return dst
+			}
+
+			cur = next
+		}
+	}
+}
+
+// namedFlowSuccessor returns the next region index after cur: the
+// explicit Next target when set and found, else the next usable region
+// with the same flow in slice order, else -1.
+func namedFlowSuccessor(regions []NamedFlowRegion, usable, cur int) int {
+	if regions[cur].Next != "" {
+		for idx := 0; idx < usable; idx++ {
+			if strings.EqualFold(regions[idx].Name, regions[cur].Next) {
+				return idx
+			}
+		}
+
+		return -1
+	}
+
+	for idx := cur + 1; idx < usable; idx++ {
+		if strings.EqualFold(regions[idx].Flow, regions[cur].Flow) {
+			return idx
+		}
+	}
+
+	return -1
+}

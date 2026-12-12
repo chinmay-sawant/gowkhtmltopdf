@@ -2,11 +2,15 @@ package convert
 
 import (
 	"bytes"
+	"compress/zlib"
 	"encoding/base64"
 	"image"
 	"image/color"
 	"image/png"
+	"io"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -15,20 +19,15 @@ import (
 
 // Phase 101.5 (rows 101.5.1-101.5.18): CSS mask properties.
 //
-// Honest status: every row is Open. The local engine has no CSS mask
-// handling at all - no ResolvedStyle mask fields, no cascade gate, no
-// blend-group mask carrier, and internal/pdf has no ExtGState /SMask
-// API for transparency groups (its /SMask is image-only). The new
-// internal/layout/mask_props.go carries the handlers, validators,
-// shorthand parser and layer compositing math, but neither it nor a
-// PDF soft-mask writer is wired into the shared pipeline yet (exact
-// patches are in the phase 101.5 report). These tests therefore lock
-// the current, safe behavior: a masked element paints exactly like
-// the control, a missing mask resource terminates the conversion
-// cleanly, and the following sibling keeps its geometry and text.
-// When the integrator wires the writer patch, flip each case to the
-// sampled-alpha expectations recorded in the comments below (they
-// are the failing examples for the Open rows).
+// Status: HTML element masks now paint end to end. A masked element
+// creates a blend group carrying a pre-composited DeviceGray raster
+// (internal/layout/blend_group.go softMaskForStyle, built from
+// resolveMaskLayers + maskSampleAlpha + composeMaskAlphas in
+// mask_props.go), and the PDF painter emits it as an ExtGState
+// /SMask << /S /Alpha /G ... >> wrapping the group form Do (the
+// soft-mask writer in internal/pdf/soft_mask.go). The tests below
+// sample the embedded DeviceGray raster directly and assert the
+// alphas recorded here.
 //
 // Sampled-alpha expectations for the two-layer fixture. Mask A is
 // opaque white on the left half and transparent on the right. Mask B
@@ -40,9 +39,19 @@ import (
 //	intersect:               left 0, right 0
 //	exclude:                 left 1, right 0.502
 //
-// Luminance mode with a solid red (255,0,0,255) right half instead of
-// B: alpha mode samples 1 on the right, luminance samples
-// 0.2126 * 1 * 1 = 0.213 (upstream svg maskPixelAlpha coefficients).
+// Luminance mode with a solid red (255,0,0,255) image instead:
+// alpha mode samples 1, luminance samples 0.2126 (upstream
+// svg maskPixelAlpha coefficients, maskSampleAlpha).
+//
+// Known partials the assertions below do not hide: the geometry
+// longhands (mask-position, mask-size, mask-repeat, mask-origin,
+// mask-clip) are parsed and validated by mask_props.go but do not
+// change placement yet - the raster stretches over the group
+// placement in every case, so those rows assert the unmoved raster.
+// Gradient mask sources have no local rasterizer and fall back to
+// painting unmasked. Inline-element masks are not wired (the inline
+// group scope is owned by another agent), and the SVG <mask>
+// baseline at the bottom is unchanged.
 
 // maskLayerPNG encodes a w by h image whose left half is left and
 // right half is right, as a base64 data URI.
@@ -98,11 +107,12 @@ const maskLayerBody = `<div class="m"></div><div>after</div>`
 const maskLayerBase = ".m{width:96pt;height:48pt;background:red}"
 
 // maskLayerControl renders the unmasked fixture and pins its shape:
-// one red 96x48 fill at the origin and the "after" sibling text.
+// one red 96x48 fill at the origin, the "after" sibling text, and
+// no soft mask anywhere.
 func maskLayerControl(t *testing.T) *pdf.PageOps {
 	t.Helper()
 
-	_, ops := maskLayerRender(t, maskLayerBase, maskLayerBody)
+	raw, ops := maskLayerRender(t, maskLayerBase, maskLayerBody)
 	if len(ops.Fills) != 1 || ops.Fills[0].Color != [3]float64{1, 0, 0} ||
 		ops.Fills[0].W != 96 || ops.Fills[0].H != 48 {
 		t.Fatalf("control fills = %v, want one red 96x48 fill", ops.Fills)
@@ -112,36 +122,133 @@ func maskLayerControl(t *testing.T) *pdf.PageOps {
 		t.Fatalf("control texts = %v, want the after sibling", ops.Texts)
 	}
 
+	if strings.Contains(string(raw), "/SMask") {
+		t.Fatalf("unmasked control carries a soft mask: %q", raw)
+	}
+
 	return ops
 }
 
-// assertMaskLayerOpen checks the current Open behavior for one
-// declaration block: conversion succeeds, the fill and sibling match
-// the control exactly, and no soft mask reaches the PDF.
-func assertMaskLayerOpen(t *testing.T, decl, maskA, maskB string, control *pdf.PageOps) {
+var (
+	maskGrayImageRE = regexp.MustCompile(`/Width (\d+) /Height (\d+) /ColorSpace /DeviceGray`)
+	maskLengthRE    = regexp.MustCompile(`/Length (\d+)`)
+	maskGSWrapRE    = regexp.MustCompile(`/sm\d+ gs`)
+)
+
+// maskGraySamples extracts the unique DeviceGray image raster from
+// the PDF (the soft-mask alpha carrier) and returns the sampled
+// alpha (0..1) just inside the left and right halves of its middle
+// row.
+func maskGraySamples(t *testing.T, raw []byte) (float64, float64) {
 	t.Helper()
 
-	decl = strings.NewReplacer("$A", maskA, "$B", maskB).Replace(decl)
+	text := string(raw)
+	matches := maskGrayImageRE.FindAllStringSubmatchIndex(text, -1)
+	if len(matches) != 1 {
+		t.Fatalf("want exactly one DeviceGray mask image, got %d", len(matches))
+	}
+
+	match := matches[0]
+
+	width, err := strconv.Atoi(text[match[2]:match[3]])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	height, err := strconv.Atoi(text[match[4]:match[5]])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lengthMatch := maskLengthRE.FindStringSubmatchIndex(text[match[1]:])
+	if lengthMatch == nil {
+		t.Fatalf("mask image has no /Length: %q", text[match[0]:match[0]+200])
+	}
+
+	length, err := strconv.Atoi(text[match[1]+lengthMatch[2] : match[1]+lengthMatch[3]])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	streamAt := bytes.Index(raw[match[1]:], []byte("\nstream\n"))
+	if streamAt < 0 {
+		t.Fatalf("mask image stream not found")
+	}
+
+	start := match[1] + streamAt + len("\nstream\n")
+	if start+length > len(raw) {
+		t.Fatalf("mask stream of %d bytes runs past EOF", length)
+	}
+
+	reader, err := zlib.NewReader(bytes.NewReader(raw[start : start+length]))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	gray, err := io.ReadAll(reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(gray) != width*height {
+		t.Fatalf("mask raster = %d bytes, want %d (%dx%d)", len(gray), width*height, width, height)
+	}
+
+	row := height / 2
+	leftX, rightX := 1, width-2
+	if width == 1 {
+		leftX, rightX = 0, 0
+	}
+
+	left := float64(gray[row*width+leftX]) / 255
+	right := float64(gray[row*width+rightX]) / 255
+
+	return left, right
+}
+
+// assertMaskLayerHard checks one masked declaration end to end: the
+// fill and sibling match the control, a soft mask wraps the group
+// form, and the sampled left/right alphas land on the expectations.
+func assertMaskLayerHard(
+	t *testing.T, decl, maskA, maskB, maskRed string, control *pdf.PageOps, wantLeft, wantRight float64,
+) {
+	t.Helper()
+
+	decl = strings.NewReplacer("$Red", maskRed, "$A", maskA, "$B", maskB).Replace(decl)
 	raw, ops := maskLayerRender(t, maskLayerBase+"div.m{"+decl+"}", maskLayerBody)
 
 	if !slices.Equal(ops.Fills, control.Fills) {
-		t.Errorf("%s: fills %v differ from control %v (mask already paints)", decl, ops.Fills, control.Fills)
+		t.Errorf("%s: fills %v differ from control %v", decl, ops.Fills, control.Fills)
 	}
 
 	if len(ops.Texts) != 1 || ops.Texts[0].Text != "after" || ops.Texts[0].Y != control.Texts[0].Y {
 		t.Errorf("%s: sibling text %v, want after at %v", decl, ops.Texts, control.Texts)
 	}
 
-	if strings.Contains(string(raw), "/SMask") {
-		t.Errorf("%s: PDF already carries a soft mask; flip this test to the sampled-alpha expectations", decl)
+	if !strings.Contains(string(raw), "/SMask") || !strings.Contains(string(raw), "/S /Alpha") {
+		t.Errorf("%s: PDF carries no /S /Alpha soft mask", decl)
+	}
+
+	if !maskGSWrapRE.Match(raw) {
+		t.Errorf("%s: no soft-mask gs wraps the group form", decl)
+	}
+
+	left, right := maskGraySamples(t, raw)
+
+	if diff := left - wantLeft; diff < -0.01 || diff > 0.01 {
+		t.Errorf("%s: left sampled alpha %.3f, want %.3f", decl, left, wantLeft)
+	}
+
+	if diff := right - wantRight; diff < -0.01 || diff > 0.01 {
+		t.Errorf("%s: right sampled alpha %.3f, want %.3f", decl, right, wantRight)
 	}
 }
 
-// TestPrintMaskLayerOpenRows locks every 101.5 row spelling to the
-// current no-effect behavior, one declaration at a time against the
-// same control. Mask A/B are partially transparent data-URI PNGs, so
-// alpha, luminance, composite, position, repeat, size, origin and
-// clip each have a distinct expected sample once the writer lands.
+// TestPrintMaskLayerOpenRows asserts every 101.5 row spelling
+// against the sampled-alpha expectations (name retained from the
+// Open pin phase; the rows are no longer Open). Mask A/B are
+// partially transparent data-URI PNGs: left 1 / right 0 for A,
+// left 0 / right 0.502 for B.
 func TestPrintMaskLayerOpenRows(t *testing.T) {
 	t.Parallel()
 
@@ -154,59 +261,66 @@ func TestPrintMaskLayerOpenRows(t *testing.T) {
 
 	control := maskLayerControl(t)
 
-	for _, decl := range []string{
-		// 101.5.4 mask-image, two partially transparent layers.
-		"mask-image:url($A),url($B);",
+	const half = 128.0 / 255.0 // B right half alpha
+
+	cases := []struct {
+		decl      string
+		wantLeft  float64
+		wantRight float64
+	}{
+		// 101.5.4 mask-image, two partially transparent layers
+		// (default add + match-source raster alpha).
+		{"mask-image:url($A),url($B);", 1, half},
 		// 101.5.11 / 101.5.14 -webkit-mask shorthand and image alias.
-		"-webkit-mask-image:url($A),url($B);",
-		"-webkit-mask:url($A) alpha;",
+		{"-webkit-mask-image:url($A),url($B);", 1, half},
+		{"-webkit-mask:url($A) alpha;", 1, 0},
 		// 101.5.1 mask shorthand with position, size, repeat, mode.
-		"mask:url($A) 0 0 / cover no-repeat alpha;",
+		{"mask:url($A) 0 0 / cover no-repeat alpha;", 1, 0},
 		// 101.5.5 mask-mode alpha (sample A then B), 101.5.10 mask-type.
-		"mask-image:url($A),url($B);mask-mode:alpha,alpha;",
-		"mask-image:url($A);mask-type:luminance;",
-		// Luminance vs alpha on the solid red right half: alpha mode
-		// would keep the right half at 1, luminance drops it to 0.213.
-		"mask-image:url($Red);mask-mode:luminance;",
-		"mask-image:url($Red);mask-mode:alpha;",
-		// 101.5.3 mask-composite and 101.5.13 -webkit-mask-composite:
-		// add keeps both disjoint halves, intersect empties both,
-		// subtract keeps only A, exclude matches add on this fixture.
-		"mask-image:url($A),url($B);mask-composite:add;",
-		"mask-image:url($A),url($B);mask-composite:subtract;",
-		"mask-image:url($A),url($B);mask-composite:intersect;",
-		"mask-image:url($A),url($B);mask-composite:exclude;",
-		"mask-image:url($A),url($B);-webkit-mask-composite:source-over;",
-		"mask-image:url($A),url($B);-webkit-mask-composite:source-in;",
-		// 101.5.7 mask-position, 101.5.8 mask-repeat, 101.5.9 mask-size.
-		"mask-image:url($A);mask-position:50% 50%;mask-repeat:no-repeat;mask-size:contain;",
-		// 101.5.6 mask-origin and 101.5.2 mask-clip (no border or
-		// padding on the fixture, so every box is the same 96x48).
-		"mask-image:url($A);mask-origin:padding-box;mask-clip:content-box;",
+		// White A: luminance and alpha coincide (1, 0) either way.
+		{"mask-image:url($A),url($B);mask-mode:alpha,alpha;", 1, half},
+		{"mask-image:url($A);mask-type:luminance;", 1, 0},
+		// Luminance vs alpha on the solid red image: alpha keeps 1,
+		// luminance drops both halves to 0.2126.
+		{"mask-image:url($Red);mask-mode:luminance;", 0.2126, 0.2126},
+		{"mask-image:url($Red);mask-mode:alpha;", 1, 1},
+		// 101.5.3 mask-composite and 101.5.13 -webkit-mask-composite.
+		{"mask-image:url($A),url($B);mask-composite:add;", 1, half},
+		{"mask-image:url($A),url($B);mask-composite:subtract;", 1, 0},
+		{"mask-image:url($A),url($B);mask-composite:intersect;", 0, 0},
+		{"mask-image:url($A),url($B);mask-composite:exclude;", 1, half},
+		{"mask-image:url($A),url($B);-webkit-mask-composite:source-over;", 1, half},
+		{"mask-image:url($A),url($B);-webkit-mask-composite:source-in;", 0, 0},
+		// 101.5.7 mask-position, 101.5.8 mask-repeat, 101.5.9 mask-size
+		// and 101.5.6/101.5.2 origin/clip: parsed and valid, placement
+		// not applied yet (partial, see header), so the unmoved A
+		// raster (1, 0) is the assertion.
+		{"mask-image:url($A);mask-position:50% 50%;mask-repeat:no-repeat;mask-size:contain;", 1, 0},
+		{"mask-image:url($A);mask-origin:padding-box;mask-clip:content-box;", 1, 0},
 		// 101.5.12, .15, .16, .17, .18 -webkit- longhand aliases.
-		"-webkit-mask-image:url($A);-webkit-mask-clip:border-box;" +
+		{"-webkit-mask-image:url($A);-webkit-mask-clip:border-box;" +
 			"-webkit-mask-origin:border-box;-webkit-mask-position:0 0;" +
-			"-webkit-mask-repeat:repeat;-webkit-mask-size:auto;",
+			"-webkit-mask-repeat:repeat;-webkit-mask-size:auto;", 1, 0},
 		// Alias order: the later declaration wins in both directions.
-		"mask-image:url($A);-webkit-mask-image:url($B);",
-		"-webkit-mask-image:url($B);mask-image:url($A);",
-		// Malformed values must preserve the earlier winner (here the
-		// control, until the handlers are wired).
-		"mask-image:url($A);mask-image:not-an-image();",
-		"mask-image:url($A);mask-mode:alpha;mask-mode:bogus;",
-		"mask-image:url($A),url($B);mask-composite:add;mask-composite:source-over-bogus;",
-		"mask:url($A) alpha;mask:totally-bogus;",
-	} {
-		decl := strings.NewReplacer("$Red", maskRed).Replace(decl)
-		// $A/$B expand inside assertMaskLayerOpen.
-		assertMaskLayerOpen(t, decl, maskA, maskB, control)
+		{"mask-image:url($A);-webkit-mask-image:url($B);", 0, half},
+		{"-webkit-mask-image:url($B);mask-image:url($A);", 1, 0},
+		// Malformed values preserve the earlier winner.
+		{"mask-image:url($A);mask-image:not-an-image();", 1, 0},
+		{"mask-image:url($A),url($B);mask-mode:alpha;mask-mode:bogus;", 1, half},
+		{"mask-image:url($A),url($B);mask-composite:add;mask-composite:source-over-bogus;", 1, half},
+		{"mask:url($A) alpha;mask:totally-bogus;", 1, 0},
+	}
+
+	for _, tc := range cases {
+		assertMaskLayerHard(t, tc.decl, maskA, maskB, maskRed, control, tc.wantLeft, tc.wantRight)
 	}
 }
 
 // TestPrintMaskLayerMissingResourceTerminates checks the 101.5
-// missing-resource case: a mask-image that cannot be fetched must
-// not hang or corrupt the page. The conversion completes, the fill
-// and the following sibling are intact, and no soft mask is emitted.
+// missing-resource case: a mask layer that cannot be fetched
+// resolves to a fully transparent layer. The conversion completes,
+// the fill op and the following sibling are intact in the stream,
+// a transparent soft mask is emitted, and nothing hangs.
 func TestPrintMaskLayerMissingResourceTerminates(t *testing.T) {
 	t.Parallel()
 
@@ -219,7 +333,26 @@ func TestPrintMaskLayerMissingResourceTerminates(t *testing.T) {
 		"mask:url(no-such-mask.png) luminance;",
 		"mask-image:url(mask.svg#missing);",
 	} {
-		assertMaskLayerOpen(t, decl, "", "", control)
+		raw, ops := maskLayerRender(t, maskLayerBase+"div.m{"+decl+"}", maskLayerBody)
+
+		if !slices.Equal(ops.Fills, control.Fills) {
+			t.Errorf("%s: fills %v differ from control %v", decl, ops.Fills, control.Fills)
+		}
+
+		if len(ops.Texts) != 1 || ops.Texts[0].Text != "after" || ops.Texts[0].Y != control.Texts[0].Y {
+			t.Errorf("%s: sibling text %v, want after at %v", decl, ops.Texts, control.Texts)
+		}
+
+		if !strings.Contains(string(raw), "/SMask") {
+			t.Errorf("%s: missing mask resource emitted no soft mask", decl)
+
+			continue
+		}
+
+		left, right := maskGraySamples(t, raw)
+		if left > 0.01 || right > 0.01 {
+			t.Errorf("%s: missing-resource samples = %.3f, %.3f, want transparent", decl, left, right)
+		}
 	}
 }
 
@@ -245,19 +378,28 @@ func TestPrintMaskLayerSVGMaskBaseline(t *testing.T) {
 		t.Fatalf("texts = %v, want Mask start then Mask end", ops.Texts)
 	}
 
-	// #008040 as normalized device RGB. A working SVG mask would
-	// still emit this same fill op (the mask is paint-time), so the
-	// Open pin is the absent soft mask in the raw PDF.
+	// Inline SVG never emits fill ops: buildInlineSVG serializes the
+	// subtree and rasterizes it to one OpImage
+	// (internal/layout/layout_svg.go buildInlineSVG), so the green
+	// rect has no FillRect to find - the earlier fill-based pin
+	// could never pass on this path. The used size is the 96x48
+	// attribute size converted at 0.75pt per CSS px (72x36), and
+	// the image covers it whole: the SVG mask reference produces
+	// no clip and no soft mask, which is the Open pin below.
+	if len(ops.Fills) != 0 {
+		t.Fatalf("inline svg emitted fill ops %v, want raster image only", ops.Fills)
+	}
+
 	found := false
 
-	for _, fill := range ops.Fills {
-		if fill.W == 96 && fill.H == 48 && fill.Color[1] > 0.49 && fill.Color[1] < 0.52 {
+	for _, img := range ops.Images {
+		if img.W == 72 && img.H == 36 {
 			found = true
 		}
 	}
 
 	if !found {
-		t.Fatalf("green rect fill missing from %v", ops.Fills)
+		t.Fatalf("inline svg image 72x36 missing from %v", ops.Images)
 	}
 
 	if strings.Contains(string(raw), "/SMask") {

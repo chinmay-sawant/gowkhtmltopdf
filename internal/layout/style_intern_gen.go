@@ -143,12 +143,33 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.ColumnRuleStyle == b.ColumnRuleStyle &&
 		a.ColumnRuleColor == b.ColumnRuleColor &&
 		a.ColumnRuleColorSet == b.ColumnRuleColorSet &&
+		a.RowRuleWidth == b.RowRuleWidth &&
+		a.RowRuleStyle == b.RowRuleStyle &&
+		a.RowRuleColor == b.RowRuleColor &&
+		a.RowRuleColorSet == b.RowRuleColorSet &&
+		a.RowRuleBreak == b.RowRuleBreak &&
+		a.RowRuleVisibilityItems == b.RowRuleVisibilityItems &&
+		a.RuleOverlap == b.RuleOverlap &&
+		a.RowRuleInsetCapStartVal == b.RowRuleInsetCapStartVal &&
+		a.RowRuleInsetCapStartPct == b.RowRuleInsetCapStartPct &&
+		a.RowRuleInsetCapStartJoin == b.RowRuleInsetCapStartJoin &&
+		a.RowRuleInsetCapEndVal == b.RowRuleInsetCapEndVal &&
+		a.RowRuleInsetCapEndPct == b.RowRuleInsetCapEndPct &&
+		a.RowRuleInsetCapEndJoin == b.RowRuleInsetCapEndJoin &&
+		a.RowRuleInsetJunctionStartVal == b.RowRuleInsetJunctionStartVal &&
+		a.RowRuleInsetJunctionStartPct == b.RowRuleInsetJunctionStartPct &&
+		a.RowRuleInsetJunctionStartJoin == b.RowRuleInsetJunctionStartJoin &&
+		a.RowRuleInsetJunctionEndVal == b.RowRuleInsetJunctionEndVal &&
+		a.RowRuleInsetJunctionEndPct == b.RowRuleInsetJunctionEndPct &&
+		a.RowRuleInsetJunctionEndJoin == b.RowRuleInsetJunctionEndJoin &&
 		a.InitialLetterSize == b.InitialLetterSize &&
 		a.InitialLetterSink == b.InitialLetterSink &&
 		a.InitialLetterAlign == b.InitialLetterAlign &&
 		a.InitialLetterWrap == b.InitialLetterWrap &&
 		a.InlineSizing == b.InlineSizing &&
 		a.FieldSizing == b.FieldSizing &&
+		a.ZoomFactor == b.ZoomFactor &&
+		a.EffectiveZoomFactor == b.EffectiveZoomFactor &&
 		a.FlexGrow == b.FlexGrow &&
 		a.FlexShrink == b.FlexShrink &&
 		a.FlexBasis == b.FlexBasis &&
@@ -225,6 +246,20 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.CornerShapeTopRightKeyword == b.CornerShapeTopRightKeyword &&
 		a.CornerShapeBottomRightKeyword == b.CornerShapeBottomRightKeyword &&
 		a.CornerShapeBottomLeftKeyword == b.CornerShapeBottomLeftKeyword &&
+		a.BorderClip == b.BorderClip &&
+		a.BorderTopClip == b.BorderTopClip &&
+		a.BorderRightClip == b.BorderRightClip &&
+		a.BorderBottomClip == b.BorderBottomClip &&
+		a.BorderLeftClip == b.BorderLeftClip &&
+		a.BorderBlockClip == b.BorderBlockClip &&
+		a.BorderBlockStartClip == b.BorderBlockStartClip &&
+		a.BorderBlockEndClip == b.BorderBlockEndClip &&
+		a.BorderInlineClip == b.BorderInlineClip &&
+		a.BorderInlineStartClip == b.BorderInlineStartClip &&
+		a.BorderInlineEndClip == b.BorderInlineEndClip &&
+		a.BorderLimit == b.BorderLimit &&
+		a.BorderBoundary == b.BorderBoundary &&
+		a.BorderShape == b.BorderShape &&
 		a.Color == b.Color &&
 		a.BGColor == b.BGColor &&
 		a.AccentColor == b.AccentColor &&
@@ -496,6 +531,19 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.TextOrientation == b.TextOrientation &&
 		a.GlyphOrientationVertical == b.GlyphOrientationVertical &&
 		a.BaselineSource == b.BaselineSource &&
+		a.BoxSnap == b.BoxSnap &&
+		a.Continue == b.Continue &&
+		a.CopyInto == b.CopyInto &&
+		a.FlowFrom == b.FlowFrom &&
+		a.FlowInto == b.FlowInto &&
+		a.FlowIntoKind == b.FlowIntoKind &&
+		a.FlowTolerance == b.FlowTolerance &&
+		a.RegionFragment == b.RegionFragment &&
+		a.WrapAfter == b.WrapAfter &&
+		a.WrapBefore == b.WrapBefore &&
+		a.WrapFlow == b.WrapFlow &&
+		a.WrapInside == b.WrapInside &&
+		a.WrapThrough == b.WrapThrough &&
 		a.BookmarkLabel == b.BookmarkLabel &&
 		a.BookmarkLevel == b.BookmarkLevel &&
 		a.BookmarkState == b.BookmarkState &&
@@ -574,12 +622,35 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 		h = styleInternHashFloat64(h, e)
 	}
 	h = styleInternHashBool(h, s.ColumnRuleColorSet)
+	h = styleInternHashFloat64(h, s.RowRuleWidth)
+	h = styleInternHashString(h, s.RowRuleStyle)
+	for _, e := range s.RowRuleColor {
+		h = styleInternHashFloat64(h, e)
+	}
+	h = styleInternHashBool(h, s.RowRuleColorSet)
+	h = styleInternHashString(h, s.RowRuleBreak)
+	h = styleInternHashString(h, s.RowRuleVisibilityItems)
+	h = styleInternHashString(h, s.RuleOverlap)
+	h = styleInternHashFloat64(h, s.RowRuleInsetCapStartVal)
+	h = styleInternHashBool(h, s.RowRuleInsetCapStartPct)
+	h = styleInternHashBool(h, s.RowRuleInsetCapStartJoin)
+	h = styleInternHashFloat64(h, s.RowRuleInsetCapEndVal)
+	h = styleInternHashBool(h, s.RowRuleInsetCapEndPct)
+	h = styleInternHashBool(h, s.RowRuleInsetCapEndJoin)
+	h = styleInternHashFloat64(h, s.RowRuleInsetJunctionStartVal)
+	h = styleInternHashBool(h, s.RowRuleInsetJunctionStartPct)
+	h = styleInternHashBool(h, s.RowRuleInsetJunctionStartJoin)
+	h = styleInternHashFloat64(h, s.RowRuleInsetJunctionEndVal)
+	h = styleInternHashBool(h, s.RowRuleInsetJunctionEndPct)
+	h = styleInternHashBool(h, s.RowRuleInsetJunctionEndJoin)
 	h = styleInternHashFloat64(h, s.InitialLetterSize)
 	h = styleInternHashInt(h, s.InitialLetterSink)
 	h = styleInternHashString(h, s.InitialLetterAlign)
 	h = styleInternHashString(h, s.InitialLetterWrap)
 	h = styleInternHashString(h, s.InlineSizing)
 	h = styleInternHashString(h, s.FieldSizing)
+	h = styleInternHashFloat64(h, s.ZoomFactor)
+	h = styleInternHashFloat64(h, s.EffectiveZoomFactor)
 	h = styleInternHashFloat64(h, s.FlexGrow)
 	h = styleInternHashFloat64(h, s.FlexShrink)
 	h = styleInternHashFloat64(h, s.FlexBasis)
@@ -656,6 +727,20 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.CornerShapeTopRightKeyword)
 	h = styleInternHashString(h, s.CornerShapeBottomRightKeyword)
 	h = styleInternHashString(h, s.CornerShapeBottomLeftKeyword)
+	h = styleInternHashString(h, s.BorderClip)
+	h = styleInternHashString(h, s.BorderTopClip)
+	h = styleInternHashString(h, s.BorderRightClip)
+	h = styleInternHashString(h, s.BorderBottomClip)
+	h = styleInternHashString(h, s.BorderLeftClip)
+	h = styleInternHashString(h, s.BorderBlockClip)
+	h = styleInternHashString(h, s.BorderBlockStartClip)
+	h = styleInternHashString(h, s.BorderBlockEndClip)
+	h = styleInternHashString(h, s.BorderInlineClip)
+	h = styleInternHashString(h, s.BorderInlineStartClip)
+	h = styleInternHashString(h, s.BorderInlineEndClip)
+	h = styleInternHashString(h, s.BorderLimit)
+	h = styleInternHashString(h, s.BorderBoundary)
+	h = styleInternHashString(h, s.BorderShape)
 	for _, e := range s.Color {
 		h = styleInternHashFloat64(h, e)
 	}
@@ -947,6 +1032,19 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.TextOrientation)
 	h = styleInternHashString(h, s.GlyphOrientationVertical)
 	h = styleInternHashString(h, s.BaselineSource)
+	h = styleInternHashString(h, s.BoxSnap)
+	h = styleInternHashString(h, s.Continue)
+	h = styleInternHashString(h, s.CopyInto)
+	h = styleInternHashString(h, s.FlowFrom)
+	h = styleInternHashString(h, s.FlowInto)
+	h = styleInternHashString(h, s.FlowIntoKind)
+	h = styleInternHashString(h, s.FlowTolerance)
+	h = styleInternHashString(h, s.RegionFragment)
+	h = styleInternHashString(h, s.WrapAfter)
+	h = styleInternHashString(h, s.WrapBefore)
+	h = styleInternHashString(h, s.WrapFlow)
+	h = styleInternHashString(h, s.WrapInside)
+	h = styleInternHashString(h, s.WrapThrough)
 	h = styleInternHashString(h, s.BookmarkLabel)
 	h = styleInternHashInt(h, s.BookmarkLevel)
 	h = styleInternHashString(h, s.BookmarkState)
@@ -1025,12 +1123,33 @@ func styleInternFields() []string {
 		"ColumnRuleStyle",
 		"ColumnRuleColor",
 		"ColumnRuleColorSet",
+		"RowRuleWidth",
+		"RowRuleStyle",
+		"RowRuleColor",
+		"RowRuleColorSet",
+		"RowRuleBreak",
+		"RowRuleVisibilityItems",
+		"RuleOverlap",
+		"RowRuleInsetCapStartVal",
+		"RowRuleInsetCapStartPct",
+		"RowRuleInsetCapStartJoin",
+		"RowRuleInsetCapEndVal",
+		"RowRuleInsetCapEndPct",
+		"RowRuleInsetCapEndJoin",
+		"RowRuleInsetJunctionStartVal",
+		"RowRuleInsetJunctionStartPct",
+		"RowRuleInsetJunctionStartJoin",
+		"RowRuleInsetJunctionEndVal",
+		"RowRuleInsetJunctionEndPct",
+		"RowRuleInsetJunctionEndJoin",
 		"InitialLetterSize",
 		"InitialLetterSink",
 		"InitialLetterAlign",
 		"InitialLetterWrap",
 		"InlineSizing",
 		"FieldSizing",
+		"ZoomFactor",
+		"EffectiveZoomFactor",
 		"FlexGrow",
 		"FlexShrink",
 		"FlexBasis",
@@ -1107,6 +1226,20 @@ func styleInternFields() []string {
 		"CornerShapeTopRightKeyword",
 		"CornerShapeBottomRightKeyword",
 		"CornerShapeBottomLeftKeyword",
+		"BorderClip",
+		"BorderTopClip",
+		"BorderRightClip",
+		"BorderBottomClip",
+		"BorderLeftClip",
+		"BorderBlockClip",
+		"BorderBlockStartClip",
+		"BorderBlockEndClip",
+		"BorderInlineClip",
+		"BorderInlineStartClip",
+		"BorderInlineEndClip",
+		"BorderLimit",
+		"BorderBoundary",
+		"BorderShape",
 		"Color",
 		"BGColor",
 		"AccentColor",
@@ -1378,6 +1511,19 @@ func styleInternFields() []string {
 		"TextOrientation",
 		"GlyphOrientationVertical",
 		"BaselineSource",
+		"BoxSnap",
+		"Continue",
+		"CopyInto",
+		"FlowFrom",
+		"FlowInto",
+		"FlowIntoKind",
+		"FlowTolerance",
+		"RegionFragment",
+		"WrapAfter",
+		"WrapBefore",
+		"WrapFlow",
+		"WrapInside",
+		"WrapThrough",
 		"BookmarkLabel",
 		"BookmarkLevel",
 		"BookmarkState",

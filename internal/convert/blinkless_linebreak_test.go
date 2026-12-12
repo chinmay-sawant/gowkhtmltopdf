@@ -245,7 +245,8 @@ func TestPrintLineBreakClampAndMaxLines(t *testing.T) {
 }
 
 // 98.4.13 text-overflow: ellipsis truncates a nowrap line with "...", clip
-// keeps the full overflowing text. Upstream:
+// keeps the full overflowing text, and a quoted string truncates with
+// that string as the marker. Upstream:
 // css_behavior_interaction_test.go TestBehaviorTextOverflowEllipsisTruncatesLine.
 func TestPrintLineBreakTextOverflow(t *testing.T) {
 	t.Parallel()
@@ -263,6 +264,18 @@ func TestPrintLineBreakTextOverflow(t *testing.T) {
 	if len(clip) != 1 || clip[0] != "ellipsis truncation line that is far too long" {
 		t.Fatalf("text-overflow:clip %q, want the full untruncated line", clip)
 	}
+
+	t.Run("string form", func(t *testing.T) {
+		custom := lineBreakLines(t, wrap+"text-overflow:' [more]'}", body)
+		if len(custom) != 1 || !strings.HasSuffix(custom[0], "[more]") {
+			t.Fatalf("text-overflow:' [more]' %q, want one line ending '[more]'", custom)
+		}
+	})
+
+	t.Run("fade form", func(t *testing.T) {
+		t.Skip("open: fade needs a gradient alpha mask over the run; " +
+			"inline_paint.go has no per-run gradient alpha carrier for it, likely stays Partial.")
+	})
 }
 
 // 98.4.14 text-wrap shorthand and 98.4.15 text-wrap-mode fold onto
@@ -401,10 +414,19 @@ func TestPrintLineBreakTokenBreaking(t *testing.T) {
 		}
 	}
 
+	// Partial (98.4.8): strict/loose/normal/auto are stored but have
+	// no consumer beyond the anywhere arm in wordBreakOf
+	// (layout_measure.go). The breaker has no UAX 14 break-class
+	// table or kinsoku prohibition sets, so on this Latin token they
+	// all behave as normal wrapping. Do not read this as proof of
+	// the East Asian distinctions.
 	for _, decl := range []string{
 		"overflow-wrap:break-word",
 		"word-break:normal",
 		"line-break:auto",
+		"line-break:normal",
+		"line-break:strict",
+		"line-break:loose",
 	} {
 		got := lineBreakLines(t, base+decl+"}", body)
 		if len(got) != 2 || got[0] != "hello" || got[1] != "abcdefgh" {

@@ -993,6 +993,12 @@ func paintFillRect(img *image.NRGBA, paintOp *layout.Op, pxPerPt float64) {
 	rect := ptRectScale(paintOp.X, paintOp.Y, paintOp.W, paintOp.H, pxPerPt).Intersect(img.Bounds())
 
 	if !rect.Empty() {
+		if points, ok := paintOp.PathPointsValue(); ok && len(points) >= 3 {
+			paintShapedFill(img, rect, points, pxPerPt, col)
+
+			return
+		}
+
 		if paintOp.Radius > 0 || paintOp.RadiusTopLeft > 0 || paintOp.RadiusTopRight > 0 ||
 			paintOp.RadiusBottomRight > 0 || paintOp.RadiusBottomLeft > 0 {
 			paintRoundedFill(img, rect, paintOp, pxPerPt, col)
@@ -1042,6 +1048,132 @@ func paintRoundedFill(
 	}
 
 	draw.DrawMask(img, rect, image.NewUniform(col), image.Point{X: 0, Y: 0}, mask, rect.Min, draw.Over)
+}
+
+// shapedOutlineMaxPoints bounds one baked corner-shape outline: four
+// corners of at most nine points each (see layout corner trace). The
+// raster painters scale points into a stack buffer of this size; a
+// longer hand-built outline grows the slice past it once.
+const shapedOutlineMaxPoints = 36
+
+func appendScaledShapedPoints(
+	dst []rasterPoint, points []layout.CornerShapePoint, pxPerPt float64,
+) []rasterPoint {
+	for _, point := range points {
+		dst = append(dst, rasterPoint{X: point.X * pxPerPt, Y: point.Y * pxPerPt})
+	}
+
+	return dst
+}
+
+// paintShapedFill fills a baked corner-shape outline. rect is the op
+// rect already intersected with the image window, so a pagination
+// fragment or overflow-clipped op fills only its remaining band.
+func paintShapedFill(
+	img *image.NRGBA, rect image.Rectangle,
+	points []layout.CornerShapePoint, pxPerPt float64, col color.NRGBA,
+) {
+	var stack [shapedOutlineMaxPoints]rasterPoint
+
+	scaled := appendScaledShapedPoints(stack[:0], points, pxPerPt)
+	mask := image.NewAlpha(rect)
+
+	for y := rect.Min.Y; y < rect.Max.Y; y++ {
+		for x := rect.Min.X; x < rect.Max.X; x++ {
+			if rasterPointInPolygon(float64(x)+pixelCenter, float64(y)+pixelCenter, scaled) {
+				mask.SetAlpha(x, y, color.Alpha{A: opaqueAlpha})
+			}
+		}
+	}
+
+	draw.DrawMask(img, rect, image.NewUniform(col), image.Point{X: 0, Y: 0}, mask, rect.Min, draw.Over)
+}
+
+// rasterPointInPolygon reports even-odd containment for one pixel
+// centre. The baked outline is a simple (possibly concave) polygon in
+// clockwise order, so even-odd and winding agree.
+func rasterPointInPolygon(pixelX, pixelY float64, polygon []rasterPoint) bool {
+	inside := false
+
+	for idx, point := range polygon {
+		prev := polygon[(idx+len(polygon)-1)%len(polygon)]
+		if (point.Y > pixelY) == (prev.Y > pixelY) {
+			continue
+		}
+
+		crossX := (prev.X-point.X)*(pixelY-point.Y)/(prev.Y-point.Y) + point.X
+		if pixelX < crossX {
+			inside = !inside
+		}
+	}
+
+	return inside
+}
+
+// paintShapedStroke strokes a baked corner-shape outline as a closed
+// polyline. Each edge is clipped to the op rect first, so a
+// pagination fragment paints only the rails and corner runs inside
+// its band instead of the whole outline again.
+func paintShapedStroke(
+	img *image.NRGBA, paintOp *layout.Op,
+	points []layout.CornerShapePoint, col color.NRGBA, lineWidth int, pxPerPt float64,
+) {
+	var stack [shapedOutlineMaxPoints]rasterPoint
+
+	scaled := appendScaledShapedPoints(stack[:0], points, pxPerPt)
+	minX, minY := paintOp.X*pxPerPt, paintOp.Y*pxPerPt
+	maxX, maxY := (paintOp.X+paintOp.W)*pxPerPt, (paintOp.Y+paintOp.H)*pxPerPt
+
+	for idx, start := range scaled {
+		end := scaled[(idx+1)%len(scaled)]
+		if clippedStart, clippedEnd, ok := clipRasterSegment(start, end, minX, minY, maxX, maxY); ok {
+			paintStrokeSegment(img, clippedStart, clippedEnd, col, lineWidth)
+		}
+	}
+}
+
+// clipRasterSegment clips one segment to an axis-aligned rect
+// (Liang-Barsky). Zero-length results report false.
+func clipRasterSegment(
+	start, end rasterPoint, minX, minY, maxX, maxY float64,
+) (rasterPoint, rasterPoint, bool) {
+	dx, dy := end.X-start.X, end.Y-start.Y
+	t0, t1 := 0.0, 1.0
+
+	edges := [4][2]float64{{-dx, start.X - minX}, {dx, maxX - start.X}, {-dy, start.Y - minY}, {dy, maxY - start.Y}}
+
+	for _, edge := range edges {
+		pValue, qValue := edge[0], edge[1]
+		if pValue == 0 {
+			if qValue < 0 {
+				return rasterPoint{}, rasterPoint{}, false
+			}
+
+			continue
+		}
+
+		ratio := qValue / pValue
+		if pValue < 0 {
+			if ratio > t1 {
+				return rasterPoint{}, rasterPoint{}, false
+			}
+
+			t0 = max(t0, ratio)
+		} else {
+			if ratio < t0 {
+				return rasterPoint{}, rasterPoint{}, false
+			}
+
+			t1 = min(t1, ratio)
+		}
+	}
+
+	if t1 <= t0 {
+		return rasterPoint{}, rasterPoint{}, false
+	}
+
+	return rasterPoint{X: start.X + t0*dx, Y: start.Y + t0*dy},
+		rasterPoint{X: start.X + t1*dx, Y: start.Y + t1*dy}, true
 }
 
 //nolint:varnamelen,mnd // raster geometry mirrors the compact PDF path
@@ -1319,6 +1451,16 @@ func paintStrokeRect(img *image.NRGBA, paintOp *layout.Op, paintStyle layout.Pai
 		A: uint8(math.Round(alpha * channelMax)),
 	}
 	lineWidth := strokeWidthScale(paintStyle.StrokeWidth, pxPerPt)
+
+	if points, ok := paintOp.PathPointsValue(); ok && len(points) >= 2 {
+		// Shaped uniform border, including pagination fragments whose
+		// StrokeMask was stamped after the outline was baked: the
+		// polyline segments outside the fragment band fall outside
+		// the op rect window paintStrokeSegment clips to per segment.
+		paintShapedStroke(img, paintOp, points, col, lineWidth, pxPerPt)
+
+		return
+	}
 
 	if paintOp.StrokeMask != 0 {
 		// Partial multi-page frames: paint only the selected sides.

@@ -237,12 +237,16 @@ func TestPrintNavBookmarkState(t *testing.T) {
 
 // 99.3.4 footnote-display. Upstream parses the used value but states it does
 // not move any box (internal/layout/footnote.go header, no footnote area
-// yet). Locally ResolvedStyle.FootnoteDisplay stores the used value, but
-// float:footnote itself is dropped by setFloatKeyword
-// (internal/layout/style_properties.go, accepts only left/right/none), so
-// block and inline notes paint at the same place. Desired: block starts
-// its own line. Staying open until float acceptance and footnote
-// placement land in layout and pagination.
+// yet). Locally ResolvedStyle.FootnoteDisplay stores the used value and
+// internal/layout/footnote.go now collects float: footnote boxes in document
+// order and applies the used value at the pagination seam (block starts its
+// own line, inline flows after same-line text, compact is inline when it
+// fits). float:footnote itself is still dropped before that collector can
+// see it: setFloatKeyword (internal/layout/style_properties.go) and
+// validFloatClearCascadeValue (internal/layout/float.go) accept only
+// left/right/none. Until the integrator lands those two shared lines the
+// block and inline notes paint at the same Y and this test skips. There is
+// still no per-page footnote area or separator.
 func TestPrintNavFootnoteDisplay(t *testing.T) {
 	t.Parallel()
 
@@ -263,27 +267,48 @@ func TestPrintNavFootnoteDisplay(t *testing.T) {
 	blockY := runY("block")
 
 	if !(blockY > inlineY+1) {
-		t.Skipf("99.3.4 open: footnote-display block/inline paint NoteText at the same Y (%v vs %v); "+
-			"float:footnote is dropped by setFloatKeyword in "+
-			"internal/layout/style_properties.go and no footnote placement or "+
-			"per-page footnote area exists (upstream footnote.go is collector-only)", blockY, inlineY)
+		t.Skipf("99.3.4 open: footnote-display block/inline paint NoteText at Y %v/%v, want block > inline+1; "+
+			"collector and display consumer landed in internal/layout/footnote.go (hooked from "+
+			"splitCrossingRects), pending shared patch: add footnoteFloatValue to setFloatKeyword in "+
+			"internal/layout/style_properties.go and to the float case of validFloatClearCascadeValue in "+
+			"internal/layout/float.go; no per-page footnote area yet", blockY, inlineY)
+	}
+
+	compactY := runY("compact")
+	if compactY > inlineY+1 {
+		t.Fatalf("footnote-display compact: NoteText Y %v, want inline Y %v (note fits the line)", compactY, inlineY)
+	}
+
+	// The cascade gate (validNavCascadeValue) rejects bogus, so the
+	// earlier valid inline winner keeps the note on the BodyText line.
+	malformedY := runY("inline;footnote-display:bogus")
+	if malformedY > inlineY+1 {
+		t.Fatalf("footnote-display malformed: NoteText Y %v, want inline Y %v preserved", malformedY, inlineY)
 	}
 }
 
 // 99.3.5 footnote-policy. Desired: policy block keeps the whole note on one
-// page (it starts on page two here), while auto lets the first note line stay
-// on page one. Upstream groups footnotes by policy for a host list but has no
-// page splitter (internal/layout/footnote.go GroupFootnotesByPolicy), and no
-// per-page footnote area would consume the groups. Locally
-// ResolvedStyle.FootnotePolicy stores the used value; placement is missing.
+// page (it moves to page two here), while auto and line let the first note
+// lines stay on page one and split. Upstream groups footnotes by policy for
+// a host list but has no page splitter (internal/layout/footnote.go
+// GroupFootnotesByPolicy). Locally footnote.go ports that grouping and
+// moves a fitting block group whole to the next page when it would straddle
+// the boundary; a group taller than one page is left to split so oversized
+// notes terminate. Until float:footnote reaches ResolvedStyle.Float (shared
+// patch named in TestPrintNavFootnoteDisplay) no footnote is collected and
+// auto/block place N1 alike. There is still no per-page footnote area.
 func TestPrintNavFootnotePolicy(t *testing.T) {
 	t.Parallel()
 
 	const body = `<div style="height:75pt"></div><p>BodyLine</p>` +
 		`<span class="fn">N1<br>N2<br>N3</span>`
 
+	rules := func(decl string) string {
+		return "p{margin:0}.fn{float:footnote;footnote-policy:" + decl + "}"
+	}
+
 	notePage := func(decl string) int {
-		ops := navOpsFrom(t, navPDFBytes(t, ".fn{float:footnote;footnote-policy:"+decl+"}", body))
+		ops := navOpsFrom(t, navPDFBytes(t, rules(decl), body))
 		run, ok := navFindRun(ops, "N1")
 		if !ok {
 			t.Fatalf("footnote-policy %s: N1 run missing in %v", decl, ops.Texts)
@@ -292,15 +317,43 @@ func TestPrintNavFootnotePolicy(t *testing.T) {
 		return run.Page
 	}
 
+	// A block-policy note taller than one page must terminate and paint
+	// every line (split across pages), never loop shifting groups.
+	t.Run("overflow-note-terminates", func(t *testing.T) {
+		var lines strings.Builder
+
+		for idx := 1; idx <= 15; idx++ {
+			if idx > 1 {
+				lines.WriteString("<br>")
+			}
+
+			lines.WriteString("OV")
+			lines.WriteString(strconv.Itoa(idx))
+		}
+
+		tall := `<div style="height:75pt"></div><p>BodyLine</p><span class="fn">` + lines.String() + `</span>`
+		pages := navSemanticPages(t, navPDFBytes(t, rules("block"), tall))
+		joined := strings.Join(pages, " ")
+
+		if !strings.Contains(joined, "OV1") || !strings.Contains(joined, "OV15") {
+			t.Fatalf("overflow block note: pages %q missing OV1 or OV15", pages)
+		}
+	})
+
 	autoPage := notePage("auto")
 	blockPage := notePage("block")
 
 	if blockPage != 1 || autoPage != 0 {
 		t.Skipf("99.3.5 open: footnote-policy auto/block place N1 on pages %d/%d, want 0/1; "+
-			"no float:footnote acceptance (setFloatKeyword in "+
-			"internal/layout/style_properties.go), per-page footnote area, or "+
-			"keep-together pagination consumer - upstream GroupFootnotesByPolicy "+
-			"groups only and forces no break", autoPage, blockPage)
+			"collector, GroupFootnotesByPolicy port and keep-together consumer landed in "+
+			"internal/layout/footnote.go, pending shared patch: add footnoteFloatValue to "+
+			"setFloatKeyword in internal/layout/style_properties.go and to the float case of "+
+			"validFloatClearCascadeValue in internal/layout/float.go; no per-page footnote area yet",
+			autoPage, blockPage)
+	}
+
+	if linePage := notePage("line"); linePage != 0 {
+		t.Fatalf("footnote-policy line: N1 on page %d, want 0 (line may split like auto)", linePage)
 	}
 }
 

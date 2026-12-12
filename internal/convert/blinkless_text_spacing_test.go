@@ -435,8 +435,47 @@ func TestPrintTextSpacingTextSpacingTrim(t *testing.T) {
 	})
 
 	t.Run("trailing trim", func(t *testing.T) {
-		t.Skip("open: textSpacingTrimLeading only handles the line start; " +
-			"trim-end/trim-all trailing punctuation has no consumer.")
+		// textSpacingTrimTrailing (inline_text_spacing.go) hangs a
+		// trailing fullwidth closing mark by half its advance. On a
+		// right-aligned line the mark's origin moves right by that
+		// half advance: trim-both trims the end, trim-start does not.
+		const trailBase = "p{margin:0;width:120pt;font-size:16pt;text-align:right}"
+		const trailBody = `<p>hello<span style="color:red">」</span></p>`
+
+		closeX := func(rules string) float64 {
+			t.Helper()
+
+			// The fullwidth mark may not extract back to U+300D, so
+			// take the last run of the line (the red span) by place.
+			lines := lineRuns(spacingOps(t, rules, trailBody))
+			if len(lines) != 1 || len(lines[0]) == 0 {
+				t.Fatalf("want one line with runs for %q, got %v", rules, lines)
+			}
+
+			return lines[0][len(lines[0])-1].X
+		}
+
+		control := closeX(trailBase + "p{text-spacing-trim:space-all}")
+		trimmed := closeX(trailBase + "p{text-spacing-trim:trim-both}")
+		startOnly := closeX(trailBase + "p{text-spacing-trim:trim-start}")
+
+		adv := 120 - control
+		if adv <= 1 {
+			t.Fatalf("control closing mark X=%v, want a fullwidth advance inside 120pt", control)
+		}
+
+		if delta := trimmed - control; !nearX(delta, adv/2, 1.5) {
+			t.Errorf("trim-both trailing delta = %v, want half advance %v", delta, adv/2)
+		}
+
+		if !nearX(startOnly, control, 0.1) {
+			t.Errorf("trim-start should not trim the end: X=%v, want control %v", startOnly, control)
+		}
+
+		bogus := closeX(trailBase + "p{text-spacing-trim:trim-both;text-spacing-trim:bogus}")
+		if !nearX(bogus, trimmed, 0.1) {
+			t.Errorf("text-spacing-trim bogus X=%v, want trim-both %v", bogus, trimmed)
+		}
 	})
 }
 
@@ -487,9 +526,50 @@ func TestPrintTextSpacingHangingPunctuation(t *testing.T) {
 	})
 
 	t.Run("last and allow-end", func(t *testing.T) {
-		t.Skip("open: last/allow-end/force-end are stored " +
-			"(internal/layout/style_hyphenation_props.go:21) with no consumer; " +
-			"only first hangs. Trailing-quote case pending that consumer.")
+		// hangingPunctuationTrailingWidth (inline_hyphenation.go)
+		// subtracts the trailing mark advance from the aligned
+		// width. On a right-aligned line the closing quote in its
+		// own span then starts where the line used to end.
+		const trailBase = "p{margin:0;width:120pt;font-size:14pt;text-align:right}"
+		const trailBody = `<p>Hi<span style="color:red">"</span></p>`
+
+		quoteX := func(rules string) float64 {
+			t.Helper()
+
+			for _, run := range spacingOps(t, rules, trailBody).Texts {
+				if run.Text == `"` {
+					return run.X
+				}
+			}
+
+			t.Fatalf("no quote run for %q", rules)
+
+			return 0
+		}
+
+		control := quoteX(trailBase + "p{hanging-punctuation:none}")
+		adv := 120 - control
+
+		if adv <= 0.5 {
+			t.Fatalf("control quote X=%v, want quote advance inside 120pt", control)
+		}
+
+		for _, kw := range []string{"last", "allow-end", "force-end"} {
+			got := quoteX(trailBase + "p{hanging-punctuation:" + kw + "}")
+			if delta := got - control; !nearX(delta, adv, 0.6) {
+				t.Errorf("hanging-punctuation:%s delta = %v, want quote advance %v", kw, delta, adv)
+			}
+		}
+
+		firstOnly := quoteX(trailBase + "p{hanging-punctuation:first}")
+		if !nearX(firstOnly, control, 0.1) {
+			t.Errorf("hanging-punctuation:first should not hang the end: X=%v, want control %v", firstOnly, control)
+		}
+
+		bogus := quoteX(trailBase + "p{hanging-punctuation:last;hanging-punctuation:bogus}")
+		if delta := bogus - control; !nearX(delta, adv, 0.6) {
+			t.Errorf("hanging-punctuation bogus delta = %v, want last preserved %v", delta, adv)
+		}
 	})
 }
 
@@ -662,7 +742,66 @@ func TestPrintTextSpacingWordSpaceTransform(t *testing.T) {
 	})
 
 	t.Run("separator beside forced break stays", func(t *testing.T) {
-		t.Skip("open: edge guard not ported. A\\u200b<br>B under space should keep " +
-			"U+200B on the first line (upstream wordSpaceKept walk); here it expands.")
+		// guardWordSpaceItems (inline_text_spacing.go) keeps an edge
+		// separator against a forced break as U+200B instead of
+		// expanding it. Right alignment makes the kept width
+		// observable: the guarded first line starts where the none
+		// twin starts, one space width right of an expanded line.
+		const edgeBase = "p{margin:0;width:120pt;font-size:16pt;white-space:nowrap;text-align:right}"
+		const edgeBody = "<p>A\u200b<br>B</p>"
+
+		firstLine := func(rules, body string) (string, float64) {
+			t.Helper()
+
+			lines := lineRuns(spacingOps(t, rules, body))
+			if len(lines) != 2 {
+				t.Fatalf("want 2 lines, got %d for %q / %q", len(lines), rules, body)
+			}
+
+			var text strings.Builder
+
+			for _, run := range lines[0] {
+				text.WriteString(run.Text)
+			}
+
+			return text.String(), lines[0][0].X
+		}
+
+		spaceText, guardX := firstLine(edgeBase+"p{word-space-transform:space}", edgeBody)
+		noneText, noneX := firstLine(edgeBase+"p{word-space-transform:none}", edgeBody)
+
+		if spaceText == "A " {
+			t.Errorf("guarded first line text %q expanded the edge separator", spaceText)
+		}
+
+		if noneText != "A\u200b" {
+			t.Logf("none twin first line %q (extraction may drop U+200B)", noneText)
+		}
+
+		if !nearX(guardX, noneX, 0.6) {
+			t.Errorf("guarded first line X=%v, want none twin %v (separator kept, not expanded)", guardX, noneX)
+		}
+
+		// Lead edge after a break: U+200B extraction is unreliable
+		// (see the none twin above), so compare the second line
+		// start against the none twin on a right-aligned line. An
+		// expanded separator would sit one space width left of it.
+		leadX := func(rules string) float64 {
+			t.Helper()
+
+			lines := lineRuns(spacingOps(t, rules, "<p>A<br>\u200bB</p>"))
+			if len(lines) != 2 {
+				t.Fatalf("lead edge lines = %d, want 2 for %q", len(lines), rules)
+			}
+
+			return lines[1][0].X
+		}
+
+		leadGuardX := leadX(edgeBase + "p{word-space-transform:space}")
+		leadNoneX := leadX(edgeBase + "p{word-space-transform:none}")
+
+		if !nearX(leadGuardX, leadNoneX, 0.6) {
+			t.Errorf("lead edge second line X=%v, want none twin %v (separator kept)", leadGuardX, leadNoneX)
+		}
 	})
 }

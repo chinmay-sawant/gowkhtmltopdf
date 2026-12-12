@@ -16,6 +16,11 @@ func splitCrossingRects(res *Result, contentH float64) {
 	if res == nil || contentH <= 0 {
 		return
 	}
+
+	// Footnote display/policy consumer (internal/layout/footnote.go):
+	// one census pass, no-op without float: footnote boxes. Runs before
+	// rect splitting so shifted notes split at their shifted geometry.
+	applyFootnotes(res, contentH)
 	// Give legacy/test-constructed operations an identity before any rewrite.
 	// Layout-generated operations already receive IDs from engine.add. A split
 	// fragment keeps its source ID; the box-range remap below is what makes all

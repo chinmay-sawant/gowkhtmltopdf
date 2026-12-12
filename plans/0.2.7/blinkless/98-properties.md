@@ -1,8 +1,7 @@
 # Phase 98 - Text, fonts and inline layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 89 verified, 9 partial, 14 open. Counts below describe the initial catalog.
-> **Estimated effort:** XL across 7 families
+> **Status:** 91 verified, 16 partial, 5 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
 > **Priority:** P1
 
 ---
@@ -70,7 +69,7 @@ Mix numbers, Arabic and vertical CJK with an inline image. Check glyph order, ro
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [x] **98.3.1** Implement [`alignment-baseline`](../../../documentation/blinkless-matrix.md#L68) · wave 100.37
-- [ ] **98.3.2** Implement [`baseline-shift`](../../../documentation/blinkless-matrix.md#L112) · wave 100.38
+- [~] **98.3.2** Implement [`baseline-shift`](../../../documentation/blinkless-matrix.md#L112) · wave 100.38 - partial: stored and validated; SVG-only upstream, no bake consumer here
 - [x] **98.3.3** Implement [`baseline-source`](../../../documentation/blinkless-matrix.md#L113) · wave 100.7
 - [x] **98.3.4** Verify [`direction`](../../../documentation/blinkless-matrix.md#L313)
 - [x] **98.3.5** Implement [`dominant-baseline`](../../../documentation/blinkless-matrix.md#L315) · wave 100.36
@@ -95,12 +94,12 @@ Narrow a paragraph one glyph at a time. Compare break indices, retained spaces, 
 - [x] **98.4.5** Verify [`hyphenate-limit-lines`](../../../documentation/blinkless-matrix.md#L402) · wave 72.52
 - [x] **98.4.6** Verify [`hyphenate-limit-zone`](../../../documentation/blinkless-matrix.md#L403) · wave 72.53
 - [x] **98.4.7** Verify [`hyphens`](../../../documentation/blinkless-matrix.md#L404)
-- [~] **98.4.8** Verify [`line-break`](../../../documentation/blinkless-matrix.md#L434) - partial: anywhere verified; strict/loose/normal/auto have no consumer beyond the anywhere arm
+- [~] **98.4.8** Verify [`line-break`](../../../documentation/blinkless-matrix.md#L434) - partial: anywhere verified; strict/loose/normal/auto have no consumer beyond the anywhere arm (no UAX 14 break-class table)
 - [x] **98.4.9** Verify [`line-clamp`](../../../documentation/blinkless-matrix.md#L435)
 - [x] **98.4.10** Verify [`max-lines`](../../../documentation/blinkless-matrix.md#L488)
 - [x] **98.4.11** Verify [`overflow-wrap`](../../../documentation/blinkless-matrix.md#L534)
 - [x] **98.4.12** Implement [`text-fit`](../../../documentation/blinkless-matrix.md#L720) · wave 72.40
-- [~] **98.4.13** Verify [`text-overflow`](../../../documentation/blinkless-matrix.md#L725) - partial: clip/ellipsis verified including malformed; string and fade forms unsupported
+- [~] **98.4.13** Verify [`text-overflow`](../../../documentation/blinkless-matrix.md#L725) - partial: clip, ellipsis and quoted-string forms verified; fade form has no per-run gradient alpha carrier
 - [~] **98.4.14** Verify [`text-wrap`](../../../documentation/blinkless-matrix.md#L734) - partial: mode verified; style tokens stored only, balance consumer open
 - [x] **98.4.15** Verify [`text-wrap-mode`](../../../documentation/blinkless-matrix.md#L735)
 - [ ] **98.4.16** Verify [`text-wrap-style`](../../../documentation/blinkless-matrix.md#L736)
@@ -116,7 +115,7 @@ Start at [`internal/layout/inline_text_spacing.go`](../../../internal/layout/inl
 Mix tabs, punctuation and CJK in a justified paragraph. Measure first and last glyph origins per line and the final line width.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [~] **98.5.1** Verify [`hanging-punctuation`](../../../documentation/blinkless-matrix.md#L397) · wave 72.49 - partial: first verified; last/allow-end have no trailing consumer (upstream is leading-only too)
+- [~] **98.5.1** Verify [`hanging-punctuation`](../../../documentation/blinkless-matrix.md#L397) · wave 72.49 - partial: first, last, allow-end and force-end trailing hang verified at emit; allow-end versus force-end packing distinction unmodeled
 - [x] **98.5.2** Verify [`letter-spacing`](../../../documentation/blinkless-matrix.md#L432)
 - [x] **98.5.3** Verify [`tab-size`](../../../documentation/blinkless-matrix.md#L693)
 - [x] **98.5.4** Verify [`text-align`](../../../documentation/blinkless-matrix.md#L695)
@@ -127,9 +126,9 @@ Mix tabs, punctuation and CJK in a justified paragraph. Measure first and last g
 - [x] **98.5.9** Verify [`text-indent`](../../../documentation/blinkless-matrix.md#L722)
 - [x] **98.5.10** Verify [`text-justify`](../../../documentation/blinkless-matrix.md#L723)
 - [x] **98.5.11** Verify [`text-spacing`](../../../documentation/blinkless-matrix.md#L729) · wave 72.42
-- [~] **98.5.12** Verify [`text-spacing-trim`](../../../documentation/blinkless-matrix.md#L730) · wave 72.43 - partial: leading verified; trailing trim-end has no consumer (upstream is leading-only too)
+- [~] **98.5.12** Verify [`text-spacing-trim`](../../../documentation/blinkless-matrix.md#L730) · wave 72.43 - partial: leading and trailing trim verified on the end side (trim-both/trim-all); leading still excludes trim-all
 - [x] **98.5.13** Verify [`text-transform`](../../../documentation/blinkless-matrix.md#L731)
-- [~] **98.5.14** Implement [`word-space-transform`](../../../documentation/blinkless-matrix.md#L788) · wave 100.6 - partial: core replacement verified; forced-break edge guard not ported
+- [x] **98.5.14** Implement [`word-space-transform`](../../../documentation/blinkless-matrix.md#L788) · wave 100.6
 - [x] **98.5.15** Verify [`word-spacing`](../../../documentation/blinkless-matrix.md#L789)
 - [ ] Record the PDF result for the spacing and alignment control and changed cases, including the test command and observed difference.
 
@@ -139,20 +138,20 @@ Start at [`internal/layout/inline_text_box.go`](../../../internal/layout/inline_
 Set an oversized initial next to two text sizes. Measure line top, baseline step, trim and clear space after the initial.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **98.6.1** Implement [`block-step`](../../../documentation/blinkless-matrix.md#L116)
-- [ ] **98.6.2** Implement [`block-step-align`](../../../documentation/blinkless-matrix.md#L117)
-- [ ] **98.6.3** Implement [`block-step-insert`](../../../documentation/blinkless-matrix.md#L118)
-- [ ] **98.6.4** Implement [`block-step-round`](../../../documentation/blinkless-matrix.md#L119)
-- [ ] **98.6.5** Implement [`block-step-size`](../../../documentation/blinkless-matrix.md#L120)
+- [~] **98.6.1** Implement [`block-step`](../../../documentation/blinkless-matrix.md#L116) - partial: stored and validated; no layout consumer (upstream storage-only)
+- [~] **98.6.2** Implement [`block-step-align`](../../../documentation/blinkless-matrix.md#L117) - partial: stored and validated; no layout consumer (upstream storage-only)
+- [~] **98.6.3** Implement [`block-step-insert`](../../../documentation/blinkless-matrix.md#L118) - partial: stored and validated; no layout consumer (upstream storage-only)
+- [~] **98.6.4** Implement [`block-step-round`](../../../documentation/blinkless-matrix.md#L119) - partial: stored and validated; no layout consumer (upstream storage-only)
+- [~] **98.6.5** Implement [`block-step-size`](../../../documentation/blinkless-matrix.md#L120) - partial: stored and validated; no layout consumer (upstream storage-only)
 - [x] **98.6.6** Verify [`initial-letter`](../../../documentation/blinkless-matrix.md#L409) · wave 72.62
 - [x] **98.6.7** Verify [`initial-letter-align`](../../../documentation/blinkless-matrix.md#L410) · wave 72.63
 - [x] **98.6.8** Verify [`initial-letter-wrap`](../../../documentation/blinkless-matrix.md#L411) · wave 72.64
 - [x] **98.6.9** Implement [`line-fit-edge`](../../../documentation/blinkless-matrix.md#L436) · wave 100.77
-- [ ] **98.6.10** Implement [`line-grid`](../../../documentation/blinkless-matrix.md#L437)
+- [~] **98.6.10** Implement [`line-grid`](../../../documentation/blinkless-matrix.md#L437) - partial: stored and validated; no layout consumer (upstream storage-only)
 - [x] **98.6.11** Verify [`line-height`](../../../documentation/blinkless-matrix.md#L438)
-- [ ] **98.6.12** Implement [`line-height-step`](../../../documentation/blinkless-matrix.md#L439)
+- [x] **98.6.12** Implement [`line-height-step`](../../../documentation/blinkless-matrix.md#L439)
 - [x] **98.6.13** Implement [`line-padding`](../../../documentation/blinkless-matrix.md#L440) · wave 100.76
-- [ ] **98.6.14** Implement [`line-snap`](../../../documentation/blinkless-matrix.md#L441)
+- [~] **98.6.14** Implement [`line-snap`](../../../documentation/blinkless-matrix.md#L441) - partial: stored and validated; no layout consumer (upstream storage-only)
 - [x] **98.6.15** Verify [`text-box`](../../../documentation/blinkless-matrix.md#L700) · wave 72.37
 - [x] **98.6.16** Verify [`text-box-edge`](../../../documentation/blinkless-matrix.md#L701) · wave 72.38
 - [x] **98.6.17** Verify [`text-box-trim`](../../../documentation/blinkless-matrix.md#L702) · wave 72.39
@@ -215,6 +214,18 @@ emphasis-skip paint, second inset value, tab paint measuring, and the
 `vertical-align` image shift. Still open or partial, with reasons on each row:
 shaped advances and Tz glyph scaling, `text-fit`, balanced wrap, draft
 `block-step` family with no upstream consumer, and `-webkit-text-stroke`.
+
+#### Batch 4 evidence (2026-12-12, owner validation pending)
+
+Trailing consumers landed for hanging punctuation and text-spacing trim,
+the word-space forced-break edge guard was ported, and the quoted-string
+`text-overflow` form stores under `__text_overflow` and truncates at emit
+(fade stays partial). Commands: `TestPrintLineBreak` and
+`TestPrintTextSpacing` (both ok). `line-break` stays partial: the breaker
+has no UAX 14 break-class table. Draft registrations landed for the
+`block-step` family, `line-grid`, `line-snap`, `baseline-shift` and
+`marker-side` (storage only, partial); `line-height-step` has a consumer
+in `lineHeightOf` and is pinned stepped by the balance suite.
 
 ## Dependencies
 

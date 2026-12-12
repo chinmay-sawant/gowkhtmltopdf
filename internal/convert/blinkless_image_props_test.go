@@ -1,6 +1,7 @@
 package convert
 
 import (
+	"bytes"
 	"encoding/base64"
 	"math"
 	"os"
@@ -369,16 +370,35 @@ func TestPrintReplacedImageObjectViewBox(t *testing.T) {
 		}
 	})
 
-	t.Run("circle shape applies", func(t *testing.T) {
-		t.Parallel()
+	// Shape view boxes mask pixels outside the shape instead of cropping
+	// dimensions, so the payload stays 160x48 either way. The logo is
+	// opaque RGB, so a masked shape is the only way a DeviceGray SMask
+	// reaches the PDF: maskObjectViewBoxShape (internal/layout/
+	// border_image.go) is wired after clip-path masking in
+	// layout_images.go paintReplacedImage and inline_image.go
+	// paintInlineImageItem.
+	for _, testCase := range []struct {
+		label string
+		decl  string
+	}{
+		{"circle", "object-view-box:circle(50% at 50% 50%)"},
+		{"ellipse", "object-view-box:ellipse(50% 50% at 50% 50%)"},
+		{"polygon", "object-view-box:polygon(0% 0%, 100% 0%, 50% 100%)"},
+	} {
+		t.Run(testCase.label+" shape applies", func(t *testing.T) {
+			t.Parallel()
 
-		_, raw := printReplacedImagePDF(t, "img{object-view-box:circle(50% at 50% 50%)}", body)
+			_, raw := printReplacedImagePDF(t, "img{"+testCase.decl+"}", body)
 
-		if got := replacedPayloadSize(t, raw); got == [2]int{160, 48} {
-			t.Skip("open: circle/ellipse/polygon are stored but leave the image uncropped " +
-				"(internal/layout/style_image_adjust_props.go objectViewBoxRect); needs a shape-mask consumer")
-		}
-	})
+			if !bytes.Contains(raw, []byte("/DeviceGray")) || !bytes.Contains(raw, []byte("/SMask")) {
+				t.Errorf("%s: PDF has no /DeviceGray SMask for the masked shape", testCase.label)
+			}
+
+			if got := replacedPayloadSize(t, raw); got != [2]int{160, 48} {
+				t.Errorf("%s: payload %v, want 160x48 (masked, not cropped)", testCase.label, got)
+			}
+		})
+	}
 }
 
 var replacedInterpolateRe = regexp.MustCompile(`/Interpolate (true|false)`)

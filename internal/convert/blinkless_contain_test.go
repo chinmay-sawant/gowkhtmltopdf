@@ -433,3 +433,48 @@ func TestPrintContainerNesting(t *testing.T) {
 		}
 	}
 }
+
+// Height and block-size container queries answer against the container
+// block size (P3: sizeContainer.blockSize measured in container.go
+// contentBlockSize, and the gate calls MatchesWithSize). The container
+// below is 200pt by 100pt content-box, so height queries answer against
+// 100pt. An inline-size container has no block axis, so height queries
+// never match it.
+func TestPrintContainerSizeHeightQueries(t *testing.T) {
+	t.Parallel()
+
+	const (
+		sizeBox   = ".c{width:200pt;height:100pt;container-type:size}"
+		inlineBox = ".c{width:200pt;height:100pt;container-type:inline-size}"
+	)
+
+	for _, testCase := range []struct {
+		name, rules, query string
+		blue               bool
+	}{
+		{"size min-height met", sizeBox, "(min-height:80pt)", true},
+		{"size min-height missed", sizeBox, "(min-height:120pt)", false},
+		{"size min-block-size met", sizeBox, "(min-block-size:80pt)", true},
+		{"size max-height met", sizeBox, "(max-height:120pt)", true},
+		{"size max-height missed", sizeBox, "(max-height:80pt)", false},
+		{"size height range", sizeBox, "(height > 80pt)", true},
+		{"size flipped block-size range", sizeBox, "(80pt < block-size)", true},
+		{"size width and height", sizeBox, "(min-width:150pt) and (min-height:80pt)", true},
+		{"size width met height missed", sizeBox, "(min-width:150pt) and (min-height:120pt)", false},
+		{"inline-size has no block axis", inlineBox, "(min-height:80pt)", false},
+		{"malformed height query drops rule", sizeBox, "(min-height:bogus)", false},
+		{"shorthand size height", ".c{width:200pt;height:100pt;container:card / size}", "card (min-height:80pt)", true},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ops := printBoxOps(t, testCase.rules+"p{background:red;height:10pt;margin:0}@container "+
+				testCase.query+"{p{background:blue}}", "<div class=c><p></p></div>", true)
+			blue := [3]float64{0, 0, 1}
+
+			if len(ops.Fills) != 1 || (ops.Fills[0].Color == blue) != testCase.blue {
+				t.Fatalf("fills %+v, want blue=%v", ops.Fills, testCase.blue)
+			}
+		})
+	}
+}

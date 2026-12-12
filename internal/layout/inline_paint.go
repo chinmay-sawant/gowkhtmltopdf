@@ -109,8 +109,8 @@ func (e *engine) emitInlineBlock(
 ) float64 {
 	und.flush(e)
 
-	dx := leftX - item.blockBox.x
-	dy := e.alignedInlineTop(item, lineY, lineH, baseline) - item.blockBox.y
+	dx := leftX + item.relDX - item.blockBox.x
+	dy := e.alignedInlineTop(item, lineY, lineH, baseline) + item.relDY - item.blockBox.y
 	e.shiftBoxOps(item.blockBox, dx, dy)
 	item.blockBox.x += dx
 	item.blockBox.y += dy
@@ -155,7 +155,7 @@ func (e *engine) emitInlineText(
 	}
 
 	if item.chrome {
-		e.paintInlineDecorationBreak(item, leftX, lineY, lineH, baseline, ascent, descent, contentWidth)
+		e.paintInlineDecorationBreak(item, leftX+item.relDX, lineY, lineH, baseline+item.relDY, ascent, descent, contentWidth)
 	}
 
 	leftX += chromeLeft
@@ -164,10 +164,10 @@ func (e *engine) emitInlineText(
 		e.applyEllipsis(item)
 	}
 
-	runStart := leftX
+	runStart := leftX + item.relDX
 
 	// Apply vertical-align <length> for text spans: positive raises.
-	shiftedBaseline := baseline
+	shiftedBaseline := baseline + item.relDY
 	if item.style != nil {
 		shiftedBaseline -= e.scalePt(e.effectiveVerticalAlignShift(item.style))
 	}
@@ -183,7 +183,8 @@ func (e *engine) emitInlineText(
 
 	var runSpan float64
 
-	leftX, runSpan = e.emitTextRuns(item, leftX, textBaseline, shiftedBaseline, size, ascent, descent)
+	paintX, runSpan := e.emitTextRuns(item, leftX+item.relDX, textBaseline, shiftedBaseline, size, ascent, descent)
+	leftX = paintX - item.relDX
 
 	// Decorations: one stroke per logical link run on this line (not per
 	// face-run / nested style chunk). Thin stroke ~5% em, clamped for

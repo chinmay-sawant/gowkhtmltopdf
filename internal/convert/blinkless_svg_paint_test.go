@@ -369,6 +369,22 @@ func TestPrintSVGPaintFillRule(t *testing.T) {
 	if filledMask < 250 {
 		t.Errorf("fill-rule:nonzero center mask %d, want filled", filledMask)
 	}
+
+	// A self-crossing star is one subpath whose center winds twice, so
+	// evenodd leaves the center empty where nonzero fills it. This path
+	// exercises the settle fallback, not the nested-subpath reversal.
+	const starBody = `<svg width="60" height="60" viewBox="0 0 60 60">` +
+		`<path d="M30 3L45.9 51.8L4.3 21.6L55.7 21.6L14.1 51.8Z" fill="red"/></svg>`
+
+	_, starHole := svgPaintPixel(t, svgPaintPDF(t, "path{fill-rule:evenodd}", starBody), 0.5, 0.5)
+	if starHole > 10 {
+		t.Errorf("fill-rule:evenodd star center mask %d, want a hole", starHole)
+	}
+
+	_, starFilled := svgPaintPixel(t, svgPaintPDF(t, "path{fill-rule:nonzero}", starBody), 0.5, 0.5)
+	if starFilled < 250 {
+		t.Errorf("fill-rule:nonzero star center mask %d, want filled", starFilled)
+	}
 }
 
 func TestPrintSVGPaintOrder(t *testing.T) {
@@ -395,15 +411,44 @@ func TestPrintSVGPaintTextAnchor(t *testing.T) {
 
 	// "ABC" at font-size 20 spans roughly x=60..96 from the start anchor
 	// (fractions 0.50-0.80) and x=42..78 when centered (0.35-0.65). Ink means
-	// an opaque non-black pixel in the text band.
+	// an opaque pixel in the text band; the default text fill is black, so
+	// the mask alone decides.
 	inkAt := func(rules string, fracX float64) bool {
-		color, mask := svgPaintPixel(t, svgPaintPDF(t, rules, body), fracX, 0.55)
+		_, mask := svgPaintPixel(t, svgPaintPDF(t, rules, body), fracX, 0.55)
 
-		return mask > 200 && color != [3]byte{0, 0, 0}
+		return mask > 200
 	}
 
-	if !inkAt("", 0.55) {
-		t.Fatal("control (start anchor) paints no ink right of the anchor; text is not rendering")
+	// Positive control: some opaque pixel exists in the text band at all.
+	// Scanning the mask payload avoids depending on one glyph pixel.
+	controlImages := svgPaintImages(t, svgPaintPDF(t, "", body))
+
+	var controlGray *svgPaintImage
+
+	for i := range controlImages {
+		if controlImages[i].gray {
+			controlGray = &controlImages[i]
+
+			break
+		}
+	}
+
+	inked := false
+
+	if controlGray != nil {
+		for y := controlGray.height / 4; y < controlGray.height*4/5 && !inked; y++ {
+			for x := range controlGray.width {
+				if int(controlGray.data[y*controlGray.width+x]) > 200 {
+					inked = true
+
+					break
+				}
+			}
+		}
+	}
+
+	if !inked {
+		t.Fatal("control (start anchor) paints no ink in the text band; text is not rendering")
 	}
 
 	if inkAt("", 0.40) {

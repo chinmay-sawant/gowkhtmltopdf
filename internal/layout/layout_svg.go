@@ -797,8 +797,14 @@ func (e *engine) writeSVGNode(b *bytes.Buffer, node *html.Node, rootScale float6
 			// are consumed by the serializer instead of reaching the
 			// canvas, which has no case for any of them.
 			if e.hasStyle(node) {
-				if stc := e.stylePtr(node); (k == "fill" && stc.FillSet) ||
-					(k == "fill-opacity" && stc.FillOpacitySet) {
+				stc := e.stylePtr(node)
+				if (k == "fill" && stc.FillSet) ||
+					(k == "fill-opacity" && stc.FillOpacitySet) ||
+					(node.Name == "stop" && k == "stop-color" && stc.SVGStopColor != "") ||
+					(node.Name == "stop" && k == "stop-opacity" && stc.SVGStopOpacity != "") ||
+					(strings.EqualFold(node.Name, "feFlood") && k == "flood-color" && stc.SVGFloodColor != "") ||
+					(strings.EqualFold(node.Name, "feFlood") && k == "flood-opacity" && stc.SVGFloodOpacity != "") ||
+					(strings.HasSuffix(strings.ToLower(node.Name), "lighting") && k == "lighting-color" && stc.LightingColor != "") {
 					continue
 				}
 			}

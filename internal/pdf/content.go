@@ -38,6 +38,8 @@ type Content struct {
 	opacity     float64            // 0 disables the shared /opacity state
 	alphaUses   map[string]float64 // group-buffer resource name -> /CA //ca value
 	blendUses   map[string]string  // resource name -> PDF blend mode name
+	softMasks   map[string]objRef  // sm resource name -> soft-mask /G form ref (lazy)
+	softMaskSeq int                // next sm resource suffix
 	markedDepth int                // tracks nesting of BDC/EMC blocks
 	formSeq     int                // next Fm form resource suffix
 	doc         *Document
@@ -182,6 +184,8 @@ func cloneContent(cur *Content) *Content {
 		opacity:     cur.opacity,
 		alphaUses:   maps.Clone(cur.alphaUses),
 		blendUses:   cloneStringMap(cur.blendUses),
+		softMasks:   maps.Clone(cur.softMasks),
+		softMaskSeq: cur.softMaskSeq,
 		markedDepth: cur.markedDepth,
 		formSeq:     cur.formSeq,
 		doc:         cur.doc,
@@ -378,6 +382,14 @@ func (c *Content) BeginTransparencyGroup() *Content {
 // the fonts, images, nested forms, and ExtGStates the buffered operators
 // actually used.
 func (c *Content) EndTransparencyGroup(group *Content, blendMode string, bbox [4]float64) error {
+	return c.endTransparencyGroup(group, blendMode, bbox, "")
+}
+
+// endTransparencyGroup is the shared form-end path. When softMaskName
+// is non-empty it is applied with gs immediately after Save, so the
+// masked variant wraps the blend-mode gs and the form Do in one
+// q ... Q pair. The empty name keeps the original emission order.
+func (c *Content) endTransparencyGroup(group *Content, blendMode string, bbox [4]float64, softMaskName string) error {
 	if c == nil || group == nil {
 		return nil
 	}
@@ -393,6 +405,12 @@ func (c *Content) EndTransparencyGroup(group *Content, blendMode string, bbox [4
 	c.imageUses[name] = ref.String()
 
 	c.Save()
+
+	if softMaskName != "" {
+		c.buf.WriteString("/")
+		c.buf.WriteString(softMaskName)
+		c.buf.WriteString(" gs\n")
+	}
 
 	if pdfName, ok := pdfBlendModes[strings.ToLower(strings.TrimSpace(blendMode))]; ok && pdfName != "Normal" {
 		c.SetBlendMode(blendMode)
@@ -1129,7 +1147,7 @@ const extGStateHint = 64
 //
 //nolint:wsl // resource sorting and serialization stay together for deterministic output
 func (c *Content) extGState() string {
-	if c.opacity <= 0 && len(c.blendUses) == 0 && len(c.alphaUses) == 0 {
+	if c.opacity <= 0 && len(c.blendUses) == 0 && len(c.alphaUses) == 0 && len(c.softMasks) == 0 {
 		return ""
 	}
 
@@ -1169,6 +1187,17 @@ func (c *Content) extGState() string {
 		out = appendPDFNum(out, alpha)
 		out = append(out, " /ca "...)
 		out = appendPDFNum(out, alpha)
+		out = append(out, " >>"...)
+	}
+
+	softMaskNames := sortedStringKeys(c.softMasks)
+	for _, resourceName := range softMaskNames {
+		out = append(out, sep...)
+		sep = " "
+		out = append(out, '/')
+		out = append(out, resourceName...)
+		out = append(out, " << /S /Alpha /G "...)
+		out = append(out, c.softMasks[resourceName].String()...)
 		out = append(out, " >>"...)
 	}
 

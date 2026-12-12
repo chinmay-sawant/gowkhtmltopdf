@@ -1166,6 +1166,12 @@ func drawFill(c *pdf.Content, op *Op, pageIdx int, contentH float64, opts PaintO
 	ps := StyleOf(op)
 	fillR, fillG, fillB := sRGBRangeLimit(ps.FillR, ps.FillG, ps.FillB, opts.colorAdjust.rangeLimit)
 	c.SetFillColor(fillR, fillG, fillB)
+	if points, ok := op.PathPointsValue(); ok && len(points) >= 2 {
+		drawShapedPath(c, op, points, pageIdx, contentH, opts, pageH, false)
+
+		return
+	}
+
 	if op.Radius > 0 || opHasRoundedCorners(op) {
 		rx, ry := OpRadiiXY(op)
 		roundedRectPathCorners(c, x, y, op.W, op.H, rx, ry)
@@ -1173,6 +1179,74 @@ func drawFill(c *pdf.Content, op *Op, pageIdx int, contentH float64, opts PaintO
 		c.Rect(x, y, op.W, op.H)
 	}
 	c.Fill()
+}
+
+// drawShapedPath paints one baked corner-shape outline as a closed
+// polygon path: fill for a background, stroke for a uniform border.
+// Pagination fragments and overflow clipping truncate the op rect
+// after the outline was baked at layout time, so when the outline now
+// extends past the op rect the path is clipped to the rect first (the
+// fragment band for a split stroke, the padding box for a clipped
+// fill); an untruncated op paints with no clip at all, which keeps the
+// round path byte-identical for every other op.
+func drawShapedPath(
+	c *pdf.Content, op *Op, points []CornerShapePoint,
+	pageIdx int, contentH float64, opts PaintOptions, pageH float64, stroke bool,
+) {
+	clipped := shapedPathNeedsClip(op, points)
+	if clipped {
+		rectX, rectY := canvasToPDF(op.X, op.Y+op.H, pageIdx, contentH, opts, pageH)
+		c.Save()
+		c.Rect(rectX, rectY, op.W, op.H)
+		c.Clip()
+	}
+
+	for idx, point := range points {
+		pointX, pointY := canvasToPDF(point.X, point.Y, pageIdx, contentH, opts, pageH)
+		if idx == 0 {
+			c.MoveTo(pointX, pointY)
+		} else {
+			c.LineTo(pointX, pointY)
+		}
+	}
+
+	// Close back to the first point so the closing edge (the top edge
+	// segment from the last corner to the first) strokes too; fill
+	// would close implicitly, stroke would not.
+	firstX, firstY := canvasToPDF(points[0].X, points[0].Y, pageIdx, contentH, opts, pageH)
+	c.LineTo(firstX, firstY)
+
+	if stroke {
+		c.Stroke()
+	} else {
+		c.Fill()
+	}
+
+	if clipped {
+		c.Restore()
+	}
+}
+
+// shapedPathNeedsClip reports whether the baked outline extends past
+// the op rect by more than the layout epsilon, which happens only
+// after a pagination split or overflow clip truncated the rect.
+func shapedPathNeedsClip(op *Op, points []CornerShapePoint) bool {
+	if len(points) == 0 {
+		return false
+	}
+
+	minX, minY := points[0].X, points[0].Y
+	maxX, maxY := minX, minY
+
+	for _, point := range points[1:] {
+		minX = math.Min(minX, point.X)
+		minY = math.Min(minY, point.Y)
+		maxX = math.Max(maxX, point.X)
+		maxY = math.Max(maxY, point.Y)
+	}
+
+	return minX < op.X-layoutCoordEpsilon || minY < op.Y-layoutCoordEpsilon ||
+		maxX > op.X+op.W+layoutCoordEpsilon || maxY > op.Y+op.H+layoutCoordEpsilon
 }
 
 //nolint:varnamelen,wsl // PDF path helpers use compact graphics-state names
@@ -1206,6 +1280,17 @@ func drawStroke(c *pdf.Content, op *Op, pageIdx int, contentH float64, opts Pain
 		width = 1
 	}
 	c.SetLineWidth(width)
+	if points, ok := op.PathPointsValue(); ok && len(points) >= 2 {
+		// Shaped uniform border. A pagination split stamps a
+		// StrokeMask on later fragments; the baked outline clipped to
+		// the fragment rect already paints only the open sides, so
+		// the points branch wins over the masked round sides (which
+		// carry no points and stay round for mixed borders).
+		drawShapedPath(c, op, points, pageIdx, contentH, opts, pageH, true)
+
+		return
+	}
+
 	if op.StrokeMask != 0 {
 		// Partial / open multi-page frames: paint each selected side.
 		drawMaskedStroke(c, op, x, y, width)

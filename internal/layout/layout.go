@@ -1064,7 +1064,13 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 		mode = style.MixBlendMode
 	}
 
-	if mode == "" && style.Isolation != "isolate" {
+	// A masked element needs a group even without blend mode or
+	// isolation: the group form is what the PDF /SMask applies to.
+	// softMaskForStyle returns nil on the empty/none fast path, so
+	// unmasked elements keep the original early return.
+	mask := e.softMaskForStyle(style)
+
+	if mode == "" && style.Isolation != "isolate" && mask == nil {
 		return
 	}
 
@@ -1074,6 +1080,7 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 		Mode:    mode,
 		Isolate: true,
 		Parent:  e.blendGroup,
+		Mask:    mask,
 	}
 	e.blendGroupOwner = owner
 

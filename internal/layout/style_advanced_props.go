@@ -19,8 +19,34 @@ func applyAdvancedProps(style *ResolvedStyle, prop, value string, fsize float64)
 	switch prop {
 	// Wave B: Text Truncation, Clamping, Margins
 	case "text-overflow":
+		if raw := strings.TrimSpace(value); isQuotedStringValue(raw) {
+			props := make(map[string]string, len(style.CustomProps)+1)
+			for k, v := range style.CustomProps {
+				props[k] = v
+			}
+
+			props[textOverflowCustomKey] = raw
+			style.CustomProps = props
+			style.TextOverflow = ""
+			return true
+		}
+
 		if val == "clip" || val == "ellipsis" {
 			style.TextOverflow = val
+
+			if style.CustomProps != nil {
+				if _, ok := style.CustomProps[textOverflowCustomKey]; ok {
+					props := make(map[string]string, len(style.CustomProps))
+					for k, v := range style.CustomProps {
+						if k != textOverflowCustomKey {
+							props[k] = v
+						}
+					}
+
+					style.CustomProps = props
+				}
+			}
+
 			return true
 		}
 	case "line-clamp", "-webkit-line-clamp":

@@ -112,7 +112,7 @@ func setPositionKeyword(style *ResolvedStyle, value string) {
 
 func setFloatKeyword(style *ResolvedStyle, value string) {
 	switch value {
-	case floatLeft, floatRight, cssDisplayNone:
+	case floatLeft, floatRight, cssDisplayNone, footnoteFloatValue:
 		style.Float = value
 	}
 }
@@ -993,6 +993,10 @@ func applyBorderGroup(
 		return true
 	}
 
+	if ApplyBorderClipProps(style, prop, value, setBorderClipField) {
+		return true
+	}
+
 	switch prop {
 	case "border":
 		return applyBorderAllSides(style, value, fsize)
@@ -1025,6 +1029,40 @@ func applyBorderGroup(
 		return setBorderRadius(style, value, fsize)
 	default:
 		return false
+	}
+}
+
+// setBorderClipField stores one normalized advanced-edge value.
+func setBorderClipField(style *ResolvedStyle, prop, value string) {
+	switch prop {
+	case "border-clip":
+		style.BorderClip = value
+	case "border-top-clip":
+		style.BorderTopClip = value
+	case "border-right-clip":
+		style.BorderRightClip = value
+	case "border-bottom-clip":
+		style.BorderBottomClip = value
+	case "border-left-clip":
+		style.BorderLeftClip = value
+	case "border-block-clip":
+		style.BorderBlockClip = value
+	case "border-block-start-clip":
+		style.BorderBlockStartClip = value
+	case "border-block-end-clip":
+		style.BorderBlockEndClip = value
+	case "border-inline-clip":
+		style.BorderInlineClip = value
+	case "border-inline-start-clip":
+		style.BorderInlineStartClip = value
+	case "border-inline-end-clip":
+		style.BorderInlineEndClip = value
+	case "border-limit":
+		style.BorderLimit = value
+	case "border-boundary":
+		style.BorderBoundary = value
+	case "border-shape":
+		style.BorderShape = value
 	}
 }
 
@@ -1310,13 +1348,9 @@ func applyColorBackgroundProps(style *ResolvedStyle, prop, value string) bool {
 	case "background-image":
 		applyBackgroundImageValue(style, value)
 	case "background-position":
-		parts := strings.Fields(strings.TrimSpace(value))
-		if len(parts) >= 2 {
-			style.BackgroundPosX = parts[0]
-			style.BackgroundPosY = parts[1]
-		} else if len(parts) == 1 {
-			style.BackgroundPosX = parts[0]
-			style.BackgroundPosY = "center"
+		if x, y, ok := ParseBackgroundPosition(value); ok {
+			style.BackgroundPosX = x
+			style.BackgroundPosY = y
 		}
 	case "background-position-x", "background-position-inline":
 		style.BackgroundPosX = strings.TrimSpace(value)

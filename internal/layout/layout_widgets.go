@@ -349,6 +349,8 @@ func (e *engine) paintButtonWidget(node *html.Node, style ResolvedStyle, leftX, 
 func (e *engine) paintWidgetControl(
 	node *html.Node, style ResolvedStyle, boxNode *box, widget, chkWidget bool, posY float64,
 ) {
+	e.applyFieldSizingInputWidth(node, style, boxNode)
+
 	switch {
 	case widget:
 		e.paintValueWidget(node, style, boxNode.x, posY, boxNode.w, boxNode.height)
@@ -361,6 +363,68 @@ func (e *engine) paintWidgetControl(
 	case isTextInput(node):
 		e.paintTextInputWidget(node, style, boxNode.x, posY, boxNode.w, boxNode.height)
 	}
+}
+
+// applyFieldSizingInputWidth sizes an auto-width text input with
+// field-sizing:content to its value text. Width resolution already ran in
+// buildBlock with the shrink-to-fit avail width, and measureCellContent
+// sees no children inside an input, so an auto input arrives here as a
+// near-empty box. paintWidgetControl runs before the caller prepends the
+// background and border chrome from boxNode.w, and the inline item that
+// wraps this box reads its width after build returns, so setting boxNode.w
+// here sizes both the painted fill and the line advance. The text is
+// measured at the same UA form-control size paintTextInputWidget paints
+// it, so the box ends where its text ends. A specified width wins, and
+// absolute min-width and max-width clamp the result; percentage min and
+// max need the containing width, which this hook does not receive, so
+// they keep the width resolveBlockWidth already clamped. Unlike the
+// fixed default, the size attribute does not participate, matching the
+// textarea rows handling in textareaAutoContentBottom.
+func (e *engine) applyFieldSizingInputWidth(node *html.Node, style ResolvedStyle, boxNode *box) {
+	if node == nil || boxNode == nil || !isTextInput(node) {
+		return
+	}
+
+	if style.FieldSizing != fieldSizingContent || style.Width >= 0 || style.WidthPercent >= 0 {
+		return
+	}
+
+	if e.faceFor(&style) == nil {
+		return
+	}
+
+	textStyle := style
+	textStyle.FontSize = formControlFontSizePt
+
+	textW := e.measureTextFace(controlTextValue(node), &textStyle)
+	chrome := e.scalePt(style.PaddingLeft+style.PaddingRight) +
+		e.scalePt(borderLayoutWidth(&style, style.BorderLeft)) +
+		e.scalePt(borderLayoutWidth(&style, style.BorderRight))
+	width := textW + chrome
+
+	if style.MinWidth > 0 {
+		minW := e.scalePt(style.MinWidth)
+		if style.BoxSizing != borderBox {
+			minW += chrome
+		}
+
+		if width < minW {
+			width = minW
+		}
+	}
+
+	if style.MaxWidth >= 0 && style.MaxWidthPercent < 0 {
+		maxW := e.scalePt(style.MaxWidth)
+		if style.BoxSizing != borderBox {
+			maxW += chrome
+		}
+
+		if width > maxW {
+			width = maxW
+		}
+	}
+
+	boxNode.w = width
 }
 
 // maxTextareaRows caps the rows attribute so malformed HTML cannot size a

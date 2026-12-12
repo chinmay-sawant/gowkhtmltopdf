@@ -115,6 +115,7 @@ func (e *engine) layoutStandardGrid(
 	)
 
 	rowYs := emitGridBoxes(e, sty, boxNode, pboxes, rows, rowGap, posY, curY)
+	e.paintGridRowRules(sty, pboxes, cols, columnGap, rowGap, contentX, posY, rows, rowYs)
 
 	usedH := curY
 	if numRows > 0 {

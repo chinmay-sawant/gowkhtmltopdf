@@ -478,6 +478,11 @@ func (e *engine) paintReplacedImage(
 		sty, imgData, isJPEG, fitX, fitY, fitW, fitH, posX, posY, boxNode.w, boxNode.height,
 	)
 
+	if masked := maskObjectViewBoxShape(imgData, sty.ObjectViewBox, sty.FontSize,
+		fitX, fitY, fitW, fitH, fitX, fitY, fitW, fitH); masked != nil {
+		imgData, isJPEG = masked, false
+	}
+
 	// A fully hidden fitted image (object-position pushed it outside the
 	// content box) comes back with nil data and emits no image op.
 	if len(imgData) > 0 {

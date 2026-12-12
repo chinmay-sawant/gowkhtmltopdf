@@ -105,71 +105,94 @@ const asciiFoldBit = 0x20
 //
 //nolint:lll // the resolved-style table keeps field comments beside each property
 type ResolvedStyle struct {
-	Display            string
-	IsWebkitBox        bool    // true when display was -webkit-box / -webkit-inline-box (legacy)
-	Position           string  // "static" | "relative" | "absolute" | "fixed" | "sticky"
+	Display     string
+	IsWebkitBox bool   // true when display was -webkit-box / -webkit-inline-box (legacy)
+	Position    string // "static" | "relative" | "absolute" | "fixed" | "sticky"
 	// Anchor positioning declarations (stored raw, resolved in
 	// style_position_stacking.go).
-	AnchorName          string
-	AnchorScope         string
-	PositionAnchor      string
-	PositionArea        string
-	PositionTry         string
+	AnchorName           string
+	AnchorScope          string
+	PositionAnchor       string
+	PositionArea         string
+	PositionTry          string
 	PositionTryFallbacks string
-	PositionTryOrder    string
-	PositionVisibility  string
-	Float              string  // cssDisplayNone | floatLeft | floatRight
-	Clear              string  // cssDisplayNone | floatLeft | floatRight | "both"
-	BoxSizing          string  // "content-box" | "border-box"
-	Top                float64 // position offsets (pt); 0 = unset for absolute uses Auto flags
-	Right              float64
-	Bottom             float64
-	Left               float64
-	TopAuto            bool
-	RightAuto          bool
-	BottomAuto         bool
-	LeftAuto           bool
-	TopPct, RightPct   insetPercent // bare percentage insets, resolved against the containing block
-	BottomPct, LeftPct insetPercent
-	FlexDirection      string  // "row" | fxCol | "row-reverse" | "column-reverse"
-	FlexWrap           string  // "nowrap" | "wrap" | "wrap-reverse"
-	JustifyContent     string  // flex-start | flex-end | center | space-between | space-around | space-evenly
-	AlignItems         string  // stretch | flex-start | center | flex-end
-	AlignContent       string  // flex-start | flex-end | center | space-between | space-around | space-evenly | stretch
-	AlignSelf          string  // auto | stretch | flex-start | flex-end | center | start | end
-	JustifyItems       string  // grid: stretch | start | end | center
-	JustifySelf        string  // grid item: auto | stretch | start | end | center
-	Gap                float64 // flex/grid gap shorthand (pt); kept for backward compat
-	RowGap             float64 // pt; 0 with ColumnGap 0 → layout falls back to Gap
-	ColumnGap          float64
-	ColumnGapNormal    bool    // true when column-gap is normal/initial (multicol → 1em; flex/grid → 0)
-	ColumnCount        int     // 0 = auto; ≥1 = used count hint
-	ColumnWidth        float64 // -1 = auto; else length in pt
-	ColumnHeight       float64 // -1 = auto; else length in pt (Multicol 2)
-	ColumnWrap         string  // "auto" | "nowrap" | "wrap"
-	ColumnSpan         string  // cssDisplayNone | "all" (multicol spanner)
-	ColumnFill         string  // "balance" | overflowAuto
-	ColumnRuleWidth    float64 // pt; CSS initial medium
-	ColumnRuleStyle    string  // none | solid | dashed | dotted
-	ColumnRuleColor    [3]float64
-	ColumnRuleColorSet bool // false → paint uses currentColor (Color)
+	PositionTryOrder     string
+	PositionVisibility   string
+	Float                string  // cssDisplayNone | floatLeft | floatRight
+	Clear                string  // cssDisplayNone | floatLeft | floatRight | "both"
+	BoxSizing            string  // "content-box" | "border-box"
+	Top                  float64 // position offsets (pt); 0 = unset for absolute uses Auto flags
+	Right                float64
+	Bottom               float64
+	Left                 float64
+	TopAuto              bool
+	RightAuto            bool
+	BottomAuto           bool
+	LeftAuto             bool
+	TopPct, RightPct     insetPercent // bare percentage insets, resolved against the containing block
+	BottomPct, LeftPct   insetPercent
+	FlexDirection        string  // "row" | fxCol | "row-reverse" | "column-reverse"
+	FlexWrap             string  // "nowrap" | "wrap" | "wrap-reverse"
+	JustifyContent       string  // flex-start | flex-end | center | space-between | space-around | space-evenly
+	AlignItems           string  // stretch | flex-start | center | flex-end
+	AlignContent         string  // flex-start | flex-end | center | space-between | space-around | space-evenly | stretch
+	AlignSelf            string  // auto | stretch | flex-start | flex-end | center | start | end
+	JustifyItems         string  // grid: stretch | start | end | center
+	JustifySelf          string  // grid item: auto | stretch | start | end | center
+	Gap                  float64 // flex/grid gap shorthand (pt); kept for backward compat
+	RowGap               float64 // pt; 0 with ColumnGap 0 → layout falls back to Gap
+	ColumnGap            float64
+	ColumnGapNormal      bool    // true when column-gap is normal/initial (multicol → 1em; flex/grid → 0)
+	ColumnCount          int     // 0 = auto; ≥1 = used count hint
+	ColumnWidth          float64 // -1 = auto; else length in pt
+	ColumnHeight         float64 // -1 = auto; else length in pt (Multicol 2)
+	ColumnWrap           string  // "auto" | "nowrap" | "wrap"
+	ColumnSpan           string  // cssDisplayNone | "all" (multicol spanner)
+	ColumnFill           string  // "balance" | overflowAuto
+	ColumnRuleWidth      float64 // pt; CSS initial medium
+	ColumnRuleStyle      string  // none | solid | dashed | dotted
+	ColumnRuleColor      [3]float64
+	ColumnRuleColorSet   bool // false → paint uses currentColor (Color)
+	// Row gap rules (CSS Gaps 1, phase 102.5.16-102.5.42). Insets are flat
+	// value/percent/overlap-join triples; zero is the initial inset.
+	RowRuleWidth                  float64
+	RowRuleStyle                  string
+	RowRuleColor                  [3]float64
+	RowRuleColorSet               bool
+	RowRuleBreak                  string
+	RowRuleVisibilityItems        string
+	RuleOverlap                   string
+	RowRuleInsetCapStartVal       float64
+	RowRuleInsetCapStartPct       bool
+	RowRuleInsetCapStartJoin      bool
+	RowRuleInsetCapEndVal         float64
+	RowRuleInsetCapEndPct         bool
+	RowRuleInsetCapEndJoin        bool
+	RowRuleInsetJunctionStartVal  float64
+	RowRuleInsetJunctionStartPct  bool
+	RowRuleInsetJunctionStartJoin bool
+	RowRuleInsetJunctionEndVal    float64
+	RowRuleInsetJunctionEndPct    bool
+	RowRuleInsetJunctionEndJoin   bool
 	// Initial-letter drop/raised caps (CSS Inline 3). Size 0 = normal.
 	// Authoring: apply on a real leading element (e.g. <span>); :first-letter
 	// is rejected by the CSS selector parser.
-	InitialLetterSize  float64 // size in lines; 0 = normal
-	InitialLetterSink  int     // sink lines; 0 with size>0 means size (drop)
-	InitialLetterAlign string  // alphabetic | ideographic | hanging | leading
-	InitialLetterWrap  string  // none | first | all | grid | <length>
-	InlineSizing       string  // Explicit normal or stretch uses the parent line metrics.
-	FieldSizing        string  // content sizes an auto textarea to its text; empty or fixed keeps rows.
-	FlexGrow           float64
-	FlexShrink         float64 // default 1; 0 disables shrink
-	FlexBasis          float64 // -1 = auto
-	FlexBasisPercent   float64 // >=0 means % of flex container content main size (width/height)
-	FlexOrder          int
-	FlexLineCount      int // max flex lines before nowrap overflow; 0 = no cap (draft)
-	ZIndex             int
-	ZIndexSet          bool
+	InitialLetterSize   float64 // size in lines; 0 = normal
+	InitialLetterSink   int     // sink lines; 0 with size>0 means size (drop)
+	InitialLetterAlign  string  // alphabetic | ideographic | hanging | leading
+	InitialLetterWrap   string  // none | first | all | grid | <length>
+	InlineSizing        string  // Explicit normal or stretch uses the parent line metrics.
+	FieldSizing         string  // content sizes an auto textarea to its text; empty or fixed keeps rows.
+	ZoomFactor          float64 // own declared zoom factor; 1 = normal (97.2.21)
+	EffectiveZoomFactor float64 // own times ancestors' effective zoom; 1 = normal
+	FlexGrow            float64
+	FlexShrink          float64 // default 1; 0 disables shrink
+	FlexBasis           float64 // -1 = auto
+	FlexBasisPercent    float64 // >=0 means % of flex container content main size (width/height)
+	FlexOrder           int
+	FlexLineCount       int // max flex lines before nowrap overflow; 0 = no cap (draft)
+	ZIndex              int
+	ZIndexSet           bool
 	// WritingMode is CSS writing-mode ("horizontal-tb" | "vertical-rl" | "vertical-lr").
 	WritingMode string
 	// Direction is CSS direction ("ltr" | "rtl").
@@ -230,10 +253,14 @@ type ResolvedStyle struct {
 	BorderRadiusTopLeftY, BorderRadiusTopRightY, BorderRadiusBottomRightY, BorderRadiusBottomLeftY float64
 	// Corner shape per physical corner: superellipse K (1 = round)
 	// and canonical keyword (round initial).
-	CornerShapeTopLeft, CornerShapeTopRight, CornerShapeBottomRight, CornerShapeBottomLeft             float64
+	CornerShapeTopLeft, CornerShapeTopRight, CornerShapeBottomRight, CornerShapeBottomLeft                             float64
 	CornerShapeTopLeftKeyword, CornerShapeTopRightKeyword, CornerShapeBottomRightKeyword, CornerShapeBottomLeftKeyword string
-	Color                                                                                          [3]float64
-	BGColor                                                                                        [4]float64 // rgba, 0..1
+	// Advanced border edges (102.4): clip lists, limit, boundary, shape.
+	BorderClip, BorderTopClip, BorderRightClip, BorderBottomClip, BorderLeftClip         string
+	BorderBlockClip, BorderBlockStartClip, BorderBlockEndClip, BorderInlineClip          string
+	BorderInlineStartClip, BorderInlineEndClip, BorderLimit, BorderBoundary, BorderShape string
+	Color                                                                                [3]float64
+	BGColor                                                                              [4]float64 // rgba, 0..1
 	// AccentColor is CSS accent-color when authored; AccentColorSet is false
 	// when the property is absent so widgets can keep their default fill.
 	AccentColor    [3]float64
@@ -256,11 +283,11 @@ type ResolvedStyle struct {
 	// DominantBaseline and AlignmentBaseline are the CSS Inline 3 baseline
 	// selectors. DominantBaseline is inherited, AlignmentBaseline is not.
 	// Empty or "auto" defers to the alphabetic baseline.
-	DominantBaseline  string
-	AlignmentBaseline string
-	WhiteSpace         string  // "normal" | "nowrap" | "pre" | "pre-wrap" | "pre-line"
-	WhiteSpaceCollapse string  // "collapse" | "preserve" | "preserve-breaks" | "preserve-spaces" | "break-spaces"
-	WhiteSpaceTrim     string  // "none" | "discard-before" | "discard-after" | "discard-inner"
+	DominantBaseline   string
+	AlignmentBaseline  string
+	WhiteSpace         string // "normal" | "nowrap" | "pre" | "pre-wrap" | "pre-line"
+	WhiteSpaceCollapse string // "collapse" | "preserve" | "preserve-breaks" | "preserve-spaces" | "break-spaces"
+	WhiteSpaceTrim     string // "none" | "discard-before" | "discard-after" | "discard-inner"
 	TextWrap           string
 	TextWrapMode       string
 	TextWrapStyle      string
@@ -304,17 +331,17 @@ type ResolvedStyle struct {
 	// "ideographic-space" replaces them with U+3000. Either may pair
 	// with auto-phrase; no phrase breaks are inserted.
 	WordSpaceTransform string
-	TextIndent      float64
-	ListStyleType   string // "disc" | "circle" | "square" | "decimal" | cssDisplayNone | …
-	BorderCollapse  string // "separate" | "collapse"
-	BorderSpacing   float64
-	BorderSpacingV  float64
-	TableLayout     string // overflowAuto | "fixed"
-	CaptionSide     string // "top" | "bottom" | "left" | "right"; empty means top
-	IsReplaced      bool   // img, hr
-	PageBreakBefore string // "" | "always" | "avoid"
-	PageBreakAfter  string // "" | "always" | "avoid"
-	PageBreakInside string // "" | "always" | "avoid"
+	TextIndent         float64
+	ListStyleType      string // "disc" | "circle" | "square" | "decimal" | cssDisplayNone | …
+	BorderCollapse     string // "separate" | "collapse"
+	BorderSpacing      float64
+	BorderSpacingV     float64
+	TableLayout        string // overflowAuto | "fixed"
+	CaptionSide        string // "top" | "bottom" | "left" | "right"; empty means top
+	IsReplaced         bool   // img, hr
+	PageBreakBefore    string // "" | "always" | "avoid"
+	PageBreakAfter     string // "" | "always" | "avoid"
+	PageBreakInside    string // "" | "always" | "avoid"
 	// MarginBreak is CSS margin-break ("auto" | "keep" | "discard") for page breaks.
 	MarginBreak string
 	// PageName is the CSS page used value: empty is auto, else a lower-case
@@ -335,20 +362,20 @@ type ResolvedStyle struct {
 	TranslateYPercentSet bool
 	// Motion path and 3D camera declarations (stored raw, resolved
 	// at stamp time in transform.go).
-	Offset             string
-	OffsetPath         string
-	OffsetDistance     string
-	OffsetRotate       string
-	OffsetAnchor       string
-	OffsetPosition     string
-	PerspectiveDist    float64
-	HasPerspective     bool
-	PerspectiveOrigin  transformOriginSpec
+	Offset               string
+	OffsetPath           string
+	OffsetDistance       string
+	OffsetRotate         string
+	OffsetAnchor         string
+	OffsetPosition       string
+	PerspectiveDist      float64
+	HasPerspective       bool
+	PerspectiveOrigin    transformOriginSpec
 	PerspectiveOriginSet bool
-	TransformStyle     string // flat (initial) | preserve-3d
-	BackfaceVisibility string // visible (initial) | hidden
-	Transform3D        [16]float64
-	HasTransform3D     bool
+	TransformStyle       string // flat (initial) | preserve-3d
+	BackfaceVisibility   string // visible (initial) | hidden
+	Transform3D          [16]float64
+	HasTransform3D       bool
 	Opacity              float64 // 0..1; initial 1; also from filter:opacity()
 	Content              string
 	GridColumnEnd        int
@@ -374,20 +401,20 @@ type ResolvedStyle struct {
 	BackgroundAttachment   string
 	// ClipPath is the canonical clip-path value: inset() | circle() | ellipse()
 	// | polygon(). Empty means no clip (none / unsupported / invalid).
-	ClipPath          string
+	ClipPath string
 	// ClipRule is the inherited clip-rule keyword: nonzero (initial)
 	// or evenodd. Applied to polygon clip shapes at mask time.
 	ClipRule string
 	// CSS mask layer values (lists as authored, initial per spec).
-	MaskImage     string // "none" initial
-	MaskMode      string // match-source initial
-	MaskComposite string // add initial
-	MaskPosition  string // 0% 0% initial
-	MaskRepeat    string // repeat initial
-	MaskSize      string // auto initial
-	MaskOrigin    string // border-box initial
-	MaskClip      string // border-box initial
-	MaskType      string // alpha | luminance; "" undeclared
+	MaskImage         string // "none" initial
+	MaskMode          string // match-source initial
+	MaskComposite     string // add initial
+	MaskPosition      string // 0% 0% initial
+	MaskRepeat        string // repeat initial
+	MaskSize          string // auto initial
+	MaskOrigin        string // border-box initial
+	MaskClip          string // border-box initial
+	MaskType          string // alpha | luminance; "" undeclared
 	BorderImageSource string
 	BorderImageSlice  string
 	BorderImageWidth  string
@@ -402,26 +429,26 @@ type ResolvedStyle struct {
 	MaskBorderRepeat string
 	MaskBorderMode   string
 	// ListStylePosition is "inside" or "outside"; empty means outside.
-	ListStylePosition        string
-	QuotesRaw                string
-	QuotesOpen               string
-	QuotesClose              string
-	CounterReset             string
-	CounterIncrement         string
-	CounterSet               string
-	ListStyleImage           string
-	BoxShadowX               float64
-	BoxShadowY               float64
-	BoxShadowBlur            float64
-	BoxShadowSpread          float64
-	BoxShadowColor           [3]float64
-	BoxShadowSet             bool
-	BoxShadowInset           bool
-	BoxShadowRaw             string
-	Fill                     [3]float64
-	FillSet                  bool
-	FillOpacity              float64
-	FillOpacitySet           bool
+	ListStylePosition string
+	QuotesRaw         string
+	QuotesOpen        string
+	QuotesClose       string
+	CounterReset      string
+	CounterIncrement  string
+	CounterSet        string
+	ListStyleImage    string
+	BoxShadowX        float64
+	BoxShadowY        float64
+	BoxShadowBlur     float64
+	BoxShadowSpread   float64
+	BoxShadowColor    [3]float64
+	BoxShadowSet      bool
+	BoxShadowInset    bool
+	BoxShadowRaw      string
+	Fill              [3]float64
+	FillSet           bool
+	FillOpacity       float64
+	FillOpacitySet    bool
 	// SVG paint declarations (101.3 storage; raster emulation for
 	// several lives in internal/svg and is not yet ported).
 	FillRule                  string // nonzero initial | evenodd
@@ -441,30 +468,30 @@ type ResolvedStyle struct {
 	FillRepeat                string
 	FillSize                  string
 	TextAnchor                string // start | middle | end
-	Stroke                   [3]float64
-	StrokeSet                bool
-	StrokeWidth              float64
-	StrokeWidthSet           bool
-	StrokeOpacity            float64
-	StrokeDashArray          []float64
-	StrokeDashOffset         float64
-	StrokeLineCap            string
-	StrokeLineJoin           string
-	StrokeMiterLimit         float64
+	Stroke                    [3]float64
+	StrokeSet                 bool
+	StrokeWidth               float64
+	StrokeWidthSet            bool
+	StrokeOpacity             float64
+	StrokeDashArray           []float64
+	StrokeDashOffset          float64
+	StrokeLineCap             string
+	StrokeLineJoin            string
+	StrokeMiterLimit          float64
 	// SVG geometry properties (canonical strings; empty = unset).
-	SVGCx            string
-	SVGCy            string
-	SVGR             string
-	SVGRx            string
-	SVGRy            string
-	SVGX             string
-	SVGY             string
-	SVGD             string
-	SVGMarkerStart   string
-	SVGMarkerMid     string
-	SVGMarkerEnd     string
-	SVGPathLength    string
-	SVGVectorEffect  string
+	SVGCx                    string
+	SVGCy                    string
+	SVGR                     string
+	SVGRx                    string
+	SVGRy                    string
+	SVGX                     string
+	SVGY                     string
+	SVGD                     string
+	SVGMarkerStart           string
+	SVGMarkerMid             string
+	SVGMarkerEnd             string
+	SVGPathLength            string
+	SVGVectorEffect          string
 	TextOverflow             string
 	LineClamp                int
 	MaxLines                 int
@@ -497,7 +524,7 @@ type ResolvedStyle struct {
 	FontKerning            string  // "auto" | "normal" | "none"
 	FontSizeAdjust         float64 // aspect number; used when FontSizeAdjustSet
 	FontSizeAdjustSet      bool
-	FontSizeAdjustFromFont bool // from-font: used size keeps the specified size
+	FontSizeAdjustFromFont bool    // from-font: used size keeps the specified size
 	FontWidth              float64 // percent; 100 = normal
 	FontSynthesisWeight    bool    // true = auto (allow fake bold)
 	FontSynthesisStyle     bool    // true = auto; no consumer yet
@@ -530,9 +557,9 @@ type ResolvedStyle struct {
 	ShapeMarginPercent float64 // >=0 means % of reference diagonal/√2; -1 = length
 	// CSS Shapes inside + image threshold. ShapeInside is not
 	// inherited; ""/auto keeps the content box.
-	ShapeInside         string // "auto" | circle()/ellipse()/inset()/polygon() canonical
-	ShapeInsideBox      string // "" = content-box; margin/border/padding/content-box
-	ShapeInsideOutside  bool   // shape-inside: outside-shape copies ShapeOutside
+	ShapeInside         string  // "auto" | circle()/ellipse()/inset()/polygon() canonical
+	ShapeInsideBox      string  // "" = content-box; margin/border/padding/content-box
+	ShapeInsideOutside  bool    // shape-inside: outside-shape copies ShapeOutside
 	ShapePadding        float64 // pt when ShapePaddingPercent < 0
 	ShapePaddingPercent float64 // >=0 means % of reference diagonal/√2; -1 = length
 	ShapeImageThreshold float64 // 0..1 alpha cutoff for url() shape masks; 0 initial
@@ -557,19 +584,33 @@ type ResolvedStyle struct {
 	// inline-level box for alignment with the parent line. Not
 	// inherited. Initial auto.
 	BaselineSource string
+	// Named-flow declarations (stored raw, planner in named_flows.go).
+	BoxSnap        string
+	Continue       string
+	CopyInto       string
+	FlowFrom       string
+	FlowInto       string
+	FlowIntoKind   string
+	FlowTolerance  string
+	RegionFragment string
+	WrapAfter      string
+	WrapBefore     string
+	WrapFlow       string
+	WrapInside     string
+	WrapThrough    string
 	// Navigation and reading-order declarations. None inherit.
 	// BookmarkLevel is -1 unset, 0 none, >=1 explicit level.
-	BookmarkLabel     string
-	BookmarkLevel     int
-	BookmarkState     string // open (initial) | closed
-	FootnoteDisplay   string // block (initial) | inline | compact
-	FootnotePolicy    string // auto (initial) | line | block
-	LinkParameters    string
-	ReadingFlow       string // normal (initial) | source-order | flex-visual | ...
-	ReadingOrder      int
-	ReadingOrderSet   bool
-	StringSet         string
-	UnicodeBidi              string // "normal" | "embed" | "isolate" | "bidi-override" | "isolate-override" | "plaintext"
+	BookmarkLabel   string
+	BookmarkLevel   int
+	BookmarkState   string // open (initial) | closed
+	FootnoteDisplay string // block (initial) | inline | compact
+	FootnotePolicy  string // auto (initial) | line | block
+	LinkParameters  string
+	ReadingFlow     string // normal (initial) | source-order | flex-visual | ...
+	ReadingOrder    int
+	ReadingOrderSet bool
+	StringSet       string
+	UnicodeBidi     string // "normal" | "embed" | "isolate" | "bidi-override" | "isolate-override" | "plaintext"
 	// CSS Inline 3 text-box family (trim is not inherited; edge is).
 	TextBoxTrim      string // "none" | "trim-start" | "trim-end" | "trim-both"
 	TextBoxEdgeOver  string // "auto" | "text" | "cap" | "ex" | …
@@ -613,182 +654,189 @@ type border struct {
 // initialStyle returns the CSS initial values.
 func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-value record
 	return ResolvedStyle{ //nolint:exhaustruct // intentional zero fields
-		Display:            "inline",
-		Position:           "static",
-		Float:              cssDisplayNone,
-		FlexGrow:           0,
-		FlexShrink:         1,
-		FlexBasis:          -1,
-		FlexBasisPercent:   -1,
-		Clear:              cssDisplayNone,
-		BoxSizing:          "content-box",
-		TopAuto:            true,
-		RightAuto:          true,
-		BottomAuto:         true,
-		LeftAuto:           true,
-		FlexDirection:      "row",
-		FlexWrap:           "nowrap",
-		JustifyContent:     "flex-start",
-		AlignItems:         "stretch",
-		AlignContent:       "stretch",
-		AlignSelf:          overflowAuto,
-		JustifyItems:       "stretch",
-		JustifySelf:        overflowAuto,
-		ColumnGapNormal:    true,
-		ColumnWidth:        -1,
-		ColumnHeight:       -1,
-		ColumnWrap:         columnWrapAuto,
-		ColumnSpan:         cssDisplayNone,
-		ColumnFill:         "balance",
-		ColumnRuleWidth:    borderWidth(mediumKeyword, 0),
-		ColumnRuleStyle:    cssDisplayNone,
-		InitialLetterAlign: "alphabetic",
-		InitialLetterWrap:  "none",
-		Width:              -1,
-		WidthPercent:       -1,
-		Height:             -1,
-		HeightPercent:      -1,
-		MinWidth:           0,
-		MinWidthPercent:    -1,
-		MaxWidth:           -1,
-		MaxWidthPercent:    -1,
-		MinHeight:          0,
-		MinHeightPercent:   -1,
-		MaxHeight:          -1,
-		MaxHeightPercent:   -1,
-		Overflow:           "visible",
-		OverflowX:          "visible",
-		OverflowY:          "visible",
-		Visibility:         visibleKeyword,
-		Color:              [3]float64{0, 0, 0},
-		BGColor:            [4]float64{0, 0, 0, 0},
-		FontFamily:         nil,
+		Display:                "inline",
+		Position:               "static",
+		Float:                  cssDisplayNone,
+		FlexGrow:               0,
+		FlexShrink:             1,
+		FlexBasis:              -1,
+		FlexBasisPercent:       -1,
+		Clear:                  cssDisplayNone,
+		BoxSizing:              "content-box",
+		TopAuto:                true,
+		RightAuto:              true,
+		BottomAuto:             true,
+		LeftAuto:               true,
+		FlexDirection:          "row",
+		FlexWrap:               "nowrap",
+		JustifyContent:         "flex-start",
+		AlignItems:             "stretch",
+		AlignContent:           "stretch",
+		AlignSelf:              overflowAuto,
+		JustifyItems:           "stretch",
+		JustifySelf:            overflowAuto,
+		ColumnGapNormal:        true,
+		ColumnWidth:            -1,
+		ColumnHeight:           -1,
+		ColumnWrap:             columnWrapAuto,
+		ColumnSpan:             cssDisplayNone,
+		ColumnFill:             "balance",
+		ZoomFactor:             1,
+		EffectiveZoomFactor:    1,
+		RowRuleWidth:           borderWidth(mediumKeyword, 0),
+		RowRuleStyle:           cssDisplayNone,
+		RowRuleBreak:           contentNormal,
+		RowRuleVisibilityItems: contentNormal,
+		RuleOverlap:            "row-over-column",
+		ColumnRuleWidth:        borderWidth(mediumKeyword, 0),
+		ColumnRuleStyle:        cssDisplayNone,
+		InitialLetterAlign:     "alphabetic",
+		InitialLetterWrap:      "none",
+		Width:                  -1,
+		WidthPercent:           -1,
+		Height:                 -1,
+		HeightPercent:          -1,
+		MinWidth:               0,
+		MinWidthPercent:        -1,
+		MaxWidth:               -1,
+		MaxWidthPercent:        -1,
+		MinHeight:              0,
+		MinHeightPercent:       -1,
+		MaxHeight:              -1,
+		MaxHeightPercent:       -1,
+		Overflow:               "visible",
+		OverflowX:              "visible",
+		OverflowY:              "visible",
+		Visibility:             visibleKeyword,
+		Color:                  [3]float64{0, 0, 0},
+		BGColor:                [4]float64{0, 0, 0, 0},
+		FontFamily:             nil,
 		// Empty family hashes to the FNV-1a offset, matching what
 		// resolveElementStyle records for elements without font-family.
-		famHash:               hashFontFamily(nil),
-		FontSize:              12, // 16px at 96dpi
-		FontWeight:            400,
-		TextTransform:         textTransformNone,
-		VerticalAlign:         "baseline",
-		DominantBaseline:      "auto",
-		AlignmentBaseline:     "auto",
-		BaselineSource:        baselineSourceAuto,
-		BookmarkLevel:         -1,
-		BookmarkState:         "open",
-		FootnoteDisplay:       "block",
-		FootnotePolicy:        "auto",
-		ReadingFlow:           "normal",
-		WhiteSpace:            "normal",
-		TabSize:               defaultTabSize,
-		HyphenateCharacter:    "-",
-		HyphenateLimitLast:    cssDisplayNone,
-		HyphenateLimitLines:   -1,
-		HyphenateLimitZonePct: -1,
-		HangingPunctuation:    cssDisplayNone,
-		OverflowWrap:          "normal",
-		WordBreak:             "normal",
-		TextDecoration:        cssDisplayNone,
-		ListStyleType:         "disc",
-		BorderCollapse:        "separate",
-		BorderSpacing:         0,
-		TableLayout:           overflowAuto,
-		GridColumnSpan:        1,
-		GridRowSpan:           1,
-		WritingMode:           writingModeHorizontalTB,
-		Direction:             cssDirectionLTR,
-		MixBlendMode:          blendNormal,
-		BackgroundBlendMode:   blendNormal,
-		Isolation:             "auto",
-		Orphans:               2,
-		Widows:                2,
-		EmptyCells:            "",
-		Transform:             IdentityMatrix(),
-		TransformOrigin:       defaultTransformOrigin(),
-		TransformStyle:        "flat",
-		BackfaceVisibility:    "visible",
-		Opacity:               1,
-		FillOpacity:           1,
-		FillRule:              "nonzero",
-		ShapeRendering:        "auto",
+		famHash:                   hashFontFamily(nil),
+		FontSize:                  12, // 16px at 96dpi
+		FontWeight:                400,
+		TextTransform:             textTransformNone,
+		VerticalAlign:             "baseline",
+		DominantBaseline:          "auto",
+		AlignmentBaseline:         "auto",
+		BaselineSource:            baselineSourceAuto,
+		BookmarkLevel:             -1,
+		BookmarkState:             "open",
+		FootnoteDisplay:           "block",
+		FootnotePolicy:            "auto",
+		ReadingFlow:               "normal",
+		WhiteSpace:                "normal",
+		TabSize:                   defaultTabSize,
+		HyphenateCharacter:        "-",
+		HyphenateLimitLast:        cssDisplayNone,
+		HyphenateLimitLines:       -1,
+		HyphenateLimitZonePct:     -1,
+		HangingPunctuation:        cssDisplayNone,
+		OverflowWrap:              "normal",
+		WordBreak:                 "normal",
+		TextDecoration:            cssDisplayNone,
+		ListStyleType:             "disc",
+		BorderCollapse:            "separate",
+		BorderSpacing:             0,
+		TableLayout:               overflowAuto,
+		GridColumnSpan:            1,
+		GridRowSpan:               1,
+		WritingMode:               writingModeHorizontalTB,
+		Direction:                 cssDirectionLTR,
+		MixBlendMode:              blendNormal,
+		BackgroundBlendMode:       blendNormal,
+		Isolation:                 "auto",
+		Orphans:                   2,
+		Widows:                    2,
+		EmptyCells:                "",
+		Transform:                 IdentityMatrix(),
+		TransformOrigin:           defaultTransformOrigin(),
+		TransformStyle:            "flat",
+		BackfaceVisibility:        "visible",
+		Opacity:                   1,
+		FillOpacity:               1,
+		FillRule:                  "nonzero",
+		ShapeRendering:            "auto",
 		ColorInterpolation:        "srgb",
 		ColorInterpolationFilters: "srgb",
-		StrokeOpacity:         1,
+		StrokeOpacity:             1,
 
 		// Re-added support properties (2026-09-12 demotions).
-		Contain:                    "none",
-		ContainIntrinsicWidth:      -1,
-		ContainIntrinsicHeight:     -1,
-		ContainIntrinsicBlockSize:  -1,
-		ContainIntrinsicInlineSize: -1,
-		ContentVisibility:          "visible",
-		ColorAdjust:                "economy",
-		ForcedColorAdjust:          "auto",
-		ColorScheme:                "normal",
-		DynamicRangeLimit:          "no-limit",
-		FontLanguageOverride:       "normal",
-		FontOpticalSizing:          "auto",
-		FontPalette:                "normal",
-		FontVariationSettings:      "normal",
-		FontFeatureSettings:        "normal",
-		FontKerning:                "auto",
-		FontWidth:                  100,
-		FontSynthesisWeight:        true,
-		FontSynthesisStyle:         true,
-		FontSynthesisSmallCaps:     true,
-		FontSynthesisPosition:      true,
-		FontVariantCaps:            "normal",
-		FontVariantLigatures:       "normal",
-		FontVariantNumeric:         "normal",
-		FontVariantPosition:        "normal",
-		FontVariantEastAsian:       "normal",
-		FontVariantAlternates:      "normal",
-		FontVariantEmoji:           "normal",
-		ImageOrientation:           imageAdjustFromImage,
-		ImageResolution:            imageAdjustFromImage,
-		ObjectViewBox:              "none",
-		ObjectFit:                  "fill",
-		CornerShapeTopLeft:         1,
-		CornerShapeTopRight:        1,
-		CornerShapeBottomRight:     1,
-		CornerShapeBottomLeft:      1,
-		CornerShapeTopLeftKeyword:    "round",
-		CornerShapeTopRightKeyword:   "round",
+		Contain:                       "none",
+		ContainIntrinsicWidth:         -1,
+		ContainIntrinsicHeight:        -1,
+		ContainIntrinsicBlockSize:     -1,
+		ContainIntrinsicInlineSize:    -1,
+		ContentVisibility:             "visible",
+		ColorAdjust:                   "economy",
+		ForcedColorAdjust:             "auto",
+		ColorScheme:                   "normal",
+		DynamicRangeLimit:             "no-limit",
+		FontLanguageOverride:          "normal",
+		FontOpticalSizing:             "auto",
+		FontPalette:                   "normal",
+		FontVariationSettings:         "normal",
+		FontFeatureSettings:           "normal",
+		FontKerning:                   "auto",
+		FontWidth:                     100,
+		FontSynthesisWeight:           true,
+		FontSynthesisStyle:            true,
+		FontSynthesisSmallCaps:        true,
+		FontSynthesisPosition:         true,
+		FontVariantCaps:               "normal",
+		FontVariantLigatures:          "normal",
+		FontVariantNumeric:            "normal",
+		FontVariantPosition:           "normal",
+		FontVariantEastAsian:          "normal",
+		FontVariantAlternates:         "normal",
+		FontVariantEmoji:              "normal",
+		ImageOrientation:              imageAdjustFromImage,
+		ImageResolution:               imageAdjustFromImage,
+		ObjectViewBox:                 "none",
+		ObjectFit:                     "fill",
+		CornerShapeTopLeft:            1,
+		CornerShapeTopRight:           1,
+		CornerShapeBottomRight:        1,
+		CornerShapeBottomLeft:         1,
+		CornerShapeTopLeftKeyword:     "round",
+		CornerShapeTopRightKeyword:    "round",
 		CornerShapeBottomRightKeyword: "round",
 		CornerShapeBottomLeftKeyword:  "round",
-		MaskImage:                  "none",
-		MaskMode:                   "match-source",
-		MaskComposite:              "add",
-		MaskPosition:               "0% 0%",
-		MaskRepeat:                 "repeat",
-		MaskSize:                   "auto",
-		MaskOrigin:                 "border-box",
-		MaskClip:                   "border-box",
-		ObjectPositionX:            "50%",
-		ObjectPositionY:            "50%",
-		ImageRendering:             imageRenderingAuto,
-		ShapeOutside:               shapeOutsideNone,
-		ShapeMarginPercent:         -1,
-		ShapeInside:                shapeInsideAuto,
-		ShapePaddingPercent:        -1,
-		FloatOffsetPercent:         -1,
-		FloatReference:             floatRefInline,
-		TextCombineUpright:         "none",
-		TextDecorationSkip:         "auto",
-		TextDecorationSkipBox:      "none",
-		TextDecorationSkipSelf:     "auto",
-		TextDecorationSkipSpaces:   "start end",
-		TextOrientation:            "mixed",
-		UnicodeBidi:                "normal",
-		TextBoxTrim:                cssDisplayNone,
-		TextBoxEdgeOver:            "auto",
-		TextBoxEdgeUnder:           "auto",
-		LineFitEdge:                lineFitEdgeLeading,
-		TextAutospace:              "no-autospace",
-		WordSpaceTransform:         wordSpaceTransformNone,
-		TextSpacing:                contentNormal,
-		TextSpacingTrim:            "space-all",
-		TextGroupAlign:             cssDisplayNone,
-		TextFit:                    cssDisplayNone,
+		MaskImage:                     "none",
+		MaskMode:                      "match-source",
+		MaskComposite:                 "add",
+		MaskPosition:                  "0% 0%",
+		MaskRepeat:                    "repeat",
+		MaskSize:                      "auto",
+		MaskOrigin:                    "border-box",
+		MaskClip:                      "border-box",
+		ObjectPositionX:               "50%",
+		ObjectPositionY:               "50%",
+		ImageRendering:                imageRenderingAuto,
+		ShapeOutside:                  shapeOutsideNone,
+		ShapeMarginPercent:            -1,
+		ShapeInside:                   shapeInsideAuto,
+		ShapePaddingPercent:           -1,
+		FloatOffsetPercent:            -1,
+		FloatReference:                floatRefInline,
+		TextCombineUpright:            "none",
+		TextDecorationSkip:            "auto",
+		TextDecorationSkipBox:         "none",
+		TextDecorationSkipSelf:        "auto",
+		TextDecorationSkipSpaces:      "start end",
+		TextOrientation:               "mixed",
+		UnicodeBidi:                   "normal",
+		TextBoxTrim:                   cssDisplayNone,
+		TextBoxEdgeOver:               "auto",
+		TextBoxEdgeUnder:              "auto",
+		LineFitEdge:                   lineFitEdgeLeading,
+		TextAutospace:                 "no-autospace",
+		WordSpaceTransform:            wordSpaceTransformNone,
+		TextSpacing:                   contentNormal,
+		TextSpacingTrim:               "space-all",
+		TextGroupAlign:                cssDisplayNone,
+		TextFit:                       cssDisplayNone,
 	}
 }
 
@@ -859,6 +907,7 @@ func (ctx *styleContext) pollContext() bool {
 // sizeContainer is one element that establishes a size query container.
 type sizeContainer struct {
 	inlineSize float64 // content-box inline size in pt
+	blockSize  float64 // content-box block size in pt; negative = unknown
 	fontSize   float64 // used font-size (em base for query lengths)
 	names      string  // space-separated container-name values
 }
@@ -870,6 +919,7 @@ type sizeContainer struct {
 // for deciding whether a second style pass is required.
 func sameSizeContainerState(a, b sizeContainer) bool {
 	return nearlyEqual(a.inlineSize, b.inlineSize) &&
+		nearlyEqual(a.blockSize, b.blockSize) &&
 		nearlyEqual(a.fontSize, b.fontSize) &&
 		a.names == b.names
 }
@@ -1096,7 +1146,9 @@ func applyRawToUsed(
 	var parentProps map[string]string
 
 	if parent != nil {
-		if raw[allProperty] == resetInitial {
+		if raw[allProperty] == resetInherit {
+			applyAllInherit(sty, parent)
+		} else if raw[allProperty] == resetInitial {
 			sty.Direction = parent.Direction
 		} else {
 			inheritProps(sty, parent, raw)
@@ -1129,7 +1181,7 @@ func applyRawToUsed(
 		inheritUnitlessLineHeight(sty, parent, raw)
 	}
 
-	applyElementZoom(sty, raw)
+	applyZoomScaled(sty, raw, effectiveZoom(parent), ownZoom(parent))
 	applyFieldSizing(sty, parent, raw)
 
 	// Used border width is zero when the side style is none, hidden

@@ -1,8 +1,7 @@
 # Phase 97 - Cascade, boxes and layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 107 verified, 6 partial, 2 open. Counts below describe the initial catalog.
-> **Estimated effort:** L across 8 families
+> **Status:** 111 verified, 2 partial, 2 open. Counts below describe the initial catalog.**Estimated effort:** L across 8 families
 > **Priority:** P1
 
 ---
@@ -72,7 +71,7 @@ Fit a 96px square in a constrained cell. Compare used width and height, intrinsi
 - [x] **97.2.1** Verify [`aspect-ratio`](../../../documentation/blinkless-matrix.md#L90) · wave 72.71
 - [x] **97.2.2** Verify [`block-size`](../../../documentation/blinkless-matrix.md#L115)
 - [x] **97.2.3** Verify [`box-sizing`](../../../documentation/blinkless-matrix.md#L216)
-- [~] **97.2.4** Implement [`field-sizing`](../../../documentation/blinkless-matrix.md#L321)
+- [x] **97.2.4** Implement [`field-sizing`](../../../documentation/blinkless-matrix.md#L321)
 - [ ] **97.2.5** Implement [`frame-sizing`](../../../documentation/blinkless-matrix.md#L379)
 - [x] **97.2.6** Verify [`height`](../../../documentation/blinkless-matrix.md#L398)
 - [x] **97.2.7** Verify [`inline-size`](../../../documentation/blinkless-matrix.md#L412)
@@ -89,7 +88,7 @@ Fit a 96px square in a constrained cell. Compare used width and height, intrinsi
 - [x] **97.2.18** Resolve and implement [`min-size`](../../../documentation/blinkless-matrix.md#L495)
 - [x] **97.2.19** Verify [`min-width`](../../../documentation/blinkless-matrix.md#L496)
 - [x] **97.2.20** Verify [`width`](../../../documentation/blinkless-matrix.md#L784)
-- [~] **97.2.21** Implement [`zoom`](../../../documentation/blinkless-matrix.md#L799) · wave 100.65
+- [x] **97.2.21** Implement [`zoom`](../../../documentation/blinkless-matrix.md#L799) · wave 100.65
 - [ ] Record the PDF result for the dimensions and intrinsic sizes control and changed cases, including the test command and observed difference.
 
 #### Dimension evidence
@@ -188,7 +187,7 @@ Overlap two labelled positioned siblings in a padded containing block. Check off
 - [x] **97.4.7** Verify [`inset-inline-end`](../../../documentation/blinkless-matrix.md#L420)
 - [x] **97.4.8** Verify [`inset-inline-start`](../../../documentation/blinkless-matrix.md#L421)
 - [x] **97.4.9** Verify [`left`](../../../documentation/blinkless-matrix.md#L431)
-- [~] **97.4.10** Verify [`position`](../../../documentation/blinkless-matrix.md#L567)
+- [x] **97.4.10** Verify [`position`](../../../documentation/blinkless-matrix.md#L567)
 - [x] **97.4.11** Verify [`right`](../../../documentation/blinkless-matrix.md#L583)
 - [x] **97.4.12** Verify [`top`](../../../documentation/blinkless-matrix.md#L747)
 - [~] **97.4.13** Verify [`z-index`](../../../documentation/blinkless-matrix.md#L798)
@@ -255,7 +254,7 @@ Grow an inner paragraph across a query threshold. Check outer dimensions, query 
 - [x] **97.5.6** Verify [`contain-intrinsic-width`](../../../documentation/blinkless-matrix.md#L262)
 - [x] **97.5.7** Verify [`container`](../../../documentation/blinkless-matrix.md#L263)
 - [x] **97.5.8** Verify [`container-name`](../../../documentation/blinkless-matrix.md#L264)
-- [~] **97.5.9** Verify [`container-type`](../../../documentation/blinkless-matrix.md#L265)
+- [x] **97.5.9** Verify [`container-type`](../../../documentation/blinkless-matrix.md#L265)
 - [x] **97.5.10** Verify [`content-visibility`](../../../documentation/blinkless-matrix.md#L267)
 - [ ] Record the PDF result for the containment control and changed cases, including the test command and observed difference.
 
@@ -394,6 +393,20 @@ validation plus shorthand expansion in `style_flex_valid.go`, and the
 `FlexLineCount` field with its setter. The flex agent wired the line cap
 consumer in `internal/layout/flex.go`. Full suite and golden gates were not run
 in this batch; the owner validates manually.
+
+#### Batch 4 evidence (2026-12-12, owner validation pending)
+
+Integrator patches P1 to P4 landed for the phase 97 partials pack:
+`all:inherit` copies the parent style in `applyRawToUsed` (P1), zoom
+gained `ZoomFactor`/`EffectiveZoomFactor` fields with descendant scaling
+and `zoom:inherit` (P2), container height queries measure a block size
+and gate through `MatchesWithSize` (P3), and inline `position:relative`
+stamps a paint delta at collect time in span, image and inline-block
+items (P4). Commands, each anchored and capped: `TestPrintAllInherit`,
+`TestPrintSizingZoomDescendants`, `TestPrintPositionInlineRelative`,
+`TestPrintContainerSizeHeightQueries`, `TestPrintSizingFieldSizingInput`
+(all ok). Exact `revert-layer` rollback (P6) and nested stacking contexts
+(P5) stay partial; their tests skip with the reason recorded.
 
 ## Dependencies
 

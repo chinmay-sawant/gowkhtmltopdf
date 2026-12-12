@@ -3,6 +3,7 @@ package layout
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -302,6 +303,144 @@ func hangingPunctuationHas(val, flag string) bool {
 	}
 
 	return false
+}
+
+// hangingPunctuationTrailingWidth returns the advance of a trailing
+// closing punctuation mark when the flag set hangs line ends: allow-end
+// and force-end hang on every line, last hangs only on the final line
+// (CSS Text hanging-punctuation). The caller subtracts it from the
+// aligned width, mirroring hangingPunctuationFirstWidth at the start:
+// on right, center and justified lines the closing ink then sits past
+// the line end by its advance. allow-end versus force-end packing
+// differences (whether the mark may overflow during line breaking)
+// are not modeled; both consume here with the same emit math.
+func (e *engine) hangingPunctuationTrailingWidth(style *ResolvedStyle, text string, lastLine bool) float64 {
+	if style == nil || text == "" {
+		return 0
+	}
+
+	if !hangingPunctuationTrailingEnabled(style.HangingPunctuation, lastLine) {
+		return 0
+	}
+
+	r, _ := utf8.DecodeLastRuneInString(text)
+	if !isHangingClosePunct(r) {
+		return 0
+	}
+
+	return e.measureRuneFace(r, style)
+}
+
+func hangingPunctuationTrailingEnabled(val string, lastLine bool) bool {
+	if hangingPunctuationHas(val, "allow-end") || hangingPunctuationHas(val, "force-end") {
+		return true
+	}
+
+	return lastLine && hangingPunctuationHas(val, "last")
+}
+
+func isHangingClosePunct(r rune) bool {
+	switch r {
+	case '"', '\'', ')', ']', '}', '»', '›', '”', '’', '〉', '》',
+		'】', '〕', '」', '』', '）', '］', '｝', '｣', '。', '、', '！',
+		'？', '：', '；', '.', ',', '!', '?', ':', ';':
+		return true
+	default:
+		return false
+	}
+}
+
+// textOverflowCustomKey stores a quoted text-overflow string in
+// CustomProps, following the block-ellipsis precedent. The setter that
+// writes it (clone-on-write) lives in style_advanced_props.go; this
+// consumer also reads a quoted value left in the TextOverflow field.
+const textOverflowCustomKey = "__text_overflow"
+
+// textOverflowCustomMarker resolves the custom string form of
+// text-overflow. ok is false for clip, the ellipsis keyword (paint
+// keeps its own path in inline_paint.go) and the fade form: fade needs
+// a gradient alpha mask over the run, which the paint path has no
+// carrier for, so it stays unsupported rather than faking a marker.
+func textOverflowCustomMarker(style *ResolvedStyle) (string, bool) {
+	if style == nil {
+		return "", false
+	}
+
+	if style.CustomProps != nil {
+		if raw, present := style.CustomProps[textOverflowCustomKey]; present {
+			trimmed := strings.TrimSpace(raw)
+			if isQuotedTextOverflow(trimmed) {
+				return blockEllipsisString(trimmed), true
+			}
+
+			return trimmed, trimmed != ""
+		}
+	}
+
+	field := strings.TrimSpace(style.TextOverflow)
+	if isQuotedTextOverflow(field) {
+		return blockEllipsisString(field), true
+	}
+
+	return "", false
+}
+
+func isQuotedTextOverflow(text string) bool {
+	return len(text) >= 2 && (text[0] == '"' || text[0] == '\'')
+}
+
+// applyTextOverflowMarker truncates the last text item of a line with
+// the custom text-overflow string when the line overflows availW. It
+// mirrors applyEllipsis in inline_paint.go (budget is avail minus the
+// marker width) but runs at emit time with the line width, and only
+// for the string form. Reports whether it truncated.
+func (e *engine) applyTextOverflowMarker(line []inlineItem, availW float64) bool {
+	if len(line) == 0 || availW <= 0 {
+		return false
+	}
+
+	last := &line[len(line)-1]
+	if last.img || last.blockBox != nil || last.forceBreak || last.style == nil || last.text == "" {
+		return false
+	}
+
+	marker, ok := textOverflowCustomMarker(last.style)
+	if !ok {
+		return false
+	}
+
+	totalW := 0.0
+	for i := range line {
+		totalW += line[i].marginL + line[i].w + line[i].marginR
+	}
+
+	if totalW <= availW+0.5 {
+		return false
+	}
+
+	othersW := totalW - (last.marginL + last.w + last.marginR)
+	availForLast := availW - othersW - last.marginL - last.marginR
+	if availForLast <= 0 {
+		return false
+	}
+
+	budget := availForLast - e.measureTextFace(marker, last.style) - 1
+
+	if last.chrome {
+		budget -= e.inlineChromeLeft(last.style) + e.inlineChromeRight(last.style)
+	}
+
+	if budget <= 0 {
+		last.text = marker
+		last.w = e.inlineTextWidth(marker, last.style, last.chrome)
+
+		return true
+	}
+
+	last.text = e.truncateForEllipsis(last.text, budget, last.style) + marker
+	last.w = e.inlineTextWidth(last.text, last.style, last.chrome)
+
+	return true
 }
 
 func isHangingOpenPunct(r rune) bool {

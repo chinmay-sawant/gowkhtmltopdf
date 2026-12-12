@@ -139,7 +139,8 @@ type Document struct {
 	creationTime      time.Time // zero value → deterministic fixed date
 	nextID            int
 	pages             []*Page
-	pendingForms      []pendingForm // transparency groups buffered until finalize (see finalizeForms)
+	pendingForms      []pendingForm     // transparency groups buffered until finalize (see finalizeForms)
+	pendingSoftMasks  []pendingSoftMask // CSS soft-mask forms buffered until finalize (see finalizeSoftMasks)
 	outlineRoot       *Outline
 	fontCache         map[string]objRef // subset key -> font dict ref
 	fontRuneSet       map[string]map[rune]struct{}
@@ -551,10 +552,10 @@ func (p *Page) SetLinkDestStruct(elem *StructElem) {
 
 // Outline is a PDF outline (bookmark) node.
 type Outline struct {
-	Title      string
-	PageRef    string // page object ref, set by caller after layout
-	X, Y       float64
-	Children   []*Outline
+	Title    string
+	PageRef  string // page object ref, set by caller after layout
+	X, Y     float64
+	Children []*Outline
 	// Closed writes a negative /Count so viewers render the item
 	// collapsed (bookmark-state:closed).
 	Closed     bool
@@ -1068,6 +1069,10 @@ func (d *Document) finalizeForms() error {
 	}
 
 	d.pendingForms = nil
+
+	if err := d.finalizeSoftMasks(); err != nil {
+		return fmt.Errorf("pdf: soft mask forms: %w", err)
+	}
 
 	return nil
 }

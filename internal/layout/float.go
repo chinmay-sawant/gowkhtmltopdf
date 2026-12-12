@@ -17,7 +17,7 @@ func validFloatClearCascadeValue(prop, value string) bool {
 	switch prop {
 	case "float":
 		switch keyword {
-		case floatLeft, floatRight, cssDisplayNone:
+		case floatLeft, floatRight, cssDisplayNone, footnoteFloatValue:
 			return true
 		}
 	case "clear":

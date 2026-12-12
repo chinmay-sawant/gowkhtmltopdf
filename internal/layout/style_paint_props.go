@@ -343,6 +343,40 @@ func applyBackgroundShorthand(style *ResolvedStyle, value string) {
 	if r, g, b, a, ok := firstBackgroundColor(value); ok {
 		style.BGColor = [4]float64{float64(r) / 255, float64(g) / 255, float64(b) / 255, a}
 	}
+
+	if parsed, ok := ParseBackgroundShorthand(value); ok && len(parsed.Layers) == 1 {
+		layer := parsed.Layers[0]
+
+		if layer.Repeat != "" {
+			setBackgroundRepeatShorthand(style, layer.Repeat)
+		}
+
+		if layer.Position != "" {
+			if x, y, ok := ParseBackgroundPosition(layer.Position); ok {
+				style.BackgroundPosX, style.BackgroundPosY = x, y
+			}
+		}
+
+		if layer.Size != "" {
+			style.BackgroundSize = layer.Size
+		}
+
+		if layer.Attachment != "" {
+			style.BackgroundAttachment = layer.Attachment
+		}
+
+		if layer.Origin != "" {
+			style.BackgroundOrigin = layer.Origin
+		}
+
+		if layer.Clip != "" {
+			style.BackgroundClip = layer.Clip
+		}
+
+		if layer.Blend != "" {
+			style.BackgroundBlendMode = layer.Blend
+		}
+	}
 }
 
 func applyBackgroundImageValue(style *ResolvedStyle, value string) {

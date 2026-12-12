@@ -50,7 +50,7 @@ func validLineBreakCascadeValue(prop, value string) bool {
 
 		return err == nil && n > 0
 	case "text-overflow":
-		return val == "clip" || val == "ellipsis"
+		return val == "clip" || val == "ellipsis" || isQuotedStringValue(strings.TrimSpace(value))
 	case "text-wrap":
 		return validTextWrapValue(val)
 	case "text-wrap-mode":
@@ -132,7 +132,7 @@ func validHyphenateLimitZoneValue(val string) bool {
 
 func validTextWrapStyleValue(val string) bool {
 	switch val {
-	case "balance", "pretty", "stable":
+	case overflowAuto, "balance", "pretty", "stable":
 		return true
 	default:
 		return false

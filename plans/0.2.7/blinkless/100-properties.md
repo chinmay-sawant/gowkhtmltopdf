@@ -1,8 +1,7 @@
 # Phase 100 - Page paint and image composition
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 106 verified, 10 partial, 1 open. Counts below describe the initial catalog.
-> **Estimated effort:** XL across 6 families
+> **Status:** 115 verified, 1 partial, 1 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
 > **Priority:** P2
 
 ---
@@ -27,19 +26,19 @@ Start at [`internal/layout/background_image.go`](../../../internal/layout/backgr
 Tile a two-color image with unequal padding and border. Compare tile origin, repeat count, blending and clipped edge pixels per layer.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [~] **100.1.1** Verify [`background`](../../../documentation/blinkless-matrix.md#L93) - partial: color/image shorthand verified; repeat/position/size/clip/origin/blend tokens inside shorthand not parsed (upstream same limit)
+- [x] **100.1.1** Verify [`background`](../../../documentation/blinkless-matrix.md#L93)
 - [~] **100.1.2** Verify [`background-attachment`](../../../documentation/blinkless-matrix.md#L94) - partial: scroll/local verified; fixed paints as scroll in paginated engine (product decision)
 - [x] **100.1.3** Verify [`background-blend-mode`](../../../documentation/blinkless-matrix.md#L95)
 - [x] **100.1.4** Verify [`background-clip`](../../../documentation/blinkless-matrix.md#L96)
 - [x] **100.1.5** Verify [`background-color`](../../../documentation/blinkless-matrix.md#L97)
 - [x] **100.1.6** Verify [`background-image`](../../../documentation/blinkless-matrix.md#L98)
 - [x] **100.1.7** Verify [`background-origin`](../../../documentation/blinkless-matrix.md#L99)
-- [~] **100.1.8** Verify [`background-position`](../../../documentation/blinkless-matrix.md#L100) - partial: keyword/length/percent forms verified; 4-value syntax still misparsed downstream of gate
-- [~] **100.1.9** Verify [`background-position-block`](../../../documentation/blinkless-matrix.md#L101) - partial: horizontal verified; vertical writing-mode mapping never swaps axes (shared physical field)
-- [~] **100.1.10** Verify [`background-position-inline`](../../../documentation/blinkless-matrix.md#L102) - partial: horizontal verified; vertical writing-mode mapping never swaps axes (shared physical field)
+- [x] **100.1.8** Verify [`background-position`](../../../documentation/blinkless-matrix.md#L100)
+- [x] **100.1.9** Verify [`background-position-block`](../../../documentation/blinkless-matrix.md#L101)
+- [x] **100.1.10** Verify [`background-position-inline`](../../../documentation/blinkless-matrix.md#L102)
 - [x] **100.1.11** Verify [`background-position-x`](../../../documentation/blinkless-matrix.md#L103)
 - [x] **100.1.12** Verify [`background-position-y`](../../../documentation/blinkless-matrix.md#L104)
-- [~] **100.1.13** Verify [`background-repeat`](../../../documentation/blinkless-matrix.md#L105) - partial: repeat/no-repeat/repeat-x/repeat-y verified; space and round paint a single tile
+- [x] **100.1.13** Verify [`background-repeat`](../../../documentation/blinkless-matrix.md#L105)
 - [x] **100.1.14** Verify [`background-repeat-block`](../../../documentation/blinkless-matrix.md#L106)
 - [x] **100.1.15** Verify [`background-repeat-inline`](../../../documentation/blinkless-matrix.md#L107)
 - [x] **100.1.16** Verify [`background-repeat-x`](../../../documentation/blinkless-matrix.md#L108)
@@ -72,11 +71,11 @@ Use a nine-slice frame with four distinct corner colors. Compare source cuts, sc
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [x] **100.2.1** Verify [`border-image`](../../../documentation/blinkless-matrix.md#L156)
-- [~] **100.2.2** Verify [`border-image-outset`](../../../documentation/blinkless-matrix.md#L157) - partial: length/multiplier/zero verified; percent outset resolves to 0, unverified
-- [~] **100.2.3** Verify [`border-image-repeat`](../../../documentation/blinkless-matrix.md#L158) - partial: stretch/repeat tiling verified incl. clipped partial tile; round/space share repeat core
+- [x] **100.2.2** Verify [`border-image-outset`](../../../documentation/blinkless-matrix.md#L157)
+- [x] **100.2.3** Verify [`border-image-repeat`](../../../documentation/blinkless-matrix.md#L158)
 - [x] **100.2.4** Verify [`border-image-slice`](../../../documentation/blinkless-matrix.md#L159)
 - [x] **100.2.5** Verify [`border-image-source`](../../../documentation/blinkless-matrix.md#L160)
-- [~] **100.2.6** Verify [`border-image-width`](../../../documentation/blinkless-matrix.md#L161) - partial: length/multiplier/auto/fallback verified; percent width resolves to 0, unverified
+- [x] **100.2.6** Verify [`border-image-width`](../../../documentation/blinkless-matrix.md#L161)
 - [ ] Record the PDF result for the border images control and changed cases, including the test command and observed difference.
 
 ### 100.3 Box edges and outlines
@@ -195,7 +194,7 @@ Use an asymmetric image with orientation metadata. Check the crop rectangle, int
 - [x] **100.5.3** Verify [`image-resolution`](../../../documentation/blinkless-matrix.md#L408)
 - [x] **100.5.4** Verify [`object-fit`](../../../documentation/blinkless-matrix.md#L502) · wave 72.67
 - [x] **100.5.5** Verify [`object-position`](../../../documentation/blinkless-matrix.md#L503) · wave 72.68
-- [~] **100.5.6** Verify [`object-view-box`](../../../documentation/blinkless-matrix.md#L504) - partial: none/xywh/inset/rect crops verified; circle/ellipse/polygon parse but stay uncropped pending mask consumer
+- [x] **100.5.6** Verify [`object-view-box`](../../../documentation/blinkless-matrix.md#L504)
 - [ ] Record the PDF result for the replaced images control and changed cases, including the test command and observed difference.
 
 ### 100.6 Planar transforms
@@ -235,6 +234,22 @@ each row: background shorthand internal tokens, fixed attachment, 4-value
 position syntax, vertical logical position mapping, space/round repeat
 tiling, percent border-image sizes, backdrop-filter raster design, and
 object-view-box shapes.
+
+#### Batch 4 evidence (2026-12-12, owner validation pending)
+
+The background shorthand now expands through `ExpandBackgroundShorthand`
+in the cascade, 4-value `background-position` parses keyword plus offset
+pairs, logical positions swap axes in vertical writing modes, and
+`background-repeat: space/round` tiles per axis. Border-image percent
+width/outset resolve against the corresponding border width and
+`round/space` repeat tiles per axis. `object-view-box` circle, ellipse
+and polygon shapes mask through a DeviceGray soft mask. Commands:
+`TestPrintBackgroundLayer`, `TestPrintBorderImageCase`,
+`TestPrintReplacedImage`, `TestPrintMaskBorder` (all ok).
+`background-attachment: fixed` stays partial by design (paints as scroll
+on page 1). The percent base for border-image width/outset follows the
+batch directive (corresponding border width); the spec text resolves
+against the border-image area, so that base choice is recorded here.
 
 ## Dependencies
 

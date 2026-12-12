@@ -43,6 +43,15 @@ type opExtra struct {
 	// carry the group without painting.
 	BlendGroup *BlendGroup
 	GroupMark  uint8
+	// PathPoints holds the baked corner-shape outline for a shaped
+	// OpFillRect or OpStrokeRect: canvas points (y down, clockwise from
+	// the top edge, closed implicitly) tracing the shaped outer edge in
+	// place of the radii ellipse. Nil on every round op, which keeps the
+	// existing radii path byte-identical. Points are absolute canvas
+	// coordinates inside the op rect; pagination fragments and overflow
+	// clipping truncate the op rect, and painters clip the outline to
+	// that rect when the rect no longer matches the outline bounds.
+	PathPoints []CornerShapePoint
 }
 
 func (op *Op) detachExtra() *opExtra {
@@ -63,8 +72,35 @@ func (op Op) detachedExtraCopy() *opExtra {
 
 	cp := *op.opExtra
 	cp.Image = append([]byte(nil), cp.Image...)
+	cp.PathPoints = append([]CornerShapePoint(nil), cp.PathPoints...)
 
 	return &cp
+}
+
+// setPathPoints stores a baked corner-shape outline on the op, taking
+// ownership of points (callers build a fresh pre-sized slice per shaped
+// box, or share one immutable outline between the fill and border ops of
+// the same box). An empty list clears the payload so the op paints round.
+func (op *Op) setPathPoints(points []CornerShapePoint) {
+	extra := op.detachExtra()
+	if len(points) == 0 {
+		extra.PathPoints = nil
+
+		return
+	}
+
+	extra.PathPoints = points
+}
+
+// PathPointsValue returns the baked corner-shape outline for a shaped
+// fill/stroke op, if any. The returned list belongs to the display list
+// and must not be modified.
+func (op Op) PathPointsValue() ([]CornerShapePoint, bool) {
+	if op.opExtra == nil || len(op.opExtra.PathPoints) == 0 {
+		return nil, false
+	}
+
+	return op.opExtra.PathPoints, true
 }
 
 func (op *Op) bindEmptyExtra() {
@@ -446,6 +482,7 @@ func cloneOpExtra(src *opExtra) *opExtra {
 
 	cp := *src
 	cp.Image = append([]byte(nil), src.Image...)
+	cp.PathPoints = append([]CornerShapePoint(nil), src.PathPoints...)
 	cp.StructElem = nil
 
 	return &cp

@@ -33,10 +33,9 @@ import (
 // They stay red until the integrator lands the reported patches (style.go
 // MaskBorder* fields, cascade registration in style_cascade.go and
 // style_properties.go, and the layout_chrome.go hook calling
-// appendMaskBorderFrame); see the phase report. Mask-border-mode is
-// asserted on geometry only: luminance is validated and stored, not
-// baked into alpha by the frame helper, so row 101.6.2 stays partial
-// even after the hook.
+// appendMaskBorderFrame); see the phase report. Mask-border-mode
+// luminance is baked into the source alpha by appendMaskBorderFrame
+// (bakeMaskLuminanceAlpha) and asserted on SMask bytes below.
 
 const (
 	maskBorderCaseBoxW = 132.0
@@ -510,9 +509,6 @@ func TestPrintMaskBorderRepeat(t *testing.T) {
 func TestPrintMaskBorderMode(t *testing.T) {
 	t.Parallel()
 
-	// Geometry only: the frame helper passes alpha crops through for
-	// both modes. Luminance-to-alpha baking is not asserted here and
-	// row 101.6.2 stays partial until the mask group paint path exists.
 	for _, mode := range []string{"alpha", "luminance"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Parallel()
@@ -526,6 +522,38 @@ func TestPrintMaskBorderMode(t *testing.T) {
 				maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
 		})
 	}
+
+	t.Run("alpha-passes-source-alpha-through", func(t *testing.T) {
+		t.Parallel()
+
+		_, raw := maskBorderCaseOps(t,
+			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
+				maskBorderCaseLonghands(t, "mask-border-mode:alpha;")))
+		maskBorderCaseAssertAlphas(t, raw, maskBorderCaseCornerAlphas())
+	})
+
+	// Luminance bakes Rec. 709 relative luminance times alpha into every
+	// pixel of the source once per frame (bakeMaskLuminanceAlpha), so the
+	// painted crops carry these SMask first bytes instead of the source
+	// alphas: TL red 54, top orange 146, TR yellow/128 118, left green
+	// 143, right cyan 157, BL blue/64 5, bottom magenta 73, BR/32 9.
+	// TR and BR sit a step off the ideal-luminance numbers (119 and 6)
+	// because this generator writes premultiplied-invalid RGBA colors
+	// (channel values above the alpha) and PNG unpremultiplication
+	// shifts those channels before the bake reads them. The opaque
+	// white center is not painted without fill.
+	t.Run("luminance-bakes-rec709-into-alpha", func(t *testing.T) {
+		t.Parallel()
+
+		ops, raw := maskBorderCaseOps(t,
+			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
+				maskBorderCaseLonghands(t, "mask-border-mode:luminance;")))
+
+		thick := [4]float64{12, 12, 12, 12}
+		borderImageCaseAssertImages(t, ops.Images,
+			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
+		maskBorderCaseAssertAlphas(t, raw, []byte{5, 9, 54, 73, 118, 143, 146, 157})
+	})
 
 	t.Run("mode-alone-paints-no-image", func(t *testing.T) {
 		t.Parallel()

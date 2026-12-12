@@ -412,6 +412,10 @@ func TestPrintBorderImageCaseWidth(t *testing.T) {
 		{"width-6pt", "6pt", 6},
 		{"width-12pt-control", "12pt", 12},
 		{"width-multiplier-half-of-12pt-border", "0.5", 6},
+		// Percentages resolve against the corresponding 12pt border
+		// width at paint time (row 100.2.6 task directive).
+		{"width-percent-50-of-12pt-border", "50%", 6},
+		{"width-percent-100-of-12pt-border", "100%", 12},
 		{"width-auto-uses-border", "auto", 12},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -449,6 +453,10 @@ func TestPrintBorderImageCaseOutset(t *testing.T) {
 	}{
 		{"outset-6pt", "6pt", 6},
 		{"outset-multiplier-half-of-12pt-width", "0.5", 6},
+		// Percentages resolve against the corresponding 12pt border
+		// width at paint time (row 100.2.2 task directive).
+		{"outset-percent-50-of-12pt-border", "50%", 6},
+		{"outset-percent-100-of-12pt-border", "100%", 12},
 		{"outset-0-control", "0", 0},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -502,6 +510,88 @@ func borderImageCaseRepeatWant(pageH, boxW, thick float64) []pdf.ImageBox {
 	return want
 }
 
+// borderImageCaseRoundWant builds the round frame: each edge rescales
+// its natural tiles so an integer count fills the span exactly.
+func borderImageCaseRoundWant(pageH, boxW, boxH, thick float64) []pdf.ImageBox {
+	innerW, innerH := boxW-2*thick, boxH-2*thick
+	hCount := int(math.Round(innerW / thick))
+	vCount := int(math.Round(innerH / thick))
+	hStep, vStep := innerW/float64(hCount), innerH/float64(vCount)
+
+	var want []pdf.ImageBox
+
+	want = append(want, borderImageCaseCell(pageH, 0, 0, thick, thick))
+
+	for i := range hCount {
+		want = append(want, borderImageCaseCell(pageH, thick+float64(i)*hStep, 0, hStep, thick))
+	}
+
+	want = append(want, borderImageCaseCell(pageH, thick+innerW, 0, thick, thick))
+
+	for i := range vCount {
+		want = append(want, borderImageCaseCell(pageH, 0, thick+float64(i)*vStep, thick, vStep))
+	}
+
+	for i := range vCount {
+		want = append(want, borderImageCaseCell(pageH, thick+innerW, thick+float64(i)*vStep, thick, vStep))
+	}
+
+	want = append(want, borderImageCaseCell(pageH, 0, thick+innerH, thick, thick))
+
+	for i := range hCount {
+		want = append(want, borderImageCaseCell(pageH, thick+float64(i)*hStep, thick+innerH, hStep, thick))
+	}
+
+	want = append(want, borderImageCaseCell(pageH, thick+innerW, thick+innerH, thick, thick))
+
+	return want
+}
+
+// borderImageCaseSpaceWant builds the space frame: whole natural tiles
+// with the leftover span distributed as even gaps, edges flush.
+func borderImageCaseSpaceWant(pageH, boxW, boxH, thick float64) []pdf.ImageBox {
+	innerW, innerH := boxW-2*thick, boxH-2*thick
+	hCount := int(math.Floor(innerW / thick))
+	vCount := int(math.Floor(innerH / thick))
+	hGap, vGap := 0.0, 0.0
+
+	if hCount > 1 {
+		hGap = (innerW - float64(hCount)*thick) / float64(hCount-1)
+	}
+
+	if vCount > 1 {
+		vGap = (innerH - float64(vCount)*thick) / float64(vCount-1)
+	}
+
+	var want []pdf.ImageBox
+
+	want = append(want, borderImageCaseCell(pageH, 0, 0, thick, thick))
+
+	for i := range hCount {
+		want = append(want, borderImageCaseCell(pageH, thick+float64(i)*(thick+hGap), 0, thick, thick))
+	}
+
+	want = append(want, borderImageCaseCell(pageH, thick+innerW, 0, thick, thick))
+
+	for i := range vCount {
+		want = append(want, borderImageCaseCell(pageH, 0, thick+float64(i)*(thick+vGap), thick, thick))
+	}
+
+	for i := range vCount {
+		want = append(want, borderImageCaseCell(pageH, thick+innerW, thick+float64(i)*(thick+vGap), thick, thick))
+	}
+
+	want = append(want, borderImageCaseCell(pageH, 0, thick+innerH, thick, thick))
+
+	for i := range hCount {
+		want = append(want, borderImageCaseCell(pageH, thick+float64(i)*(thick+hGap), thick+innerH, thick, thick))
+	}
+
+	want = append(want, borderImageCaseCell(pageH, thick+innerW, thick+innerH, thick, thick))
+
+	return want
+}
+
 func TestPrintBorderImageCaseRepeat(t *testing.T) {
 	t.Parallel()
 
@@ -517,11 +607,10 @@ func TestPrintBorderImageCaseRepeat(t *testing.T) {
 				";border-image-slice:4;border-image-width:12pt;border-image-repeat:" + repeat + ";"
 			ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
 
-			// Upstream shares one tiling core for repeat/round/space
-			// (blinkless border_image.go appendBorderImageTiledEdge), so
-			// all three paint the same 36 tiles here: 4 corners plus
-			// 9+9 horizontal and 7+7 vertical tiles. Round rescaling and
-			// space distribution stay unverified beyond that shared core.
+			// On this divisible box (spans 108x84, natural tile 12pt) all
+			// three modes paint the same 36 tiles: 4 corners plus 9+9
+			// horizontal and 7+7 vertical tiles. The non-dividing cases
+			// below separate round rescaling from space distribution.
 			borderImageCaseAssertImages(t, ops.Images,
 				borderImageCaseRepeatWant(pageH, borderImageCaseBoxW, 12))
 
@@ -543,6 +632,85 @@ func TestPrintBorderImageCaseRepeat(t *testing.T) {
 			}
 		})
 	}
+
+	// Non-dividing spans separate the modes (126x114 box, spans 102x90,
+	// natural tile 12pt): round rescales to 9x8 tiles, space fits 8x7
+	// whole tiles with even gaps, repeat clips a trailing partial.
+	for _, testCase := range []struct {
+		name  string
+		repeat string
+		want  func(pageH float64) []pdf.ImageBox
+	}{
+		{"round-rescales", "round", func(pageH float64) []pdf.ImageBox {
+			return borderImageCaseRoundWant(pageH, 126, 114, 12)
+		}},
+		{"space-distributes", "space", func(pageH float64) []pdf.ImageBox {
+			return borderImageCaseSpaceWant(pageH, 126, 114, 12)
+		}},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			rules := "div{box-sizing:border-box;width:126pt;height:114pt;border:12pt solid #000;" +
+				"border-image-source:" + borderImageCaseURL(t) +
+				";border-image-slice:4;border-image-width:12pt;border-image-repeat:" + testCase.repeat + ";}"
+			ops, _ := borderImageCaseOps(t, rules)
+
+			borderImageCaseAssertImages(t, ops.Images, testCase.want(pageH))
+		})
+	}
+
+	t.Run("two-value-round-space-mixes-axes", func(t *testing.T) {
+		t.Parallel()
+
+		rules := "div{box-sizing:border-box;width:126pt;height:114pt;border:12pt solid #000;" +
+			"border-image-source:" + borderImageCaseURL(t) +
+			";border-image-slice:4;border-image-width:12pt;border-image-repeat:round space;}"
+		ops, _ := borderImageCaseOps(t, rules)
+
+		// Horizontal round: 9 tiles of 102/9pt. Vertical space: 7 whole
+		// 12pt tiles. Total 4 corners + 18 + 14 = 36 images.
+		if len(ops.Images) != 36 {
+			t.Fatalf("round space images = %d, want 36", len(ops.Images))
+		}
+
+		firstTop := borderImageCaseCell(pageH, 12, 0, 102.0/9, 12)
+		got := ops.Images[1]
+
+		if math.Abs(got.X-firstTop.X) > 0.01 || math.Abs(got.W-firstTop.W) > 0.01 {
+			t.Fatalf("first top tile = %+v, want %+v", got, firstTop)
+		}
+
+		firstLeft := borderImageCaseCell(pageH, 0, 12, 12, 12)
+		got = ops.Images[11]
+
+		if math.Abs(got.X-firstLeft.X) > 0.01 || math.Abs(got.Y-firstLeft.Y) > 0.01 ||
+			math.Abs(got.W-firstLeft.W) > 0.01 || math.Abs(got.H-firstLeft.H) > 0.01 {
+			t.Fatalf("first left tile = %+v, want %+v", got, firstLeft)
+		}
+	})
+
+	t.Run("two-value-stretch-round-keeps-horizontal-stretch", func(t *testing.T) {
+		t.Parallel()
+
+		rules := "div{box-sizing:border-box;width:126pt;height:114pt;border:12pt solid #000;" +
+			"border-image-source:" + borderImageCaseURL(t) +
+			";border-image-slice:4;border-image-width:12pt;border-image-repeat:stretch round;}"
+		ops, _ := borderImageCaseOps(t, rules)
+
+		// Top/bottom stretch as single 102pt cells; left/right round
+		// in 8 tiles of 90/8pt. Total 4 corners + 2 + 16 = 22 images.
+		if len(ops.Images) != 22 {
+			t.Fatalf("stretch round images = %d, want 22", len(ops.Images))
+		}
+
+		topEdge := borderImageCaseCell(pageH, 12, 0, 102, 12)
+		got := ops.Images[1]
+
+		if math.Abs(got.X-topEdge.X) > 0.01 || math.Abs(got.W-topEdge.W) > 0.01 {
+			t.Fatalf("stretched top edge = %+v, want %+v", got, topEdge)
+		}
+	})
 
 	t.Run("repeat-clips-partial-tile", func(t *testing.T) {
 		t.Parallel()

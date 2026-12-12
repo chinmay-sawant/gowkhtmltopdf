@@ -52,7 +52,12 @@ func internalCustomPropWriters(raw map[string]string) bool {
 		switch prop {
 		case textEmphasisProperty, textEmphasisStyleProperty, textEmphasisColorProperty,
 			textEmphasisPositionProperty, textEmphasisSkipProperty,
-			textShadowProperty, tabSizeProperty:
+			textShadowProperty, tabSizeProperty,
+			"column-rule", "column-rule-width", "column-rule-style", "column-rule-color",
+			"column-rule-break", "column-rule-inset", "column-rule-inset-cap",
+			"column-rule-inset-cap-start", "column-rule-inset-cap-end", "column-rule-inset-start",
+			"column-rule-inset-end", "column-rule-inset-junction", "column-rule-inset-junction-start",
+			"column-rule-inset-junction-end", "column-rule-visibility-items":
 			return true
 		}
 	}
@@ -65,7 +70,44 @@ func internalCustomPropWriters(raw map[string]string) bool {
 // registered holds @property registrations: a property not declared here
 // takes its initial value unless it inherits and the parent supplied one,
 // and a non-inherited registered property never inherits the parent's value.
+// mergeCustomProps wraps the merge with the interim column-rule
+// stamp strip: __column_rule_* stamps do not inherit, so a child
+// that does not declare the matching property must not keep the
+// parent's stamp. The stamp is reapplied by the handler when the
+// property is declared.
 func mergeCustomProps(parentProps, raw map[string]string, registered map[string]css.PropertyRule) map[string]string {
+	out := mergeCustomPropsInner(parentProps, raw, registered)
+
+	needsStrip := false
+
+	for key := range out {
+		if strings.HasPrefix(key, "__column_rule_") {
+			prop := strings.ReplaceAll(strings.TrimPrefix(key, "__"), "_", "-")
+			if _, declared := raw[prop]; !declared {
+				needsStrip = true
+				break
+			}
+		}
+	}
+
+	if !needsStrip {
+		return out
+	}
+
+	cloned := maps.Clone(out)
+	for key := range cloned {
+		if strings.HasPrefix(key, "__column_rule_") {
+			prop := strings.ReplaceAll(strings.TrimPrefix(key, "__"), "_", "-")
+			if _, declared := raw[prop]; !declared {
+				delete(cloned, key)
+			}
+		}
+	}
+
+	return cloned
+}
+
+func mergeCustomPropsInner(parentProps, raw map[string]string, registered map[string]css.PropertyRule) map[string]string {
 	declared := declaredCustomProps(raw)
 
 	if len(declared) == 0 && len(registered) == 0 {
@@ -652,7 +694,7 @@ func (ctx *styleContext) containerGateMatches(node *html.Node, runic *css.Rule) 
 
 	info, ok := findSizeContainer(node, runic.Container.Name, ctx.containers)
 
-	return ok && runic.Container.Cond.Matches(info.inlineSize, info.fontSize)
+	return ok && runic.Container.Cond.MatchesWithSize(info.inlineSize, info.blockSize, info.fontSize)
 }
 
 // cascadeWinHint is the initial capacity for cascade winner maps. Most elements
@@ -906,6 +948,18 @@ func validCascadeValue(prop, value string) bool {
 		"footnote-display", "footnote-policy", "link-parameters",
 		"reading-flow", "reading-order", "string-set":
 		return validNavCascadeValue(prop, value)
+	case "box-snap", "continue", "copy-into", "flow-from", "flow-into",
+		"flow-tolerance", "region-fragment", "wrap-after", "wrap-before",
+		"wrap-flow", "wrap-inside", "wrap-through":
+		return ValidNamedFlowCascadeValue(prop, value)
+	case "frame-sizing", "min-intrinsic-sizing",
+		"block-step", "block-step-align", "block-step-insert", "block-step-round", "block-step-size",
+		"line-grid", "line-height-step", "line-snap",
+		"baseline-shift", "marker-side":
+		return validDraftCascadeValue(prop, value)
+	case "ruby-align", "ruby-merge", "ruby-overhang", "ruby-position",
+		"math-depth", "math-shift", "math-style":
+		return ValidRubyMathCascadeValue(prop, value)
 	case "shape-outside", "shape-margin", "shape-inside", "shape-padding",
 		"shape-image-threshold":
 		return validShapeCascadeValue(prop, value)
@@ -918,6 +972,11 @@ func validCascadeValue(prop, value string) bool {
 	case "anchor-name", "anchor-scope", "position-anchor", "position-area",
 		"position-try", "position-try-fallbacks", "position-try-order", "position-visibility":
 		return validAnchorCascadeValue(prop, value)
+	case "border-clip", "border-top-clip", "border-right-clip", "border-bottom-clip",
+		"border-left-clip", "border-block-clip", "border-block-start-clip",
+		"border-block-end-clip", "border-inline-clip", "border-inline-start-clip",
+		"border-inline-end-clip", "border-limit", "border-boundary", "border-shape":
+		return ValidBorderClipCascadeValue(prop, value)
 	case "corner", "corner-shape",
 		"corner-top", "corner-right", "corner-bottom", "corner-left",
 		"corner-top-left", "corner-top-right", "corner-bottom-right", "corner-bottom-left",
@@ -966,8 +1025,22 @@ func validCascadeValue(prop, value string) bool {
 		"background-repeat-block", "background-repeat-inline":
 		return validBackgroundCascadeValue(prop, value)
 	case "column-count", "column-width", "column-height", "column-span",
-		"column-fill", "column-wrap", "columns":
+		"column-fill", "column-wrap", "columns",
+		"column-rule", "column-rule-width", "column-rule-style", "column-rule-color",
+		"column-rule-break", "column-rule-inset", "column-rule-inset-cap",
+		"column-rule-inset-cap-start", "column-rule-inset-cap-end", "column-rule-inset-start",
+		"column-rule-inset-end", "column-rule-inset-junction", "column-rule-inset-junction-start",
+		"column-rule-inset-junction-end", "column-rule-visibility-items":
 		return validMulticolCascadeValue(prop, value)
+	case "row-rule", "row-rule-width", "row-rule-style", "row-rule-color",
+		"row-rule-break", "row-rule-inset", "row-rule-inset-cap",
+		"row-rule-inset-cap-start", "row-rule-inset-cap-end", "row-rule-inset-start",
+		"row-rule-inset-end", "row-rule-inset-junction", "row-rule-inset-junction-start",
+		"row-rule-inset-junction-end", "row-rule-visibility-items",
+		"rule", "rule-width", "rule-style", "rule-color", "rule-break",
+		"rule-inset", "rule-inset-cap", "rule-inset-start", "rule-inset-end",
+		"rule-inset-junction", "rule-overlap", "rule-visibility-items":
+		return ValidPrintGapRuleCascadeValue(prop, value)
 	case "border-image", "border-image-source", "border-image-slice",
 		"border-image-width", "border-image-outset", "border-image-repeat":
 		return validBorderImageCascadeValue(prop, value)
@@ -1084,6 +1157,20 @@ func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 		return expanded, true
 	}
 
+	if expanded, ok := expandColumnRuleInsetDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
+	if gapDecls, ok := ExpandPrintGapRuleDeclaration(prop, value); ok {
+		mapped := make([]logicalPropDecl, 0, len(gapDecls))
+
+		for _, decl := range gapDecls {
+			mapped = append(mapped, logicalPropDecl{prop: decl.Prop, val: decl.Val})
+		}
+
+		return mapped, true
+	}
+
 	return expandLogicalBoxDeclaration(prop, value)
 }
 
@@ -1170,14 +1257,15 @@ func expandBackgroundDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 		return nil, false
 	}
 
-	var out []logicalPropDecl
-
-	if tok, ok := firstBackgroundColorToken(value); ok {
-		out = append(out, logicalPropDecl{prop: "background-color", val: tok})
+	decls, ok := ExpandBackgroundShorthand(value)
+	if !ok {
+		return nil, false
 	}
 
-	if hasBackgroundImage(value) {
-		out = append(out, logicalPropDecl{prop: "background-image", val: value})
+	out := make([]logicalPropDecl, 0, len(decls))
+
+	for _, decl := range decls {
+		out = append(out, logicalPropDecl{prop: decl.Prop, val: decl.Val})
 	}
 
 	if len(out) == 0 {
@@ -1824,8 +1912,10 @@ var styleGroups = [...]styleGroupFn{ //nolint:gochecknoglobals // static dispatc
 	applyWordSpaceTransformProps,
 	applyBaselineSourceProps,
 	applyNavProps,
+	applyNamedFlowProps,
 	applyTextAutospaceProps,
 	applyHyphenationProps,
+	applyRubyMathProps,
 	applyInitialLetterProps,
 	applyShapeProps,
 	applyFloatPageProps,
@@ -1834,6 +1924,7 @@ var styleGroups = [...]styleGroupFn{ //nolint:gochecknoglobals // static dispatc
 	applyClipProps,
 	applyMaskProps,
 	applySVGGeometryProps,
+	applyDraftProps,
 }
 
 //nolint:cyclop,goconst,funlen // vendor prefix lookup map

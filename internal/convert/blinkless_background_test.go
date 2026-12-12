@@ -10,6 +10,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
@@ -216,18 +217,21 @@ func TestPrintBackgroundLayerShorthand(t *testing.T) {
 		wantBgImage(t, ops, 5, 5, 20, 20)
 	})
 
-	// Open (Partial): repeat and position tokens inside the shorthand
-	// are not parsed yet (expandBackgroundDeclaration only splits out
-	// color and image), so this paints with the repeat default.
-	t.Run("shorthand repeat position tokens not parsed yet", func(t *testing.T) {
+	// Repeat and position tokens inside the shorthand are parsed by
+	// ExpandBackgroundShorthand (style_cascade.go) and applied by
+	// applyBackgroundShorthand (style_paint_props.go): no-repeat keeps
+	// one tile and right bottom moves it to (125,65) in the padding box.
+	t.Run("shorthand repeat position tokens move the tile", func(t *testing.T) {
 		t.Parallel()
 
 		ops := bgLayerOps(t, rule("background:red "+url+
 			" no-repeat right bottom;background-size:20pt 20pt"))
 
-		if len(ops.Images) != 54 {
-			t.Fatalf("shorthand-token images=%d, want 54 (repeat default)", len(ops.Images))
+		if len(ops.Images) != 1 {
+			t.Fatalf("shorthand-token images=%d, want 1 (no-repeat)", len(ops.Images))
 		}
+
+		wantBgImage(t, ops, 125, 65, 20, 20)
 	})
 }
 
@@ -318,6 +322,17 @@ func TestPrintBackgroundLayerPosition(t *testing.T) {
 		{"position-y bottom", "background-position-y:bottom", 5, 65},
 		{"position-inline right", "background-position-inline:right", 125, 5},
 		{"position-block bottom", "background-position-block:bottom", 5, 65},
+		// Edge-offset pairs on the per-axis longhands: right 10pt lands
+		// 10pt in from the right edge of the 140pt padding origin.
+		{"position-x right offset", "background-position-x:right 10pt", 115, 5},
+		{"position-y bottom offset", "background-position-y:bottom 12pt", 5, 53},
+		{"position-x left percent offset", "background-position-x:left 10%", 17, 5},
+		// Vertical writing swaps the shared inline/block fields at
+		// resolve time: inline drives physical Y, block drives X.
+		{"position-inline bottom in vertical-rl", "writing-mode:vertical-rl;background-position-inline:bottom", 5, 65},
+		{"position-block right in vertical-rl", "writing-mode:vertical-rl;background-position-block:right", 125, 5},
+		{"position-inline length in vertical-rl", "writing-mode:vertical-rl;background-position-inline:10pt", 5, 15},
+		{"position-block length in vertical-rl", "writing-mode:vertical-rl;background-position-block:10pt", 15, 5},
 		{"position malformed preserves right bottom",
 			"background-position:right bottom;background-position:bogus bogus", 125, 65},
 	}
@@ -329,6 +344,78 @@ func TestPrintBackgroundLayerPosition(t *testing.T) {
 			ops := bgLayerOps(t, bgLayerRules(t, testCase.decl))
 			wantBgImage(t, ops, testCase.x, testCase.y, 20, 20)
 		})
+	}
+
+	// The 4-value form splits into keyword+offset pairs via
+	// ParseBackgroundPosition (style_properties.go): right 10pt lands
+	// 10pt in from the right edge (x=115) and bottom 12pt lands 12pt
+	// up from the bottom edge (y=53) of the 140x80 padding box.
+	t.Run("position four-value edge offsets", func(t *testing.T) {
+		t.Parallel()
+
+		ops := bgLayerOps(t, bgLayerRules(t, "background-position:right 10pt bottom 12pt"))
+		wantBgImage(t, ops, 115, 53, 20, 20)
+	})
+}
+
+func TestPrintBackgroundLayerShorthandParser(t *testing.T) {
+	t.Parallel()
+
+	parsed, ok := layout.ParseBackgroundShorthand(
+		`red url("x.png") no-repeat right bottom / 20pt 20pt fixed content-box multiply`)
+	if !ok {
+		t.Fatal("shorthand did not parse")
+	}
+
+	if parsed.Color != "red" || len(parsed.Layers) != 1 {
+		t.Fatalf("parsed = %+v, want red color and one layer", parsed)
+	}
+
+	layer := parsed.Layers[0]
+
+	want := layout.BackgroundShorthandLayer{
+		Image:      `url("x.png")`,
+		Position:   "right bottom",
+		Size:       "20pt 20pt",
+		Repeat:     "no-repeat",
+		Attachment: "fixed",
+		Origin:     "content-box",
+		Clip:       "content-box",
+		Blend:      "multiply",
+	}
+
+	if layer != want {
+		t.Fatalf("layer = %+v, want %+v", layer, want)
+	}
+
+	decls, ok := layout.ExpandBackgroundShorthand(
+		`linear-gradient(red, blue) round center / cover, url("b.png") space 10pt 20%`)
+	if !ok {
+		t.Fatal("two-layer shorthand did not parse")
+	}
+
+	byProp := map[string]string{}
+
+	for _, decl := range decls {
+		byProp[decl.Prop] = decl.Val
+	}
+
+	if byProp["background-repeat"] != "round, space" ||
+		byProp["background-size"] != "cover, auto" ||
+		byProp["background-position"] != "center, 10pt 20%" {
+		t.Fatalf("decls = %v", byProp)
+	}
+
+	if _, _, ok := layout.ParseBackgroundPosition("right 10pt bottom 12pt"); !ok {
+		t.Fatal("four-value position did not parse")
+	}
+
+	if x, y, ok := layout.ParseBackgroundPosition("right 10pt bottom 12pt"); !ok || x != "right 10pt" || y != "bottom 12pt" {
+		t.Fatalf("four-value split = %q %q %v, want right/bottom pairs", x, y, ok)
+	}
+
+	if _, ok := layout.ParseBackgroundShorthand("red bogus-token"); ok {
+		t.Fatal("bogus shorthand token parsed, want rejection")
 	}
 }
 
@@ -498,20 +585,80 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 		}
 	})
 
-	// Open (Partial): space and round are accepted tokens but the
-	// tiler paints a single tile for them instead of distributing or
-	// rescaling tiles.
-	t.Run("space and round paint one tile today", func(t *testing.T) {
+	// Space distributes whole natural-size tiles over the padding-box
+	// positioning area (140x80 at (5,5)): 7 across and 4 down of 20pt
+	// tiles fill it exactly, so no gap or rescale shows yet. Round
+	// rescales to an integer count and coincides here.
+	t.Run("space distributes whole tiles", func(t *testing.T) {
 		t.Parallel()
 
-		for _, value := range []string{"space", "round"} {
-			ops := count("background-repeat:" + value)
-			if len(ops.Images) != 1 {
-				t.Fatalf("%s: tiles=%d, want 1 today", value, len(ops.Images))
-			}
-
-			wantBgImage(t, ops, 5, 5, 20, 20)
+		ops := count("background-repeat:space")
+		if len(ops.Images) != 28 {
+			t.Fatalf("space: tiles=%d, want 28 (7x4)", len(ops.Images))
 		}
+
+		wantBgImage(t, ops, 5, 5, 20, 20)
+		wantBgImage(t, ops, 125, 65, 20, 20)
+	})
+
+	t.Run("round rescales tiles to integer count", func(t *testing.T) {
+		t.Parallel()
+
+		ops := count("background-repeat:round")
+		if len(ops.Images) != 28 {
+			t.Fatalf("round: tiles=%d, want 28 (7x4)", len(ops.Images))
+		}
+
+		wantBgImage(t, ops, 5, 5, 20, 20)
+		wantBgImage(t, ops, 125, 65, 20, 20)
+	})
+
+	// Non-dividing 30pt tiles over the 140pt area separate the modes:
+	// round fits 5 tiles of 140/5=28pt, space fits 4 whole 30pt tiles
+	// with (140-120)/3pt gaps, last tile flush at x=115.
+	t.Run("round rescales 30pt tiles to 28pt", func(t *testing.T) {
+		t.Parallel()
+
+		ops := count("background-size:30pt 20pt;background-repeat:round")
+		if len(ops.Images) != 20 {
+			t.Fatalf("round 30pt: tiles=%d, want 20 (5x4)", len(ops.Images))
+		}
+
+		wantBgImage(t, ops, 5, 5, 28, 20)
+		wantBgImage(t, ops, 117, 5, 28, 20)
+	})
+
+	t.Run("space gaps 30pt tiles edge to edge", func(t *testing.T) {
+		t.Parallel()
+
+		ops := count("background-size:30pt 20pt;background-repeat:space")
+		if len(ops.Images) != 16 {
+			t.Fatalf("space 30pt: tiles=%d, want 16 (4x4)", len(ops.Images))
+		}
+
+		wantBgImage(t, ops, 5, 5, 30, 20)
+		wantBgImage(t, ops, 115, 5, 30, 20)
+	})
+
+	// A tile wider than the positioning area: space keeps one anchored
+	// tile clipped to the border box, round rescales one tile to the
+	// 140pt area width.
+	t.Run("oversize tile space anchors and round rescales", func(t *testing.T) {
+		t.Parallel()
+
+		space := count("background-size:200pt 20pt;background-repeat:space")
+		if len(space.Images) != 4 {
+			t.Fatalf("space oversize: tiles=%d, want 4 (1x4)", len(space.Images))
+		}
+
+		wantBgImage(t, space, 5, 5, 145, 20)
+
+		round := count("background-size:200pt 20pt;background-repeat:round")
+		if len(round.Images) != 4 {
+			t.Fatalf("round oversize: tiles=%d, want 4 (1x4)", len(round.Images))
+		}
+
+		wantBgImage(t, round, 5, 5, 140, 20)
 	})
 }
 

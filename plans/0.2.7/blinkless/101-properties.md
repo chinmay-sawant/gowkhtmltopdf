@@ -1,8 +1,7 @@
 # Phase 101 - Inline SVG, clipping and masks
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 32 verified, 11 partial, 46 open. Counts below describe the initial catalog.
-> **Estimated effort:** XL across 6 families
+> **Status:** 51 verified, 26 partial, 12 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
 > **Priority:** P2
 
 ---
@@ -78,26 +77,26 @@ Start at [`internal/layout/layout_svg.go`](../../../internal/layout/layout_svg.g
 Overlay a dashed curve, text and a transparent gradient. Compare the affected segment, stop, paint order or anchor under a stylesheet override.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **101.3.1** Implement [`color-interpolation`](../../../documentation/blinkless-matrix.md#L231) · wave 100.23
-- [ ] **101.3.2** Implement [`color-interpolation-filters`](../../../documentation/blinkless-matrix.md#L232) · wave 100.98
+- [x] **101.3.1** Implement [`color-interpolation`](../../../documentation/blinkless-matrix.md#L231) · wave 100.23
+- [~] **101.3.2** Implement [`color-interpolation-filters`](../../../documentation/blinkless-matrix.md#L232) · wave 100.98 - partial: linearRGB midpoint expansion verified on referencing shapes; filter-primitive scoping not modeled
 - [x] **101.3.3** Verify [`fill`](../../../documentation/blinkless-matrix.md#L322)
-- [ ] **101.3.4** Implement [`fill-break`](../../../documentation/blinkless-matrix.md#L323)
+- [~] **101.3.4** Implement [`fill-break`](../../../documentation/blinkless-matrix.md#L323) - partial: single-shape placement math and no-op pixel case verified; multi-fragment text placement open (no text outline path)
 - [x] **101.3.5** Implement [`fill-color`](../../../documentation/blinkless-matrix.md#L324) · wave 100.42
-- [~] **101.3.6** Implement [`fill-image`](../../../documentation/blinkless-matrix.md#L325) - partial: plain-color layer verified; url tiling and fill-break placement have no raster consumer
+- [~] **101.3.6** Implement [`fill-image`](../../../documentation/blinkless-matrix.md#L325) - partial: url tiling verified for plain rects through PDF; other shapes, stroked and rounded rects keep authored tag
 - [x] **101.3.7** Verify [`fill-opacity`](../../../documentation/blinkless-matrix.md#L326)
-- [ ] **101.3.8** Implement [`fill-origin`](../../../documentation/blinkless-matrix.md#L327)
-- [ ] **101.3.9** Implement [`fill-position`](../../../documentation/blinkless-matrix.md#L328)
-- [ ] **101.3.10** Implement [`fill-repeat`](../../../documentation/blinkless-matrix.md#L329)
-- [ ] **101.3.11** Implement [`fill-rule`](../../../documentation/blinkless-matrix.md#L330) · wave 100.17
-- [ ] **101.3.12** Implement [`fill-size`](../../../documentation/blinkless-matrix.md#L331)
-- [ ] **101.3.13** Implement [`flood-color`](../../../documentation/blinkless-matrix.md#L345) · wave 100.95
-- [ ] **101.3.14** Implement [`flood-opacity`](../../../documentation/blinkless-matrix.md#L346) · wave 100.96
-- [ ] **101.3.15** Implement [`lighting-color`](../../../documentation/blinkless-matrix.md#L433) · wave 100.97
-- [ ] **101.3.16** Implement [`paint-order`](../../../documentation/blinkless-matrix.md#L554) · wave 100.18
-- [ ] **101.3.17** Implement [`shape-rendering`](../../../documentation/blinkless-matrix.md#L661) · wave 100.22
-- [ ] **101.3.18** Implement [`stop-color`](../../../documentation/blinkless-matrix.md#L669) · wave 100.19
-- [ ] **101.3.19** Implement [`stop-opacity`](../../../documentation/blinkless-matrix.md#L670) · wave 100.20
-- [ ] **101.3.20** Implement [`text-anchor`](../../../documentation/blinkless-matrix.md#L698) · wave 100.21
+- [~] **101.3.8** Implement [`fill-origin`](../../../documentation/blinkless-matrix.md#L327) - partial: fill-box and stroke-box verified; match-parent degrades to fill-box (no parent box at rewrite time)
+- [x] **101.3.9** Implement [`fill-position`](../../../documentation/blinkless-matrix.md#L328)
+- [x] **101.3.10** Implement [`fill-repeat`](../../../documentation/blinkless-matrix.md#L329)
+- [x] **101.3.11** Implement [`fill-rule`](../../../documentation/blinkless-matrix.md#L330) · wave 100.17
+- [x] **101.3.12** Implement [`fill-size`](../../../documentation/blinkless-matrix.md#L331)
+- [x] **101.3.13** Implement [`flood-color`](../../../documentation/blinkless-matrix.md#L345) · wave 100.95
+- [x] **101.3.14** Implement [`flood-opacity`](../../../documentation/blinkless-matrix.md#L346) · wave 100.96
+- [~] **101.3.15** Implement [`lighting-color`](../../../documentation/blinkless-matrix.md#L433) · wave 100.97 - partial: distant light verified through PDF; point light paints one flat center-sampled rect, falloff is helper math only
+- [x] **101.3.16** Implement [`paint-order`](../../../documentation/blinkless-matrix.md#L554) · wave 100.18
+- [x] **101.3.17** Implement [`shape-rendering`](../../../documentation/blinkless-matrix.md#L661) · wave 100.22
+- [x] **101.3.18** Implement [`stop-color`](../../../documentation/blinkless-matrix.md#L669) · wave 100.19
+- [x] **101.3.19** Implement [`stop-opacity`](../../../documentation/blinkless-matrix.md#L670) · wave 100.20
+- [x] **101.3.20** Implement [`text-anchor`](../../../documentation/blinkless-matrix.md#L698) · wave 100.21
 - [ ] Record the PDF result for the svg paint and gradients control and changed cases, including the test command and observed difference.
 
 ### 101.4 Clipping
@@ -117,24 +116,24 @@ Start at [`internal/layout/paint_groups.go`](../../../internal/layout/paint_grou
 Compose two partially transparent masks. Sample overlapping and disjoint areas under alpha and luminance modes and check missing resources.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **101.5.1** Implement [`mask`](../../../documentation/blinkless-matrix.md#L465) · wave 100.54
-- [ ] **101.5.2** Implement [`mask-clip`](../../../documentation/blinkless-matrix.md#L473) · wave 100.53
-- [ ] **101.5.3** Implement [`mask-composite`](../../../documentation/blinkless-matrix.md#L474) · wave 100.55
-- [ ] **101.5.4** Implement [`mask-image`](../../../documentation/blinkless-matrix.md#L475) · wave 100.47
-- [ ] **101.5.5** Implement [`mask-mode`](../../../documentation/blinkless-matrix.md#L476) · wave 100.48
-- [ ] **101.5.6** Implement [`mask-origin`](../../../documentation/blinkless-matrix.md#L477) · wave 100.52
-- [ ] **101.5.7** Implement [`mask-position`](../../../documentation/blinkless-matrix.md#L478) · wave 100.51
-- [ ] **101.5.8** Implement [`mask-repeat`](../../../documentation/blinkless-matrix.md#L479) · wave 100.50
-- [ ] **101.5.9** Implement [`mask-size`](../../../documentation/blinkless-matrix.md#L480) · wave 100.49
-- [ ] **101.5.10** Implement [`mask-type`](../../../documentation/blinkless-matrix.md#L481) · wave 100.56
-- [ ] **101.5.11** Implement [`-webkit-mask`](../../../documentation/blinkless-matrix.md#L37) · wave 100.57
-- [ ] **101.5.12** Implement [`-webkit-mask-clip`](../../../documentation/blinkless-matrix.md#L44) · wave 100.63
-- [ ] **101.5.13** Implement [`-webkit-mask-composite`](../../../documentation/blinkless-matrix.md#L45) · wave 100.64
-- [ ] **101.5.14** Implement [`-webkit-mask-image`](../../../documentation/blinkless-matrix.md#L46) · wave 100.58
-- [ ] **101.5.15** Implement [`-webkit-mask-origin`](../../../documentation/blinkless-matrix.md#L47) · wave 100.62
-- [ ] **101.5.16** Implement [`-webkit-mask-position`](../../../documentation/blinkless-matrix.md#L48) · wave 100.61
-- [ ] **101.5.17** Implement [`-webkit-mask-repeat`](../../../documentation/blinkless-matrix.md#L49) · wave 100.60
-- [ ] **101.5.18** Implement [`-webkit-mask-size`](../../../documentation/blinkless-matrix.md#L50) · wave 100.59
+- [~] **101.5.1** Implement [`mask`](../../../documentation/blinkless-matrix.md#L465) · wave 100.54 - partial: image and mode layers paint through PDF soft mask; position/size/repeat tokens parse but placement unmoved
+- [~] **101.5.2** Implement [`mask-clip`](../../../documentation/blinkless-matrix.md#L473) · wave 100.53 - partial: parsed and validated by mask props; raster placement unmoved
+- [x] **101.5.3** Implement [`mask-composite`](../../../documentation/blinkless-matrix.md#L474) · wave 100.55
+- [x] **101.5.4** Implement [`mask-image`](../../../documentation/blinkless-matrix.md#L475) · wave 100.47
+- [x] **101.5.5** Implement [`mask-mode`](../../../documentation/blinkless-matrix.md#L476) · wave 100.48
+- [~] **101.5.6** Implement [`mask-origin`](../../../documentation/blinkless-matrix.md#L477) · wave 100.52 - partial: parsed and validated by mask props; raster placement unmoved
+- [~] **101.5.7** Implement [`mask-position`](../../../documentation/blinkless-matrix.md#L478) · wave 100.51 - partial: parsed and validated by mask props; raster placement unmoved
+- [~] **101.5.8** Implement [`mask-repeat`](../../../documentation/blinkless-matrix.md#L479) · wave 100.50 - partial: parsed and validated by mask props; raster placement unmoved
+- [~] **101.5.9** Implement [`mask-size`](../../../documentation/blinkless-matrix.md#L480) · wave 100.49 - partial: parsed and validated by mask props; raster placement unmoved
+- [~] **101.5.10** Implement [`mask-type`](../../../documentation/blinkless-matrix.md#L481) · wave 100.56 - partial: luminance/alpha sampling coincides on the white fixture; SVG mask element itself open
+- [x] **101.5.11** Implement [`-webkit-mask`](../../../documentation/blinkless-matrix.md#L37) · wave 100.57
+- [~] **101.5.12** Implement [`-webkit-mask-clip`](../../../documentation/blinkless-matrix.md#L44) · wave 100.63 - partial: parsed and validated by mask props; raster placement unmoved
+- [x] **101.5.13** Implement [`-webkit-mask-composite`](../../../documentation/blinkless-matrix.md#L45) · wave 100.64
+- [x] **101.5.14** Implement [`-webkit-mask-image`](../../../documentation/blinkless-matrix.md#L46) · wave 100.58
+- [~] **101.5.15** Implement [`-webkit-mask-origin`](../../../documentation/blinkless-matrix.md#L47) · wave 100.62 - partial: parsed and validated by mask props; raster placement unmoved
+- [~] **101.5.16** Implement [`-webkit-mask-position`](../../../documentation/blinkless-matrix.md#L48) · wave 100.61 - partial: parsed and validated by mask props; raster placement unmoved
+- [~] **101.5.17** Implement [`-webkit-mask-repeat`](../../../documentation/blinkless-matrix.md#L49) · wave 100.60 - partial: parsed and validated by mask props; raster placement unmoved
+- [~] **101.5.18** Implement [`-webkit-mask-size`](../../../documentation/blinkless-matrix.md#L50) · wave 100.59 - partial: parsed and validated by mask props; raster placement unmoved
 - [ ] Record the PDF result for the layer masks control and changed cases, including the test command and observed difference.
 
 ### 101.6 Mask borders
@@ -144,7 +143,7 @@ Stretch a nine-slice alpha image over unequal borders. Compare corner opacity, e
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [x] **101.6.1** Implement [`mask-border`](../../../documentation/blinkless-matrix.md#L466) · wave 100.88
-- [~] **101.6.2** Implement [`mask-border-mode`](../../../documentation/blinkless-matrix.md#L467) · wave 100.94 - partial: alpha and luminance paint frame geometry; luminance not baked into alpha
+- [x] **101.6.2** Implement [`mask-border-mode`](../../../documentation/blinkless-matrix.md#L467) · wave 100.94
 - [x] **101.6.3** Implement [`mask-border-outset`](../../../documentation/blinkless-matrix.md#L468) · wave 100.92
 - [x] **101.6.4** Implement [`mask-border-repeat`](../../../documentation/blinkless-matrix.md#L469) · wave 100.93
 - [x] **101.6.5** Implement [`mask-border-slice`](../../../documentation/blinkless-matrix.md#L470) · wave 100.90
@@ -181,6 +180,21 @@ TJ array support in the semantic text extractor. Deferred: raster emulates
 in `internal/svg` (fill-rule, paint-order, tiling, filter primitives,
 gradient stop baking, SVG text rendering), the PDF soft-mask writer for
 layer masks, and mask-border luminance baking.
+
+#### Batch 4 evidence (2026-12-12, owner validation pending)
+
+Two SVG raster emulate passes landed in `internal/svg` (evenodd fill,
+paint-order splits, crispEdges snapping, linearRGB gradient expansion,
+flood and distant-lighting reduction, fill tiling for plain rects),
+hooked into `Rasterize` after the serializer suppression that lets
+stylesheet stop, flood and lighting values win over authored attributes.
+Commands: `TestPrintSVGPaint` and `TestPrintSVGFilterTile` (both ok).
+The PDF soft-mask writer landed (`internal/pdf/soft_mask.go`): HTML
+element masks paint as ExtGState soft masks with sampled-alpha proof in
+`TestPrintMaskLayer` (ok). Geometry longhands for mask placement stay
+partial (raster unmoved), `mask-type` stays partial, gradient mask
+sources and inline-element masks stay open. `mask-border-mode: luminance`
+bakes luminance into alpha.
 
 ## Dependencies
 

@@ -42,13 +42,15 @@ func (e *engine) emitInlineImage(
 	und.flush(e)
 
 	top := e.alignedInlineTop(item, lineY, lineH, baseline)
-	imgX, imgY, imgW, imgH := e.applyInlineImageBorders(item, leftX, top)
+	paintX := leftX + item.relDX
+	paintTop := top + item.relDY
+	imgX, imgY, imgW, imgH := e.applyInlineImageBorders(item, paintX, paintTop)
 
-	e.paintInlineImageItem(item, leftX, top, imgX, imgY, imgW, imgH)
+	e.paintInlineImageItem(item, paintX, paintTop, imgX, imgY, imgW, imgH)
 
 	if item.href != "" {
 		e.add((Op{ //nolint:exhaustruct // intentional zero fields
-			Kind: OpLinkURI, X: leftX, Y: top, W: item.w, H: item.h,
+			Kind: OpLinkURI, X: paintX, Y: paintTop, W: item.w, H: item.h,
 		}).withURI(item.href))
 	}
 
@@ -96,6 +98,11 @@ func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, 
 			imgData = masked
 			isJPEG = false
 		}
+	}
+
+	if masked := maskObjectViewBoxShape(imgData, sty.ObjectViewBox, sty.FontSize,
+		fitX, fitY, fitW, fitH, fitX, fitY, fitW, fitH); masked != nil {
+		imgData, isJPEG = masked, false
 	}
 
 	e.add((Op{ //nolint:exhaustruct // intentional zero fields

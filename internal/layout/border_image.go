@@ -438,6 +438,10 @@ type borderImageDimension struct {
 	set        bool
 	multiplier bool
 	auto       bool
+	// percent marks a percentage token: value is the number before "%"
+	// and resolution happens at paint time against the corresponding
+	// border width (see borderImageThickness and borderImageOutset).
+	percent bool
 }
 
 // appendBorderImage renders border-image when BorderImageSource is set and resolvable.
@@ -445,6 +449,16 @@ type borderImageDimension struct {
 // geometry, width determines border thickness, repeat controls stretch vs tiled edges.
 func (e *engine) appendBorderImage(
 	dst []Op, sty ResolvedStyle, posX, posY, width, height float64,
+) []Op {
+	return e.appendBorderImageWithRef(dst, sty, posX, posY, width, height, nil)
+}
+
+// appendBorderImageWithRef is appendBorderImage with a caller-supplied
+// source image. A non-nil override replaces the gradient/url resolution:
+// the mask-border luminance path passes a ref whose alpha already carries
+// the baked luminance, so every slice crop encodes from those pixels.
+func (e *engine) appendBorderImageWithRef(
+	dst []Op, sty ResolvedStyle, posX, posY, width, height float64, refOverride *imageRef,
 ) []Op {
 	if sty.BorderImageSource == "" || width <= 0 || height <= 0 {
 		return dst
@@ -460,8 +474,9 @@ func (e *engine) appendBorderImage(
 	widthSpec := parseBorderImageDimensionFour(sty.BorderImageWidth, sty.FontSize)
 	repeat := strings.ToLower(strings.TrimSpace(sty.BorderImageRepeat))
 
-	thick := borderImageThickness(widthSpec, borderWidthsOf(sty))
-	outset := borderImageOutset(outsetSpec, thick)
+	borderWidths := borderWidthsOf(sty)
+	thick := borderImageThickness(widthSpec, borderWidths)
+	outset := borderImageOutset(outsetSpec, thick, borderWidths)
 	ox, oy, ow, oh := borderImageOuterBounds(e, posX, posY, width, height, outset)
 
 	if ow <= 0 || oh <= 0 {
@@ -470,10 +485,15 @@ func (e *engine) appendBorderImage(
 
 	var ref *imageRef
 
-	if data, gw, gh, ok := renderGradientPNG(src, ow, oh, sty.Color); ok && len(data) > 0 {
-		ref = &imageRef{data: data, w: gw, h: gh} //nolint:exhaustruct // paint-only gradient ref
-	} else {
-		ref = e.resolveImage(src)
+	switch {
+	case refOverride != nil:
+		ref = refOverride
+	default:
+		if data, gw, gh, ok := renderGradientPNG(src, ow, oh, sty.Color); ok && len(data) > 0 {
+			ref = &imageRef{data: data, w: gw, h: gh} //nolint:exhaustruct // paint-only gradient ref
+		} else {
+			ref = e.resolveImage(src)
+		}
 	}
 
 	if ref == nil || ref.data == nil {
@@ -501,6 +521,11 @@ func borderWidthsOf(sty ResolvedStyle) [4]float64 {
 
 // borderImageThickness resolves the border-image-width spec against the painted
 // border widths, keeping the historical 6px fallback when all are unusable.
+// A percentage resolves against the corresponding border width at paint
+// time (task directive for row 100.2.6; plainLength with a zero container
+// used to resolve every percentage to 0). Note the spec text differs:
+// CSS Backgrounds/Borders resolves border-image-width percentages against
+// the border-image area, so the integrator should confirm this base.
 func borderImageThickness(widthSpec [4]borderImageDimension, borderWidths [4]float64) [4]float64 {
 	var thick [4]float64
 
@@ -508,6 +533,8 @@ func borderImageThickness(widthSpec [4]borderImageDimension, borderWidths [4]flo
 		switch {
 		case !spec.set || spec.auto:
 			thick[idx] = borderWidths[idx]
+		case spec.percent:
+			thick[idx] = borderWidths[idx] * spec.value / borderImagePercentDivisor
 		case spec.multiplier:
 			thick[idx] = borderWidths[idx] * spec.value
 		default:
@@ -523,8 +550,15 @@ func borderImageThickness(widthSpec [4]borderImageDimension, borderWidths [4]flo
 	return thick
 }
 
-// borderImageOutset resolves the border-image-outset spec against thickness.
-func borderImageOutset(outsetSpec [4]borderImageDimension, thick [4]float64) [4]float64 {
+// borderImageOutset resolves the border-image-outset spec: numbers are
+// multipliers of the used border-image thickness, percentages resolve
+// against the corresponding border width at paint time (task directive
+// for row 100.2.2; formerly every percentage resolved to 0). Borders 4
+// gives outset no percentage form, so the integrator should confirm the
+// percentage base before closing the row.
+func borderImageOutset(
+	outsetSpec [4]borderImageDimension, thick, borderWidths [4]float64,
+) [4]float64 {
 	var outset [4]float64
 
 	for idx, spec := range outsetSpec {
@@ -532,9 +566,12 @@ func borderImageOutset(outsetSpec [4]borderImageDimension, thick [4]float64) [4]
 			continue
 		}
 
-		if spec.multiplier {
+		switch {
+		case spec.percent:
+			outset[idx] = borderWidths[idx] * spec.value / borderImagePercentDivisor
+		case spec.multiplier:
 			outset[idx] = spec.value * thick[idx]
-		} else {
+		default:
 			outset[idx] = spec.value
 		}
 	}
@@ -584,7 +621,9 @@ func scaleBorderImageThickness(e *engine, thick [4]float64, ow, oh float64) [4]f
 }
 
 // appendBorderImageByRepeat dispatches tiled repeat modes to the repeated
-// painter and everything else to the stretched painter.
+// painter and everything else to the stretched painter. The repeat value
+// carries one mode for both axes or two (horizontal, then vertical); an
+// axis set to stretch keeps its stretched edges under the repeated painter.
 func appendBorderImageByRepeat(
 	dst []Op,
 	ref *imageRef,
@@ -594,19 +633,39 @@ func appendBorderImageByRepeat(
 	repeat string,
 	hasFill bool,
 ) []Op {
-	if isTiledBorderImageRepeat(repeat) {
-		return appendBorderImageRepeated(dst, ref, ox, oy, ow, oh, thick, sliceFracs, hasFill)
+	hMode, vMode := borderImageRepeatModes(repeat)
+
+	if hMode != fxStretch || vMode != fxStretch {
+		return appendBorderImageRepeated(dst, ref, ox, oy, ow, oh, thick, sliceFracs, hMode, vMode, hasFill)
 	}
 
 	return appendBorderImageStretched(dst, ref, ox, oy, ow, oh, thick, sliceFracs, hasFill)
 }
 
-// isTiledBorderImageRepeat reports whether the repeat value asks for tiled
-// edges instead of stretched ones.
-func isTiledBorderImageRepeat(repeat string) bool {
-	return strings.Contains(repeat, borderRepeatRepeat) ||
-		strings.Contains(repeat, borderRepeatRound) ||
-		strings.Contains(repeat, borderRepeatSpace)
+// borderImageRepeatModes splits the repeat value into its horizontal
+// (top/bottom edges) and vertical (left/right edges) modes. One token
+// applies to both axes; a missing or unrecognized value is stretch.
+func borderImageRepeatModes(repeat string) (string, string) {
+	var modes []string
+
+	for _, tok := range strings.Fields(strings.ToLower(strings.TrimSpace(repeat))) {
+		if isBorderImageRepeatToken(tok) {
+			modes = append(modes, tok)
+		}
+
+		if len(modes) == maxBorderImageRepeatTokens {
+			break
+		}
+	}
+
+	switch len(modes) {
+	case 0:
+		return fxStretch, fxStretch
+	case 1:
+		return modes[0], modes[0]
+	default:
+		return modes[0], modes[1]
+	}
 }
 
 func newBorderImageOp(x, y, w, h float64, data []byte, imgW, imgH int, isJPEG bool) Op {
@@ -717,6 +776,7 @@ func appendBorderImageRepeated(
 	ox, oy, ow, oh float64,
 	thick [4]float64,
 	sliceFracs [4]float64,
+	hMode, vMode string,
 	hasFill bool,
 ) []Op {
 	// Repeat-like values tile the middle slice of each edge instead of
@@ -737,10 +797,21 @@ func appendBorderImageRepeated(
 					dst, ref, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH, row, col, hasFill,
 				)
 			case row == 1 || col == 1:
-				dst = appendBorderImageTiledEdge(
-					dst, ref, borderImageEdgeSource(srcX, srcY, srcW, srcH, row, col),
-					dstX[col], dstY[row], dstW[col], dstH[row], row != 1,
-				)
+				mode := hMode
+				if row == 1 {
+					mode = vMode
+				}
+
+				if mode == fxStretch {
+					dst = appendBorderImageCell(
+						dst, ref, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH, row, col, hasFill,
+					)
+				} else {
+					dst = appendBorderImageTiledEdge(
+						dst, ref, borderImageEdgeSource(srcX, srcY, srcW, srcH, row, col),
+						dstX[col], dstY[row], dstW[col], dstH[row], row != 1, mode,
+					)
+				}
 			default:
 				dst = appendBorderImageCell(
 					dst, ref, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH, row, col, hasFill,
@@ -765,18 +836,25 @@ func borderImageEdgeSource(
 	return image.Rect(srcX[col], srcY[1], srcX[col]+srcW[col], srcY[1]+srcH[1])
 }
 
-// appendBorderImageTiledEdge paints one edge region by repeating the middle
-// source slice along the edge. horizontal selects top/bottom edges (tiles run
-// along x) versus left/right edges (tiles run along y). Each tile spans the
-// border thickness across the edge and keeps the slice aspect ratio along it,
-// and a trailing partial tile is clipped to the edge end, matching the repeat
-// tiling Chrome 143.0.7499.40 shows. Round and space share this core.
+// appendBorderImageTiledEdge paints one edge region along the edge in the
+// requested mode. horizontal selects top/bottom edges (tiles run along x)
+// versus left/right edges (tiles run along y). Every tile spans the border
+// thickness across the edge; the natural tile length along the edge keeps
+// the slice aspect ratio. repeat clips a trailing partial tile (the Chrome
+// 143.0.7499.40 shape the existing tests pin). round rescales the tile so
+// an integer count fills the span exactly, with no partial tile. space
+// keeps the natural tile size, fits as many whole tiles as the span
+// allows, and distributes the leftover as even gaps between them, first
+// and last tiles flush with the edge ends; a span holding less than one
+// tile paints one clipped tile. All modes reuse the crop cache in
+// borderImageSliceBytes, so each distinct source rect encodes once.
 func appendBorderImageTiledEdge(
 	dst []Op,
 	ref *imageRef,
 	src image.Rectangle,
 	x, y, w, h float64,
 	horizontal bool,
+	mode string,
 ) []Op {
 	if w <= 0 || h <= 0 || src.Dx() <= 0 || src.Dy() <= 0 {
 		return dst
@@ -798,26 +876,68 @@ func appendBorderImageTiledEdge(
 		return appendBorderImagePart(dst, ref, src, x, y, w, h)
 	}
 
-	for pos, n := 0.0, 0; pos < span && n < maxBorderImageTiles; n++ {
-		used := min(tile, span-pos)
-
-		if !(used > 0) {
-			break
-		}
-
+	paintTile := func(pos, used float64) {
 		if horizontal {
 			dst = appendBorderImageTile(dst, ref, src, x+pos, y, used, h, used/tile, true)
 		} else {
 			dst = appendBorderImageTile(dst, ref, src, x, y+pos, w, used, used/tile, false)
 		}
+	}
 
-		next := pos + used
-
-		if !(next > pos) {
-			break
+	switch mode {
+	case borderRepeatRound:
+		count := int(math.Round(span / tile))
+		if count < 1 {
+			count = 1
 		}
 
-		pos = next
+		if count > maxBorderImageTiles {
+			count = maxBorderImageTiles
+		}
+
+		step := span / float64(count)
+
+		for i := range count {
+			paintTile(float64(i)*step, step)
+		}
+	case borderRepeatSpace:
+		count := int(math.Floor(span / tile))
+		if count < 1 {
+			paintTile(0, min(tile, span))
+
+			return dst
+		}
+
+		if count > maxBorderImageTiles {
+			count = maxBorderImageTiles
+		}
+
+		gap := 0.0
+		if count > 1 {
+			gap = (span - float64(count)*tile) / float64(count-1)
+		}
+
+		for i := range count {
+			paintTile(float64(i)*(tile+gap), tile)
+		}
+	default: // repeat
+		for pos, n := 0.0, 0; pos < span && n < maxBorderImageTiles; n++ {
+			used := min(tile, span-pos)
+
+			if !(used > 0) {
+				break
+			}
+
+			paintTile(pos, used)
+
+			next := pos + used
+
+			if !(next > pos) {
+				break
+			}
+
+			pos = next
+		}
 	}
 
 	return dst
@@ -1130,6 +1250,15 @@ func parseBorderImageDimension(tok string, fsize float64) (borderImageDimension,
 
 	if value, err := strconv.ParseFloat(tok, 64); err == nil {
 		return borderImageDimension{value: value, set: true, multiplier: true, auto: false}, true
+	}
+
+	if pct, ok := strings.CutSuffix(tok, "%"); ok {
+		value, err := strconv.ParseFloat(pct, 64)
+		if err != nil || value < 0 {
+			return borderImageDimension{value: 0, set: false, multiplier: false, auto: false}, false
+		}
+
+		return borderImageDimension{value: value, set: true, percent: true}, true
 	}
 
 	if v, ok := plainLength(tok, fsize, 0); ok {
@@ -1644,12 +1773,13 @@ func maskBorderSliceValue(tokens []string, fill bool, fallback string) string {
 // against the painted border widths, and repeat tiles the edges.
 // Crops come from the shared imageRef cache, so repeated tiles and
 // corners encode each source rect once, exactly like border-image.
-// sty supplies only font size, color and border widths; the frame
-// strings are explicit so the helper runs before ResolvedStyle gains
-// MaskBorder* fields. The layout_chrome.go hook passes those fields
-// here. Mode is validated by the cascade but not baked here: alpha
-// crops pass through unchanged, and luminance conversion waits on the
-// mask group paint path.
+// sty supplies font size, color, border widths and MaskBorderMode; the
+// frame strings are explicit so the helper runs before ResolvedStyle
+// gains MaskBorder* fields. The layout_chrome.go hook passes those
+// fields here. Mode luminance is baked into the source alpha here (see
+// bakeMaskLuminanceAlpha): the frame then paints through the ordinary
+// border-image core, so every slice crop's SMask carries luminance
+// times alpha. Alpha mode passes crops through unchanged.
 // applyMaskBorderProps handles mask-border and its longhands (plus
 // the -webkit-mask-box-image* aliases). Invalid values leave the
 // style untouched; wide keywords reset to initials.
@@ -1756,5 +1886,93 @@ func (e *engine) appendMaskBorderFrame(
 	frame.BorderImageOutset = strings.TrimSpace(outset)
 	frame.BorderImageRepeat = strings.TrimSpace(repeat)
 
+	if strings.EqualFold(strings.TrimSpace(sty.MaskBorderMode), maskBorderModeLuminance) {
+		if ref := e.maskBorderLuminanceRef(source); ref != nil {
+			return e.appendBorderImageWithRef(dst, frame, posX, posY, w, h, ref)
+		}
+	}
+
 	return e.appendBorderImage(dst, frame, posX, posY, w, h)
+}
+
+// maskBorderLuminanceRef resolves the mask-border source and returns a
+// paint ref whose pixels carry luminance baked into alpha. The decode,
+// transform, and re-encode happen once per mask frame; the shared
+// resolved ref is never mutated. Nil means the source cannot be resolved
+// or decoded, and the caller falls back to the ordinary frame path.
+func (e *engine) maskBorderLuminanceRef(source string) *imageRef {
+	src := backgroundImageSrc(source)
+	if src == "" {
+		src = source
+	}
+
+	orig := e.resolveImage(src)
+	if orig == nil || len(orig.data) == 0 {
+		return nil
+	}
+
+	data, err := bakeMaskLuminanceAlpha(orig.data)
+	if err != nil {
+		return nil
+	}
+
+	return &imageRef{src: orig.src, data: data, w: orig.w, h: orig.h} //nolint:exhaustruct // paint-only copy, no crop cache
+}
+
+// bakeMaskLuminanceAlpha rewrites one image's alpha channel to relative
+// luminance (Rec. 709) times alpha, following maskSampleAlpha in
+// mask_props.go. RGB channels pass through so the frame paint geometry
+// and colors stay identical to alpha mode; only opacity changes.
+func bakeMaskLuminanceAlpha(data []byte) ([]byte, error) {
+	decoded, err := decodeImageBytes(data)
+	if err != nil {
+		return nil, err
+	}
+
+	nrgba := toNRGBA(decoded)
+	bounds := nrgba.Bounds()
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			c := nrgba.NRGBAAt(x, y)
+			alpha := maskSampleAlpha(maskModeLuminance,
+				float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255)
+			c.A = uint8(math.Round(alpha * 255))
+			nrgba.SetNRGBA(x, y, c)
+		}
+	}
+
+	return encodePNGImage(nrgba)
+}
+
+// maskObjectViewBoxShape masks image bytes to a circle, ellipse, or
+// polygon object-view-box shape (row 100.5.6). Rect-like view boxes
+// (inset/xywh/rect) already crop in adjustedPaintImage and return nil
+// here so they are never cropped twice. Nil also means the shape did
+// not parse or the mask failed; callers keep the original bytes.
+// Wiring patch for the integrator: call this from
+// layout_images.go paintReplacedImage next to applyPaintClipPathMask
+// and from inline_image.go paintInlineImageItem next to its clip-path
+// mask, with the fitted rect as both drawn rect and reference box:
+//
+//	if masked := maskObjectViewBoxShape(imgData, sty.ObjectViewBox, sty.FontSize,
+//		fitX, fitY, fitW, fitH, fitX, fitY, fitW, fitH); masked != nil {
+//		imgData, isJPEG = masked, false
+//	}
+func maskObjectViewBoxShape(
+	data []byte, value string, fsize float64,
+	drawnX, drawnY, drawnW, drawnH, refX, refY, refW, refH float64,
+) []byte {
+	shape, ok := parseClipPathShape(value, fsize)
+	if !ok {
+		return nil
+	}
+
+	switch shape.kind {
+	case clipPathCircle, clipPathEllipse, clipPathPolygon:
+	default:
+		return nil
+	}
+
+	return maskImageWithClipPath(data, withClipRule(shape, ""), drawnX, drawnY, drawnW, drawnH, refX, refY, refW, refH)
 }

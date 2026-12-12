@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 405 property checks passed, 77 are partial and 143 remain open. Owner manual validation of the 2026-12-12 batches is pending.
+> **Status:** Phase 96 in progress. 473 property checks passed, 132 are partial and 20 remain open. Owner manual validation of the 2026-12-12 batches is pending.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -281,6 +281,39 @@ emulates in `internal/svg`, shaped paint outline for corner shapes, footnote
 collector and page area, reading-order structure sorting, balanced wrap,
 `-webkit-text-stroke`, ligature glyph emission, and the draft families with
 no upstream consumer. Full gates were not run; the owner validates manually.
+
+#### Batch 4 of 2026-12-12 (phases 102.4 to 102.7 plus partial and open closures)
+
+Fifteen agents. Batch 4 verified 68 names net and converted most
+remaining opens to partials. Totals now stand at 473 verified, 132
+partial and 20 open of 625. Phase 97 has 111 verified, 2 partial and 2
+open. Phase 98 has 91 verified, 16 partial and 5 open. Phase 99 has 57
+verified, 4 partial and 0 open. Phase 100 has 115 verified, 1 partial
+and 1 open. Phase 101 has 51 verified, 26 partial and 12 open. Phase 102
+has 48 verified, 83 partial and 0 open.
+
+Landed this batch: advanced border edges (12 of 14), column rules in
+multicol (8 of 15), row rules in grid gap painting, corner-shape paint,
+ruby collector with line-box growth, SVG raster emulates (fill-rule,
+paint-order, shape-rendering, color-interpolation, flood, distant
+lighting, rect tiling), the PDF soft-mask writer, balanced and pretty
+text wrapping, reading-order structure sorting, background shorthand and
+position parsing, border-image percent and round/space tiling, and the
+phase 97 integrator patches (all inherit, zoom descendants, container
+height queries, inline relative). Full gates were not run; the owner
+validates manually.
+
+Still honestly open or partial after batch 4: nested stacking contexts
+and exact revert-layer rollback (stamp-time and cascade-winner design),
+the UAX 14 line-break classifier, text-overflow fade, margin-box
+`string()` consumption, footnote area placement, grid column-rule paint
+and junction geometry in grids, content-edge gap rules, the `<math>`
+layout path, border-boundary parent paint, border-shape outline
+replacement, SVG text outline placement, and the draft families with no
+upstream consumer.
+
+Deferred past batch 4: `-webkit-text-stroke` and backdrop-filter were
+not in this batch scope, and ligature glyph emission is unchanged.
 
 ## Phases 97 to 102
 

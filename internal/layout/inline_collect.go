@@ -267,7 +267,8 @@ func (e *engine) inlineChromeApplies(node *html.Node) bool {
 	}
 
 	pStyle := e.stylePtr(parent)
-	if pStyle.Display != cssDisplayInline || pStyle.Position != positionStatic ||
+	if pStyle.Display != cssDisplayInline ||
+		(pStyle.Position != positionStatic && pStyle.Position != positionRelative) ||
 		isVerticalWritingMode(pStyle.WritingMode) {
 		return false
 	}
@@ -572,6 +573,12 @@ func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[
 		return
 	}
 
+	if node.Name == "ruby" {
+		e.collectRubyElement(node, sty, out)
+
+		return
+	}
+
 	if sty.Display == cssDisplayInline {
 		e.collectInlineSpan(node, sty, out)
 
@@ -592,6 +599,21 @@ func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[
 	}
 }
 
+// stampInlineRelative adds the element's position:relative paint offset
+// to relDX/relDY of items[start:] (see relativeInsetDelta). Static and
+// other positions stamp nothing, so the common path stays free.
+func (e *engine) stampInlineRelative(items []inlineItem, start int, sty ResolvedStyle) {
+	dx, dy := e.relativeInsetDelta(sty, e.inlineCBW, e.containingBlockHeight())
+	if dx == 0 && dy == 0 {
+		return
+	}
+
+	for i := start; i < len(items); i++ {
+		items[i].relDX += dx
+		items[i].relDY += dy
+	}
+}
+
 // collectImageItem flattens an <img> element into one inline item.
 func (e *engine) collectImageItem(node *html.Node, sty ResolvedStyle, out *[]inlineItem) {
 	// Measure only: emitInlineImage places the bitmap (and thumb separator).
@@ -607,6 +629,7 @@ func (e *engine) collectImageItem(node *html.Node, sty ResolvedStyle, out *[]inl
 		marginL:  e.scalePt(sty.MarginLeft),
 		marginR:  e.scalePt(sty.MarginRight),
 	})
+	e.stampInlineRelative(*out, len(*out)-1, sty)
 }
 
 // collectInlineBlockItem lays out a display:inline-block element at its
@@ -623,6 +646,7 @@ func (e *engine) collectInlineBlockItem(node *html.Node, sty ResolvedStyle, out 
 			blockBox: cblock, opStart: opStart, opEnd: opEnd,
 			marginL: e.scalePt(sty.MarginLeft), marginR: e.scalePt(sty.MarginRight),
 		})
+		e.stampInlineRelative(*out, len(*out)-1, sty)
 		e.noteInlineBaselineSource(&(*out)[len(*out)-1])
 	}
 }
@@ -661,6 +685,8 @@ func (e *engine) collectInlineSpan(node *html.Node, sty ResolvedStyle, out *[]in
 			(*out)[i].href = href
 		}
 	}
+
+	e.stampInlineRelative(*out, before, sty)
 
 	// The element's own unicode-bidi value orders the items it collected,
 	// including text in nested elements that declare no scope of their own.
@@ -1209,11 +1235,12 @@ func sameInlineStyle(acc, boxN *ResolvedStyle) bool {
 }
 
 func lineHeightOf(st *ResolvedStyle) float64 {
+	height := defaultLineHeightRatio * st.FontSize
 	if st.LineHeight > 0 {
-		return st.LineHeight
+		height = st.LineHeight
 	}
 
-	return defaultLineHeightRatio * st.FontSize
+	return draftLineHeightStepped(st, height)
 }
 
 func borderPaint(side border) float64 {
