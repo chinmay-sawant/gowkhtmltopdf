@@ -308,6 +308,7 @@ func (e *engine) layoutInlineFloats(
 	defer e.releaseInlineItems(items)
 
 	items = e.injectBlockPseudos(boxNode, items)
+	items = e.applyFirstLetter(boxNode, items)
 
 	if len(items) == 0 {
 		return 0
@@ -343,7 +344,7 @@ func (e *engine) layoutInlineFloats(
 		}
 
 		parentLH := surroundingLineHeight(blockStyle, letter[0].style) * e.scale
-		e.placeInitialLetter(boxNode, letter, contentX, leftY, parentLH, floats)
+		e.placeInitialLetter(boxNode, letter, contentX, leftY, parentLH, bodyFontPoints(blockStyle, e.scale), floats)
 		items = rest
 		if len(items) == 0 {
 			sink := initialLetterSinkLines(letter[0].style)
@@ -1773,4 +1774,14 @@ func (e *engine) justifyMaxGap(line []inlineItem) float64 {
 	}
 
 	return maxGap
+}
+
+// bodyFontPoints is the block's font size in device points, for estimating its
+// first baseline.
+func bodyFontPoints(blockStyle *ResolvedStyle, scale float64) float64 {
+	if blockStyle == nil {
+		return 12 * scale
+	}
+
+	return blockStyle.FontSize * scale
 }

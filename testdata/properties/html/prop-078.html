@@ -137,13 +137,13 @@
       <tr>
         <td class="idx">389</td>
         <td class="prop"><code>mask-border</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask-border: linear-gradient(90deg, #1f4b99, #f2b705) 30</code> the border is painted from the mask source instead of a solid color. In print both boxes show the same plain solid blue border, the gradient mask border does not appear, and the pair is identical.</td>
+        <td class="desc">With <code>mask-border: linear-gradient(90deg, #1f4b99, #f2b705) 30</code> the border is drawn through the source image instead of as a plain stroke. In print the masked box shows its border color only as bars along the top and bottom, because the 30 unit slice leaves no height for the side pieces, while the plain box beside it has a full border. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain border</span><div class="m78border">Border</div></div><div><span class="cap">mask-border</span><div class="m78border" style="mask-border:linear-gradient(90deg,#1f4b99,#f2b705) 30;">Border</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">390</td>
         <td class="prop"><code>mask-border-mode</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask-border-mode: alpha</code> the mask border uses the alpha channel of the source, while <code>luminance</code> uses brightness. The pair uses the same gradient source in both modes, so the faded middle of the gradient should show differently. In print the two boxes look identical, so the mode difference does not show.</td>
+        <td class="desc">The pair uses the same gradient source in both modes. With <code>mask-border-mode: alpha</code> the source's opacity decides what shows; with <code>luminance</code> its brightness does. In print the luminance box fades more of the frame than the alpha box. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
         <td class="effect"><div class="pair"><div><span class="cap">alpha</span><div class="m78border" style="mask-border:linear-gradient(90deg,#1f4b99,transparent,#f2b705) 30;mask-border-mode:alpha;">Mode</div></div><div><span class="cap">luminance</span><div class="m78border" style="mask-border:linear-gradient(90deg,#1f4b99,transparent,#f2b705) 30;mask-border-mode:luminance;">Mode</div></div></div></td>
       </tr>
     </tbody>

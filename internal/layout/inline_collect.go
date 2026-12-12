@@ -899,7 +899,7 @@ func (e *engine) nestedBlockHChrome(node *html.Node) float64 {
 func availWForInline() float64 { return inlineMeasureWidth }
 
 func (e *engine) textItem(text string, style *ResolvedStyle) inlineItem {
-	text = transformWordSpaceText(text, style)
+	text = autoHyphenate(transformWordSpaceText(text, style), style)
 	textWidth := e.measureTextFace(transformInlineText(text, style.TextTransform), style)
 	lineHeight := lineHeightOf(style) * e.scale
 

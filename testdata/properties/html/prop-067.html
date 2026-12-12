@@ -117,25 +117,25 @@
       <tr>
         <td class="idx">331</td>
         <td class="prop"><code>hyphenate-limit-last</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-limit-last: always</code> the last line of the paragraph must not end with a hyphen. In print the narrow box breaks "extraordinary" mid-word with no hyphen, so the limit has nothing to act on.</td>
+        <td class="desc">With <code>hyphenate-limit-last: always</code> the last line of the paragraph must not end with a hyphen. In print the earlier lines end with hyphens where words break, and the last line "tion wraps." does not.</td>
         <td class="effect"><div class="p67-narrow" style="hyphenate-limit-last:always;hyphens:auto;">An extraordinary determination wraps.</div></td>
       </tr>
       <tr>
         <td class="idx">332</td>
         <td class="prop"><code>hyphenate-limit-lines</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-limit-lines: 1</code> at most one line in a row may end with a hyphen. In print the narrow box breaks "extraordinary" mid-word with no hyphen, so no line ends with one.</td>
+        <td class="desc">With <code>hyphenate-limit-lines: 1</code> at most one line in a row may end with a hyphen. In print the first line ends with a hyphen and the second does not, then the third ends with one again.</td>
         <td class="effect"><div class="p67-narrow" style="hyphenate-limit-lines:1;hyphens:auto;">An extraordinary determination wraps.</div></td>
       </tr>
       <tr>
         <td class="idx">333</td>
         <td class="prop"><code>hyphenate-limit-zone</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-limit-zone: 12%</code> words are hyphenated only if the gap left at the line end is within 12 percent of the line width. In print the narrow box breaks "extraordinary" mid-word with no hyphen, so the zone has nothing to act on.</td>
+        <td class="desc">With <code>hyphenate-limit-zone: 12%</code> a word is hyphenated only when the gap left at the line end is within 12 percent of the line width. In print the lines break at "extraor-" and "determina-" and the box stays tidy.</td>
         <td class="effect"><div class="p67-narrow" style="hyphenate-limit-zone:12%;hyphens:auto;">An extraordinary determination wraps.</div></td>
       </tr>
       <tr>
         <td class="idx">334</td>
         <td class="prop"><code>hyphens</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphens: auto</code> the browser may break a long word with a hyphen at a line end, and with <code>none</code> it must not. In print both narrow boxes break "Extraordinary" at the same place with no hyphen, so the two look the same.</td>
+        <td class="desc">With <code>hyphens: auto</code> a long word is broken at a syllable with a hyphen at the line end, as in "Extraordi-nary". With <code>hyphens: none</code> the same word is broken mid-word with no hyphen.</td>
         <td class="effect"><div class="pair"><div><span class="cap">hyphens auto</span><div class="p67-narrow" style="hyphens:auto;">Extraordinary determination</div></div><div><span class="cap">hyphens none</span><div class="p67-narrow" style="hyphens:none;">Extraordinary determination</div></div></div></td>
       </tr>
       <tr>

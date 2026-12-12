@@ -124,13 +124,13 @@
       <tr>
         <td class="idx">6</td>
         <td class="prop"><code>-webkit-mask-box-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">The left box is a plain blue box. The right box adds <code>-webkit-mask-box-image</code> with a gradient that fades from opaque to nearly clear, so a browser fades the box out toward the right. This engine parses the declaration but does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="desc">The left box is a plain blue box. The right box adds <code>-webkit-mask-box-image</code> with a gradient that fades from opaque to nearly clear. In print the right box's frame fades out toward the right edge. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div class="p2-maskbox" style="">MASK</div></div><div><span class="cap">fade mask</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">7</td>
         <td class="prop"><code>-webkit-mask-box-image-outset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-outset: 0</code> and the right box sets <code>6px</code>, so a browser grows the mask area 6px past the border box in the right one. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-outset: 0</code> and the right box sets <code>6px</code>. In print the right box's mask frame extends 6px past the border box on every side. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">outset 0</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:0;">MASK</div></div>
@@ -141,19 +141,19 @@
       <tr>
         <td class="idx">8</td>
         <td class="prop"><code>-webkit-mask-box-image-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the same fading mask source with a 20% slice. The left box sets <code>-webkit-mask-box-image-repeat: repeat</code> and the right box sets <code>stretch</code>, so a browser tiles the edge slices in one and stretches them in the other. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="desc">Both boxes use the same fading mask source with a 20% slice. The left box sets <code>-webkit-mask-box-image-repeat: repeat</code> and the right box sets <code>stretch</code>. In print the two frames differ only slightly in how the edge pieces fade. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
         <td class="effect"><div class="pair"><div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 20% fill;-webkit-mask-box-image-repeat:repeat;">MASK</div></div><div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 20% fill;-webkit-mask-box-image-repeat:stretch;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">9</td>
         <td class="prop"><code>-webkit-mask-box-image-slice</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-slice: 10% fill</code> and the right box sets <code>40% fill</code>, so a browser cuts the source into different corner and edge pieces. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-slice: 10% fill</code> and the right box sets <code>40% fill</code>. In print the two boxes fade differently across the middle because the source is cut into different pieces. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
         <td class="effect"><div class="pair"><div><span class="cap">slice 10%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:10% fill;">MASK</div></div><div><span class="cap">slice 40%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:40% fill;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">10</td>
         <td class="prop"><code>-webkit-mask-box-image-source</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">The left box has no mask source. The right box sets <code>-webkit-mask-box-image-source</code> to a gradient that fades from opaque to nearly clear, so a browser fades it out toward the right. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="desc">The left box has no mask source. The right box sets <code>-webkit-mask-box-image-source</code> to a gradient that fades from opaque to nearly clear. In print the right box shows a fade across its middle. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
         <td class="effect"><div class="pair"><div><span class="cap">no source</span><div class="p2-maskbox" style="">MASK</div></div><div><span class="cap">source gradient</span><div class="p2-maskbox" style="-webkit-mask-box-image-source:linear-gradient(90deg,#000,rgba(0,0,0,0.1));-webkit-mask-box-image-slice:1 fill;">MASK</div></div></div></td>
       </tr>
     </tbody>

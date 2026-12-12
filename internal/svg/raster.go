@@ -108,7 +108,7 @@ func rasterizeCanvas(data []byte, maxSide int) (pngBytes []byte, w, h int, err e
 		}
 	}()
 
-	data = EmulateSVGClipPaths(data)
+	data = EmulateSVGClipPaths(normalizeGradientBBoxUnits(data))
 	data = EmulateSVGTextOutlines(data)
 	data = emulateSVGPaint101(data)
 	data = EmulateSVGFillTiles(EmulateSVGFillTilesTail(EmulateSVGFilters(

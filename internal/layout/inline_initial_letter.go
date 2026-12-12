@@ -17,6 +17,13 @@ package layout
 // sized letter box. Alphabetic hanging uses this as the ascent.
 const initialLetterCapRatio = 0.8
 
+// Latin metrics used to estimate where the first body line's baseline sits in
+// its line box: the font box is about 1.117em tall with a 0.905em ascent.
+const (
+	initialLetterFontBox = 1.117
+	initialLetterAscent  = 0.905
+)
+
 // prepareInitialLetter extracts and sizes a leading initial-letter run.
 // Returns (letter items, remaining items, ok).
 func (e *engine) prepareInitialLetter(
@@ -75,11 +82,17 @@ func (e *engine) sizeInitialLetterRun(letter []inlineItem, blockStyle, letterSty
 		size = 1
 	}
 
-	// Cap-height ≈ 0.7em; size N lines → font-size ≈ N * lineH / 0.7.
+	// Cap-height ≈ 0.7em. The letter's cap height spans from the cap top of the
+	// first line to the baseline of line N: (N-1) line steps plus one body cap.
 	const capRatio = 0.7
 
 	targetH := size * parentLH
-	newFont := targetH / capRatio / e.scale
+	bodyFont := letterStyle.FontSize
+	if blockStyle != nil && blockStyle.FontSize > 0 {
+		bodyFont = blockStyle.FontSize
+	}
+
+	newFont := ((size-1)*parentLH/e.scale + capRatio*bodyFont) / capRatio
 
 	if newFont < letterStyle.FontSize {
 		newFont = letterStyle.FontSize * size
@@ -174,31 +187,27 @@ func initialLetterExclusionHeight(sty *ResolvedStyle, parentLH float64) float64 
 	}
 
 	wrap := sty.InitialLetterWrap
-	if wrap == "" {
-		wrap = initialLetterWrapNone
-	}
-
-	switch wrap {
-	case initialLetterWrapNone:
-		return 0
-	case initialLetterWrapFirst:
+	if wrap == initialLetterWrapFirst {
 		return parentLH
-	default:
-		// all, grid, and stored <length-percentage>: rectangular sink band.
-		sink := initialLetterSinkLines(sty)
-		if sink < 1 {
-			sink = 1
-		}
-
-		return float64(sink) * parentLH
 	}
+
+	// none (the initial value), all, grid and stored <length-percentage> keep a
+	// rectangular band the height of the sink, so the lines beside the letter
+	// run next to it as in an ordinary drop cap. The wrap keywords only change
+	// how text hugs the letter's contour, which this engine does not model.
+	sink := initialLetterSinkLines(sty)
+	if sink < 1 {
+		sink = 1
+	}
+
+	return float64(sink) * parentLH
 }
 
 // placeInitialLetter paints the sized letter at the content origin using the
 // chosen align metric, then records a rectangular left exclusion whose height
 // follows initial-letter-wrap (none/first/all).
 func (e *engine) placeInitialLetter(
-	boxNode *box, letter []inlineItem, contentX, lineY, parentLH float64, floats *floatState,
+	boxNode *box, letter []inlineItem, contentX, lineY, parentLH, bodyFont float64, floats *floatState,
 ) float64 {
 	if len(letter) == 0 {
 		return 0
@@ -221,8 +230,11 @@ func (e *engine) placeInitialLetter(
 	}
 
 	letterTop := lineY + initialLetterAlignOffset(align, letter[0].h, parentLH)
-	ascent := letter[0].h * initialLetterCapRatio
-	baseline := letterTop + ascent
+
+	// The letter sits on the baseline of line N: estimate the first line's
+	// baseline from the body font, then step down N-1 lines.
+	firstBaseline := (parentLH-initialLetterFontBox*bodyFont)/2 + initialLetterAscent*bodyFont
+	baseline := letterTop + firstBaseline + float64(initialLetterSinkLines(sty)-1)*parentLH
 
 	leftX := contentX
 	for i := range letter {

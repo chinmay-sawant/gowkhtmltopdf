@@ -241,7 +241,7 @@ func TestInitialLetterAlignHangingShiftsY(t *testing.T) {
 	}
 }
 
-func TestInitialLetterWrapNoneDoesNotExclude(t *testing.T) {
+func TestInitialLetterWrapNoneKeepsTextBesideLetter(t *testing.T) {
 	t.Parallel()
 
 	noneRes := layoutDropCap(t, "initial-letter-wrap: none;")
@@ -256,9 +256,9 @@ func TestInitialLetterWrapNoneDoesNotExclude(t *testing.T) {
 	firstX := firstBody[0].x
 	allX := allBody[0].x
 
-	if noneX > noneLetter.x+2 {
-		t.Fatalf("wrap:none first body x=%.1f is beside letter x=%.1f; none must not exclude",
-			noneX, noneLetter.x)
+	// none is the initial value: an ordinary drop cap with text beside it.
+	if noneX <= noneLetter.x+2 {
+		t.Fatalf("wrap:none first body x=%.1f not to the right of letter x=%.1f", noneX, noneLetter.x)
 	}
 
 	if allX <= allLetter.x+2 {

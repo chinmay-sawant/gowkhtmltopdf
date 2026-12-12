@@ -141,13 +141,13 @@
       <tr>
         <td class="idx">329</td>
         <td class="prop"><code>hyphenate-character</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-character: *</code> plus <code>hyphens: auto</code>, a long word broken at a line end shows a star instead of a hyphen. In print the narrow box breaks "extraordinary" in the middle of the word with no star and no hyphen.</td>
+        <td class="desc">With <code>hyphenate-character: *</code> plus <code>hyphens: auto</code>, a long word broken at a line end shows a star instead of a hyphen. In print the broken words end their lines with <code>*</code>, as in "extraor*" and "di*nary". The engine splits words with a simple syllable rule, not a dictionary, so the break points can differ from a browser.</td>
         <td class="effect"><div class="p66-narrow" style="hyphenate-character:*;hyphens:auto;">An extraordinary determination wraps.</div></td>
       </tr>
       <tr>
         <td class="idx">330</td>
         <td class="prop"><code>hyphenate-limit-chars</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-limit-chars: 6 3 auto</code> only words whose fragments meet the length limits may be hyphenated. In print the narrow box breaks "extraordinary" in the middle of the word with no hyphen, so the limits have nothing to act on.</td>
+        <td class="desc">With <code>hyphenate-limit-chars: 6 3 auto</code> only words of six or more letters are hyphenated, and at least three letters stay on each side of a break. In print the box breaks "extraor-dinary" and "determina-tion" and leaves no short fragments.</td>
         <td class="effect"><div class="p66-narrow" style="hyphenate-limit-chars:6 3 auto;hyphens:auto;">An extraordinary determination wraps.</div></td>
       </tr>
     </tbody>
