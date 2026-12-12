@@ -435,14 +435,14 @@ func TestPrintCountersListStyleShorthand(t *testing.T) {
 		t.Fatalf("shorthand square marker font = %q, want the Type0 square path, runs %v", run.Font, ops.Texts)
 	}
 
-	// Inside markers sit at the content edge, at or right of the item text.
+	// Inside markers sit at the content edge and the item text starts after them.
 	textRun, textOK := countersFindRun(ops, "A")
 	if !textOK {
 		t.Fatalf("item text missing: %v", ops.Texts)
 	}
 
-	if run.X < textRun.X-0.01 {
-		t.Fatalf("inside shorthand marker X=%v left of item text X=%v", run.X, textRun.X)
+	if run.X > textRun.X-0.01 {
+		t.Fatalf("inside shorthand marker X=%v not left of item text X=%v", run.X, textRun.X)
 	}
 }
 

@@ -38,6 +38,11 @@ type opExtra struct {
 	// this width and a stroking color set to TextStrokeColor.
 	TextStrokeWidth float64
 	TextStrokeColor [3]float64
+	// TextClipX0/TextClipX1 bound a text op that straddles an overflow clip
+	// edge horizontally (canvas points). TextClipSet marks them valid; the
+	// painter wraps the text in a PDF clip so the visible part is cut hard.
+	TextClipX0, TextClipX1 float64
+	TextClipSet            bool
 	// ImageRendering is the CSS image-rendering keyword carried on an
 	// image op: auto (default, not stored), optimizeQuality, or
 	// optimizeSpeed.
@@ -508,4 +513,25 @@ func cloneOpExtra(src *opExtra) *opExtra {
 	cp.StructElem = nil
 
 	return &cp
+}
+
+// setTextClipX narrows the horizontal paint range of a text op to [x0, x1],
+// intersecting with any range an enclosing clip already set.
+func (op *Op) setTextClipX(x0, x1 float64) {
+	extra := op.detachExtra()
+	if extra.TextClipSet {
+		x0 = max(x0, extra.TextClipX0)
+		x1 = min(x1, extra.TextClipX1)
+	}
+
+	extra.TextClipX0, extra.TextClipX1, extra.TextClipSet = x0, x1, true
+}
+
+// textClipX returns the horizontal clip range of a text op, if one is set.
+func (op Op) textClipX() (float64, float64, bool) {
+	if op.opExtra == nil || !op.opExtra.TextClipSet {
+		return 0, 0, false
+	}
+
+	return op.opExtra.TextClipX0, op.opExtra.TextClipX1, true
 }

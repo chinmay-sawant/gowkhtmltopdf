@@ -1769,7 +1769,7 @@ func (e *engine) buildBlock(node *html.Node, style ResolvedStyle, availW, posX, 
 		e.seedInitialContainingBlock()
 	}
 
-	curY = e.flowChildren(boxNode, children, style, contentW, contentX, posY, curY)
+	curY = e.flowListItemChildren(node, boxNode, children, style, contentW, contentX, posY, curY)
 	e.flowCBHeight = previousCB
 	curY = e.autoSizedControlContentBottom(node, boxStyle, widget, curY)
 

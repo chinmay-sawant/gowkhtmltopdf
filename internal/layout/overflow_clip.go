@@ -470,5 +470,13 @@ func clipTextOp(op *Op, clip clipRect) {
 	outside := right <= clip.x || left >= clip.x+clip.w || bottom <= clip.y || top >= clip.y+clip.h
 	if outside {
 		DeactivateOp(op)
+
+		return
+	}
+
+	// A run that straddles a left or right clip edge keeps painting, but the
+	// painter cuts it at the edge instead of letting it spill past the box.
+	if op.W > 0 && (left < clip.x || right > clip.x+clip.w) {
+		op.setTextClipX(math.Max(left, clip.x), math.Min(right, clip.x+clip.w))
 	}
 }

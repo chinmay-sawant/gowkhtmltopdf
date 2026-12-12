@@ -1408,6 +1408,13 @@ func stampBoxTransformsRec(
 			accum = boxTransformAccum(boxNode, flat, parent, perspAncestor, positionedAncestor)
 			childParentAccum = accum
 		}
+
+		// perspective reaches only the direct children of the element that
+		// carries it, and deeper descendants only through a preserve-3d
+		// chain. A flat box ends the camera for everything below it.
+		if !sty.HasPerspective && !childActive {
+			childPersp = nil
+		}
 	}
 
 	for _, c := range boxNode.children {

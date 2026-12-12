@@ -1624,7 +1624,35 @@ func drawLine(chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opt
 	chld.SetLineCap(0) // restore PDF default butt for later strokes
 }
 
-func drawText( //nolint:cyclop,funlen // drawText keeps its ordered steps together
+// drawText paints one text op, inside a PDF clip rectangle when the op was
+// cut by an overflow edge (setTextClipX).
+func drawText(
+	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
+) {
+	x0, x1, clipped := paintOp.textClipX()
+	if !clipped {
+		drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
+
+		return
+	}
+
+	pdfX0, baseY := canvasToPDF(x0, paintOp.Y, pageIdx, contentH, opts, pageH)
+	pdfX1, _ := canvasToPDF(x1, paintOp.Y, pageIdx, contentH, opts, pageH)
+	span := paintOp.Size * textClipBandEm
+
+	chld.Save()
+	chld.Rect(pdfX0, baseY-span, pdfX1-pdfX0, span*2)
+	chld.Clip()
+	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
+	chld.Restore()
+}
+
+// textClipBandEm is the vertical half-height, in ems, of the clip band around
+// a baseline for horizontally clipped text. It is wide enough to keep the
+// ascenders and descenders of the visible glyphs.
+const textClipBandEm = 1.5
+
+func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps together
 	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
 ) {
 	paintOp.bindEmptyExtra()
