@@ -154,3 +154,5 @@ After the fourth review, a probe of the ENGINE_GAP rows found four that were eng
 - A grid with a definite height left its auto row at content height, so `align-items`, `place-items` and `place-self` could not center vertically; auto rows now stretch and `align-content` moves the row group (rows 470 to 472).
 
 Left alone on purpose: a fixed `height` only grows a box, never shrinks it, so `overflow` rows 438, 439 and 454 cannot show a clip. Print output keeps content from spilling over the next block. Still gaps: horizontal `justify-content` on grids, `box-shadow-*` draft longhands, mask-border, stroke-image, ruby, and the others listed above.
+
+Second engine pass: grid `justify-content` now moves or spaces columns that do not fill the container (row 470 uses a 50px column so it has free space). Checked and left alone: the draft `box-shadow-*` longhands (rows 151 to 156) are ignored after a shorthand on purpose, because Chrome ignores them and `TestBoxShadowPositionLonghandDoesNotOverrideShorthandRaw` pins that. `perspective` (rows 19, 20, 468, 469) works but PDF transforms are affine, so it narrows a turned box without the trapezoid a browser draws.
