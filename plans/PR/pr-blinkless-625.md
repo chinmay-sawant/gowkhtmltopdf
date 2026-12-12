@@ -138,7 +138,7 @@ Regenerated samples: `output/fixture-22`, `35`, `40`, `43`, `47`, `50`, `56`, `5
 | `.go` | 299 | 91083 | 1166 |
 | `.html` | 5 | 47 | 7 |
 | `.json` | 2 | 27 | 27 |
-| `.md` | 20 | 4452 | 79 |
+| `.md` | 21 | 4601 | 79 |
 | `.mod` | 1 | 15 | 15 |
 | `.pdf` | 16 | Binary | Binary |
 | `.png` | 2 | Binary | Binary |
