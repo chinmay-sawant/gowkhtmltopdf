@@ -233,7 +233,7 @@ that fails if `docs/` goes dirty.
 - **File size soft limit: ~2,000 lines.** Six files exceed it today,
   recorded in `scripts/file-size-allowlist.txt`:
   `internal/layout/layout.go` (2,381), `internal/layout/inline_paint.go`
-  (2,242), `internal/layout/style_cascade.go` (2,193),
+  (2,246), `internal/layout/style_cascade.go` (2,193),
   `internal/imageout/imageout.go` (2,137),
   `internal/layout/style_properties.go` (2,032) and
   `internal/layout/flex.go` (2,002).

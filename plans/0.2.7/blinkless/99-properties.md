@@ -1,7 +1,7 @@
 # Phase 99 - Paged flow and document structure
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 60 verified, 1 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
+> **Status:** 61 verified, 0 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
 > **Priority:** P1
 
 ---
@@ -66,7 +66,7 @@ Nest two numbered lists with quotes and a reset across a page. Compare marker te
 - [x] **99.2.6** Verify [`list-style-image`](../../../documentation/blinkless-matrix.md#L444)
 - [x] **99.2.7** Verify [`list-style-position`](../../../documentation/blinkless-matrix.md#L445)
 - [x] **99.2.8** Verify [`list-style-type`](../../../documentation/blinkless-matrix.md#L446)
-- [~] **99.2.9** Implement [`marker-side`](../../../documentation/blinkless-matrix.md#L463) - partial: stored and validated; SVG-only upstream, no bake consumer here Batch 6 update: grammar is match-self/match-parent only with zero raster effect upstream (pinned there); local SVG bake added serialized-only, HTML marker position unchanged (`TestPrintMarkerSideNoHTMLPlacement`). Batch 7 update: inheritance bake proven (`TestSVGMarkerSideInheritanceBake`); grammar values select marker inheritance only and carry no placement.
+- [x] **99.2.9** Implement [`marker-side`](../../../documentation/blinkless-matrix.md#L463) - partial: stored and validated; SVG-only upstream, no bake consumer here Batch 6 update: grammar is match-self/match-parent only with zero raster effect upstream (pinned there); local SVG bake added serialized-only, HTML marker position unchanged (`TestPrintMarkerSideNoHTMLPlacement`). Batch 7 update: inheritance bake proven (`TestSVGMarkerSideInheritanceBake`); grammar values select marker inheritance only and carry no placement. · batch 8 `TestPrintMarkerSideParentSelf` (bake-time ancestor resolution; HTML lists unmoved by design)
 - [x] **99.2.10** Verify [`quotes`](../../../documentation/blinkless-matrix.md#L575)
 - [ ] Record the PDF result for the counters and generated text control and changed cases, including the test command and observed difference.
 

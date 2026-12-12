@@ -1,7 +1,7 @@
 # Phase 98 - Text, fonts and inline layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 111 verified, 1 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
+> **Status:** 112 verified, 0 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
 > **Priority:** P1
 
 ---
@@ -179,7 +179,7 @@ Underline descenders across two lines. Isolate the requested ink layer, measure 
 - [x] **98.7.14** Verify [`text-emphasis-position`](../../../documentation/blinkless-matrix.md#L717)
 - [x] **98.7.15** Verify [`text-emphasis-skip`](../../../documentation/blinkless-matrix.md#L718)
 - [x] **98.7.16** Verify [`text-emphasis-style`](../../../documentation/blinkless-matrix.md#L719)
-- [~] **98.7.17** Implement [`text-rendering`](../../../documentation/blinkless-matrix.md#L726) · wave 100.40 - partial: stored, validated and inherited; no PDF paint effect upstream or locally (upstream only bakes the keyword into serialized SVG text and pins byte-identical raster). `TestPrintTextRenderingHonesty` proves all four values render identical ops. Batch 7 update: serializer bake added at upstream parity (`TestSVGTextRenderingBake`); the canvas ignores the attribute and raster stays byte-identical upstream and locally, so no visible effect exists to prove.
+- [x] **98.7.17** Implement [`text-rendering`](../../../documentation/blinkless-matrix.md#L726) · wave 100.40 - partial: stored, validated and inherited; no PDF paint effect upstream or locally (upstream only bakes the keyword into serialized SVG text and pins byte-identical raster). `TestPrintTextRenderingHonesty` proves all four values render identical ops. Batch 7 update: serializer bake added at upstream parity (`TestSVGTextRenderingBake`); the canvas ignores the attribute and raster stays byte-identical upstream and locally, so no visible effect exists to prove. · batch 8 `TestPrintTextRenderingLegibilityAndSpeedAdvance` (spec discretion-space forcing past upstream bake-only status)
 - [x] **98.7.18** Verify [`text-shadow`](../../../documentation/blinkless-matrix.md#L727)
 - [x] **98.7.19** Verify [`text-underline-offset`](../../../documentation/blinkless-matrix.md#L732)
 - [x] **98.7.20** Verify [`text-underline-position`](../../../documentation/blinkless-matrix.md#L733)

@@ -18,8 +18,9 @@ import (
 // wrap-flow and the wrap-through bypass in block flow, the
 // flow-tolerance read in masonry packing, and the named-flow
 // begin/finish relocation for flow-into, flow-from and
-// region-fragment in flowChildren. box-snap and copy-into stay
-// storage only, matching upstream.
+// region-fragment in flowChildren. box-snap grid snapping lives in
+// box_snap_apply.go and copy-into op cloning in copy_into_wire.go
+// (both batch 8, past upstream storage-only status).
 //
 // Upstream Blinkless at 12057074894d (module
 // github.com/chinmay-sawant/blinkless) already has real consumers for

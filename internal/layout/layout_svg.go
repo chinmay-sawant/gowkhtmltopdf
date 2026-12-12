@@ -732,6 +732,10 @@ func (e *engine) svgComputeOverrides(node *html.Node, rootScale float64) svgGeom
 		}
 	}
 
+	// 99.2.9 marker-side: resolve the seeded marker slots against the
+	// ancestor markers for marked shapes (marker_side_resolve.go).
+	e.applyMarkerSideResolution(node, &o)
+
 	declared, hasDeclared := 0.0, false
 
 	if o.hasPathLength {
@@ -1227,14 +1231,23 @@ func splitSVGMarkerShape(b *bytes.Buffer, tagStart int) bool {
 
 // svgExtractMarkerAttrs removes every marker longhand attribute from one
 // opening tag, returning the removed ` name="value"` texts in tag order and
-// the remaining tag text.
+// the remaining tag text. marker-side is not a marker longhand and stays
+// in the base tag (mirrors the upstream split regex in
+// svg_presentation_paint.go).
 func svgExtractMarkerAttrs(open string) ([]string, string) {
 	var markers []string
 
 	base := open
 
 	for {
-		idx := strings.Index(base, " marker-")
+		idx := -1
+
+		for _, needle := range svgMarkerNeedles {
+			if at := strings.Index(base, string(needle)); at >= 0 && (idx < 0 || at < idx) {
+				idx = at
+			}
+		}
+
 		if idx < 0 {
 			break
 		}

@@ -1534,6 +1534,10 @@ func hasShapingRequest(sty *ResolvedStyle) bool {
 		return true
 	}
 
+	if textRenderingHasShapingRequest(sty) {
+		return true
+	}
+
 	if sty.FontFeatureSettings != "" && sty.FontFeatureSettings != fontVariantNormal {
 		return true
 	}

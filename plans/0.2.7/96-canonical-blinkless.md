@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 621 property checks passed, 4 are partial and none remain open. Owner manual validation of the 2026-12-12 batches is pending.
+> **Status:** Phase 96 in progress. 625 property checks passed, none partial and none open. Owner manual validation of the 2026-12-12 batches is pending.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -441,6 +441,33 @@ against 14ca724: layout identical except `TestContainerCSSWideKeywords`
 now passes, convert identical, golden shows only the pre-existing
 fixture 56 failure. Size allowlist counts moved for three files
 including a new entry for flex.go, by deliberate review.
+
+#### Batch 8 of 2026-12-12 (the final 4 partials, owner validation pending)
+
+Four agents in parallel, one property each, images validated by the
+integrator before launch and every suite re-run by the integrator
+before flips. All four verified. The ledger is complete: 625 verified,
+0 partial and 0 open. Every phase is fully verified (97: 115, 98: 112,
+99: 61, 100: 117, 101: 89, 102: 131).
+
+`text-rendering` now forces shaping in discretion space only
+(explicit font settings still win): the VA kern pair moves 4.606pt
+between optimizeLegibility and optimizeSpeed, and the ffi advance
+matches the batch 6 ligature numbers. `marker-side` resolves marker
+inheritance at bake time (match-parent takes the ancestor marker,
+match-self suppresses the inherited slot), proven by red/blue vertex
+probes. `box-snap` implements the css-line-grid-1 parent-grid model
+(downward shifts under one pitch, all five values measured; the
+container-edge reading in the original brief was corrected against
+the draft text). `copy-into` clones settled ops into named regions
+at the named-flow finish point, all four levels proven, originals
+painting in place.
+
+Tree-to-tree comparison against e15703a7: layout and convert failure
+sets identical, golden shows only the pre-existing fixture 56
+failure. The showcase generator now emits no cards; the generated
+partial files are removed and the generator stays for reuse. Phase
+103 final verification gates remain as recorded below.
 
 ## Phases 97 to 102
 

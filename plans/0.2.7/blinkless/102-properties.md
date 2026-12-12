@@ -1,7 +1,7 @@
 # Phase 102 - Advanced layout and draft features
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 129 verified, 2 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
+> **Status:** 131 verified, 0 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
 > **Priority:** P3
 
 ---
@@ -193,9 +193,9 @@ Start at [`internal/layout/paint_pagination_split.go`](../../../internal/layout/
 Flow numbered blocks through two regions and exhaust space. Check fragment order, deliberate copies, overflow termination and recovery from cycles.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [~] **102.7.1** Implement [`box-snap`](../../../documentation/blinkless-matrix.md#L217) - partial: stored and validated with fields and gate wired; no layout consumer, PDF output unchanged by design Batch 7 recheck: storage-only upstream and locally, confirmed with consumer grep (`TestPrintFlowWrapBoxSnapCopyIntoStorage`).
+- [x] **102.7.1** Implement [`box-snap`](../../../documentation/blinkless-matrix.md#L217) - partial: stored and validated with fields and gate wired; no layout consumer, PDF output unchanged by design Batch 7 recheck: storage-only upstream and locally, confirmed with consumer grep (`TestPrintFlowWrapBoxSnapCopyIntoStorage`). · batch 8 `TestPrintBoxSnapGridShift` (css-line-grid-1 parent-grid model past upstream storage-only)
 - [x] **102.7.2** Implement [`continue`](../../../documentation/blinkless-matrix.md#L268) · wave 100.67 - partial: stored and validated with fields and gate wired; no layout consumer, PDF output unchanged by design Batch 6 correction: upstream has a real consumer (continue_clamp.go wired in inline layout); locally stored only, wiring missing. · batch 7 `TestPrintFlowWrapContinue`
-- [~] **102.7.3** Implement [`copy-into`](../../../documentation/blinkless-matrix.md#L269) · wave 100.87 - partial: stored and validated with fields and gate wired; no layout consumer, PDF output unchanged by design Batch 7 recheck: outline enumeration only upstream; local planner copies exist behind tests with no layout consumer.
+- [x] **102.7.3** Implement [`copy-into`](../../../documentation/blinkless-matrix.md#L269) · wave 100.87 - partial: stored and validated with fields and gate wired; no layout consumer, PDF output unchanged by design Batch 7 recheck: outline enumeration only upstream; local planner copies exist behind tests with no layout consumer. · batch 8 `TestPrintCopyIntoRegionContent` (op-clone wiring past upstream outline export)
 - [x] **102.7.4** Implement [`flow-from`](../../../documentation/blinkless-matrix.md#L347) - partial: stored and validated with fields and gate wired; no layout consumer, PDF output unchanged by design Batch 6 correction: upstream consumer exists (named_flow.go wired in layout_flow.go); locally the planner exists but is test-only, wiring missing. · batch 7 `TestPrintFlowWrapNamedFlowRegion` (bounded one-canvas wiring)
 - [x] **102.7.5** Implement [`flow-into`](../../../documentation/blinkless-matrix.md#L348) - partial: stored and validated with fields and gate wired; no layout consumer, PDF output unchanged by design Batch 6 correction: upstream consumer exists (named_flow.go); locally stored only, wiring missing. · batch 7 `TestPrintFlowWrapNamedFlowRegion`
 - [x] **102.7.6** Implement [`flow-tolerance`](../../../documentation/blinkless-matrix.md#L349) - partial: stored and validated with fields and gate wired; no layout consumer, PDF output unchanged by design Batch 6 correction: upstream consumer exists in masonry packing (grid_masonry.go reads tolerance); locally packing never reads it. · batch 7 `TestPrintFlowWrapMasonryTolerance`

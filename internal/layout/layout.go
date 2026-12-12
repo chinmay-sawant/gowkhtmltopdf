@@ -1248,7 +1248,7 @@ func finalizeResult(eng *engine, root *html.Node, opts Options) (*Result, error)
 	eng.resolveAnchorPositions(boxNode)
 	// Named-flow remainders with no later region hide before the chrome
 	// merge invalidates op indices (flow_wrap_wire.go).
-	eng.finishNamedFlowsWire()
+	eng.finishNamedFlowsWire(boxNode)
 	eng.finalizeChrome(boxNode)
 
 	boxes := make([]*box, 0)

@@ -818,7 +818,9 @@ func (e *engine) namedFlowOpTravelsWithBoxWire(
 // finishNamedFlowsWire hides the remainders of flows that never
 // reached another region: the content past the last region box is
 // not painted. Runs before the chrome merge so op indices are valid.
-func (e *engine) finishNamedFlowsWire() {
+// copy-into copies settle here too (copy_into_wire.go): source ops
+// and deferred chrome are still in build coordinates.
+func (e *engine) finishNamedFlowsWire(root *box) {
 	for _, flow := range e.namedFlows {
 		if flow.pending == nil {
 			continue
@@ -836,6 +838,8 @@ func (e *engine) finishNamedFlowsWire() {
 
 		flow.pending = nil
 	}
+
+	e.emitCopyIntoWire(root)
 }
 
 func (e *engine) hideBoxOpsWire(boxNode *box) {
