@@ -642,7 +642,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 	state.geom.pageNames = layout.PageNames(lres, state.geom.contentH)
 	state.pages = run.doc.PageCount() - before
 	state.offset = before
-	state.headings = collectObjectHeadings(root, lres, *obj)
+	state.headings = collectObjectHeadings(root, lres, *obj, sharedStyles)
 	state.navigation = collectBodyNavigation(lres)
 
 	return state, nil

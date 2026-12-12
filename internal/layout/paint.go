@@ -1604,15 +1604,23 @@ func drawImage(
 		name = "I0"
 	}
 
+	interpolate := uint8(0)
+	switch paintOp.ImageRendering() {
+	case imageRenderingQuality:
+		interpolate = 2
+	case imageRenderingSpeed:
+		interpolate = 1
+	}
+
 	if paintOp.IsJPEG {
-		if err := chld.AddJPEGImage(name, posX, posY, paintOp.W, paintOp.H, paintOp.Image); err != nil {
+		if err := chld.AddJPEGImageInterpolate(name, posX, posY, paintOp.W, paintOp.H, paintOp.Image, interpolate); err != nil {
 			return fmt.Errorf("layout: embed jpeg %s: %w", name, err)
 		}
 
 		return nil
 	}
 
-	if err := chld.AddPNGImage(name, posX, posY, paintOp.W, paintOp.H, paintOp.Image); err != nil {
+	if err := chld.AddPNGImageInterpolate(name, posX, posY, paintOp.W, paintOp.H, paintOp.Image, interpolate); err != nil {
 		return fmt.Errorf("layout: embed png %s: %w", name, err)
 	}
 

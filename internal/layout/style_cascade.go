@@ -399,6 +399,9 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		dst.ImageOrientation = src.ImageOrientation
 		dst.ImageOrientationAngle = src.ImageOrientationAngle
 	}},
+	{[]string{"image-rendering"}, func(dst, src *ResolvedStyle) {
+		dst.ImageRendering = src.ImageRendering
+	}},
 	{[]string{"image-resolution"}, func(dst, src *ResolvedStyle) {
 		dst.ImageResolution = src.ImageResolution
 		dst.ImageResolutionDPI = src.ImageResolutionDPI
@@ -754,6 +757,10 @@ func cascadeProperty(prop string) string {
 		return printColorAdjust
 	}
 
+	if prop == "-webkit-filter" {
+		return "filter"
+	}
+
 	if strings.HasPrefix(prop, "-webkit-background-") {
 		return normalizeVendorPrefix(prop)
 	}
@@ -842,12 +849,64 @@ func validCascadeValue(prop, value string) bool {
 	case "hanging-punctuation", "letter-spacing", "word-spacing", "tab-size",
 		"text-align", "text-align-all", "text-align-last", "text-autospace",
 		"text-group-align", "text-indent", "text-justify",
-		"text-spacing", "text-spacing-trim", "text-transform", "word-space-transform":
+		"text-spacing", "text-spacing-trim", "text-transform", "word-space-transform", "text-fit":
 		return validSpacingCascadeValue(prop, value)
 	case "direction", "writing-mode", "vertical-align", "unicode-bidi",
 		"text-orientation", "text-combine-upright", "glyph-orientation-vertical",
 		"dominant-baseline", "alignment-baseline", "baseline-source":
 		return validBaselineCascadeValue(prop, value)
+	case "bookmark-label", "bookmark-level", "bookmark-state",
+		"footnote-display", "footnote-policy", "link-parameters",
+		"reading-flow", "reading-order", "string-set":
+		return validNavCascadeValue(prop, value)
+	case "shape-outside", "shape-margin":
+		return validShapeCascadeValue(prop, value)
+	case "float-offset", "float-reference":
+		return validFloatCascadeValue(prop, value)
+	case "float", "clear":
+		return validFloatClearCascadeValue(prop, value)
+	case "opacity", "mix-blend-mode", "isolation", "filter", "-webkit-filter":
+		return validCompositingCascadeValue(prop, value)
+	case "rotate", "scale", "translate", "transform", "transform-origin", "transform-box":
+		return ValidTransformCascadeValue(prop, value)
+	case "image-orientation", "image-resolution", "object-view-box",
+		"object-fit", "object-position", "image-rendering":
+		return validImageAdjustCascadeValue(prop, value)
+	case "background-color", "background-image", "background-blend-mode",
+		"background-attachment", "background-position", "background-position-x",
+		"background-position-y", "background-position-block", "background-position-inline",
+		"background-repeat", "background-repeat-x", "background-repeat-y",
+		"background-repeat-block", "background-repeat-inline":
+		return validBackgroundCascadeValue(prop, value)
+	case "column-count", "column-width", "column-height", "column-span",
+		"column-fill", "column-wrap", "columns":
+		return validMulticolCascadeValue(prop, value)
+	case "border-image", "border-image-source", "border-image-slice",
+		"border-image-width", "border-image-outset", "border-image-repeat":
+		return validBorderImageCascadeValue(prop, value)
+	case "border", "border-top", "border-right", "border-bottom", "border-left",
+		"border-width", "border-style", "border-color",
+		"border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
+		"border-top-style", "border-right-style", "border-bottom-style", "border-left-style",
+		"border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
+		"border-block", "border-block-start", "border-block-end",
+		"border-inline", "border-inline-start", "border-inline-end",
+		"border-block-width", "border-block-start-width", "border-block-end-width",
+		"border-inline-width", "border-inline-start-width", "border-inline-end-width",
+		"border-block-style", "border-block-start-style", "border-block-end-style",
+		"border-inline-style", "border-inline-start-style", "border-inline-end-style",
+		"border-block-color", "border-block-start-color", "border-block-end-color",
+		"border-inline-color", "border-inline-start-color", "border-inline-end-color",
+		"border-radius", "border-top-left-radius", "border-top-right-radius",
+		"border-bottom-right-radius", "border-bottom-left-radius",
+		"border-left-radius", "border-right-radius",
+		"border-top-radius", "border-bottom-radius",
+		"border-block-start-radius", "border-block-end-radius",
+		"border-inline-start-radius", "border-inline-end-radius",
+		"border-start-start-radius", "border-start-end-radius",
+		"border-end-start-radius", "border-end-end-radius",
+		"outline", "outline-width", "outline-style", "outline-color", "outline-offset":
+		return validBorderCascadeValue(prop, value)
 	default:
 		return validBackgroundBox(prop, value)
 	}
@@ -931,6 +990,10 @@ func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 		return expanded, true
 	}
 
+	if expanded, ok := expandColumnsDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
 	return expandLogicalBoxDeclaration(prop, value)
 }
 
@@ -947,6 +1010,12 @@ func boxShorthandLonghands(prop string) [4]string {
 		return [4]string{"padding-top", "padding-right", "padding-bottom", "padding-left"}
 	case borderProperty:
 		return [4]string{"border-top", "border-right", "border-bottom", "border-left"}
+	case borderWidthKeyword:
+		return [4]string{"border-top-width", "border-right-width", "border-bottom-width", "border-left-width"}
+	case borderStyleKeyword:
+		return [4]string{"border-top-style", "border-right-style", "border-bottom-style", "border-left-style"}
+	case borderColorKeyword:
+		return [4]string{"border-top-color", "border-right-color", "border-bottom-color", "border-left-color"}
 	default:
 		return [4]string{}
 	}
@@ -1243,6 +1312,26 @@ func expandLogicalInset(prop, value string) ([]logicalPropDecl, bool) {
 
 //nolint:cyclop,funlen // logical border mapping table
 func expandLogicalBorder(prop, value string) ([]logicalPropDecl, bool) {
+	// Logical sides depend on direction and writing mode, known only
+	// in the resolved-style pass. Keep declarations raw for
+	// applyLogicalBorderProps instead of freezing them to
+	// horizontal-ltr physical sides here, mirroring margin/padding.
+	switch prop {
+	case cssPropBorderBlock, cssPropBorderInline,
+		cssPropBorderBlockStart, cssPropBorderBlockEnd,
+		cssPropBorderInlineStart, cssPropBorderInlineEnd,
+		cssPropBorderBlockColor, cssPropBorderInlineColor,
+		cssPropBorderBlockStartColor, cssPropBorderBlockEndColor,
+		cssPropBorderInlineStartColor, cssPropBorderInlineEndColor,
+		cssPropBorderBlockStyle, cssPropBorderInlineStyle,
+		cssPropBorderBlockStartStyle, cssPropBorderBlockEndStyle,
+		cssPropBorderInlineStartStyle, cssPropBorderInlineEndStyle,
+		cssPropBorderBlockWidth, cssPropBorderInlineWidth,
+		cssPropBorderBlockStartWidth, cssPropBorderBlockEndWidth,
+		cssPropBorderInlineStartWidth, cssPropBorderInlineEndWidth:
+		return nil, false
+	}
+
 	switch prop {
 	case cssPropBorderBlock:
 		return []logicalPropDecl{{"border-top", value}, {"border-bottom", value}}, true
@@ -1301,8 +1390,10 @@ func expandBoxShorthand(prop, value string) ([4]string, bool) {
 	var values [4]string
 
 	switch prop {
-	case marginProperty, paddingProperty:
-		// 1–4 space-separated sides (CSS box shorthand).
+	case marginProperty, paddingProperty, borderWidthKeyword, borderStyleKeyword, borderColorKeyword:
+		// 1–4 space-separated sides (CSS box shorthand). The border
+		// TRBL shorthands expand so they compete with per-side
+		// longhands by source order instead of fixed apply order.
 	case borderProperty:
 		// border: <width> <style> <color> applies the same value to every side.
 		// Expand so it competes with border-top/right/bottom/left longhands
@@ -1508,8 +1599,7 @@ func resolveFontWeight(current int, val string) int {
 var restShorthandProps = [...]string{ //nolint:gochecknoglobals // static apply order
 	"display", "writing-mode", "direction", marginProperty, paddingProperty, borderProperty, borderTopProperty,
 	borderRightProperty, borderBottomProperty, borderLeftProperty,
-	borderWidthKeyword, borderStyleKeyword,
-	borderColorKeyword, gapKeyword, flexKeyword, containerKeyword,
+	gapKeyword, flexKeyword, containerKeyword,
 	cssPropMarginInline, cssPropMarginBlock, cssPropPaddingInline, cssPropPaddingBlock,
 	insetKeyword, cssPropInsetBlock, cssPropInsetInline, "column-rule",
 	cssPropBorderBlock, cssPropBorderInline, cssPropBorderBlockStart, cssPropBorderBlockEnd,
@@ -1641,6 +1731,7 @@ var styleGroups = [...]styleGroupFn{ //nolint:gochecknoglobals // static dispatc
 	applyLineFitEdgeProps,
 	applyWordSpaceTransformProps,
 	applyBaselineSourceProps,
+	applyNavProps,
 	applyTextAutospaceProps,
 	applyHyphenationProps,
 	applyInitialLetterProps,

@@ -653,6 +653,7 @@ type engine struct {
 	// needsXformStamp is set when any built box has transform≠none or
 	// opacity<1 so stampBoxTransforms can skip the full tree walk.
 	needsXformStamp bool
+	decorBreak      decorBreakState // box-decoration-break slice state (inline_decoration_break.go)
 	// pageSnapHeight records the finite Options.Height that multicol column
 	// snapping used (0 when no multicol page-height snapping ran). Paint
 	// rejects a mismatch instead of splitting ops at a boundary the layout

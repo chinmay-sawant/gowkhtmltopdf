@@ -155,6 +155,16 @@ func validJPEGDims(width, height int) bool {
 //
 //nolint:cyclop,funlen // validation, grayscale, deduplication, and emission stay together.
 func (c *Content) AddJPEGImage(name string, posX, posY, drawW, drawH float64, data []byte) error {
+	return c.addJPEGImage(name, posX, posY, drawW, drawH, data, 0)
+}
+
+// AddJPEGImageInterpolate is AddJPEGImage with an explicit /Interpolate
+// flag: 0 omit, 1 false, 2 true.
+func (c *Content) AddJPEGImageInterpolate(name string, posX, posY, drawW, drawH float64, data []byte, interpolate uint8) error {
+	return c.addJPEGImage(name, posX, posY, drawW, drawH, data, interpolate)
+}
+
+func (c *Content) addJPEGImage(name string, posX, posY, drawW, drawH float64, data []byte, interpolate uint8) error {
 	if len(data) > maxEmbeddedEncodedBytes {
 		return fmt.Errorf(
 			"%w: %d bytes, limit %d",
@@ -182,7 +192,7 @@ func (c *Content) AddJPEGImage(name string, posX, posY, drawW, drawH float64, da
 	}
 
 	grayscale := c.doc != nil && c.doc.grayscale
-	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale}
+	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale, interpolate: interpolate}
 
 	if resource, ok := c.imageDedup[key]; ok {
 		name = c.uniqueImageName(name)
@@ -200,14 +210,25 @@ func (c *Content) AddJPEGImage(name string, posX, posY, drawW, drawH float64, da
 
 	name = c.uniqueImageName(name)
 	ref := c.doc.newObject()
-	c.doc.setDict(ref, dict{}.add("/Type", "/XObject").
+	imageDict := dict{}.add("/Type", "/XObject").
 		add("/Subtype", "/Image").
 		add("/Width", strconv.Itoa(width)).
 		add("/Height", strconv.Itoa(height)).
 		add("/ColorSpace", "/"+csVal).
 		add("/BitsPerComponent", "8").
 		add("/Filter", "/DCTDecode").
-		add("/Length", strconv.Itoa(len(data))).String())
+		add("/Length", strconv.Itoa(len(data)))
+
+	if interpolate != 0 {
+		interpVal := "false"
+		if interpolate == 2 {
+			interpVal = "true"
+		}
+
+		imageDict = imageDict.add("/Interpolate", interpVal)
+	}
+
+	c.doc.setDict(ref, imageDict.String())
 	c.doc.setStream(ref, data)
 	c.imageRefs[name] = &imageResource{ref: ref, width: width, height: height}
 	c.imageUses[name] = ref.String()
@@ -299,6 +320,26 @@ func (c *Content) AddPNGImage(
 	posX, posY, drawWidth, drawHeight float64,
 	data []byte,
 ) error {
+	return c.addPNGImage(name, posX, posY, drawWidth, drawHeight, data, 0)
+}
+
+// AddPNGImageInterpolate is AddPNGImage with an explicit /Interpolate
+// flag: 0 omit, 1 false, 2 true.
+func (c *Content) AddPNGImageInterpolate(
+	name string,
+	posX, posY, drawWidth, drawHeight float64,
+	data []byte,
+	interpolate uint8,
+) error {
+	return c.addPNGImage(name, posX, posY, drawWidth, drawHeight, data, interpolate)
+}
+
+func (c *Content) addPNGImage(
+	name string,
+	posX, posY, drawWidth, drawHeight float64,
+	data []byte,
+	interpolate uint8,
+) error {
 	if len(data) > maxEmbeddedEncodedBytes {
 		return fmt.Errorf(
 			"%w: %d bytes, limit %d",
@@ -334,7 +375,7 @@ func (c *Content) AddPNGImage(
 	}
 
 	grayscale := c.doc != nil && c.doc.grayscale
-	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale}
+	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale, interpolate: interpolate}
 
 	if resource, ok := c.imageDedup[key]; ok {
 		name = c.uniqueImageName(name)
@@ -354,7 +395,7 @@ func (c *Content) AddPNGImage(
 	}
 
 	name = c.uniqueImageName(name)
-	c.emitPNGXObject(name, width, height, rgba, mask, hasAlpha)
+	c.emitPNGXObject(name, width, height, rgba, mask, hasAlpha, interpolate)
 
 	if c.imageDedup == nil {
 		c.imageDedup = map[imageDedupKey]*imageResource{}
@@ -377,7 +418,7 @@ func (c *Content) drawImageResource(name string, posX, posY, drawWidth, drawHeig
 
 // emitPNGXObject builds the Flate RGB XObject (plus alpha soft-mask) and
 // registers it on the content stream.
-func (c *Content) emitPNGXObject(name string, width, height int, rgba, mask []byte, hasAlpha bool) {
+func (c *Content) emitPNGXObject(name string, width, height int, rgba, mask []byte, hasAlpha bool, interpolate uint8) {
 	raw := rgba
 	dct := dict{}.add("/Type", "/XObject").
 		add("/Subtype", "/Image").
@@ -385,6 +426,15 @@ func (c *Content) emitPNGXObject(name string, width, height int, rgba, mask []by
 		add("/Height", strconv.Itoa(height)).
 		add("/ColorSpace", "/DeviceRGB").
 		add("/BitsPerComponent", "8")
+
+	if interpolate != 0 {
+		interpVal := "false"
+		if interpolate == 2 {
+			interpVal = "true"
+		}
+
+		dct = dct.add("/Interpolate", interpVal)
+	}
 
 	if c.doc.useCompression {
 		raw = flateBytes(raw)

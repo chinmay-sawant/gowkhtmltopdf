@@ -394,6 +394,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.ObjectFit == b.ObjectFit &&
 		a.ObjectPositionX == b.ObjectPositionX &&
 		a.ObjectPositionY == b.ObjectPositionY &&
+		a.ImageRendering == b.ImageRendering &&
 		a.AspectRatio == b.AspectRatio &&
 		a.ShapeOutside == b.ShapeOutside &&
 		a.ShapeMargin == b.ShapeMargin &&
@@ -411,6 +412,16 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.TextOrientation == b.TextOrientation &&
 		a.GlyphOrientationVertical == b.GlyphOrientationVertical &&
 		a.BaselineSource == b.BaselineSource &&
+		a.BookmarkLabel == b.BookmarkLabel &&
+		a.BookmarkLevel == b.BookmarkLevel &&
+		a.BookmarkState == b.BookmarkState &&
+		a.FootnoteDisplay == b.FootnoteDisplay &&
+		a.FootnotePolicy == b.FootnotePolicy &&
+		a.LinkParameters == b.LinkParameters &&
+		a.ReadingFlow == b.ReadingFlow &&
+		a.ReadingOrder == b.ReadingOrder &&
+		a.ReadingOrderSet == b.ReadingOrderSet &&
+		a.StringSet == b.StringSet &&
 		a.UnicodeBidi == b.UnicodeBidi &&
 		a.TextBoxTrim == b.TextBoxTrim &&
 		a.TextBoxEdgeOver == b.TextBoxEdgeOver &&
@@ -748,6 +759,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.ObjectFit)
 	h = styleInternHashString(h, s.ObjectPositionX)
 	h = styleInternHashString(h, s.ObjectPositionY)
+	h = styleInternHashString(h, s.ImageRendering)
 	h = styleInternHashFloat64(h, s.AspectRatio)
 	h = styleInternHashString(h, s.ShapeOutside)
 	h = styleInternHashFloat64(h, s.ShapeMargin)
@@ -765,6 +777,16 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.TextOrientation)
 	h = styleInternHashString(h, s.GlyphOrientationVertical)
 	h = styleInternHashString(h, s.BaselineSource)
+	h = styleInternHashString(h, s.BookmarkLabel)
+	h = styleInternHashInt(h, s.BookmarkLevel)
+	h = styleInternHashString(h, s.BookmarkState)
+	h = styleInternHashString(h, s.FootnoteDisplay)
+	h = styleInternHashString(h, s.FootnotePolicy)
+	h = styleInternHashString(h, s.LinkParameters)
+	h = styleInternHashString(h, s.ReadingFlow)
+	h = styleInternHashInt(h, s.ReadingOrder)
+	h = styleInternHashBool(h, s.ReadingOrderSet)
+	h = styleInternHashString(h, s.StringSet)
 	h = styleInternHashString(h, s.UnicodeBidi)
 	h = styleInternHashString(h, s.TextBoxTrim)
 	h = styleInternHashString(h, s.TextBoxEdgeOver)
@@ -1084,6 +1106,7 @@ func styleInternFields() []string {
 		"ObjectFit",
 		"ObjectPositionX",
 		"ObjectPositionY",
+		"ImageRendering",
 		"AspectRatio",
 		"ShapeOutside",
 		"ShapeMargin",
@@ -1101,6 +1124,16 @@ func styleInternFields() []string {
 		"TextOrientation",
 		"GlyphOrientationVertical",
 		"BaselineSource",
+		"BookmarkLabel",
+		"BookmarkLevel",
+		"BookmarkState",
+		"FootnoteDisplay",
+		"FootnotePolicy",
+		"LinkParameters",
+		"ReadingFlow",
+		"ReadingOrder",
+		"ReadingOrderSet",
+		"StringSet",
 		"UnicodeBidi",
 		"TextBoxTrim",
 		"TextBoxEdgeOver",
@@ -1151,6 +1184,7 @@ func styleInternHashTransformOriginSpec(h uint64, v transformOriginSpec) uint64 
 	h = styleInternHashFloat64(h, v.Y)
 	h = styleInternHashBool(h, v.XPercent)
 	h = styleInternHashBool(h, v.YPercent)
+	h = styleInternHashString(h, v.Box)
 
 	return h
 }

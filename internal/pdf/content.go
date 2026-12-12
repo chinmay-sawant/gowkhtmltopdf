@@ -50,6 +50,8 @@ type imageResource struct {
 type imageDedupKey struct {
 	digest    [32]byte
 	grayscale bool
+	// interpolate: 0 omit, 1 false, 2 true (image-rendering).
+	interpolate uint8
 }
 
 var pdfBlendModes = map[string]string{ //nolint:gochecknoglobals // immutable CSS-to-PDF mode mapping

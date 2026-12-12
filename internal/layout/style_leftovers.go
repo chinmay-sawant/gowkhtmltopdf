@@ -30,6 +30,8 @@ func applyLeftoversProps(style *ResolvedStyle, prop, value string, fsize float64
 		applyScaleProperty(style, value)
 	case "translate":
 		applyTranslateProperty(style, value, fsize)
+	case "transform-box":
+		ApplyTransformBox(style, value)
 	case "dominant-baseline":
 		switch normalized := strings.ToLower(strings.TrimSpace(value)); normalized {
 		case "auto", "alphabetic", "hanging", "ideographic", "middle", "central",

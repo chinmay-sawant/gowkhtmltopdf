@@ -155,7 +155,7 @@ func (e *engine) emitInlineText(
 	}
 
 	if item.chrome {
-		e.paintInlineChrome(item.style, leftX, lineY, lineH, baseline, ascent, descent, contentWidth)
+		e.paintInlineDecorationBreak(item, leftX, lineY, lineH, baseline, ascent, descent, contentWidth)
 	}
 
 	leftX += chromeLeft

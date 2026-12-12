@@ -1,7 +1,7 @@
 # Phase 99 - Paged flow and document structure
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 33 verified, 0 partial, 28 open. Counts below describe the initial catalog.
+> **Status:** 50 verified, 0 partial, 11 open. Counts below describe the initial catalog.
 > **Estimated effort:** XL across 6 families
 > **Priority:** P1
 
@@ -27,7 +27,7 @@ Start at [`internal/layout/paint_flow_breaks.go`](../../../internal/layout/paint
 Use a short first page and a named second page. Check the exact first and last line per page and count repeated edge decorations.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **99.1.1** Verify [`box-decoration-break`](../../../documentation/blinkless-matrix.md#L208)
+- [x] **99.1.1** Verify [`box-decoration-break`](../../../documentation/blinkless-matrix.md#L208)
 - [x] **99.1.2** Verify [`break-after`](../../../documentation/blinkless-matrix.md#L218)
 - [x] **99.1.3** Verify [`break-before`](../../../documentation/blinkless-matrix.md#L219)
 - [x] **99.1.4** Verify [`break-inside`](../../../documentation/blinkless-matrix.md#L220)
@@ -77,9 +77,9 @@ Start at [`internal/layout/paint_pagination_chrome.go`](../../../internal/layout
 Move a heading and note onto page two. Inspect outline hierarchy, destination, running header, note placement or tagged reading order for the changed declaration.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **99.3.1** Verify [`bookmark-label`](../../../documentation/blinkless-matrix.md#L121)
-- [ ] **99.3.2** Verify [`bookmark-level`](../../../documentation/blinkless-matrix.md#L122)
-- [ ] **99.3.3** Verify [`bookmark-state`](../../../documentation/blinkless-matrix.md#L123)
+- [x] **99.3.1** Verify [`bookmark-label`](../../../documentation/blinkless-matrix.md#L121)
+- [x] **99.3.2** Verify [`bookmark-level`](../../../documentation/blinkless-matrix.md#L122)
+- [x] **99.3.3** Verify [`bookmark-state`](../../../documentation/blinkless-matrix.md#L123)
 - [ ] **99.3.4** Verify [`footnote-display`](../../../documentation/blinkless-matrix.md#L376)
 - [ ] **99.3.5** Verify [`footnote-policy`](../../../documentation/blinkless-matrix.md#L377)
 - [ ] **99.3.6** Implement [`link-parameters`](../../../documentation/blinkless-matrix.md#L442)
@@ -94,13 +94,13 @@ Start at [`internal/layout/style_multicol_props.go`](../../../internal/layout/st
 Balance unequal paragraphs around a spanning heading. Check column count, widths, final fragments and the first overflow line on page two.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **99.4.1** Verify [`column-count`](../../../documentation/blinkless-matrix.md#L234)
-- [ ] **99.4.2** Verify [`column-fill`](../../../documentation/blinkless-matrix.md#L235)
-- [ ] **99.4.3** Verify [`column-height`](../../../documentation/blinkless-matrix.md#L237) · wave 72.65
-- [ ] **99.4.4** Verify [`column-span`](../../../documentation/blinkless-matrix.md#L253)
-- [ ] **99.4.5** Verify [`column-width`](../../../documentation/blinkless-matrix.md#L254)
-- [ ] **99.4.6** Verify [`column-wrap`](../../../documentation/blinkless-matrix.md#L255) · wave 72.66
-- [ ] **99.4.7** Verify [`columns`](../../../documentation/blinkless-matrix.md#L256)
+- [x] **99.4.1** Verify [`column-count`](../../../documentation/blinkless-matrix.md#L234)
+- [x] **99.4.2** Verify [`column-fill`](../../../documentation/blinkless-matrix.md#L235)
+- [x] **99.4.3** Verify [`column-height`](../../../documentation/blinkless-matrix.md#L237) · wave 72.65
+- [x] **99.4.4** Verify [`column-span`](../../../documentation/blinkless-matrix.md#L253)
+- [x] **99.4.5** Verify [`column-width`](../../../documentation/blinkless-matrix.md#L254)
+- [x] **99.4.6** Verify [`column-wrap`](../../../documentation/blinkless-matrix.md#L255) · wave 72.66
+- [x] **99.4.7** Verify [`columns`](../../../documentation/blinkless-matrix.md#L256)
 - [ ] Record the PDF result for the columns control and changed cases, including the test command and observed difference.
 
 ### 99.5 Floats and exclusions
@@ -109,15 +109,15 @@ Start at [`internal/layout/shape_exclusion.go`](../../../internal/layout/shape_e
 Wrap numbered lines around a transparent triangle. Measure usable line width above and below the contour and the first cleared baseline.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **99.5.1** Verify [`clear`](../../../documentation/blinkless-matrix.md#L225)
-- [ ] **99.5.2** Verify [`float`](../../../documentation/blinkless-matrix.md#L341)
+- [x] **99.5.1** Verify [`clear`](../../../documentation/blinkless-matrix.md#L225)
+- [x] **99.5.2** Verify [`float`](../../../documentation/blinkless-matrix.md#L341)
 - [ ] **99.5.3** Implement [`float-defer`](../../../documentation/blinkless-matrix.md#L342) · wave 72.59
-- [ ] **99.5.4** Verify [`float-offset`](../../../documentation/blinkless-matrix.md#L343) · wave 72.60
-- [ ] **99.5.5** Verify [`float-reference`](../../../documentation/blinkless-matrix.md#L344) · wave 72.61
+- [x] **99.5.4** Verify [`float-offset`](../../../documentation/blinkless-matrix.md#L343) · wave 72.60
+- [x] **99.5.5** Verify [`float-reference`](../../../documentation/blinkless-matrix.md#L344) · wave 72.61
 - [ ] **99.5.6** Implement [`shape-image-threshold`](../../../documentation/blinkless-matrix.md#L656) · wave 72.54
 - [ ] **99.5.7** Implement [`shape-inside`](../../../documentation/blinkless-matrix.md#L657) · wave 72.55
-- [ ] **99.5.8** Verify [`shape-margin`](../../../documentation/blinkless-matrix.md#L658) · wave 72.56
-- [ ] **99.5.9** Verify [`shape-outside`](../../../documentation/blinkless-matrix.md#L659) · wave 72.57
+- [x] **99.5.8** Verify [`shape-margin`](../../../documentation/blinkless-matrix.md#L658) · wave 72.56
+- [x] **99.5.9** Verify [`shape-outside`](../../../documentation/blinkless-matrix.md#L659) · wave 72.57
 - [ ] **99.5.10** Implement [`shape-padding`](../../../documentation/blinkless-matrix.md#L660) · wave 72.58
 - [ ] Record the PDF result for the floats and exclusions control and changed cases, including the test command and observed difference.
 
@@ -159,6 +159,24 @@ clip-margin mapping by writing mode and direction, and clip axis isolation in
 `internal/layout/overflow_clip.go`. `box-decoration-break` stays open: the
 slice consumer needs the upstream decoration-break port into `inline.go`.
 `marker-side` stays open because upstream also has no placement consumer.
+
+#### Batch 2 evidence (2026-12-12, owner validation pending)
+
+Families 99.3, 99.4 and 99.5 ran, plus the deferred `box-decoration-break`
+consumer from 99.1. Tests: `internal/convert/blinkless_nav_test.go`,
+`blinkless_columns_test.go`, `blinkless_floats_test.go`, each with its own
+anchored capped command. Counts: navigation 3 verified and 6 open, columns 7
+verified, floats 6 verified and 4 open, plus `box-decoration-break` verified.
+Shared fixes: navigation fields, handler and gate
+(`internal/layout/style_nav_props.go`), bookmark stylesheet reading in
+outline collection with closed-state counts in the PDF writer, multicol
+cascade gate and `columns` expansion, anonymous balance band snapping in
+`internal/layout/multicol.go`, float/shape cascade gates, polygon
+`shape-outside` in `internal/layout/shape_exclusion.go`, and the slice/clone
+decoration-break port in `internal/layout/inline_decoration_break.go`. Still
+open: footnote collector and area, link-parameters substitution, reading-order
+structure sorting, string-set table, float-defer, shape-image-threshold,
+shape-inside and shape-padding consumers.
 
 ## Dependencies
 

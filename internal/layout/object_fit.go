@@ -1,6 +1,10 @@
 package layout
 
-import "strings"
+import (
+	"image"
+	"math"
+	"strings"
+)
 
 const (
 	objectFitFill      = "fill"
@@ -72,6 +76,56 @@ func objectFitSize(fit string, boxW, boxH, intrinsicW, intrinsicH float64) (floa
 	default: // fill
 		return boxW, boxH
 	}
+}
+
+// objectFitCroppedPaint sizes one replaced bitmap per object-fit /
+// object-position. When the fitted rect overflows the content box (cover, or
+// none / scale-down pushed outside by object-position), the source pixels of
+// the visible sub-rect are cropped and re-encoded so the emitted op is exactly
+// the painted region: the display list carries no clip entry for an image, so
+// an unclipped fitted rect would spill over sibling content in the PDF.
+// A fully hidden image comes back with nil data and a zero-size rect; the
+// caller then emits no image op. An undecodable payload keeps its fitted
+// rect. This mirrors upstream Blinkless objectFitImagePaint.
+func objectFitCroppedPaint(
+	sty ResolvedStyle, data []byte, isJPEG bool, pixW, pixH int,
+	boxX, boxY, boxW, boxH, intrinsicW, intrinsicH float64,
+) ([]byte, bool, int, int, float64, float64, float64, float64) {
+	fitX, fitY, fitW, fitH, clip := objectFitPaintRect(
+		sty.ObjectFit, sty.ObjectPositionX, sty.ObjectPositionY,
+		boxX, boxY, boxW, boxH, intrinsicW, intrinsicH,
+	)
+	if !clip || pixW <= 0 || pixH <= 0 || fitW <= 0 || fitH <= 0 {
+		return data, isJPEG, pixW, pixH, fitX, fitY, fitW, fitH
+	}
+
+	vx0 := math.Max(fitX, boxX)
+	vy0 := math.Max(fitY, boxY)
+	vx1 := math.Min(fitX+fitW, boxX+boxW)
+	vy1 := math.Min(fitY+fitH, boxY+boxH)
+
+	if vx1-vx0 <= 0.01 || vy1-vy0 <= 0.01 {
+		return nil, false, 0, 0, vx0, vy0, 0, 0
+	}
+
+	// The fitted rect maps the whole bitmap onto (fitX, fitY, fitW, fitH), so
+	// each visible canvas point maps back by the pixel-to-point ratio.
+	src := image.Rect(
+		int(math.Round((vx0-fitX)*float64(pixW)/fitW)),
+		int(math.Round((vy0-fitY)*float64(pixH)/fitH)),
+		int(math.Round((vx1-fitX)*float64(pixW)/fitW)),
+		int(math.Round((vy1-fitY)*float64(pixH)/fitH)),
+	).Intersect(image.Rect(0, 0, pixW, pixH))
+	if src.Empty() {
+		return data, isJPEG, pixW, pixH, fitX, fitY, fitW, fitH
+	}
+
+	cropped, err := cropBorderImage(data, src)
+	if err != nil {
+		return data, isJPEG, pixW, pixH, fitX, fitY, fitW, fitH
+	}
+
+	return cropped, false, src.Dx(), src.Dy(), vx0, vy0, vx1 - vx0, vy1 - vy0
 }
 
 // applyObjectFitToPaint adjusts a content-box paint rect for object-fit /

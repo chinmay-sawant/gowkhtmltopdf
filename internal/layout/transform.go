@@ -102,15 +102,41 @@ func (m Matrix2D) Apply(x, y float64) (float64, float64) {
 }
 
 // transformOriginSpec stores unresolved transform-origin components.
-// Percentages are 0–100 against the border box; lengths are absolute pt.
+// Percentages are 0–100 against the reference box named by Box; lengths are
+// absolute pt. Box is the transform-box keyword: only content-box differs
+// from the border box for CSS layout boxes (fill-box, stroke-box, and
+// view-box without an SVG ancestor all alias the border box).
 type transformOriginSpec struct {
 	X, Y     float64
 	XPercent bool
 	YPercent bool
+	Box      string
 }
 
+const (
+	transformBoxContent = "content-box"
+	transformBoxBorder  = "border-box"
+)
+
 func defaultTransformOrigin() transformOriginSpec {
-	return transformOriginSpec{X: transformOriginMiddle, Y: transformOriginMiddle, XPercent: true, YPercent: true}
+	return transformOriginSpec{X: transformOriginMiddle, Y: transformOriginMiddle, XPercent: true, YPercent: true, Box: transformBoxBorder}
+}
+
+// ApplyTransformBox implements the CSS `transform-box` longhand. Only the
+// five spec boxes are stored; anything else leaves the style unchanged.
+func ApplyTransformBox(style *ResolvedStyle, value string) bool {
+	if style == nil {
+		return false
+	}
+
+	switch normalized := strings.ToLower(strings.TrimSpace(value)); normalized {
+	case transformBoxContent, transformBoxBorder, "fill-box", "stroke-box", "view-box":
+		style.TransformOrigin.Box = normalized
+
+		return true
+	default:
+		return false
+	}
 }
 
 func resolveTransformOrigin(spec transformOriginSpec, boxNode *box) (float64, float64) {
@@ -118,6 +144,14 @@ func resolveTransformOrigin(spec transformOriginSpec, boxNode *box) (float64, fl
 		return 0, 0
 	}
 
+	if spec.Box == transformBoxContent {
+		return resolveContentBoxOrigin(spec, boxNode)
+	}
+
+	return resolveBorderBoxOrigin(spec, boxNode)
+}
+
+func resolveBorderBoxOrigin(spec transformOriginSpec, boxNode *box) (float64, float64) {
 	var originX, originY float64
 
 	if spec.XPercent {
@@ -130,6 +164,129 @@ func resolveTransformOrigin(spec transformOriginSpec, boxNode *box) (float64, fl
 		originY = boxNode.y + boxNode.height*spec.Y/oneHundred
 	} else {
 		originY = boxNode.y + spec.Y
+	}
+
+	return originX, originY
+}
+
+// validTransformFontSize is a positive stand-in font size for cascade
+// validation: parser validity does not depend on the resolved length.
+const validTransformFontSize = 12
+
+// ValidTransformCascadeValue reports whether value is a declaration the
+// transform handlers in this file would accept, so a malformed later
+// declaration cannot displace an earlier valid winner in the cascade.
+// It mirrors ApplyRotate, ApplyScale, ApplyTranslate, ApplyTransformBox,
+// parseTransformList, and parseTransformOrigin acceptance.
+func ValidTransformCascadeValue(prop, value string) bool {
+	switch prop {
+	case "transform":
+		_, _, _, _, ok := parseTransformList(value, validTransformFontSize)
+
+		return ok
+	case "rotate":
+		_, ok := parseRotateAngle(value)
+
+		return ok
+	case "scale":
+		return validScaleCascadeValue(value)
+	case "translate":
+		return validTranslateCascadeValue(value)
+	case "transform-origin":
+		_, ok := parseTransformOrigin(value, validTransformFontSize)
+
+		return ok
+	case "transform-box":
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case transformBoxContent, transformBoxBorder, "fill-box", "stroke-box", "view-box":
+			return true
+		default:
+			return false
+		}
+	default:
+		return true
+	}
+}
+
+func validScaleCascadeValue(value string) bool {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, "initial") {
+		return false
+	}
+
+	parts := strings.Fields(strings.ReplaceAll(trimmed, ",", " "))
+	if len(parts) == 0 || len(parts) > maxThreeValueArgs {
+		return false
+	}
+
+	if _, ok := parseUnitless(parts[0]); !ok {
+		return false
+	}
+
+	if len(parts) >= maxTwoValueArgs {
+		_, ok := parseUnitless(parts[1])
+
+		return ok
+	}
+
+	return true
+}
+
+func validTranslateCascadeValue(value string) bool {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, "initial") {
+		return false
+	}
+
+	parts := strings.Fields(strings.ReplaceAll(trimmed, ",", " "))
+	if len(parts) == 0 || len(parts) > maxThreeValueArgs {
+		return false
+	}
+
+	if _, _, _, ok := parseTransformLength(parts[0], validTransformFontSize); !ok {
+		return false
+	}
+
+	if len(parts) >= maxTwoValueArgs {
+		_, _, _, ok := parseTransformLength(parts[1], validTransformFontSize)
+
+		return ok
+	}
+
+	return true
+}
+
+// resolveContentBoxOrigin resolves transform-origin against the content
+// box: percentages scale the content size and lengths offset from the
+// content origin (border plus padding inset from the border box).
+func resolveContentBoxOrigin(spec transformOriginSpec, boxNode *box) (float64, float64) {
+	var padL, padR, padT, padB, borderL, borderR, borderT, borderB float64
+
+	if sty := boxNode.style; sty != nil {
+		padL, padR, padT, padB = sty.PaddingLeft, sty.PaddingRight, sty.PaddingTop, sty.PaddingBottom
+		borderL = sty.BorderLeft.Width
+		borderR = sty.BorderRight.Width
+		borderT = sty.BorderTop.Width
+		borderB = sty.BorderBottom.Width
+	}
+
+	contentX := boxNode.x + borderL + padL
+	contentY := boxNode.y + borderT + padT
+	contentW := max(boxNode.w-borderL-borderR-padL-padR, 0)
+	contentH := max(boxNode.height-borderT-borderB-padT-padB, 0)
+
+	var originX, originY float64
+
+	if spec.XPercent {
+		originX = contentX + contentW*spec.X/oneHundred
+	} else {
+		originX = contentX + spec.X
+	}
+
+	if spec.YPercent {
+		originY = contentY + contentH*spec.Y/oneHundred
+	} else {
+		originY = contentY + spec.Y
 	}
 
 	return originX, originY

@@ -73,6 +73,8 @@ func validSpacingCascadeValue(prop, value string) bool {
 		return isTextSpacingTrimValue(val)
 	case "word-space-transform":
 		return wordSpaceTransformValueAccepted(value)
+	case "text-fit":
+		return isTextFitValue(val)
 	case "text-transform":
 		switch val {
 		case textTransformNone, textTransformUppercase, textTransformLowercase, textTransformCapitalize:

@@ -1,5 +1,37 @@
 package layout
 
+import "strings"
+
+// validFloatClearCascadeValue gates float / clear keyword values at cascade
+// time so a malformed later declaration cannot evict an earlier valid
+// winner. Accepted values mirror setFloatKeyword / setClearKeyword and the
+// upstream declaration gate. Wiring lives in validCascadeValue
+// (style_cascade.go).
+func validFloatClearCascadeValue(prop, value string) bool {
+	if containsVarFunc(value) {
+		return true
+	}
+
+	keyword := strings.ToLower(strings.TrimSpace(value))
+
+	switch prop {
+	case "float":
+		switch keyword {
+		case floatLeft, floatRight, cssDisplayNone:
+			return true
+		}
+	case "clear":
+		switch keyword {
+		case floatLeft, floatRight, clearBoth, cssDisplayNone:
+			return true
+		}
+	default:
+		return true
+	}
+
+	return false
+}
+
 // Float/clear and overflow keyword constants (goconst) kept next to the
 // float engine that uses them.
 const (

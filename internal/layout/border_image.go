@@ -16,6 +16,10 @@ import (
 
 // applyBorderImageProps handles border-image and its longhands.
 func applyBorderImageProps(style *ResolvedStyle, prop, value string) bool {
+	if !validBorderImageCascadeValue(prop, value) {
+		return false
+	}
+
 	switch prop {
 	case "border-image":
 		parseBorderImageShorthand(style, value)
@@ -34,6 +38,196 @@ func applyBorderImageProps(style *ResolvedStyle, prop, value string) bool {
 	}
 
 	return true
+}
+
+// validBorderImageCascadeValue is the acceptance rule for the border-image
+// family. It mirrors the parsers below, so an invalid declaration neither
+// wins the cascade nor overwrites an earlier valid value in the apply path.
+// Wire it into validCascadeValue (style_cascade.go) beside the other
+// per-family gates; unknown properties pass.
+func validBorderImageCascadeValue(prop, value string) bool {
+	text := strings.ToLower(strings.TrimSpace(value))
+
+	if containsVarFunc(value) || tableWideKeyword(text) {
+		return true
+	}
+
+	switch prop {
+	case "border-image":
+		return validBorderImageShorthandValue(value)
+	case "border-image-source":
+		return validBorderImageSourceValue(value)
+	case "border-image-slice":
+		return validBorderImageSliceValue(value)
+	case "border-image-width":
+		return validBorderImageDimensionValue(value, true)
+	case "border-image-outset":
+		return validBorderImageDimensionValue(value, false)
+	case "border-image-repeat":
+		return validBorderImageRepeatValue(value)
+	default:
+		return true
+	}
+}
+
+func validBorderImageSourceValue(value string) bool {
+	trimmed := strings.TrimSpace(value)
+
+	if strings.EqualFold(trimmed, cssDisplayNone) {
+		return true
+	}
+
+	if isGradientFunc(trimmed) {
+		return strings.HasSuffix(trimmed, ")")
+	}
+
+	if strings.HasPrefix(strings.ToLower(trimmed), "data:") {
+		return true
+	}
+
+	_, ok := firstCSSUrl(trimmed)
+
+	return ok
+}
+
+func validBorderImageSliceValue(value string) bool {
+	withoutFill, _ := stripBorderImageFill(strings.TrimSpace(value))
+	tokens := strings.Fields(withoutFill)
+
+	if len(tokens) == 0 || len(tokens) > borderImageFullCount {
+		return false
+	}
+
+	for _, token := range tokens {
+		if !validBorderImageSliceToken(token) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func validBorderImageSliceToken(token string) bool {
+	if percent, ok := strings.CutSuffix(token, "%"); ok {
+		number, err := strconv.ParseFloat(percent, 64)
+
+		return err == nil && number >= 0
+	}
+
+	number, err := strconv.ParseFloat(token, 64)
+
+	return err == nil && number >= 0
+}
+
+func validBorderImageDimensionValue(value string, allowAuto bool) bool {
+	tokens := strings.Fields(strings.ReplaceAll(value, "/", " "))
+
+	if len(tokens) == 0 || len(tokens) > borderImageFullCount {
+		return false
+	}
+
+	for _, token := range tokens {
+		if allowAuto && strings.EqualFold(token, "auto") {
+			continue
+		}
+
+		if !validBorderImageDimensionToken(token) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func validBorderImageDimensionToken(token string) bool {
+	if percent, ok := strings.CutSuffix(token, "%"); ok {
+		number, err := strconv.ParseFloat(percent, 64)
+
+		return err == nil && number >= 0
+	}
+
+	if number, err := strconv.ParseFloat(token, 64); err == nil {
+		return number >= 0
+	}
+
+	length, ok := plainLength(token, 0, 0)
+
+	return ok && length >= 0
+}
+
+func validBorderImageRepeatValue(value string) bool {
+	tokens := strings.Fields(strings.ToLower(strings.TrimSpace(value)))
+
+	if len(tokens) == 0 || len(tokens) > maxBorderImageRepeatTokens {
+		return false
+	}
+
+	for _, token := range tokens {
+		if !isBorderImageRepeatToken(token) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// validBorderImageShorthandValue parses into a scratch style with the same
+// parser the shorthand applies through, then checks each expanded section,
+// so an accepted value always expands the same way it validates.
+func validBorderImageShorthandValue(value string) bool {
+	trimmed := strings.TrimSpace(value)
+
+	if strings.EqualFold(trimmed, cssDisplayNone) {
+		return true
+	}
+
+	var scratch ResolvedStyle
+
+	parseBorderImageShorthand(&scratch, value)
+
+	anySet := false
+
+	if scratch.BorderImageSource != "" {
+		anySet = true
+
+		if !validBorderImageSourceValue(scratch.BorderImageSource) {
+			return false
+		}
+	}
+
+	if scratch.BorderImageSlice != "" {
+		anySet = true
+
+		if !validBorderImageSliceValue(scratch.BorderImageSlice) {
+			return false
+		}
+	}
+
+	if scratch.BorderImageWidth != "" {
+		anySet = true
+
+		if !validBorderImageDimensionValue(scratch.BorderImageWidth, true) {
+			return false
+		}
+	}
+
+	if scratch.BorderImageOutset != "" {
+		anySet = true
+
+		if !validBorderImageDimensionValue(scratch.BorderImageOutset, false) {
+			return false
+		}
+	}
+
+	if scratch.BorderImageRepeat != "" {
+		anySet = true
+
+		if !validBorderImageRepeatValue(scratch.BorderImageRepeat) {
+			return false
+		}
+	}
+
+	return anySet
 }
 
 const (
@@ -55,6 +249,11 @@ const (
 
 	borderImagePercentDivisor      = 100
 	fallbackBorderImageThicknessPx = 6
+
+	// minBorderImageTile is the smallest repeat step that still advances the
+	// float cursor. A smaller tile is painted as one stretched slice.
+	minBorderImageTile  = 0.5
+	maxBorderImageTiles = 1024
 )
 
 func parseBorderImageShorthand(style *ResolvedStyle, value string) {
@@ -92,8 +291,8 @@ func parseBorderImageShorthand(style *ResolvedStyle, value string) {
 	}
 }
 
-// borderImageSourceAndRemainder extracts the border-image-source URL and the
-// remaining shorthand text without the url(...) token.
+// borderImageSourceAndRemainder extracts the border-image-source URL or CSS
+// gradient function and the remaining shorthand text without that token.
 func borderImageSourceAndRemainder(trimmed string) (string, string) {
 	source := ""
 
@@ -104,17 +303,75 @@ func borderImageSourceAndRemainder(trimmed string) (string, string) {
 	}
 
 	nonURL := trimmed
-	start := strings.Index(strings.ToLower(trimmed), "url(")
+	lower := strings.ToLower(trimmed)
 
-	if start >= 0 {
+	if start := strings.Index(lower, "url("); start >= 0 {
 		end := strings.Index(trimmed[start:], ")")
 
 		if end >= 0 {
 			nonURL = trimmed[:start] + " " + trimmed[start+end+1:]
 		}
+
+		return source, nonURL
+	}
+
+	if grad, rest, ok := extractBorderImageGradient(trimmed, lower); ok {
+		return grad, rest
 	}
 
 	return source, nonURL
+}
+
+func extractBorderImageGradient(trimmed, lower string) (string, string, bool) {
+	prefixes := [...]string{
+		"repeating-linear-gradient(",
+		"linear-gradient(",
+		"repeating-radial-gradient(",
+		"radial-gradient(",
+		"repeating-conic-gradient(",
+		"conic-gradient(",
+	}
+
+	start := -1
+
+	for _, prefix := range prefixes {
+		if idx := strings.Index(lower, prefix); idx >= 0 && (start < 0 || idx < start) {
+			start = idx
+		}
+	}
+
+	if start < 0 {
+		return "", trimmed, false
+	}
+
+	depth := 0
+	end := -1
+
+	for idx := start; idx < len(trimmed); idx++ {
+		switch trimmed[idx] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+
+			if depth == 0 {
+				end = idx
+			}
+		}
+
+		if end >= 0 {
+			break
+		}
+	}
+
+	if end < 0 {
+		return "", trimmed, false
+	}
+
+	grad := strings.TrimSpace(trimmed[start : end+1])
+	rest := trimmed[:start] + " " + trimmed[end+1:]
+
+	return grad, rest, true
 }
 
 // splitBorderImageSections splits slash-separated slice/width/outset sections
@@ -199,15 +456,8 @@ func (e *engine) appendBorderImage(
 		src = sty.BorderImageSource
 	}
 
-	ref := e.resolveImage(src)
-
-	if ref == nil || ref.data == nil {
-		return dst
-	}
-
 	outsetSpec := parseBorderImageDimensionFour(sty.BorderImageOutset, sty.FontSize)
 	widthSpec := parseBorderImageDimensionFour(sty.BorderImageWidth, sty.FontSize)
-	sliceFracs, hasSlice, hasFill := parseBorderImageSliceFracs(sty.BorderImageSlice, ref.w, ref.h)
 	repeat := strings.ToLower(strings.TrimSpace(sty.BorderImageRepeat))
 
 	thick := borderImageThickness(widthSpec, borderWidthsOf(sty))
@@ -218,6 +468,19 @@ func (e *engine) appendBorderImage(
 		return dst
 	}
 
+	var ref *imageRef
+
+	if data, gw, gh, ok := renderGradientPNG(src, ow, oh, sty.Color); ok && len(data) > 0 {
+		ref = &imageRef{data: data, w: gw, h: gh} //nolint:exhaustruct // paint-only gradient ref
+	} else {
+		ref = e.resolveImage(src)
+	}
+
+	if ref == nil || ref.data == nil {
+		return dst
+	}
+
+	sliceFracs, hasSlice, hasFill := parseBorderImageSliceFracs(sty.BorderImageSlice, ref.w, ref.h)
 	scaled := scaleBorderImageThickness(e, thick, ow, oh)
 
 	if !hasSlice {
@@ -456,10 +719,135 @@ func appendBorderImageRepeated(
 	sliceFracs [4]float64,
 	hasFill bool,
 ) []Op {
-	// Keep the same source slicing and geometry for repeat-like values until
-	// edge tiling is requested by a fixture. The visible border remains a
-	// proper eight-piece border rather than a filled full-image rectangle.
-	return appendBorderImageStretched(dst, ref, ox, oy, ow, oh, thick, sliceFracs, hasFill)
+	// Repeat-like values tile the middle slice of each edge instead of
+	// stretching one slice across the whole edge. Corners and the optional
+	// fill center keep the stretched single-cell geometry, so they stay
+	// identical to the stretch frame. Traversal stays row-major like the
+	// stretched painter.
+	slice := borderImageSlicePixels(sliceFracs, ref.w, ref.h)
+	innerW, innerH := clampBorderImageInner(ow, oh, thick)
+	srcX, srcY, srcW, srcH := borderImageSourceGrid(ref, slice)
+	dstX, dstY, dstW, dstH := borderImageDestGrid(ox, oy, ow, oh, thick, innerW, innerH)
+
+	for row := range 3 {
+		for col := range 3 {
+			switch {
+			case row == 1 && col == 1:
+				dst = appendBorderImageCell(
+					dst, ref, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH, row, col, hasFill,
+				)
+			case row == 1 || col == 1:
+				dst = appendBorderImageTiledEdge(
+					dst, ref, borderImageEdgeSource(srcX, srcY, srcW, srcH, row, col),
+					dstX[col], dstY[row], dstW[col], dstH[row], row != 1,
+				)
+			default:
+				dst = appendBorderImageCell(
+					dst, ref, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH, row, col, hasFill,
+				)
+			}
+		}
+	}
+
+	return dst
+}
+
+// borderImageEdgeSource returns the middle source slice for one edge cell of
+// the 3x3 grid: the middle column slice for top/bottom rows, the middle row
+// slice for left/right columns.
+func borderImageEdgeSource(
+	srcX, srcY, srcW, srcH [3]int, row, col int,
+) image.Rectangle {
+	if row != 1 {
+		return image.Rect(srcX[1], srcY[row], srcX[1]+srcW[1], srcY[row]+srcH[row])
+	}
+
+	return image.Rect(srcX[col], srcY[1], srcX[col]+srcW[col], srcY[1]+srcH[1])
+}
+
+// appendBorderImageTiledEdge paints one edge region by repeating the middle
+// source slice along the edge. horizontal selects top/bottom edges (tiles run
+// along x) versus left/right edges (tiles run along y). Each tile spans the
+// border thickness across the edge and keeps the slice aspect ratio along it,
+// and a trailing partial tile is clipped to the edge end, matching the repeat
+// tiling Chrome 143.0.7499.40 shows. Round and space share this core.
+func appendBorderImageTiledEdge(
+	dst []Op,
+	ref *imageRef,
+	src image.Rectangle,
+	x, y, w, h float64,
+	horizontal bool,
+) []Op {
+	if w <= 0 || h <= 0 || src.Dx() <= 0 || src.Dy() <= 0 {
+		return dst
+	}
+
+	along, across, cross := src.Dx(), src.Dy(), h
+	span := w
+
+	if !horizontal {
+		along, across, cross = src.Dy(), src.Dx(), w
+		span = h
+	}
+
+	tile := cross * float64(along) / float64(across)
+
+	// A tiny tile stops the cursor (pos += tile stays put) and would spin.
+	// One stretched slice covers the edge. A legal tile is still capped.
+	if !(tile >= minBorderImageTile) {
+		return appendBorderImagePart(dst, ref, src, x, y, w, h)
+	}
+
+	for pos, n := 0.0, 0; pos < span && n < maxBorderImageTiles; n++ {
+		used := min(tile, span-pos)
+
+		if !(used > 0) {
+			break
+		}
+
+		if horizontal {
+			dst = appendBorderImageTile(dst, ref, src, x+pos, y, used, h, used/tile, true)
+		} else {
+			dst = appendBorderImageTile(dst, ref, src, x, y+pos, w, used, used/tile, false)
+		}
+
+		next := pos + used
+
+		if !(next > pos) {
+			break
+		}
+
+		pos = next
+	}
+
+	return dst
+}
+
+// appendBorderImageTile paints one repeat tile of an edge, clipping the
+// source slice in proportion to a partial tile so the cut edge shows the
+// leading slice pixels rather than a squeezed full slice.
+func appendBorderImageTile(
+	dst []Op,
+	ref *imageRef,
+	src image.Rectangle,
+	x, y, w, h, frac float64,
+	horizontal bool,
+) []Op {
+	part := src
+
+	if horizontal {
+		width := int(math.Round(float64(src.Dx()) * frac))
+		part.Max.X = part.Min.X + clampBorderImagePixel(max(width, 1), src.Dx())
+	} else {
+		height := int(math.Round(float64(src.Dy()) * frac))
+		part.Max.Y = part.Min.Y + clampBorderImagePixel(max(height, 1), src.Dy())
+	}
+
+	if part.Empty() {
+		return dst
+	}
+
+	return appendBorderImagePart(dst, ref, part, x, y, w, h)
 }
 
 func appendBorderImagePart(

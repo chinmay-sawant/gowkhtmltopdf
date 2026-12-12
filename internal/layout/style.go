@@ -434,6 +434,9 @@ type ResolvedStyle struct {
 	ObjectFit             string  // fill | contain | cover | none | scale-down
 	ObjectPositionX       string  // background-position-x grammar subset
 	ObjectPositionY       string
+	// ImageRendering is the image-rendering keyword: auto (initial),
+	// optimizeQuality, or optimizeSpeed. Inherited.
+	ImageRendering string
 	// AspectRatio is width/height; 0 means auto/unset.
 	AspectRatio float64
 	// CSS Shapes (outside wrap) + page-float extras (87.6).
@@ -460,6 +463,18 @@ type ResolvedStyle struct {
 	// inline-level box for alignment with the parent line. Not
 	// inherited. Initial auto.
 	BaselineSource string
+	// Navigation and reading-order declarations. None inherit.
+	// BookmarkLevel is -1 unset, 0 none, >=1 explicit level.
+	BookmarkLabel     string
+	BookmarkLevel     int
+	BookmarkState     string // open (initial) | closed
+	FootnoteDisplay   string // block (initial) | inline | compact
+	FootnotePolicy    string // auto (initial) | line | block
+	LinkParameters    string
+	ReadingFlow       string // normal (initial) | source-order | flex-visual | ...
+	ReadingOrder      int
+	ReadingOrderSet   bool
+	StringSet         string
 	UnicodeBidi              string // "normal" | "embed" | "isolate" | "bidi-override" | "isolate-override" | "plaintext"
 	// CSS Inline 3 text-box family (trim is not inherited; edge is).
 	TextBoxTrim      string // "none" | "trim-start" | "trim-end" | "trim-both"
@@ -476,7 +491,7 @@ type ResolvedStyle struct {
 	TextSpacing     string // "normal" | "trim-start" | …
 	TextSpacingTrim string // "space-all" | "trim-start" | "trim-both" | …
 	TextGroupAlign  string // "none" | "start" | "end" | "left" | "right" | "center"
-	TextFit         string // "none" | "auto" | "scale" (apply-only; no scale consumer yet)
+	TextFit         string // normalized text-fit grammar; ""/none is initial
 	// CustomProps holds resolved CSS custom properties (--*) for this element
 	// (inherited). Shared with the parent map when the element declares none.
 	CustomProps map[string]string
@@ -564,6 +579,11 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		DominantBaseline:      "auto",
 		AlignmentBaseline:     "auto",
 		BaselineSource:        baselineSourceAuto,
+		BookmarkLevel:         -1,
+		BookmarkState:         "open",
+		FootnoteDisplay:       "block",
+		FootnotePolicy:        "auto",
+		ReadingFlow:           "normal",
 		WhiteSpace:            "normal",
 		TabSize:               defaultTabSize,
 		HyphenateCharacter:    "-",
@@ -629,6 +649,7 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		ObjectFit:                  "fill",
 		ObjectPositionX:            "50%",
 		ObjectPositionY:            "50%",
+		ImageRendering:             imageRenderingAuto,
 		ShapeOutside:               shapeOutsideNone,
 		ShapeMarginPercent:         -1,
 		FloatOffsetPercent:         -1,
@@ -992,6 +1013,17 @@ func applyRawToUsed(
 
 	applyElementZoom(sty, raw)
 	applyFieldSizing(sty, parent, raw)
+
+	// Used border width is zero when the side style is none, hidden
+	// or unset, even if a width was authored (CSS 2.1 used-value rule).
+	for _, side := range []*border{
+		&sty.BorderTop, &sty.BorderRight, &sty.BorderBottom, &sty.BorderLeft,
+	} {
+		if side.Style == "" || side.Style == cssDisplayNone || side.Style == overflowHidden {
+			side.Width = 0
+			side.PaintWidth = 0
+		}
+	}
 
 	// FontFamily is final here (inherited, or parsed by applyFontProps /
 	// parseFontShorthand); fingerprint it once so inline text measurement

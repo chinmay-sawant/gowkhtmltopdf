@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 235 property checks passed, 18 are partial and 372 remain open. Owner manual validation of the 2026-12-12 batch is pending.
+> **Status:** Phase 96 in progress. 349 property checks passed, 28 are partial and 248 remain open. Owner manual validation of the 2026-12-12 batches is pending.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -246,6 +246,24 @@ Deferred to later batches, each with its failing test already written:
 scaling, shaped advances in measure and writer, `-webkit-text-stroke`,
 `baseline-shift` (no upstream HTML consumer), the `block-step` draft family
 (no upstream consumer), and `marker-side` (no upstream consumer).
+
+#### Batch 2 of 2026-12-12 (phases 99.3 to 100.6, owner validation pending)
+
+Twelve agents again, one family each, same anchored capped test practice.
+Result: 114 of the 135 batch names verified, 10 partial, 11 open. Totals now
+stand at 349 verified, 28 partial and 248 open of 625. Phase 99 has 50
+verified with 11 open (navigation consumers and floats). Phase 100 has 106
+verified, 10 partial and 1 open (`backdrop-filter`). The deferred
+`box-decoration-break` and `text-fit` consumers from batch 1 also landed.
+
+Shared integration this round: border, float, shape, compositing, image,
+background and multicol cascade gates, logical border deferral to the
+resolved pass, TRBL border shorthand expansion, used-width zeroing for
+none/hidden border styles, object-fit cropping on the inline path,
+`/Interpolate` emission for image-rendering, navigation fields with bookmark
+stylesheet reading and closed outline counts, polygon `shape-outside`, real
+border-image repeat tiling, and anonymous multicol balance band snapping.
+Full gates were not run; the owner validates manually.
 
 ## Phases 97 to 102
 

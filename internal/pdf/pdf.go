@@ -555,6 +555,9 @@ type Outline struct {
 	PageRef    string // page object ref, set by caller after layout
 	X, Y       float64
 	Children   []*Outline
+	// Closed writes a negative /Count so viewers render the item
+	// collapsed (bookmark-state:closed).
+	Closed     bool
 	StructElem *StructElem // optional: associated heading StructElem for PDF/UA-2 /SD
 
 	refStr objRef // assigned during finalize
@@ -1500,7 +1503,12 @@ func buildOutlineItems(parent *Outline, parentRef objRef, doc *Document) error {
 		if len(child.Children) > 0 {
 			first := child.Children[0].refStr
 			last := child.Children[len(child.Children)-1].refStr
-			parts = append(parts, fmt.Sprintf("/First %s /Last %s /Count %d", first, last, countChildren(child)))
+			count := countChildren(child)
+			if child.Closed {
+				count = -count
+			}
+
+			parts = append(parts, fmt.Sprintf("/First %s /Last %s /Count %d", first, last, count))
 		}
 
 		parts = append(parts, "/Parent "+parentRef.String())

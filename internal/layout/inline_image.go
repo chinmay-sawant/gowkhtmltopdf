@@ -82,7 +82,12 @@ func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, 
 	}
 
 	intrinsicW, intrinsicH := replacedIntrinsicPt(e, sty, item.imgRef)
-	fitX, fitY, fitW, fitH := applyObjectFitToPaint(sty, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH)
+	imgData, isJPEG, pixW, pixH, fitX, fitY, fitW, fitH := objectFitCroppedPaint(
+		sty, imgData, isJPEG, item.imgRef.w, item.imgRef.h, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH,
+	)
+	if len(imgData) == 0 {
+		return
+	}
 
 	if clipShape, ok := parseClipPathShape(sty.ClipPath, sty.FontSize); ok {
 		if masked := maskImageWithClipPath(
@@ -95,5 +100,5 @@ func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, 
 
 	e.add((Op{ //nolint:exhaustruct // intentional zero fields
 		Kind: OpImage, X: fitX, Y: fitY, W: fitW, H: fitH, IsJPEG: isJPEG,
-	}).withImage(imgData, item.imgRef.w, item.imgRef.h, item.alt))
+	}).withImage(imgData, pixW, pixH, item.alt).withImageRendering(sty.ImageRendering))
 }

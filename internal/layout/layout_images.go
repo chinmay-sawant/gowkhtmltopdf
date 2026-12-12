@@ -470,20 +470,26 @@ func (e *engine) paintReplacedImage(
 	}
 
 	intrinsicW, intrinsicH := replacedIntrinsicPt(e, sty, boxNode.img)
-	fitX, fitY, fitW, fitH := applyObjectFitToPaint(sty, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH)
+	imgData, isJPEG, pixW, pixH, fitX, fitY, fitW, fitH := objectFitCroppedPaint(
+		sty, imgData, isJPEG, boxNode.img.w, boxNode.img.h, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH,
+	)
 
 	imgData, isJPEG = applyPaintClipPathMask(
 		sty, imgData, isJPEG, fitX, fitY, fitW, fitH, posX, posY, boxNode.w, boxNode.height,
 	)
 
-	e.add((Op{ //nolint:exhaustruct // intentional zero fields
-		Kind:   OpImage,
-		X:      fitX,
-		Y:      fitY,
-		W:      fitW,
-		H:      fitH,
-		IsJPEG: isJPEG,
-	}).withImage(imgData, boxNode.img.w, boxNode.img.h, alt))
+	// A fully hidden fitted image (object-position pushed it outside the
+	// content box) comes back with nil data and emits no image op.
+	if len(imgData) > 0 {
+		e.add((Op{ //nolint:exhaustruct // intentional zero fields
+			Kind:   OpImage,
+			X:      fitX,
+			Y:      fitY,
+			W:      fitW,
+			H:      fitH,
+			IsJPEG: isJPEG,
+		}).withImage(imgData, pixW, pixH, alt).withImageRendering(sty.ImageRendering))
+	}
 
 	if thumbImg {
 		e.emitThumbImageBottomSeparator(sty, posX, posY, size.w, size.h)
@@ -491,7 +497,12 @@ func (e *engine) paintReplacedImage(
 		return
 	}
 
-	e.prependChrome(len(e.ops)-1, boxNode, sty, posX, posY, boxNode.w, boxNode.height)
+	chromeAt := len(e.ops) - 1
+	if len(imgData) == 0 {
+		chromeAt = len(e.ops)
+	}
+
+	e.prependChrome(chromeAt, boxNode, sty, posX, posY, boxNode.w, boxNode.height)
 }
 
 // applyPaintClipPathMask masks paint bytes with sty's clip-path shape when one

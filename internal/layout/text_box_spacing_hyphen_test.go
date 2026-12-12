@@ -76,12 +76,12 @@ func TestTextSpacingTrimApply(t *testing.T) {
 	t.Parallel()
 
 	sty := initialStyle()
-	if !applyTextAutospaceProps(&sty, "text-fit", "scale", 12, nil, nil, false) {
+	if !applyTextAutospaceProps(&sty, "text-fit", "grow", 12, nil, nil, false) {
 		t.Fatal("text-fit apply should consume the declaration")
 	}
 
-	if sty.TextFit != "scale" {
-		t.Fatalf("TextFit=%q, want scale (stored; scale-search consumer not shipped)", sty.TextFit)
+	if sty.TextFit != "grow" {
+		t.Fatalf("TextFit=%q, want grow (normalized declared value)", sty.TextFit)
 	}
 }
 

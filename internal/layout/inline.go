@@ -49,6 +49,7 @@ type inlineItem struct {
 	img      bool
 	thumbImg bool // img inside a collapsed wiki figure; outer frame owns L/R/T
 	chrome   bool // text belongs to an inline element with its own decoration
+	decorID  int  // owning inline element for box-decoration-break; 0 paints alone
 	noSplit  bool // vertical writing-mode run must remain one rotated line
 	// bidiScoped marks an item owned by a unicode-bidi scope (embed, isolate,
 	// override, plaintext). The run-order heuristic and reverseInlineRange
@@ -90,6 +91,8 @@ func (e *engine) collectAndPrepareInlineItems(
 	if len(items) >= minInlinePairLen {
 		items = squeezeInlineSpaces(items)
 	}
+
+	e.applyTextFit(items, blockStyle, contentW)
 
 	items = e.applyWhiteSpaceTrim(items, blockStyle)
 
@@ -279,6 +282,9 @@ func (e *engine) layoutInlineFloats(
 	boxNode *box, nodes []*html.Node, contentW, contentX, lineY float64,
 	floats *floatState, firstRun bool,
 ) float64 {
+	e.pushInlineDecorationBreak()
+	defer e.popInlineDecorationBreak()
+
 	var blockStyle *ResolvedStyle
 	if boxNode != nil {
 		blockStyle = boxNode.style

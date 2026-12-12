@@ -459,6 +459,15 @@ func (e *engine) placeMulticolAnonColumns(
 	// otherwise totalH/nCols from a tall single-column strip creates multi-
 	// page blank table rows.
 	bandH := totalH / float64(nCols)
+	if balance && style.ColumnHeight < 0 && resolveContentHeight(style, e) < 0 {
+		// Snap the band to a whole number of lines so the column
+		// break falls between lines instead of mid-line; a mid-line
+		// cut plus the anchor shift below can push the last line
+		// past the used height and drop it.
+		if pitch := multicolAnonLinePitch(e.ops, cblock.opStart, cblock.opEnd); pitch > 0 {
+			bandH = math.Ceil(bandH/pitch) * pitch
+		}
+	}
 	if !balance && maxColH > 0 {
 		bandH = maxColH
 	}
@@ -522,7 +531,7 @@ func (e *engine) placeMulticolAnonColumns(
 	}
 
 	used := bandH
-	if balance && maxColH <= 0 {
+	if balance && style.ColumnHeight < 0 && resolveContentHeight(style, e) < 0 {
 		// Auto-height balance: column height is the even split (or leftover).
 		if rem := totalH - bandH*float64(nCols-1); rem > used {
 			used = rem
@@ -530,6 +539,21 @@ func (e *engine) placeMulticolAnonColumns(
 	}
 	if maxColH > 0 && used > maxColH {
 		used = maxColH
+	}
+
+	if balance && style.ColumnHeight < 0 && resolveContentHeight(style, e) < 0 {
+		// Auto-height balance has no definite cap: never prune ink
+		// the anchor shift moved below the band height.
+		for _, a := range assigns {
+			if a.col < 0 {
+				continue
+			}
+
+			op := &e.ops[a.idx]
+			if (op.Kind == OpText || op.Kind == OpBullet) && op.Y-top+1 > used {
+				used = op.Y - top + 1
+			}
+		}
 	}
 	// Drop ink that still sits below the used column height so definite-height
 	// demos (fixture-61 #23/#32) do not spill into the next table row.
@@ -558,6 +582,33 @@ func (e *engine) placeMulticolAnonColumns(
 	cblock.height = used
 
 	return used
+}
+
+// multicolAnonLinePitch returns the smallest positive baseline gap
+// between text ops in the strip, or 0 when fewer than two distinct
+// baselines exist.
+func multicolAnonLinePitch(ops []Op, opStart, opEnd int) float64 {
+	pitch := 0.0
+	prev := 0.0
+	seen := false
+
+	for k := opStart; k <= opEnd && k < len(ops); k++ {
+		if ops[k].Kind != OpText && ops[k].Kind != OpBullet {
+			continue
+		}
+
+		y := ops[k].Y
+		if seen && y > prev {
+			if gap := y - prev; pitch == 0 || gap < pitch {
+				pitch = gap
+			}
+		}
+
+		seen = true
+		prev = y
+	}
+
+	return pitch
 }
 
 // measureMulticolItems measures each in-flow element child at the column width.
@@ -615,7 +666,16 @@ func (e *engine) multicolColumnHeight(
 		// repeatedly (16pt content -> ~1270pt curY -> 37 PDF pages).
 		// Author height still wins in clampMulticolHeight (curY = h) and
 		// in placeMulticolAnonColumns for the fixture-61 blank-page case.
-		maxColH = clampMulticolRemainder(maxColH, definiteH-(curY-padTop))
+		left := definiteH - (curY - padTop)
+		if left <= 0 {
+			// Earlier segments (before a spanner) or rows already used the
+			// definite height. The next segment or row gets a fresh column
+			// of the definite height instead of a zero-height column that
+			// page-snaps every following item onto its own page.
+			left = definiteH
+		}
+
+		maxColH = clampMulticolRemainder(maxColH, left)
 	}
 
 	// Multicol-2 column-height: clamp each column box before spilling into

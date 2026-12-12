@@ -247,9 +247,7 @@ func (e *engine) collectInlineText(node *html.Node, sty ResolvedStyle, out *[]in
 		return
 	}
 
-	for idx := start; idx < len(*out); idx++ {
-		e.enableInlineChrome(&(*out)[idx])
-	}
+	e.markInlineChrome(node, out, start)
 }
 
 func isVerticalWritingMode(mode string) bool {

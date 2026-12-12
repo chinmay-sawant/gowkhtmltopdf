@@ -266,9 +266,32 @@ func resolveBackgroundSize(sizeSpec string, originW, originH, imgW, imgH float64
 		return w, h
 	}
 	if len(parts) >= 2 {
-		w := parseBgDim(parts[0], originW, imgW)
-		h := parseBgDim(parts[1], originH, imgH)
-		return w, h
+		widthAuto := parts[0] == "auto"
+		heightAuto := parts[1] == "auto"
+
+		switch {
+		case widthAuto && heightAuto:
+			return imgW, imgH
+		case widthAuto:
+			h := parseBgDim(parts[1], originH, imgH)
+			if imgH > 0 {
+				return imgW * (h / imgH), h
+			}
+
+			return imgW, h
+		case heightAuto:
+			w := parseBgDim(parts[0], originW, imgW)
+			if imgW > 0 {
+				return w, imgH * (w / imgW)
+			}
+
+			return w, imgH
+		default:
+			w := parseBgDim(parts[0], originW, imgW)
+			h := parseBgDim(parts[1], originH, imgH)
+
+			return w, h
+		}
 	}
 
 	return originW, originH
@@ -298,6 +321,17 @@ func resolveBackgroundPosition(
 ) (float64, float64) {
 	offX := 0.0
 	specX := strings.ToLower(strings.TrimSpace(posSpecX))
+	specY := strings.ToLower(strings.TrimSpace(posSpecY))
+
+	// Two-value keyword order may put the vertical keyword first
+	// ("bottom right"), and a lone vertical keyword ("top") leaves the
+	// implied center in the Y slot. Normalize the pair before the axis
+	// switches so those forms land on the intended axes.
+	if (specX == "top" || specX == "bottom") &&
+		(specY == "left" || specY == "right" || specY == "center" || specY == "") {
+		specX, specY = specY, specX
+	}
+
 	switch specX {
 	case "center", "50%":
 		offX = (originW - destW) / 2.0
@@ -318,7 +352,6 @@ func resolveBackgroundPosition(
 	}
 
 	offY := 0.0
-	specY := strings.ToLower(strings.TrimSpace(posSpecY))
 	switch specY {
 	case "center", "50%":
 		offY = (originH - destH) / 2.0

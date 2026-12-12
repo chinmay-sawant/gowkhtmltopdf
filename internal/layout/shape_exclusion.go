@@ -16,7 +16,14 @@ type shapeExclusion struct {
 	cx, cy, rx, ry float64
 	// inset rectangle edges (already expanded by shape-margin).
 	x0, y0, x1, y1 float64
+	// polygon vertices in canvas coordinates, resolved once at build time.
+	// shape-margin widens each scanline sideways only (polygonMargin),
+	// mirroring the upstream image-mask lite rule.
+	points        []shapePoint
+	polygonMargin float64
 }
+
+type shapePoint struct{ x, y float64 }
 
 type shapeKind uint8
 
@@ -24,9 +31,11 @@ const (
 	shapeKindNone    shapeKind = iota
 	shapeKindEllipse           // circle is an ellipse with rx==ry
 	shapeKindInset
+	shapeKindPolygon
 	shapeEllipseKeyword      = "ellipse"
 	shapeClosestSideKeyword  = "closest-side"
 	shapeFarthestSideKeyword = "farthest-side"
+	shapePolygonMinPoints    = 3
 )
 
 // rightEdgeAt returns the rightmost x of the shape at canvas y, if the
@@ -70,9 +79,41 @@ func (s *shapeExclusion) intervalAt(y float64) (float64, float64, bool) {
 		}
 
 		return s.x0, s.x1, true
+	case shapeKindPolygon:
+		return polygonInterval(s.points, s.polygonMargin, y)
 	default:
 		return 0, 0, false
 	}
+}
+
+// polygonInterval returns the outer span of the polygon at canvas y, widened
+// sideways by margin. Edge crossings use the half-open y rule so a scanline
+// through a vertex counts each crossing once. A concave notch inside the
+// outer span stays excluded (lite); convex shapes such as triangles are
+// exact. Runs with no allocation: crossings only track min/max x.
+func polygonInterval(points []shapePoint, margin, y float64) (float64, float64, bool) {
+	lo, hi := math.MaxFloat64, -math.MaxFloat64
+	found := false
+
+	for i := range points {
+		a := points[i]
+		b := points[(i+1)%len(points)]
+
+		if (a.y <= y) == (b.y <= y) {
+			continue
+		}
+
+		x := a.x + (y-a.y)*(b.x-a.x)/(b.y-a.y)
+		lo = minY(lo, x)
+		hi = maxY(hi, x)
+		found = true
+	}
+
+	if !found {
+		return 0, 0, false
+	}
+
+	return lo - margin, hi + margin, true
 }
 
 func ellipseInterval(cx, cy, rx, ry, y float64) (float64, float64, bool) {
@@ -131,9 +172,47 @@ func buildShapeExclusion(
 		return resolveEllipseExclusion(args, refX, refY, refW, refH, margin, sty.FontSize, scale)
 	case "inset":
 		return resolveInsetExclusion(args, refX, refY, refW, refH, margin, sty.FontSize, scale)
+	case "polygon":
+		return resolvePolygonExclusion(args, refX, refY, refW, refH, margin, sty.FontSize, scale)
 	default:
 		return nil
 	}
+}
+
+// resolvePolygonExclusion resolves polygon points against the reference box.
+// The fill-rule keyword, when present, is accepted and ignored: scanline
+// intervals use the outer span either way (lite).
+func resolvePolygonExclusion(
+	args string, refX, refY, refW, refH, margin, fsize, scale float64,
+) *shapeExclusion {
+	segments := strings.Split(args, ",")
+	points := make([]shapePoint, 0, len(segments))
+
+	for _, segment := range segments {
+		fields := strings.Fields(strings.TrimSpace(segment))
+		if len(fields) == 1 && (fields[0] == "nonzero" || fields[0] == "evenodd") {
+			continue
+		}
+
+		if len(fields) != 2 {
+			return nil
+		}
+
+		px, okX := resolveShapeLength(fields[0], refW, fsize, scale)
+		py, okY := resolveShapeLength(fields[1], refH, fsize, scale)
+
+		if !okX || !okY {
+			return nil
+		}
+
+		points = append(points, shapePoint{x: refX + px, y: refY + py})
+	}
+
+	if len(points) < shapePolygonMinPoints {
+		return nil
+	}
+
+	return &shapeExclusion{kind: shapeKindPolygon, points: points, polygonMargin: margin}
 }
 
 func resolveShapeMargin(sty ResolvedStyle, refW, refH, scale float64) float64 {

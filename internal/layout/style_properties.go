@@ -1008,7 +1008,7 @@ func applyBorderGroup(
 		"border-inline-width", "border-inline-start-width", "border-inline-end-width",
 		"border-inline-style", "border-inline-start-style", "border-inline-end-style",
 		"border-inline-color", "border-inline-start-color", "border-inline-end-color":
-		return false // logical border expanded in cascade (style_cascade.go:expandLogicalBorder)
+		return applyLogicalBorderProps(style, prop, value, fsize)
 	case "border-image", "border-image-source", "border-image-slice",
 		"border-image-width", "border-image-outset", "border-image-repeat":
 		return applyBorderImageProps(style, prop, value)
@@ -1865,6 +1865,9 @@ func applyTransformGroup(
 		applyTransformListValue(style, value, fsize)
 	case "transform-origin":
 		if spec, ok := parseTransformOrigin(value, fsize); ok {
+			// transform-box applies in the same pass in sorted
+			// property order; keep its stored box across origin resets.
+			spec.Box = style.TransformOrigin.Box
 			style.TransformOrigin = spec
 		}
 	case "rotate":

@@ -1,7 +1,7 @@
 # Phase 98 - Text, fonts and inline layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 85 verified, 12 partial, 15 open. Counts below describe the initial catalog.
+> **Status:** 86 verified, 12 partial, 14 open. Counts below describe the initial catalog.
 > **Estimated effort:** XL across 7 families
 > **Priority:** P1
 
@@ -99,7 +99,7 @@ Narrow a paragraph one glyph at a time. Compare break indices, retained spaces, 
 - [x] **98.4.9** Verify [`line-clamp`](../../../documentation/blinkless-matrix.md#L435)
 - [x] **98.4.10** Verify [`max-lines`](../../../documentation/blinkless-matrix.md#L488)
 - [x] **98.4.11** Verify [`overflow-wrap`](../../../documentation/blinkless-matrix.md#L534)
-- [ ] **98.4.12** Implement [`text-fit`](../../../documentation/blinkless-matrix.md#L720) · wave 72.40
+- [x] **98.4.12** Implement [`text-fit`](../../../documentation/blinkless-matrix.md#L720) · wave 72.40
 - [~] **98.4.13** Verify [`text-overflow`](../../../documentation/blinkless-matrix.md#L725) - partial: clip/ellipsis verified including malformed; string and fade forms unsupported
 - [~] **98.4.14** Verify [`text-wrap`](../../../documentation/blinkless-matrix.md#L734) - partial: mode verified; style tokens stored only, balance consumer open
 - [x] **98.4.15** Verify [`text-wrap-mode`](../../../documentation/blinkless-matrix.md#L735)

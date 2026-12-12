@@ -26,6 +26,10 @@ type opExtra struct {
 	// font-feature-settings / font-kerning / font-variant-* for the shaper.
 	FontFeatures string
 	NoFakeBold   bool
+	// ImageRendering is the CSS image-rendering keyword carried on an
+	// image op: auto (default, not stored), optimizeQuality, or
+	// optimizeSpeed.
+	ImageRendering string
 	// IsOutline marks CSS outline operations, which paint above descendant
 	// content even though ordinary backgrounds and borders paint below it.
 	IsOutline bool
@@ -251,6 +255,30 @@ func (op *Op) setStructElem(elem *pdf.StructElem) {
 	}
 
 	op.detachExtra().StructElem = elem
+}
+
+// withImageRendering records the image-rendering keyword on an image
+// op. auto is the default and is not stored.
+func (op Op) withImageRendering(keyword string) Op {
+	if keyword == "" || keyword == imageRenderingAuto {
+		return op
+	}
+
+	extra := op.detachedExtraCopy()
+	extra.ImageRendering = keyword
+	op.opExtra = extra
+
+	return op
+}
+
+// ImageRendering returns the image-rendering keyword of an image op:
+// auto, optimizeQuality, or optimizeSpeed.
+func (op Op) ImageRendering() string {
+	if op.opExtra == nil || op.opExtra.ImageRendering == "" {
+		return imageRenderingAuto
+	}
+
+	return op.opExtra.ImageRendering
 }
 
 func (op Op) withImage(data []byte, width, height int, alt string) Op {

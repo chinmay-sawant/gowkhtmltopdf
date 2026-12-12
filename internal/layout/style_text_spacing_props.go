@@ -31,9 +31,9 @@ func applyTextAutospaceProps(
 			style.TextGroupAlign = val
 		}
 	case "text-fit":
-		// Stored for cascade honesty; no scale-search consumer yet (L).
-		if isTextFitValue(val) {
-			style.TextFit = val
+		// Upstream grammar; the normalized value drives applyTextFit.
+		if normalized, ok := normalizeTextFit(val); ok {
+			style.TextFit = normalized
 		}
 	default:
 		return false
@@ -94,10 +94,7 @@ func isTextGroupAlignValue(val string) bool {
 }
 
 func isTextFitValue(val string) bool {
-	switch val {
-	case cssDisplayNone, "auto", "scale":
-		return true
-	default:
-		return false
-	}
+	_, ok := normalizeTextFit(val)
+
+	return ok
 }

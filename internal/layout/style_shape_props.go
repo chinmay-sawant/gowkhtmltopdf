@@ -9,11 +9,13 @@ import (
 )
 
 // CSS Shapes apply group (css-shapes-1 lite):
-//   - shape-outside: none | circle() | ellipse() | inset() [ || <shape-box> ]
+//   - shape-outside: none | circle() | ellipse() | inset() | polygon()
+//     [ || <shape-box> ]
 //   - shape-margin: <length-percentage>
 //
-// polygon()/path()/url() parse as rejected (leave prior value). shape-inside,
-// shape-padding, and shape-image-threshold stay Unsupported (no apply arms).
+// path()/url() parse as rejected (leave prior value). shape-inside,
+// shape-padding, and shape-image-threshold stay Unsupported (no apply arms
+// and no ResolvedStyle fields; see the 99.5 report).
 
 const (
 	shapeOutsideNone = "none"
@@ -76,6 +78,8 @@ func parseShapeOutside(raw string) (string, bool) {
 		canonical, ok = canonicalShapeEllipse(args)
 	case "inset":
 		canonical, ok = canonicalShapeInset(args)
+	case "polygon":
+		canonical, ok = canonicalShapePolygon(args)
 	default:
 		return "", false
 	}
@@ -191,6 +195,60 @@ func canonicalShapeInset(args string) (string, bool) {
 	}
 
 	return "inset(" + strings.Join(parts, " ") + ")", true
+}
+
+// canonicalShapePolygon validates polygon() points: an optional fill-rule
+// keyword, then at least three "x y" length-percentage points.
+func canonicalShapePolygon(args string) (string, bool) {
+	segments := strings.Split(args, ",")
+	points := make([]string, 0, len(segments))
+	fillRule := ""
+
+	for _, segment := range segments {
+		fields := strings.Fields(strings.TrimSpace(segment))
+
+		switch {
+		case len(fields) == 1 && (fields[0] == "nonzero" || fields[0] == "evenodd") && len(points) == 0 && fillRule == "":
+			fillRule = fields[0]
+		case len(fields) == 2 && validShapeLength(fields[0]) && validShapeLength(fields[1]):
+			points = append(points, fields[0]+" "+fields[1])
+		default:
+			return "", false
+		}
+	}
+
+	if len(points) < shapePolygonMinPoints {
+		return "", false
+	}
+
+	body := strings.Join(points, ", ")
+	if fillRule != "" {
+		body = fillRule + ", " + body
+	}
+
+	return "polygon(" + body + ")", true
+}
+
+// validShapeCascadeValue gates shape-outside / shape-margin at cascade time
+// so a malformed later declaration cannot evict an earlier valid winner.
+// Wiring lives in validCascadeValue (style_cascade.go); see the 99.5 report.
+func validShapeCascadeValue(prop, value string) bool {
+	if containsVarFunc(value) {
+		return true
+	}
+
+	switch prop {
+	case "shape-outside":
+		_, ok := parseShapeOutside(value)
+
+		return ok
+	case "shape-margin":
+		_, _, ok := parseShapeMargin(value, 0, nil)
+
+		return ok
+	default:
+		return true
+	}
 }
 
 func splitShapeRadiusPosition(args string, wantRadii int) ([]string, string, bool) {
