@@ -7,6 +7,16 @@ import (
 )
 
 const (
+	noCommonLigaturesKeyword = "no-common-ligatures"
+	contextualKeyword        = "contextual"
+)
+
+const (
+	commonLigaturesKeyword = "common-ligatures"
+	noContextualKeyword    = "no-contextual"
+)
+
+const (
 	fontKerningAuto   = "auto"
 	fontKerningNormal = "normal"
 	fontKerningNone   = "none"
@@ -79,6 +89,7 @@ func copyInheritedFontShapingProps(dst, src *ResolvedStyle) {
 	dst.FontKerning = src.FontKerning
 	dst.FontSizeAdjust = src.FontSizeAdjust
 	dst.FontSizeAdjustSet = src.FontSizeAdjustSet
+	dst.FontSizeAdjustFromFont = src.FontSizeAdjustFromFont
 	dst.FontWidth = src.FontWidth
 	dst.FontSynthesisWeight = src.FontSynthesisWeight
 	dst.FontSynthesisStyle = src.FontSynthesisStyle
@@ -353,10 +364,10 @@ func isFontVariantPositionKeyword(v string) bool {
 
 func isFontVariantLigatureKeyword(v string) bool {
 	switch v {
-	case "common-ligatures", "no-common-ligatures",
+	case commonLigaturesKeyword, noCommonLigaturesKeyword,
 		"discretionary-ligatures", "no-discretionary-ligatures",
 		"historical-ligatures", "no-historical-ligatures",
-		"contextual", "no-contextual":
+		contextualKeyword, noContextualKeyword:
 		return true
 	default:
 		return false
@@ -376,7 +387,7 @@ func isFontVariantNumericKeyword(v string) bool {
 func isFontVariantEastAsianKeyword(v string) bool {
 	switch v {
 	case "jis78", "jis83", "jis90", "jis04", "simplified", "traditional",
-		"full-width", "proportional-width", "ruby":
+		"full-width", "proportional-width", rubyElementName:
 		return true
 	default:
 		return false
@@ -407,6 +418,8 @@ func fontShapingFeatureSettings(sty *ResolvedStyle) string {
 	}
 
 	appendVariantFeatureTags(sty, put)
+
+	applyTextRenderingFeatures(sty, put)
 
 	if sty.FontFeatureSettings != "" && sty.FontFeatureSettings != fontVariantNormal {
 		for _, part := range splitFontVariationList(sty.FontFeatureSettings) {
@@ -465,10 +478,10 @@ func appendVariantFeatureTags(sty *ResolvedStyle, put func(string, uint32)) {
 			put("dlig", 0)
 			put("hlig", 0)
 			put("calt", 0)
-		case "common-ligatures":
+		case commonLigaturesKeyword:
 			put("liga", 1)
 			put("clig", 1)
-		case "no-common-ligatures":
+		case noCommonLigaturesKeyword:
 			put("liga", 0)
 			put("clig", 0)
 		case "discretionary-ligatures":
@@ -479,9 +492,9 @@ func appendVariantFeatureTags(sty *ResolvedStyle, put func(string, uint32)) {
 			put("hlig", 1)
 		case "no-historical-ligatures":
 			put("hlig", 0)
-		case "contextual":
+		case contextualKeyword:
 			put("calt", 1)
-		case "no-contextual":
+		case noContextualKeyword:
 			put("calt", 0)
 		}
 	}
@@ -534,8 +547,8 @@ func appendVariantFeatureTags(sty *ResolvedStyle, put func(string, uint32)) {
 			put("fwid", 1)
 		case "proportional-width":
 			put("pwid", 1)
-		case "ruby":
-			put("ruby", 1)
+		case rubyElementName:
+			put(rubyElementName, 1)
 		}
 	}
 }

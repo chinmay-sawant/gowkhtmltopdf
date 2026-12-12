@@ -13,7 +13,7 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
-//nolint:gocognit,cyclop,funlen,wsl,varnamelen,nlreturn
+//nolint:gocognit,cyclop,funlen,wsl,nlreturn
 func TestFixture55MastheadPreservesLetterSpacing(t *testing.T) {
 	t.Parallel()
 

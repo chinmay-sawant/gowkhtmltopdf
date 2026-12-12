@@ -54,9 +54,12 @@ Last original E_text / E_inline leftovers outside next-72, plus compat text-stro
 
 ### 88.2.4 `inline-sizing`
 
-- [ ] 88.2.4.1 Apply arm writes a `ResolvedStyle` field (intended: `internal/layout/style_text_box_props.go`).
-- [ ] 88.2.4.2 Consumer reads the field. Demo `stretch`.
-- [ ] 88.2.4.3 Package test exit 0. Flip mapping last with an honesty packet (`HONESTY-GATES.md`).
+[Apply, field, consumer and PDF measurements](../blinkless/97-properties.md#dimension-evidence)
+and [passing commands](../96-canonical-blinkless.md#phase-97-verification).
+
+- [x] 88.2.4.1 `internal/layout/style_properties.go:177` sets `ResolvedStyle.InlineSizing`.
+- [x] 88.2.4.2 Consumer reads the field. Demo `stretch`.
+- [x] 88.2.4.3 Package test exit 0. Flip mapping last with an honesty packet (`HONESTY-GATES.md`).
 
 ### 88.2.5 `-webkit-text-stroke`
 

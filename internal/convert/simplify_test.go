@@ -33,6 +33,7 @@ const mediawikiProfile = "mediawiki"
 
 func TestSimplifyDOMOffKeepsChrome(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, chromeHTML, filepath.Join(t.TempDir(), "off.pdf"))
 	cmd.Global.UseCompression = false
 
@@ -50,6 +51,7 @@ func TestSimplifyDOMOffKeepsChrome(t *testing.T) {
 
 func TestSimplifyDOMOnHidesChrome(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, chromeHTML, filepath.Join(t.TempDir(), "on.pdf"))
 	cmd.Global.UseCompression = false
 	cmd.Global.Web.SimplifyDOM = true
@@ -79,6 +81,7 @@ func TestSimplifyDOMOnHidesChrome(t *testing.T) {
 
 func TestSimplifyDOMMediaWikiProfile(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, chromeHTML, filepath.Join(t.TempDir(), "mw.pdf"))
 	cmd.Global.UseCompression = false
 	cmd.Global.Web.SimplifyDOM = true
@@ -204,6 +207,7 @@ func layoutMust(t *testing.T, root *html.Node, sheets []*css.Stylesheet, font *p
 		Sheets: sheets,
 		Media:  mediaPrint,
 	})
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,6 +239,7 @@ func TestSubresourceFailureIsolation(t *testing.T) {
 <p>ISOLATIONBODY</p>
 <img src="missing-no-such.png" width="40" height="40">
 </body></html>`
+
 	cmd, _ := newCommand(t, htmlSrc, filepath.Join(t.TempDir(), "iso.pdf"))
 	cmd.Global.UseCompression = false
 

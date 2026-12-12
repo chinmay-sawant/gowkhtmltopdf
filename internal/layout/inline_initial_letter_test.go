@@ -127,7 +127,7 @@ func TestInitialLetterParseAlignWrap(t *testing.T) {
 		t.Fatalf("a size=%.1f sink=%d, want 2 / 1 (raise)", alignStyle.InitialLetterSize, alignStyle.InitialLetterSink)
 	}
 
-	if alignStyle.InitialLetterAlign != "hanging" || alignStyle.InitialLetterWrap != initialLetterWrapAll {
+	if alignStyle.InitialLetterAlign != initialLetterAlignHanging || alignStyle.InitialLetterWrap != initialLetterWrapAll {
 		t.Fatalf("a align=%q wrap=%q", alignStyle.InitialLetterAlign, alignStyle.InitialLetterWrap)
 	}
 

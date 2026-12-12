@@ -11,9 +11,9 @@
     "webref_properties": 818,
     "mapped_properties": 818,
     "properties_by_engine_status": {
-      "implemented": 407,
-      "partial": 0,
-      "unsupported": 411,
+      "implemented": 411,
+      "partial": 3,
+      "unsupported": 404,
       "ignored": 0
     },
     "properties_print_relevant": 818,
@@ -377,9 +377,9 @@
       "mdn_url": null,
       "mdn_status": null,
       "groups": [],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Base background-clip/origin/size not yet implemented for print (Phase 80 pending). Left unsupported."
+      "engine_status": "implemented",
+      "code_path": "internal/layout/style_cascade.go",
+      "notes": "Alias competes with background-clip before cascade selection. Box clipping only, without glyph clipping."
     },
     {
       "property": "-webkit-background-origin",
@@ -398,9 +398,9 @@
       "mdn_url": null,
       "mdn_status": null,
       "groups": [],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Base background-clip/origin/size not yet implemented for print (Phase 80 pending). Left unsupported."
+      "engine_status": "implemented",
+      "code_path": "internal/layout/style_cascade.go",
+      "notes": "Alias competes with background-origin before cascade selection. Border, padding or content box for image positioning."
     },
     {
       "property": "-webkit-background-size",
@@ -419,9 +419,9 @@
       "mdn_url": null,
       "mdn_status": null,
       "groups": [],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Base background-clip/origin/size not yet implemented for print (Phase 80 pending). Left unsupported."
+      "engine_status": "implemented",
+      "code_path": "internal/layout/style_cascade.go",
+      "notes": "Alias competes with background-size before cascade selection. Cover, contain, auto and explicit dimensions for image layers."
     },
     {
       "property": "-webkit-border-bottom-left-radius",
@@ -1749,9 +1749,9 @@
       "groups": [
         "CSS Cascading and Inheritance"
       ],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "No CSS all shorthand apply arm; only column-span:all value. Honesty demote 2026-08-28."
+      "engine_status": "partial",
+      "code_path": "internal/layout/style_reset.go",
+      "notes": "Literal unset and initial reset cascade winners. Inherit, revert and revert-layer remain open."
     },
     {
       "property": "anchor-name",
@@ -7709,9 +7709,9 @@
       "groups": [
         "CSS Basic User Interface"
       ],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Print PDF has no pointer/caret/form chrome. Left unsupported."
+      "engine_status": "partial",
+      "code_path": "internal/layout/style_zoom.go",
+      "notes": "content makes an auto-height textarea one line tall. Input and select widths are unchanged. TestPrintSizingFieldSizingTextarea."
     },
     {
       "property": "fill",
@@ -9928,9 +9928,9 @@
       "mdn_url": "https://developer.mozilla.org/docs/Web/CSS/inline-sizing",
       "mdn_status": null,
       "groups": [],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": ""
+      "engine_status": "implemented",
+      "code_path": "internal/layout/style_properties.go",
+      "notes": "Normal and stretch for inline decorations. TestPrintInlineSizing checks the inherited fill bounds and unchanged text position."
     },
     {
       "property": "input-security",
@@ -18990,9 +18990,9 @@
       "groups": [
         "CSS Viewport"
       ],
-      "engine_status": "unsupported",
-      "code_path": "",
-      "notes": "Ruby/MathML/rhythmic niche; not implemented for print PDF. Left unsupported."
+      "engine_status": "partial",
+      "code_path": "internal/layout/style_zoom.go",
+      "notes": "Scales the element's own box, margins, padding, borders, font size and line height. Not inherited, so descendant lengths stay unscaled. TestPrintSizingZoom."
     }
   ],
   "atrules": [

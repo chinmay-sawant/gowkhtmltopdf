@@ -226,8 +226,9 @@ func TestDirectModuleAllowlist(t *testing.T) {
 	}
 
 	allowed := map[string]bool{
-		"github.com/go-text/typesetting": true,
-		"github.com/tdewolff/canvas":     true,
+		"github.com/chinmay-sawant/blinkless": true, // CSS compatibility tests
+		"github.com/go-text/typesetting":      true,
+		"github.com/tdewolff/canvas":          true,
 	}
 
 	for _, line := range strings.Split(string(out), "\n") {
@@ -237,7 +238,7 @@ func TestDirectModuleAllowlist(t *testing.T) {
 		}
 
 		if !allowed[line] {
-			t.Errorf("unexpected direct module %q (allowlist: typesetting + tdewolff/canvas; CGO HarfBuzz rejected)", line)
+			t.Errorf("unexpected direct module %q (allowed modules: %v)", line, allowed)
 		}
 
 		if strings.Contains(strings.ToLower(line), "harfbuzz") {

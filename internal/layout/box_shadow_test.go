@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,paralleltest,unparam // box-shadow chrome probes
+//nolint:wsl,paralleltest,unparam // box-shadow chrome probes
 package layout
 
 import (

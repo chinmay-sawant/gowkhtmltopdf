@@ -1,4 +1,4 @@
-//nolint:gochecknoglobals,cyclop,varnamelen,wsl // tests reach into unexported state for benchmarks
+//nolint:gochecknoglobals,cyclop,wsl // tests reach into unexported state for benchmarks
 package pdf
 
 import (

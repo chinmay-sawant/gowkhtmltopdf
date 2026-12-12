@@ -2,6 +2,7 @@ package layout
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
@@ -303,8 +304,10 @@ func tagHeading(name string, parent *pdf.StructElem, sctx *structureContext) *pd
 
 // tagTable handles table structure creation (Table, TR, TH, TD, Caption).
 //
-//nolint:cyclop,gocognit,varnamelen,wsl,lll // table and grid structure hierarchy mapping
-func tagTable(b *box, parent *pdf.StructElem, ops []Op, doc *pdf.Document, sctx *structureContext) (*pdf.StructElem, error) {
+//nolint:cyclop,gocognit,varnamelen,wsl // table and grid structure hierarchy mapping
+func tagTable(
+	b *box, parent *pdf.StructElem, ops []Op, doc *pdf.Document, sctx *structureContext,
+) (*pdf.StructElem, error) {
 	tableElem := parent.NewChild(pdf.StructTable)
 
 	for _, child := range b.children {
@@ -386,7 +389,7 @@ func tagListItem(b *box, parent *pdf.StructElem, ops []Op, doc *pdf.Document, sc
 		}
 	}
 
-	for _, child := range b.children {
+	for _, child := range orderedStructureChildren(b) {
 		if err := walkBoxForStructure(child, lbodyElem, ops, doc, sctx); err != nil {
 			return err
 		}
@@ -414,6 +417,255 @@ func mapSemanticOps(b *box, targetElem *pdf.StructElem, ops []Op) {
 			}
 		}
 	}
+}
+
+// readingFlowVisual reports whether a reading-flow value orders a
+// container's kids by visual placement instead of source order.
+func readingFlowVisual(flow string) bool {
+	switch flow {
+	case flexVisualKeyword, flexFlowProperty, "grid-rows", gridColumnsKeyword, gridOrderKeyword:
+		return true
+	default:
+		return false
+	}
+}
+
+// readingCoordCmp compares two layout coordinates with the same tolerance
+// nearLayout uses, so boxes on one visual line tie on that axis.
+func readingCoordCmp(coordA, coordB float64) int {
+	const epsilon = 0.01
+
+	if coordA < coordB-epsilon {
+		return -1
+	}
+
+	if coordA > coordB+epsilon {
+		return 1
+	}
+
+	return 0
+}
+
+func readingOrderValue(child *box) int {
+	if child == nil || child.style == nil {
+		return 0
+	}
+
+	return child.style.ReadingOrder
+}
+
+func readingFlexOrderValue(child *box) int {
+	if child == nil || child.style == nil {
+		return 0
+	}
+
+	return child.style.FlexOrder
+}
+
+// readingVisualLess orders two kids by placed geometry for a visual
+// reading-flow value. Rows read top to bottom, then along the inline
+// axis; columns read left to right (right to left under rtl), then top
+// to bottom. grid-order puts the order-modified value first, then DOM
+// source order, so it behaves as normal when no kid sets order.
+//
+//nolint:cyclop // readingVisualLess keeps its decision branches together
+func readingVisualLess(container, childA, childB *box, flow string) bool {
+	if childA == nil || childB == nil {
+		return false
+	}
+
+	rtl := container != nil && container.style != nil && container.style.Direction == cssDirectionRTL
+
+	inlineCmp := func() int {
+		cmp := readingCoordCmp(childA.x, childB.x)
+		if rtl {
+			return -cmp
+		}
+
+		return cmp
+	}
+
+	switch flow {
+	case flexVisualKeyword, flexFlowProperty:
+		if container != nil && container.style != nil &&
+			(container.style.FlexDirection == fxCol || container.style.FlexDirection == fxColRev) {
+			if cmp := inlineCmp(); cmp != 0 {
+				return cmp < 0
+			}
+
+			return readingCoordCmp(childA.y, childB.y) < 0
+		}
+
+		if cmp := readingCoordCmp(childA.y, childB.y); cmp != 0 {
+			return cmp < 0
+		}
+
+		return inlineCmp() < 0
+	case gridColumnsKeyword:
+		if cmp := inlineCmp(); cmp != 0 {
+			return cmp < 0
+		}
+
+		return readingCoordCmp(childA.y, childB.y) < 0
+	case gridOrderKeyword:
+		if oa, ob := readingFlexOrderValue(childA), readingFlexOrderValue(childB); oa != ob {
+			return oa < ob
+		}
+
+		return readingSourceLess(childA, childB)
+	default: // grid-rows
+		if cmp := readingCoordCmp(childA.y, childB.y); cmp != 0 {
+			return cmp < 0
+		}
+
+		return inlineCmp() < 0
+	}
+}
+
+// domSiblingIndex returns the node's index among its DOM siblings.
+// Flex layout stores kids in visual placement order, so box-tree order
+// alone cannot recover source order for reading-flow:source-order.
+func domSiblingIndex(child *box) (int, bool) {
+	if child == nil || child.node == nil || child.node.Parent == nil {
+		return 0, false
+	}
+
+	for idx, sibling := range child.node.Parent.Children {
+		if sibling == child.node {
+			return idx, true
+		}
+	}
+
+	return 0, false
+}
+
+func readingSourceLess(a, b *box) bool {
+	ai, aok := domSiblingIndex(a)
+	bi, bok := domSiblingIndex(b)
+
+	if aok && bok && ai != bi {
+		return ai < bi
+	}
+
+	return false
+}
+
+func readingChildLess(container, childA, childB *box, flow string, useOrder bool) bool {
+	if useOrder {
+		if oa, ob := readingOrderValue(childA), readingOrderValue(childB); oa != ob {
+			return oa < ob
+		}
+	}
+
+	switch {
+	case flow == sourceOrderKeyword || flow == "normal":
+		return readingSourceLess(childA, childB)
+	case readingFlowVisual(flow):
+		return readingVisualLess(container, childA, childB, flow)
+	default:
+		return false
+	}
+}
+
+// readingTreeIsDOMOrder reports whether kids already appear in DOM
+// sibling order. Flex and grid layout store kids in placement order, so
+// tree order alone cannot prove DOM order for them.
+//
+//nolint:cyclop // readingTreeIsDOMOrder keeps its decision branches together
+func readingTreeIsDOMOrder(children []*box) bool {
+	if len(children) == 0 {
+		return true
+	}
+
+	first := children[0]
+	if first == nil || first.node == nil || first.node.Parent == nil {
+		return false
+	}
+
+	parent := first.node.Parent
+	siblings := parent.Children
+	pos := 0
+
+	for _, child := range children {
+		if child == nil || child.node == nil || child.node.Parent != parent {
+			return false
+		}
+
+		found := false
+
+		for ; pos < len(siblings); pos++ {
+			if siblings[pos] == child.node {
+				found = true
+				pos++
+
+				break
+			}
+		}
+
+		if !found {
+			return false
+		}
+	}
+
+	return true
+}
+
+// orderedStructureChildren returns b's kids in reading order: by child
+// reading-order ordinal first (unset counts as 0), then by the container's
+// reading-flow. The sort is stable. normal and source-order break ties by
+// DOM sibling index: normal is the initial value and reads in DOM order,
+// which a flex or grid tree does not keep.
+//
+// No slice is allocated unless a direct kid sets reading-order, the
+// container declares a visual reading-flow, or a normal or source-order
+// container's tree order differs from DOM order.
+//
+// Reordering the walk only changes the order StructElems are created in.
+// MCIDs do not exist yet at walk time: paint allocates them later in op
+// order and records each on the op's StructElem (paint.go AllocMCID), so
+// ParentTree and content ranges stay bound to the right element while
+// the structure /K order carries the reading order.
+//
+//nolint:cyclop // orderedStructureChildren keeps its decision branches together
+func orderedStructureChildren(boxNode *box) []*box {
+	if boxNode == nil {
+		return nil
+	}
+
+	if len(boxNode.children) < 2 { //nolint:mnd // one kid needs no order
+		return boxNode.children
+	}
+
+	flow := ""
+	if boxNode.style != nil {
+		flow = boxNode.style.ReadingFlow
+	}
+
+	hasOrder := false
+
+	for _, child := range boxNode.children {
+		if child != nil && child.style != nil && child.style.ReadingOrderSet {
+			hasOrder = true
+
+			break
+		}
+	}
+
+	if !hasOrder && flow != sourceOrderKeyword && flow != "normal" && !readingFlowVisual(flow) {
+		return boxNode.children
+	}
+
+	if !hasOrder && (flow == sourceOrderKeyword || flow == "normal") && readingTreeIsDOMOrder(boxNode.children) {
+		return boxNode.children
+	}
+
+	ordered := make([]*box, len(boxNode.children))
+	copy(ordered, boxNode.children)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		return readingChildLess(boxNode, ordered[i], ordered[j], flow, hasOrder)
+	})
+
+	return ordered
 }
 
 // walkBoxForStructure recursively traverses the box hierarchy and constructs
@@ -521,7 +773,7 @@ func walkBoxForStructure(
 		currentParent = parent
 	}
 
-	for _, child := range b.children {
+	for _, child := range orderedStructureChildren(b) {
 		if err := walkBoxForStructure(child, currentParent, ops, doc, sctx); err != nil {
 			return err
 		}

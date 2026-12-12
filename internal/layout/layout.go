@@ -40,7 +40,7 @@ const (
 // string literals resolve through one named value (goconst).
 const (
 	positionAbsolute        = "absolute"
-	positionFixed           = "fixed"
+	positionFixed           = fieldSizingFixed
 	positionRelative        = "relative"
 	positionStatic          = "static"
 	positionSticky          = "sticky"
@@ -70,7 +70,7 @@ const (
 	pseudoBefore            = "before"
 	pseudoAfter             = "after"
 	bulletDisc              = "\u2022"
-	borderCollapseValue     = "collapse"
+	borderCollapseValue     = namedFlowKeywordCollapse
 	marginBreakKeep         = "keep"
 	overflowWrapAnywhere    = "anywhere"
 	overflowWrapBreakWord   = "break-word"
@@ -181,6 +181,11 @@ type Result struct {
 	flowBoxStore flowIndexStorage
 	flowScratch  flowIndexStorage
 
+	// anchorVisible holds absolute boxes whose position-visibility
+	// includes anchor-visible. Placement ran at layout time; the hide
+	// decision waits for pagination (anchor_visible_pages.go).
+	anchorVisible []anchorVisibleCandidate
+
 	// hasAvoidInside and hasAfterBreak are style-only census facts rebuilt at
 	// the top of each pagination pass. The fixpoint skips a policy walk when
 	// its fact is false.
@@ -256,6 +261,13 @@ func CloneResult(res *Result) *Result {
 
 	for i, source := range res.boxes {
 		clone.boxes[i] = cloneBoxGraph(source, boxes)
+	}
+
+	clone.anchorVisible = append([]anchorVisibleCandidate(nil), res.anchorVisible...)
+
+	for i := range clone.anchorVisible {
+		clone.anchorVisible[i].target = boxes[clone.anchorVisible[i].target]
+		clone.anchorVisible[i].anchor = boxes[clone.anchorVisible[i].anchor]
 	}
 
 	return &clone
@@ -469,7 +481,11 @@ type Op struct {
 	// prependChrome shifts op indices (0 = not sticky).
 	StickyID int
 	// ZIndex paints later (higher) above earlier ops when non-zero or set.
-	ZIndex int
+	ZIndex int32
+	// PositionedSeq numbers the innermost positioned element that emitted the
+	// op, in document order. Positioned ops in one z-index band paint element
+	// by element so a later overlapping box covers an earlier box's text.
+	PositionedSeq int32
 	// RotateDeg rotates the glyph around its baseline origin (PDF text matrix).
 	// Independent of CSS transform CTM (which wraps the whole op via Xform).
 	RotateDeg float32
@@ -565,8 +581,12 @@ type engine struct {
 	syntheticStyles map[*html.Node]*ResolvedStyle
 	styleOverrides  []styleOverride
 	ops             []Op
-	gridScratch     []GridSeg // reusable row-grid collector storage
-	noEmit          bool      // measurement mode: compute geometry without emitting ops
+	// stackCtxs / nextStackCtx are the nesting context stamp stack
+	// (cascade_contexts.go): one frame per pushZ scope.
+	stackCtxs    []stackCtxFrame
+	nextStackCtx int32
+	gridScratch  []GridSeg // reusable row-grid collector storage
+	noEmit       bool      // measurement mode: compute geometry without emitting ops
 	// maxRotatedRunW is the widest rotated (sideways) text advance seen in the
 	// current build subtree. verticalWritingHeight consumes it instead of
 	// scanning e.ops so measured geometry matches emitted geometry when
@@ -577,6 +597,10 @@ type engine struct {
 	zIndex         int
 	zIndexSet      bool
 	positioned     bool
+	posSeq         int // PositionedSeq stamped on new ops
+	posSeqNext     int
+	absFrames      []absFrame                  // containing blocks of open positioned ancestors
+	absStatic      map[*html.Node]absStaticPos // flow position of deferred absolute boxes
 	blendMode      string
 	// blendGroup is the CSS element group that owns newly emitted ops
 	// (mix-blend-mode or isolation: isolate). nil means page-level paint.
@@ -634,7 +658,10 @@ type engine struct {
 	// pass (finalizeChrome) for the common non-sticky/non-fixed/non-transform
 	// path. Sticky/fixed/transform boxes still splice immediately.
 	deferredChrome []chromeEntry
-	nextOpID       uint64
+	// anchorVisible queues anchor-visible hide candidates recorded by
+	// placeAnchorTarget; finalizeResult copies them onto the Result.
+	anchorVisible []anchorVisibleCandidate
+	nextOpID      uint64
 	// faceByStyle caches faceFor results for this Layout run (family hash +
 	// weight/italic). Avoids repeating registry lookups on every measure call.
 	faceByStyle map[faceStyleKey]*pdf.Font
@@ -645,11 +672,17 @@ type engine struct {
 	// needsXformStamp is set when any built box has transform≠none or
 	// opacity<1 so stampBoxTransforms can skip the full tree walk.
 	needsXformStamp bool
+	decorBreak      decorBreakState // box-decoration-break slice state (inline_decoration_break.go)
 	// pageSnapHeight records the finite Options.Height that multicol column
 	// snapping used (0 when no multicol page-height snapping ran). Paint
 	// rejects a mismatch instead of splitting ops at a boundary the layout
 	// never snapped to.
 	pageSnapHeight float64
+	// namedFlows and namedFlowScanDone carry the named-flow registry for
+	// one Layout run (flow_wrap_wire.go): flow idents map to their
+	// source node, scanned once per run.
+	namedFlows      map[string]*namedFlowWire
+	namedFlowScanOK bool
 }
 
 // styleOverride temporarily substitutes one node's resolved style while that
@@ -892,13 +925,14 @@ func (e *engine) registryFamilyWithGlyph(style *ResolvedStyle, runeValue rune) *
 // facesWithGlyph resolves the default faces and returns the first that has a
 // glyph for runeValue.
 //
-//nolint:cyclop,lll // ordered fallback search is intentionally explicit
+//nolint:cyclop // ordered fallback search is intentionally explicit
 func (e *engine) facesWithGlyph(style *ResolvedStyle, runeValue rune) *pdf.Font {
 	if e.faces == nil || style == nil {
 		return nil
 	}
 
-	if f := e.faces.ResolveFamily(style.FontFamily, style.FontWeight, style.FontItalic); f != nil && f.GlyphID(runeValue) != 0 {
+	if f := e.faces.ResolveFamily(style.FontFamily, style.FontWeight, style.FontItalic); f != nil &&
+		f.GlyphID(runeValue) != 0 {
 		return f
 	}
 
@@ -906,7 +940,8 @@ func (e *engine) facesWithGlyph(style *ResolvedStyle, runeValue rune) *pdf.Font 
 		return f
 	}
 
-	if style.FontWeight >= fontWeightBoldValue && e.faces.UnicodeFallbackBold != nil && e.faces.UnicodeFallbackBold.GlyphID(runeValue) != 0 {
+	if style.FontWeight >= fontWeightBoldValue && e.faces.UnicodeFallbackBold != nil &&
+		e.faces.UnicodeFallbackBold.GlyphID(runeValue) != 0 {
 		return e.faces.UnicodeFallbackBold
 	}
 
@@ -942,9 +977,11 @@ func (e *engine) add(paintOp Op) {
 
 	if !e.noEmit {
 		paintOp.bindEmptyExtra()
-		paintOp.ZIndex = e.zIndex
+		paintOp.ZIndex = opZIndex(e.zIndex)
 		paintOp.ZIndexSet = e.zIndexSet
 		paintOp.Positioned = e.positioned
+		paintOp.PositionedSeq = opSeq(e.posSeq)
+		paintOp.stampStackCtx(e)
 
 		if e.blendGroup != nil {
 			// Group members carry the group pointer, not the inherited blend
@@ -987,6 +1024,7 @@ type blendScope struct {
 	prevZ          int
 	prevZSet       bool
 	prevPositioned bool
+	prevPosSeq     int
 	prevBlendMode  string
 	prevGroup      *BlendGroup
 	prevGroupOwner *ResolvedStyle
@@ -1003,18 +1041,19 @@ func (e *engine) pushZ(style ResolvedStyle, owner *ResolvedStyle) blendScope {
 		prevZ:          e.zIndex,
 		prevZSet:       e.zIndexSet,
 		prevPositioned: e.positioned,
+		prevPosSeq:     e.posSeq,
 		prevBlendMode:  e.blendMode,
 		prevGroup:      e.blendGroup,
 		prevGroupOwner: e.blendGroupOwner,
 		beginMark:      -1,
 	}
-	createsBlendContext := style.MixBlendMode != blendNormal || style.Isolation == "isolate"
+	createsBlendContext := style.MixBlendMode != blendNormal || style.Isolation == "isolate" ||
+		hasBackdropFilter(style.BackdropFilter)
 
-	if style.Position == positionAbsolute || style.Position == positionFixed {
-		e.positioned = true
-	}
+	e.enterPositioned(style.Position)
 
 	e.enterStackingContext(style, createsBlendContext)
+	e.stampPushZ(style, createsBlendContext)
 	e.enterBlendIsolation(style, owner)
 
 	if e.blendGroup != prev.prevGroup {
@@ -1042,6 +1081,8 @@ func (e *engine) enterStackingContext(style ResolvedStyle, createsBlendContext b
 // blend group. An HTML element that blends, or that isolates, is an isolated
 // group per CSS Compositing 3.2, so the group starts on a transparent
 // backdrop; descendants inherit the group membership instead of the mode.
+//
+//nolint:cyclop // enterBlendIsolation keeps its decision branches together
 func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) {
 	if style.HasTransform || style.Opacity < 1 {
 		e.needsXformStamp = true
@@ -1054,16 +1095,27 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 		mode = style.MixBlendMode
 	}
 
-	if mode == "" && style.Isolation != "isolate" {
+	// A masked element needs a group even without blend mode or
+	// isolation: the group form is what the PDF /SMask applies to.
+	// softMaskForStyle returns nil on the empty/none fast path, so
+	// unmasked elements keep the original early return.
+	mask, maskSpec := e.softMaskForStyle(style)
+
+	if mode == "" && style.Isolation != "isolate" && mask == nil && maskSpec == nil &&
+		!hasBackdropFilter(style.BackdropFilter) {
 		return
 	}
 
 	e.nextGroupID++
 	e.blendGroup = &BlendGroup{
-		ID:      e.nextGroupID,
-		Mode:    mode,
-		Isolate: true,
-		Parent:  e.blendGroup,
+		ID:             e.nextGroupID,
+		Mode:           mode,
+		Isolate:        true,
+		Parent:         e.blendGroup,
+		Mask:           mask,
+		maskSpec:       maskSpec,
+		BackdropFilter: style.BackdropFilter,
+		maskRect:       [4]float64{},
 	}
 	e.blendGroupOwner = owner
 
@@ -1086,12 +1138,14 @@ func (e *engine) addGroupMark(group *BlendGroup, mark uint8) int {
 	e.nextOpID++
 
 	markOp := Op{ //nolint:exhaustruct // marker ops carry only identity and scope
-		ID:         e.nextOpID,
-		Kind:       OpUnknown,
-		ZIndex:     e.zIndex,
-		ZIndexSet:  e.zIndexSet,
-		Positioned: e.positioned,
+		ID:            e.nextOpID,
+		Kind:          OpUnknown,
+		ZIndex:        opZIndex(e.zIndex),
+		ZIndexSet:     e.zIndexSet,
+		Positioned:    e.positioned,
+		PositionedSeq: opSeq(e.posSeq),
 	}
+	markOp.stampStackCtx(e)
 	markOp.setGroupMark(group, mark)
 	e.ops = append(e.ops, markOp)
 
@@ -1118,6 +1172,7 @@ func (e *engine) patchGroupMark(idx int, posX, posY, width, height float64) {
 func (e *engine) popZ(scope blendScope, boxNode *box) {
 	if scope.beginMark >= 0 {
 		if boxNode != nil {
+			e.placeMaskOnBox(boxNode)
 			e.patchGroupMark(scope.beginMark, boxNode.x, boxNode.y, boxNode.w, boxNode.height)
 		}
 
@@ -1131,9 +1186,11 @@ func (e *engine) popZ(scope blendScope, boxNode *box) {
 	e.zIndex = scope.prevZ
 	e.zIndexSet = scope.prevZSet
 	e.positioned = scope.prevPositioned
+	e.posSeq = scope.prevPosSeq
 	e.blendMode = scope.prevBlendMode
 	e.blendGroup = scope.prevGroup
 	e.blendGroupOwner = scope.prevGroupOwner
+	e.stampPopZ()
 }
 
 // Layout renders the document into a display list.
@@ -1194,6 +1251,10 @@ func finalizeResult(eng *engine, root *html.Node, opts Options) (*Result, error)
 	}
 	// Merge deferred background/border ops before stamping sticky/fixed flags
 	// and CSS transforms (those passes need final op indices).
+	eng.resolveAnchorPositions(boxNode)
+	// Named-flow remainders with no later region hide before the chrome
+	// merge invalidates op indices (flow_wrap_wire.go).
+	eng.finishNamedFlowsWire(boxNode)
 	eng.finalizeChrome(boxNode)
 
 	boxes := make([]*box, 0)
@@ -1204,6 +1265,7 @@ func finalizeResult(eng *engine, root *html.Node, opts Options) (*Result, error)
 		Width:          opts.Width,
 		Height:         opts.Height,
 		pageSnapHeight: eng.pageSnapHeight,
+		anchorVisible:  eng.anchorVisible,
 		root:           boxNode,
 		boxes:          boxes,
 	}
@@ -1486,6 +1548,9 @@ type box struct {
 	children       []*box
 	flowIndex      int // transient index in Result.boxes during pagination
 	firstBaseline  float64
+
+	// rowSpacing is the used vertical border-spacing between rows of a table box.
+	rowSpacing float64
 	// table cells
 	col, span int
 	row       int // owning table row index, set once at placement
@@ -1539,7 +1604,7 @@ func (e *engine) build(node *html.Node, availW, posX, posY float64) *box {
 		e.beginMeasureFloats()
 	}
 
-	scope := e.pushZ(sty, e.stylePtr(node))
+	scope := e.pushZ(e.zIndexApplies(node, sty), e.stylePtr(node))
 	// Ancestor transforms only (own transform does not change this box's CB).
 	underXformCB := e.transformCBDepth > 0
 	start := len(e.ops)
@@ -1553,7 +1618,7 @@ func (e *engine) build(node *html.Node, availW, posX, posY float64) *box {
 
 	if boxNode != nil {
 		boxNode.opStart, boxNode.opEnd = start, len(e.ops)-1
-		e.finishBuiltBox(boxNode, sty, underXformCB)
+		e.finishBuiltBox(boxNode, sty, availW, underXformCB)
 	}
 
 	if e.maxRotatedRunW < previousRotatedRunW {
@@ -1577,20 +1642,15 @@ func (e *engine) buildDisplayBox(
 	node *html.Node, sty ResolvedStyle, availW, posX, posY float64, underXformCB bool,
 ) *box {
 	var boxNode *box
-
-	switch node.Name {
-	case cssTagImg:
-		boxNode = e.buildImage(node, sty, posX, posY, true)
-	case cssTagSVG:
-		boxNode = e.buildInlineSVG(node, sty, posX, posY, true)
-	case "hr":
-		boxNode = e.buildHR(node, sty, availW, posX, posY)
-	}
 	// Out-of-flow positioning wraps the display type so fixed/absolute flex
-	// and grid containers still get the right formatting context.
+	// and grid containers, and replaced elements, get their offsets applied.
 	// Transformed ancestors establish a CB for fixed (treated as absolute).
-	if boxNode == nil {
+	if isOutOfFlowPosition(sty.Position) {
 		boxNode = e.buildOutOfFlowIfPositioned(node, sty, availW, posX, posY, underXformCB)
+	}
+
+	if boxNode == nil && !isOutOfFlowPosition(sty.Position) {
+		boxNode = e.buildReplacedBox(node, sty, availW, posX, posY)
 	}
 	// Descendants of a transformed box see this as a containing block.
 	if sty.HasTransform {
@@ -1607,9 +1667,9 @@ func (e *engine) buildDisplayBox(
 
 // finishBuiltBox applies position post-processing to a built box: relative
 // offset, sticky tagging, and the viewport-fixed op stamp.
-func (e *engine) finishBuiltBox(boxNode *box, sty ResolvedStyle, underXformCB bool) {
+func (e *engine) finishBuiltBox(boxNode *box, sty ResolvedStyle, availW float64, underXformCB bool) {
 	if sty.Position == positionRelative {
-		e.applyRelativeOffset(boxNode)
+		e.applyRelativeOffset(boxNode, availW)
 	}
 
 	if sty.Position == positionSticky {
@@ -1759,45 +1819,6 @@ func (e *engine) nativeWidgetAutoContentBottom(style ResolvedStyle) float64 {
 	}
 
 	return topChrome + contentHeight
-}
-
-// maxTextareaRows caps the rows attribute so malformed HTML cannot size a
-// textarea into a huge page.
-const maxTextareaRows = 30
-
-// textareaAutoContentBottom returns the content-flow endpoint for an
-// auto-sized textarea whose intrinsic height is rows * line-height. The caller
-// has already added top padding/border to curY and will add bottom padding
-// after this call.
-func (e *engine) textareaAutoContentBottom(
-	style ResolvedStyle, node *html.Node, boxStyle *ResolvedStyle, curY float64,
-) float64 {
-	rowsStr := strings.TrimSpace(node.Attribute("rows"))
-	rows := 2
-
-	if n, err := strconv.Atoi(rowsStr); err == nil && n > 0 {
-		rows = n
-		// Cap absurd rows to avoid huge pages from malformed HTML.
-		if rows > maxTextareaRows {
-			rows = maxTextareaRows
-		}
-	}
-
-	lineH := lineHeightOf(&style)
-	if lineH <= 0 {
-		lineH = defaultLineHeightRatio * style.FontSize
-	}
-
-	scaledLineH := e.scalePt(lineH)
-	contentH := scaledLineH * float64(rows)
-	topChrome := e.scalePt(boxStyle.PaddingTop) + e.scalePt(borderLayoutWidth(boxStyle, boxStyle.BorderTop))
-	desired := topChrome + contentH
-
-	if curY < desired {
-		return desired
-	}
-
-	return curY
 }
 
 // paintPositionedPseudo paints generated content whose used position takes it
@@ -1963,7 +1984,7 @@ func blockFlowChildren(node *html.Node, nativeControl bool) []*html.Node {
 	}
 
 	if node.Name == "details" {
-		_, open := node.Attrs["open"]
+		_, open := node.Attrs[emphasisStyleOpen]
 		if !open {
 			children = closedDetailsChildren(node)
 		}
@@ -2243,6 +2264,7 @@ func (e *engine) buildOutOfFlow(node *html.Node, sty ResolvedStyle, availW, x, y
 
 	start := len(e.ops)
 
+	sty = e.resolveOutOfFlowInsets(node, sty, cbW, viewportFixed)
 	buildW := e.absoluteBuildWidth(node, sty, cbW)
 
 	boxNode := e.buildInFlowDisplay(node, sty, buildW, cbX, cbY)
@@ -2252,15 +2274,7 @@ func (e *engine) buildOutOfFlow(node *html.Node, sty ResolvedStyle, availW, x, y
 
 	boxNode.opStart, boxNode.opEnd = start, len(e.ops)-1
 
-	absX := cbX
-	if !sty.LeftAuto {
-		absX = cbX + e.scalePt(sty.Left)
-	} else if !sty.RightAuto {
-		absX = cbX + cbW - boxNode.w - e.scalePt(sty.Right)
-	}
-
-	cbH := e.absCBHeights[node]
-	absY := e.resolveAbsY(sty, boxNode, cbY, viewportFixed, cbH)
+	absX, absY := e.absPlacement(node, sty, boxNode, cbX, cbY, cbW, viewportFixed)
 
 	dx, dy := absX-boxNode.x, absY-boxNode.y
 	boxNode.x, boxNode.y = absX, absY
@@ -2335,7 +2349,17 @@ func (e *engine) resolveAbsY(sty ResolvedStyle, boxNode *box, cbY float64, viewp
 // buildInFlowDisplay builds flex/grid/multicol/table/block ignoring position.
 // Single display dispatch shared with build() so abspos/fixed get the same
 // formatting context (including table display:table-as-block heuristic).
+//
+//nolint:cyclop // buildInFlowDisplay keeps its decision branches together
 func (e *engine) buildInFlowDisplay(nodeN *html.Node, sty ResolvedStyle, availW, posX, posY float64) *box {
+	if replaced := e.buildReplacedBox(nodeN, sty, availW, posX, posY); replaced != nil {
+		return replaced
+	}
+
+	if nodeN.Name == "math" {
+		return e.buildMathBox(nodeN, sty, availW, posX, posY)
+	}
+
 	if sty.Display == displayFlex || sty.Display == displayInlineFlex {
 		return e.buildFlex(nodeN, sty, availW, posX, posY)
 	}

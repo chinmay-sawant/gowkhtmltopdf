@@ -77,6 +77,7 @@ func TestHeaderFooterBenchmarkPageCounts(t *testing.T) {
 		object.Load.InlineHTML = headerFooterBenchmarkHTML(pages)
 
 		var output bytes.Buffer
+
 		req := convert.NewPDFRequest(global, []settings.PdfObject{object}, &output, nil)
 
 		if err := convert.Run(t.Context(), req, io.Discard, nil); err != nil {

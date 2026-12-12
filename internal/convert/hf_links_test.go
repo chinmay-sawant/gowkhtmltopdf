@@ -80,6 +80,7 @@ func destPageRefs(data []byte) []int {
 
 func TestHTMLHeaderFragmentGoTo(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 	headerPath := writeHFLinkHeader(t, dir, "#target")
 	cmd, _ := newCommand(t, bodyWithTargetOnPage2(), filepath.Join(t.TempDir(), "out.pdf"))
@@ -128,6 +129,7 @@ func TestHTMLHeaderFragmentGoTo(t *testing.T) {
 
 func TestHTMLHeaderFragmentGoToCopies(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 	headerPath := writeHFLinkHeader(t, dir, "#target")
 	cmd, _ := newCommand(t, bodyWithTargetOnPage2(), filepath.Join(t.TempDir(), "out.pdf"))
@@ -156,6 +158,7 @@ func TestHTMLHeaderFragmentGoToCopies(t *testing.T) {
 	}
 
 	counts := map[int]int{}
+
 	for _, d := range dests {
 		counts[d]++
 	}
@@ -172,6 +175,7 @@ func TestHTMLHeaderFragmentGoToCopies(t *testing.T) {
 
 func TestHTMLHeaderFragmentGoToCopiesNonCollate(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 	headerPath := writeHFLinkHeader(t, dir, "#target")
 	cmd, _ := newCommand(t, bodyWithTargetOnPage2(), filepath.Join(t.TempDir(), "out.pdf"))
@@ -194,6 +198,7 @@ func TestHTMLHeaderFragmentGoToCopiesNonCollate(t *testing.T) {
 	dests := destPageRefs(data)
 	// non-collate order [p0,p0',p1,p1'] → dests kids[2], kids[3], kids[2], kids[3].
 	counts := map[int]int{}
+
 	for _, d := range dests {
 		counts[d]++
 	}
@@ -206,6 +211,7 @@ func TestHTMLHeaderFragmentGoToCopiesNonCollate(t *testing.T) {
 
 func TestHTMLHeaderExternalURI(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 	headerPath := writeHFLinkHeader(t, dir, "http://example.com/hf")
 	cmd, _ := newCommand(t, `<html><body><p>body</p></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
@@ -221,6 +227,7 @@ func TestHTMLHeaderExternalURI(t *testing.T) {
 
 func TestHTMLHeaderFontFaceLocal(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 	ttf := copyTestdataTTF(t, dir)
 	_ = ttf
@@ -254,6 +261,7 @@ body { font-family: Custom, sans-serif; font-size: 12pt; }
 
 func TestHTMLHeaderFlexImage(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 	// 1x1 PNG
 	pngPath := filepath.Join(dir, "dot.png")
@@ -302,6 +310,7 @@ img { width: 12pt; height: 12pt; }
 
 func TestHTMLHeaderTallContentClipped(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 	headerPath := filepath.Join(dir, "header.html")
 	// Many lines → HF taller than a typical header band; must not panic and must clip.
@@ -337,6 +346,7 @@ func TestHTMLHeaderTallContentClipped(t *testing.T) {
 
 func TestHTMLHeaderPlaceholdersCopies(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 	headerPath := filepath.Join(dir, "header.html")
 	hdr := `<html><body><p>P[page]/[topage]</p></body></html>`
@@ -411,6 +421,7 @@ func TestBodyLinkDestRemapCopiesNonCollate(t *testing.T) {
 			`<html><body><h2 id="target">Target Heading</h2></body></html>`,
 		},
 		filepath.Join(t.TempDir(), "out.pdf"))
+
 	cmd.Global.Copies = 2
 	cmd.Global.Collate = false
 	cmd.Global.Outline = false

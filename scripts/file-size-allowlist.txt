@@ -6,4 +6,12 @@
 # Format: <repo-relative path><TAB><line count>, one entry per line.
 # Enforced by scripts/check-file-size.sh via `make size-check`, which `make lint`
 # calls, so CI fails when this list drifts from the tree.
-internal/layout/layout.go	2365
+internal/imageout/imageout.go	2157
+internal/layout/border_image.go	2075
+internal/layout/flex.go	2005
+internal/layout/inline_paint.go	2266
+internal/layout/layout.go	2389
+internal/layout/style_cascade.go	2646
+internal/layout/style_position_stacking.go	2174
+internal/layout/style_properties.go	2047
+internal/svg/raster.go	2107

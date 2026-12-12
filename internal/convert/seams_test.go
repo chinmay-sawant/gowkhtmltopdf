@@ -107,6 +107,7 @@ func TestModeSpecificRequestConstructors(t *testing.T) {
 	}
 
 	var out bytes.Buffer
+
 	req := &Request{
 		Global:  global,
 		Objects: objects,
@@ -136,6 +137,7 @@ func TestPrepareDocumentBindsSharedResourceContext(t *testing.T) { //nolint:cycl
 		MediaType:   mediaPrint,
 		ObjectIndex: 1,
 	}, io.Discard)
+
 	if err != nil {
 		t.Fatalf("PrepareDocument: %v", err)
 	}
@@ -187,6 +189,7 @@ func TestPrepareDocumentPreservesSkipForCallerPolicy(t *testing.T) {
 		t.Context(), loader, srv.URL, lp, nil, prepare.Options{},
 		io.Discard,
 	)
+
 	if err != nil {
 		t.Fatalf("PrepareDocument: %v", err)
 	}

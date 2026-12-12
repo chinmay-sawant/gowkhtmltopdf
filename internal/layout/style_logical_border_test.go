@@ -64,7 +64,7 @@ func TestMarginBreakProperty(t *testing.T) {
 
 	s := initialStyle()
 	raw := map[string]string{
-		"margin-break": "keep",
+		marginBreakProperty: "keep",
 	}
 	applyRestProps(&s, raw, ctx, nil)
 

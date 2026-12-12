@@ -62,7 +62,7 @@ func ownFrameRuleShape(operation *Op, boxNode *box) bool {
 	}
 
 	if !nearLayout(operation.X, boxNode.x) || !nearLayout(operation.W, boxNode.w) {
-		return false
+		return clippedFrameRuleShape(operation, boxNode)
 	}
 
 	style := boxNode.style
@@ -71,6 +71,34 @@ func ownFrameRuleShape(operation *Op, boxNode *box) bool {
 	bottomBorder := style.BorderBottom.Width > 0 && style.BorderBottom.Style != cssDisplayNone
 
 	return topBorder || bottomBorder
+}
+
+// clippedFrameRuleShape reports a border-clip segment of the box's own
+// top or bottom edge: a horizontal line inside the box width, sitting on
+// the edge Y, on a box with an active clip or limit. Without this the
+// segment reads as content ink and inflates the box by its stroke width.
+func clippedFrameRuleShape(operation *Op, boxNode *box) bool {
+	if operation == nil || boxNode == nil || boxNode.style == nil {
+		return false
+	}
+
+	if !BorderClipStyleOf(boxNode.style).Active() {
+		return false
+	}
+
+	style := boxNode.style
+
+	onTop := nearLayout(operation.Y, boxNode.y) &&
+		style.BorderTop.Width > 0 && style.BorderTop.Style != cssDisplayNone
+	onBottom := nearLayout(operation.Y, boxNode.y+boxNode.height) &&
+		style.BorderBottom.Width > 0 && style.BorderBottom.Style != cssDisplayNone
+
+	if !onTop && !onBottom {
+		return false
+	}
+
+	return operation.X >= boxNode.x-1e-6 &&
+		operation.X+operation.W <= boxNode.x+boxNode.w+1e-6
 }
 
 // foreignFrameRail reports a vertical rail that runs on this box's own left or
@@ -557,6 +585,12 @@ func isHorizontalChromeForBox(operation Op, boxNode *box, oldBottom float64) boo
 	}
 
 	style := boxNode.style
+
+	// Clipped solid segments sit on the edge but need not span it.
+	if BorderClipStyleOf(style).Active() &&
+		operation.X >= boxNode.x-1e-6 && operation.X+operation.W <= boxNode.x+boxNode.w+1e-6 {
+		return true
+	}
 
 	// Dashed/dotted fragments sit on the edge with dash-sized W.
 	inside := operation.X >= boxNode.x-1e-6 &&

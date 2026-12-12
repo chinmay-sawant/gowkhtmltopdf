@@ -14,7 +14,8 @@ import (
 //       column  = parent BFC when nested inside a multicol ancestor
 //       region  = stored; treated as inline (no CSS Regions)
 //
-// float-defer stays Unsupported (no apply arm, no defer model).
+// float-defer shifts a float by whole columns inside multicol
+// (consumer in multicol.go).
 
 const (
 	floatRefInline = "inline"
@@ -36,6 +37,10 @@ func applyFloatPageProps(
 	case "float-reference":
 		if ref, ok := parseFloatReference(value); ok {
 			style.FloatReference = ref
+		}
+	case "float-defer":
+		if deferCols, ok := parseFloatDefer(value); ok {
+			style.FloatDefer = deferCols
 		}
 	default:
 		return false
@@ -67,6 +72,32 @@ func parseFloatOffset(raw string, fsize float64, ctx *styleContext) (float64, fl
 	}
 
 	return pt, -1, true
+}
+
+// validFloatCascadeValue gates float-offset / float-reference at cascade
+// time so a malformed later declaration cannot evict an earlier valid
+// winner. Wiring lives in validCascadeValue (style_cascade.go).
+func validFloatCascadeValue(prop, value string) bool {
+	if containsVarFunc(value) {
+		return true
+	}
+
+	switch prop {
+	case "float-offset":
+		_, _, ok := parseFloatOffset(value, 0, nil)
+
+		return ok
+	case "float-reference":
+		_, ok := parseFloatReference(value)
+
+		return ok
+	case "float-defer":
+		_, ok := parseFloatDefer(value)
+
+		return ok
+	default:
+		return true
+	}
 }
 
 func parseFloatReference(raw string) (string, bool) {

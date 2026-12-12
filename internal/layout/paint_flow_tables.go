@@ -75,7 +75,9 @@ func normalizeTableRowGaps(res *Result, contentH float64) {
 				continue
 			}
 
-			gap := currentTop - previousBottom
+			// border-spacing between separate-border rows is intended space,
+			// not a stale gap, so only the excess over it is pulled back.
+			gap := currentTop - previousBottom - table.rowSpacing
 			if gap <= layoutEpsilon {
 				continue
 			}

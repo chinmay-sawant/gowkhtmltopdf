@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,cyclop // cascade apply proofs
+//nolint:wsl,cyclop // cascade apply proofs
 package layout
 
 import (
@@ -18,7 +18,7 @@ func TestWordSpacingInherits(t *testing.T) {
 		.own { word-spacing: 1pt }
 	`)}, "print", testViewport, 800)
 
-	inner := styleByClass(t, styles, "inner")
+	inner := styleByClass(t, styles, svgLineJoinInnerKeyword)
 	if !near(inner.WordSpacing, 3) {
 		t.Fatalf("inner WordSpacing = %v, want 3 (inherited)", inner.WordSpacing)
 	}
@@ -157,7 +157,7 @@ func TestLogicalMargin(t *testing.T) {
 		t.Fatalf("margin-block = T %.2f B %.2f, want 5/5", sh.MarginTop, sh.MarginBottom)
 	}
 
-	start := styleByClass(t, styles, "start")
+	start := styleByClass(t, styles, RubyAlignStart)
 	if !near(start.MarginLeft, 8) {
 		t.Fatalf("margin-inline-start = %.2f, want 8", start.MarginLeft)
 	}

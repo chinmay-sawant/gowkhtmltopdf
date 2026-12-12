@@ -1,4 +1,4 @@
-//nolint:varnamelen,funlen,wsl,cyclop // css partial-remaining suite
+//nolint:funlen,wsl,cyclop // css partial-remaining suite
 package layout
 
 import (
@@ -121,7 +121,7 @@ func TestCSSPartialRemainingTablesOverflow(t *testing.T) {
 		t.Parallel()
 		root := &box{
 			x: 0, y: 0, w: 100, height: 100,
-			style: &ResolvedStyle{OverflowX: "hidden", OverflowY: "visible"},
+			style: &ResolvedStyle{OverflowX: "hidden", OverflowY: contentVisibilityVisible},
 		}
 		eng := &engine{scale: 1, ops: []Op{
 			{Kind: OpFillRect, X: 150, Y: 50, W: 20, H: 20}, // Outside X
@@ -182,7 +182,7 @@ func TestCSSPartialRemainingTextContent(t *testing.T) {
 	t.Run("content-property-on-style", func(t *testing.T) {
 		t.Parallel()
 		var st ResolvedStyle
-		applyGeneratedContentProps(&st, "content", `"Chapter 1: Intro"`)
+		applyGeneratedContentProps(&st, fieldSizingContent, `"Chapter 1: Intro"`)
 		if st.Content != `"Chapter 1: Intro"` {
 			t.Fatalf("st.Content = %q, want Chapter 1: Intro", st.Content)
 		}

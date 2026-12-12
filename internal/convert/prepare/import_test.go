@@ -225,10 +225,36 @@ func TestCollectSheetsImportDepthCap(t *testing.T) {
 
 const maxImportDepth = 8
 
+func TestNestedImportsKeepResourcePolicy(t *testing.T) {
+	t.Parallel()
+
+	sheets, warnings, hits := collectImportSheets(t, importFixture{
+		html: `<link rel="stylesheet" href="css/main.css">`,
+		files: map[string]string{
+			"/css/main.css":    `@import "http://localhost:PORT/denied.css"; @import "allowed.css"; .main { color:red }`,
+			"/css/allowed.css": ".allowed { color:green }",
+			"/denied.css":      ".denied { color:blue }",
+		},
+		media:      "print",
+		restricted: true,
+	})
+
+	if hits["/css/main.css"] != 1 || hits["/css/allowed.css"] != 1 || len(hits) != 2 {
+		t.Fatalf("unexpected stylesheet requests: %v", hits)
+	}
+
+	if !strings.Contains(warnings.String(), `host "localhost" is not allowlisted`) {
+		t.Fatalf("expected a policy denial, got %s", warnings.String())
+	}
+
+	assertSheetClasses(t, sheets, []string{"allowed", "main"})
+}
+
 type importFixture struct {
-	html  string
-	files map[string]string
-	media string
+	restricted bool
+	html       string
+	files      map[string]string
+	media      string
 }
 
 func collectImportSheets(
@@ -249,6 +275,11 @@ func collectImportSheets(
 		}
 
 		responseWriter.Header().Set("Content-Type", "text/css")
+
+		if fixture.restricted {
+			body = strings.ReplaceAll(body, "localhost:PORT", strings.Replace(request.Host, "127.0.0.1", "localhost", 1))
+		}
+
 		_, _ = responseWriter.Write([]byte(body))
 	}))
 	t.Cleanup(server.Close)
@@ -258,7 +289,15 @@ func collectImportSheets(
 		t.Fatalf("parse html: %v", err)
 	}
 
-	loader, err := load.NewLoaderWithError(settings.LoadGlobal{})
+	var global settings.LoadGlobal
+	if fixture.restricted {
+		global.NetworkPolicySet = true
+		global.NetworkAllowedHosts = []string{"127.0.0.1"}
+		global.NetworkAllowedSchemes = []string{"http"}
+		global.NetworkBlockPrivate = true
+	}
+
+	loader, err := load.NewLoaderWithError(global)
 	if err != nil {
 		t.Fatalf("new loader: %v", err)
 	}

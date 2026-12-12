@@ -52,7 +52,7 @@ body { margin: 0; font-size: 12pt; }
 			joined += op.Text
 		}
 	}
-	if !strings.Contains(joined, "inline") || !strings.Contains(joined, "14px") {
+	if !strings.Contains(joined, floatRefInline) || !strings.Contains(joined, "14px") {
 		t.Fatalf("text=%q", joined)
 	}
 }

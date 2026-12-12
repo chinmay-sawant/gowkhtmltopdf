@@ -42,6 +42,7 @@ func defaultObject(page string) settings.PdfObject {
 // kept so existing call sites compile while the engine writes to req.Output.
 func newCommand(t *testing.T, html string, _ string) (*Request, string) {
 	t.Helper()
+
 	dir := t.TempDir()
 
 	path := filepath.Join(dir, "input.html")
@@ -66,6 +67,7 @@ func runPDFWithLog(t *testing.T, req *Request, log io.Writer) []byte {
 	t.Helper()
 
 	var buf bytes.Buffer
+
 	req.Output = &buf
 
 	if err := Run(t.Context(), req, log, nil); err != nil {
@@ -83,6 +85,7 @@ func pageCount(data []byte) int {
 
 func TestRunPDFSinglePageA4(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body><h1>Hello</h1><p>world</p></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 
 	data := runPDF(t, cmd)
@@ -113,6 +116,7 @@ func TestRunPDFMultiPage(t *testing.T) {
 	}
 
 	strB.WriteString("</body></html>")
+
 	cmd, _ := newCommand(t, strB.String(), filepath.Join(t.TempDir(), "out.pdf"))
 
 	data := runPDF(t, cmd)
@@ -123,6 +127,7 @@ func TestRunPDFMultiPage(t *testing.T) {
 
 func TestRunPDFStyleTableImage(t *testing.T) {
 	t.Parallel()
+
 	pngB64 := pngDataURL(t, 12, 12)
 	html := `<html><head><style>
 .box { background-color: #336699; width: 80px; height: 30px; }
@@ -131,6 +136,7 @@ func TestRunPDFStyleTableImage(t *testing.T) {
 <table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>
 <img src="` + pngB64 + `">
 </body></html>`
+
 	cmd, _ := newCommand(t, html, filepath.Join(t.TempDir(), "out.pdf"))
 
 	data := runPDF(t, cmd)
@@ -145,6 +151,7 @@ func TestRunPDFStyleTableImage(t *testing.T) {
 
 func TestRunPDFWebImagesFalse(t *testing.T) {
 	t.Parallel()
+
 	pngB64 := pngDataURL(t, 12, 12)
 	html := `<html><body><p>noimg</p><img src="` + pngB64 + `"></body></html>`
 	cmd, _ := newCommand(t, html, filepath.Join(t.TempDir(), "out.pdf"))
@@ -200,6 +207,7 @@ func TestRunPDFLinkedStylesheet(t *testing.T) {
 		t,
 		`<html><head><link rel="stylesheet" href="style.css"></head><body><div class="box">styled</div></body></html>`,
 		filepath.Join(t.TempDir(), "out.pdf"))
+
 	if err := os.WriteFile(filepath.Join(dir, "style.css"), []byte(".box { background-color: #000000; }"), 0o600); err != nil { //nolint:lll // fixture write
 		t.Fatalf("write css: %v", err)
 	}
@@ -217,6 +225,7 @@ func TestRunPDFScreenOnlyStylesheetExcluded(t *testing.T) {
 		t,
 		`<html><head><link rel="stylesheet" href="screen.css" media="screen"></head><body><div class="box">styled</div></body></html>`, //nolint:lll // long HTML fixture
 		filepath.Join(t.TempDir(), "out.pdf"))
+
 	if err := os.WriteFile(filepath.Join(dir, "screen.css"), []byte(".box { background-color: #000000; }"), 0o600); err != nil { //nolint:lll // fixture write
 		t.Fatalf("write css: %v", err)
 	}
@@ -236,6 +245,7 @@ func TestRunPDFPrintLinkMediaFeatures(t *testing.T) {
 	}
 
 	var log bytes.Buffer
+
 	_ = runPDFWithLog(t, cmd, &log)
 }
 
@@ -347,6 +357,7 @@ func TestRunPDFOutputStdout(t *testing.T) {
 
 func TestRunPDFMissingFile(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body>x</body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Objects[0].Page = filepath.Join(t.TempDir(), "does-not-exist.html")
 	cmd.Output = io.Discard
@@ -369,6 +380,7 @@ func pngDataURL(t *testing.T, width, h int) string {
 	}
 
 	var out bytes.Buffer
+
 	if err := png.Encode(&out, img); err != nil {
 		t.Fatalf("png encode: %v", err)
 	}
@@ -453,6 +465,7 @@ func objectDict(t *testing.T, data []byte, ref int) []byte {
 // semantically instead of by raw object id.
 func pageLabel(t *testing.T, data []byte, pageRef int) string {
 	t.Helper()
+
 	dict := objectDict(t, data, pageRef)
 	mVal := regexp.MustCompile(`/Contents (\d+) 0 R`).FindSubmatch(dict)
 
@@ -494,12 +507,14 @@ func labelsOf(t *testing.T, data []byte) []string {
 
 func TestRunPDFCopiesCollate(t *testing.T) {
 	t.Parallel()
+
 	cmd := newCommandMulti(t,
 		[]string{
 			`<html><body><h1>AAA</h1></body></html>`,
 			`<html><body><h1>BBB</h1></body></html>`,
 		},
 		filepath.Join(t.TempDir(), "out.pdf"))
+
 	cmd.Global.Copies = 2
 	cmd.Global.Collate = true
 	cmd.Global.UseCompression = false // keep content streams searchable
@@ -519,12 +534,14 @@ func TestRunPDFCopiesCollate(t *testing.T) {
 
 func TestRunPDFCopiesNonCollate(t *testing.T) {
 	t.Parallel()
+
 	cmd := newCommandMulti(t,
 		[]string{
 			`<html><body><h1>AAA</h1></body></html>`,
 			`<html><body><h1>BBB</h1></body></html>`,
 		},
 		filepath.Join(t.TempDir(), "out.pdf"))
+
 	cmd.Global.Copies = 2
 	cmd.Global.Collate = false
 	cmd.Global.UseCompression = false
@@ -544,6 +561,7 @@ func TestRunPDFCopiesNonCollate(t *testing.T) {
 
 func TestRunPDFThreeObjects(t *testing.T) {
 	t.Parallel()
+
 	cmd := newCommandMulti(t,
 		[]string{
 			`<html><body><p>one</p></body></html>`,
@@ -562,6 +580,7 @@ func TestRunPDFThreeObjects(t *testing.T) {
 
 func TestRunPDFProgress(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body><p>progress</p></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 
 	var phases []string
@@ -586,6 +605,7 @@ func TestRunPDFProgress(t *testing.T) {
 		"Loading pages (1/1)",
 		"Done",
 	}
+
 	if !slices.Equal(phases, want) {
 		t.Errorf("phases = %v, want %v", phases, want)
 	}
@@ -605,6 +625,7 @@ func TestRunPDFProgress(t *testing.T) {
 
 func TestRunPDFQuiet(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body><p>quiet</p></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Global.Quiet = true
 
@@ -619,6 +640,7 @@ func TestRunPDFQuiet(t *testing.T) {
 
 func TestRunPDFContextCancel(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body><p>cancel</p></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -646,6 +668,7 @@ func TestRunPDFSmartShrinking(t *testing.T) { //nolint:cyclop // zoom verificati
 		filepath.Join(t.TempDir(), "out.pdf"))
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if !bytes.Contains(log.Bytes(), []byte("smart shrinking")) && pageCount(data) < 1 {
@@ -728,6 +751,7 @@ func TestCSSPageSizeAndMargins(t *testing.T) {
 	sheetLetter := &css.Stylesheet{
 		Page: &css.PageStyle{Size: "letter", Margin: "1in"},
 	}
+
 	geom := applyCSSPageMargins(initGeom, []*css.Stylesheet{sheetLetter})
 
 	if geom.pageW != 612 || geom.pageH != 792 {
@@ -742,6 +766,7 @@ func TestCSSPageSizeAndMargins(t *testing.T) {
 	sheetInvalid := &css.Stylesheet{
 		Page: &css.PageStyle{Size: "not-a-valid-size-name-xyz"},
 	}
+
 	geom2 := applyCSSPageMargins(initGeom, []*css.Stylesheet{sheetInvalid})
 
 	if geom2.pageW != initGeom.pageW || geom2.pageH != initGeom.pageH {
@@ -752,6 +777,7 @@ func TestCSSPageSizeAndMargins(t *testing.T) {
 	sheetCustom := &css.Stylesheet{
 		Page: &css.PageStyle{Size: "4in 6in"},
 	}
+
 	geom3 := applyCSSPageMargins(initGeom, []*css.Stylesheet{sheetCustom})
 
 	if geom3.pageW != 288 || geom3.pageH != 432 {
@@ -824,6 +850,7 @@ func TestConvertPDFVersion(t *testing.T) {
 	cmdBad.Global.PdfVersion = "invalid"
 
 	var bufBad bytes.Buffer
+
 	cmdBad.Output = &bufBad
 	errBad := Run(t.Context(), cmdBad, io.Discard, nil)
 
@@ -991,6 +1018,7 @@ func TestPDFProfileConvertIntegration(t *testing.T) {
 	// 1. --pdf-profile a3a-ua1 implies PDF 1.7 and produces compliant PDF
 	htmlDual := "<html><head><title>Compliance Document</title></head>" +
 		"<body><h1>Compliance Document</h1><p>Dual Profile A-3a + UA-1</p></body></html>"
+
 	cmdDual, _ := newCommand(t, htmlDual, "")
 	cmdDual.Global.Title = "Compliance Document"
 	cmdDual.Global.PdfProfile = profileA3aUA1
@@ -1012,6 +1040,7 @@ func TestPDFProfileConvertIntegration(t *testing.T) {
 	// 3. --pdf-profile ua1 produces PDF 1.7
 	htmlUA1 := "<html><head><title>Accessible Document</title></head>" +
 		"<body><h1>Accessible Document</h1><p>PDF/UA-1</p></body></html>"
+
 	cmdUA1, _ := newCommand(t, htmlUA1, "")
 	cmdUA1.Global.Title = "Accessible Document"
 	cmdUA1.Global.PdfProfile = "ua1"

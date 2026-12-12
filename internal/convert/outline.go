@@ -130,12 +130,33 @@ func docLang(root *html.Node) string {
 // matches them against the layout locations. Page stays object-local (from
 // Lookup); DocPage is filled once in flatHeadings. Objects opted out of the
 // outline (UseOutline/IncludeInOutline false) are dropped here.
-func collectObjectHeadings(root *html.Node, res *layout.Result, obj settings.PdfObject) []*outline.Heading {
+func collectObjectHeadings(
+	root *html.Node, res *layout.Result, obj settings.PdfObject, styles map[*html.Node]*layout.ResolvedStyle,
+) []*outline.Heading {
 	if !obj.UseOutline || !obj.IncludeInOutline {
 		return nil
 	}
 
-	hsVal := outline.CollectHeadings(root)
+	hsVal := outline.CollectHeadingsWithProps(root, func(node *html.Node) outline.BookmarkProps {
+		resolvedStyle := styles[node]
+		if resolvedStyle == nil {
+			return outline.BookmarkProps{} //nolint:exhaustruct // unset sentinel
+		}
+
+		props := outline.BookmarkProps{ //nolint:exhaustruct // OpenSet resolved below
+			Label:    resolvedStyle.BookmarkLabel,
+			LabelSet: resolvedStyle.BookmarkLabel != "",
+			Open:     resolvedStyle.BookmarkState != "closed",
+			OpenSet:  true,
+		}
+		if resolvedStyle.BookmarkLevel >= 0 {
+			props.Level = resolvedStyle.BookmarkLevel
+			props.LevelSet = true
+		}
+
+		return props
+	})
+
 	hsVal = outline.Lookup(hsVal, res.Locations)
 
 	if len(hsVal) == 0 {
@@ -214,9 +235,8 @@ func bodyStateFor(bodies []*objectState, page int) *objectState {
 // every painted h1-h6, so equal-length lists align positionally and unequal
 // lists align by page identity. Outline items and TOC link structure
 // destinations share this one rule.
-//
-//nolint:lll // alignment helper signature
-func headingStructIdentity(doc *pdf.Document, bodies []*objectState, tocTotal int) map[*outline.Heading]*pdf.StructElem {
+func headingStructIdentity(doc *pdf.Document, bodies []*objectState,
+	tocTotal int) map[*outline.Heading]*pdf.StructElem {
 	if doc == nil {
 		return nil
 	}
@@ -326,7 +346,7 @@ func emitOutline(doc *pdf.Document, tree *outline.Node, bodies []*objectState, t
 
 	conv = func(num *outline.Node) *pdf.Outline {
 		hVal := num.Heading
-		obj := &pdf.Outline{Title: hVal.Title} //nolint:exhaustruct // intentional zero-value fields
+		obj := &pdf.Outline{Title: hVal.Title, Closed: !hVal.Open} //nolint:exhaustruct // intentional zero-value fields
 
 		docPage := hVal.DocPage
 		if stVal := bodyStateFor(bodies, docPage); stVal != nil {
@@ -335,6 +355,7 @@ func emitOutline(doc *pdf.Document, tree *outline.Node, bodies []*objectState, t
 			loc := layout.ElementLocation{ //nolint:exhaustruct // intentional zero-value fields
 				Page: locPage, X: hVal.X, Y: hVal.Y, W: hVal.W, H: hVal.H,
 			}
+
 			obj.X, obj.Y = stVal.geom.pdfXY(loc)
 		}
 

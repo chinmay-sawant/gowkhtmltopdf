@@ -272,7 +272,7 @@ html, body { margin: 0; padding: 0; }
 		}
 	})
 
-	t.Run("baseline", func(t *testing.T) {
+	t.Run(namedFlowKeywordBaseline, func(t *testing.T) {
 		t.Parallel()
 
 		// Chromium's expectations from the same source file: an empty baseline

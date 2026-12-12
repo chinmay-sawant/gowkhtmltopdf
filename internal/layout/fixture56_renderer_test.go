@@ -1,5 +1,5 @@
 //nolint:all
-//nolint:wsl,nlreturn,varnamelen,lll // fixture assertions inspect layout internals
+//nolint:wsl,nlreturn,lll // fixture assertions inspect layout internals
 package layout
 
 import (
@@ -326,7 +326,7 @@ func TestFixture56RendererSeams(t *testing.T) { //nolint:maintidx,paralleltest /
 
 	for _, node := range details {
 		boxNode := fixture56BoxByNode(res.root, node)
-		if _, open := node.Attrs["open"]; open {
+		if _, open := node.Attrs[emphasisStyleOpen]; open {
 			if boxNode == nil || len(boxNode.children) < 2 {
 				t.Fatalf("open details lost content: attrs=%v box=%+v", node.Attrs, boxNode)
 			}
@@ -974,7 +974,7 @@ func TestFixture56D04ACLMatrixDebug(t *testing.T) { //nolint:paralleltest // fix
 		}
 		t.Logf("%s row3=%.2f row4=%.2f h=%.2f ops=[%d,%d] geometry=[%d,%d %.2f..%.2f] pages=%d/%d", label, prev.y, row.y, row.height, row.opStart, row.opEnd, first, last, top, bottom, layoutOut, hi)
 	}
-	logRows("initial")
+	logRows(resetInitial)
 	for range 10 {
 		if !beforeAlways(res, contentH) {
 			break

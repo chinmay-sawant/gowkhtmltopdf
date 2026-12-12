@@ -1,4 +1,4 @@
-//nolint:cyclop,varnamelen,wsl // test-only parser
+//nolint:cyclop,wsl // test-only parser
 package pdf
 
 import (

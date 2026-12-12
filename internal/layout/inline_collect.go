@@ -9,6 +9,10 @@ import (
 )
 
 const (
+	iframeElementName = "iframe"
+)
+
+const (
 	inlineMeasureWidth     = 1 << 30
 	defaultLineHeightRatio = 1.2
 )
@@ -202,8 +206,6 @@ func (e *engine) collectInlineNode(node *html.Node, out *[]inlineItem) {
 }
 
 // collectInlineText flattens one text node under its white-space mode.
-//
-//nolint:cyclop // whitespace, writing-mode, and inline decoration are one collection pass
 func (e *engine) collectInlineText(node *html.Node, sty ResolvedStyle, out *[]inlineItem) {
 	if sty.Display == cssDisplayNone {
 		return
@@ -247,9 +249,7 @@ func (e *engine) collectInlineText(node *html.Node, sty ResolvedStyle, out *[]in
 		return
 	}
 
-	for idx := start; idx < len(*out); idx++ {
-		e.enableInlineChrome(&(*out)[idx])
-	}
+	e.markInlineChrome(node, out, start)
 }
 
 func isVerticalWritingMode(mode string) bool {
@@ -262,6 +262,8 @@ func isVerticalWritingMode(mode string) bool {
 // display value is inline; that box already owns its padding, background, and
 // border. Painting inline chrome for its text would emit a second rounded
 // frame and inflate the item's measured size.
+//
+//nolint:cyclop // inlineChromeApplies keeps its decision branches together
 func (e *engine) inlineChromeApplies(node *html.Node) bool {
 	parent := node.Parent
 	if parent == nil || parent.Type != html.ElementNode {
@@ -269,7 +271,9 @@ func (e *engine) inlineChromeApplies(node *html.Node) bool {
 	}
 
 	pStyle := e.stylePtr(parent)
-	if pStyle.Display != cssDisplayInline || pStyle.Position != "static" || isVerticalWritingMode(pStyle.WritingMode) {
+	if pStyle.Display != cssDisplayInline ||
+		(pStyle.Position != positionStatic && pStyle.Position != positionRelative) ||
+		isVerticalWritingMode(pStyle.WritingMode) {
 		return false
 	}
 
@@ -536,14 +540,43 @@ func (e *engine) preserveTrailingGap(node *html.Node, out *[]inlineItem) {
 	item.w = e.inlineTextWidth(item.text, e.stylePtr(node), item.chrome)
 }
 
-// collectInlineElement flattens one element node into inline items.
+// collectInlineElement flattens one element node into inline items and
+// applies the wrap-before / wrap-after line breaks and the wrap-inside
+// glue flags around its items (flow_wrap_wire.go).
 func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[]inlineItem) {
+	if strings.EqualFold(sty.WrapBefore, namedFlowKeywordLine) {
+		*out = append(*out, inlineItem{forceBreak: true}) //nolint:exhaustruct // intentional zero fields
+	}
+
+	start := len(*out)
+
+	e.collectInlineElementInner(node, sty, out)
+
+	if hasFlowWrapProps(&sty) {
+		e.applyFlowWrapFlags(&sty, *out, start)
+	}
+
+	if strings.EqualFold(sty.WrapAfter, namedFlowKeywordLine) {
+		*out = append(*out, inlineItem{forceBreak: true}) //nolint:exhaustruct // intentional zero fields
+	}
+}
+
+// collectInlineElementInner is the unwrapped element collection.
+//
+//nolint:cyclop,funlen // collectInlineElementInner keeps its decision branches together
+func (e *engine) collectInlineElementInner(node *html.Node, sty ResolvedStyle, out *[]inlineItem) {
 	if sty.Display == cssDisplayNone {
 		return
 	}
 
 	if node.Name == cssTagBR {
 		*out = append(*out, inlineItem{forceBreak: true}) //nolint:exhaustruct // intentional zero fields
+
+		return
+	}
+
+	if node.Name == wordSpaceTagWBR {
+		e.collectWbr(node, &sty, out)
 
 		return
 	}
@@ -560,9 +593,27 @@ func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[
 		return
 	}
 
+	if node.Name == iframeElementName {
+		e.collectInlineBlockItem(node, sty, out)
+
+		return
+	}
+
+	if node.Name == "math" {
+		e.collectMathItem(node, sty, out)
+
+		return
+	}
+
 	if sty.Display == cssDisplayInlineBlock || sty.Display == displayInlineFlex ||
 		sty.Display == displayInlineGrid {
 		e.collectInlineBlockItem(node, sty, out)
+
+		return
+	}
+
+	if node.Name == rubyElementName {
+		e.collectRubyElement(node, sty, out)
 
 		return
 	}
@@ -583,6 +634,22 @@ func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[
 			img: true, w: cblock.w, h: cblock.height, style: e.stylePtr(node),
 			blockBox: cblock, opStart: opStart, opEnd: opEnd,
 		})
+		e.noteInlineBaselineSource(&(*out)[len(*out)-1])
+	}
+}
+
+// stampInlineRelative adds the element's position:relative paint offset
+// to relDX/relDY of items[start:] (see relativeInsetDelta). Static and
+// other positions stamp nothing, so the common path stays free.
+func (e *engine) stampInlineRelative(items []inlineItem, start int, sty ResolvedStyle) {
+	deltaX, deltaY := e.relativeInsetDelta(sty, e.inlineCBW, e.containingBlockHeight())
+	if deltaX == 0 && deltaY == 0 {
+		return
+	}
+
+	for i := start; i < len(items); i++ {
+		items[i].relDX += deltaX
+		items[i].relDY += deltaY
 	}
 }
 
@@ -601,6 +668,7 @@ func (e *engine) collectImageItem(node *html.Node, sty ResolvedStyle, out *[]inl
 		marginL:  e.scalePt(sty.MarginLeft),
 		marginR:  e.scalePt(sty.MarginRight),
 	})
+	e.stampInlineRelative(*out, len(*out)-1, sty)
 }
 
 // collectInlineBlockItem lays out a display:inline-block element at its
@@ -617,6 +685,8 @@ func (e *engine) collectInlineBlockItem(node *html.Node, sty ResolvedStyle, out 
 			blockBox: cblock, opStart: opStart, opEnd: opEnd,
 			marginL: e.scalePt(sty.MarginLeft), marginR: e.scalePt(sty.MarginRight),
 		})
+		e.stampInlineRelative(*out, len(*out)-1, sty)
+		e.noteInlineBaselineSource(&(*out)[len(*out)-1])
 	}
 }
 
@@ -655,6 +725,8 @@ func (e *engine) collectInlineSpan(node *html.Node, sty ResolvedStyle, out *[]in
 		}
 	}
 
+	e.stampInlineRelative(*out, before, sty)
+
 	// The element's own unicode-bidi value orders the items it collected,
 	// including text in nested elements that declare no scope of their own.
 	e.applyBidiScope(sty, *out, before)
@@ -664,7 +736,7 @@ func (e *engine) collectInlineSpan(node *html.Node, sty ResolvedStyle, out *[]in
 // image item for url() content, otherwise a decorated text item.
 func (e *engine) appendPseudoItem(node *html.Node, sty ResolvedStyle, pseudo string, out *[]inlineItem) {
 	if src := e.pseudoContentURL(node, pseudo); src != "" {
-		if ref := e.resolveImage(src); ref != nil && ref.data != nil {
+		if ref := e.resolveImageWith(src, sty.LinkParameters); ref != nil && ref.data != nil {
 			e.appendPseudoImage(node, sty, pseudo, ref, out)
 
 			return
@@ -813,6 +885,7 @@ func (e *engine) nestedBlockHChrome(node *html.Node) float64 {
 func availWForInline() float64 { return inlineMeasureWidth }
 
 func (e *engine) textItem(text string, style *ResolvedStyle) inlineItem {
+	text = transformWordSpaceText(text, style)
 	textWidth := e.measureTextFace(transformInlineText(text, style.TextTransform), style)
 	lineHeight := lineHeightOf(style) * e.scale
 
@@ -1200,12 +1273,13 @@ func sameInlineStyle(acc, boxN *ResolvedStyle) bool {
 		acc.VerticalAlignShift == boxN.VerticalAlignShift
 }
 
-func lineHeightOf(st *ResolvedStyle) float64 {
-	if st.LineHeight > 0 {
-		return st.LineHeight
+func lineHeightOf(style *ResolvedStyle) float64 {
+	height := defaultLineHeightRatio * style.FontSize
+	if style.LineHeight > 0 {
+		height = style.LineHeight
 	}
 
-	return defaultLineHeightRatio * st.FontSize
+	return draftLineHeightStepped(style, height)
 }
 
 func borderPaint(side border) float64 {

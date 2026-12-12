@@ -97,6 +97,7 @@ func TestBuildBodyIDIndexKeepsLaterDuplicate(t *testing.T) {
 			links:   nil,
 		},
 	}
+
 	later := &objectState{
 		navigation: bodyNavigation{
 			ids: map[string]layout.ElementLocation{

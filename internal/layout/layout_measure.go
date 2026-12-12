@@ -140,6 +140,12 @@ func (e *engine) measureCellMinMax(node *html.Node, style ResolvedStyle) (float6
 		maxW = minW
 	}
 
+	minW = e.compressedMinContentWidth(style, minW)
+	// Vertical block axis (physical width) compression, the width
+	// half of min_intrinsic_vertical.go. Self-gates on vertical
+	// writing, so horizontal measures are unchanged.
+	minW = e.compressedMinContentWidthVertical(style, minW)
+
 	return minW, maxW
 }
 
@@ -390,6 +396,12 @@ func (m *cellMeasure) measureElement(nodeN *html.Node, childCS ResolvedStyle, no
 		m.lineW = specifiedBlockOuterWidth(m.engine, childCS)
 		m.flushLine()
 
+		return
+	}
+	if m.measureCompressedMinIntrinsic(nodeN, childCS, nowrap) {
+		return
+	}
+	if m.measureCompressedMinIntrinsicVertical(nodeN, childCS, nowrap) {
 		return
 	}
 	m.walkBlockChildren(nodeN, childCS, nowrap, blockish)
@@ -795,7 +807,7 @@ func (e *engine) measureImageWidth(n *html.Node, st ResolvedStyle) float64 {
 		return 0
 	}
 
-	return e.usedImageSize(n, st, e.resolveImage(n.Attribute("src"))).w
+	return e.usedImageSize(n, st, e.resolveImageWith(n.Attribute("src"), st.LinkParameters)).w
 }
 
 // measureLargestImageWidth walks n for the widest descendant <img>.

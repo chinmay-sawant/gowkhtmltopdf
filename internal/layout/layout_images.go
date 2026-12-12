@@ -254,7 +254,7 @@ func imageOrientationFor(style ResolvedStyle, ref *imageRef) (float64, bool, boo
 		quarters, mirror := exifOrientationTransform(orientation)
 
 		return float64(quarters * degreesQuarterTurn), mirror, true
-	case "none": //nolint:goconst // fontOpticalNone is font-specific; none is the shared CSS keyword
+	case "none":
 		return 0, false, false
 	default:
 		mirror := strings.HasSuffix(style.ImageOrientation, " flip")
@@ -397,7 +397,7 @@ func (e *engine) buildImage(node *html.Node, sty ResolvedStyle, posX, posY float
 	boxNode := &box{ //nolint:exhaustruct // intentional zero fields
 		node: node, style: e.stylePtr(node), kind: boxKindReplaced, x: posX, y: posY,
 	}
-	boxNode.img = e.resolveImage(node.Attribute("src"))
+	boxNode.img = e.resolveImageWith(node.Attribute("src"), sty.LinkParameters)
 	size := e.usedImageSize(node, sty, boxNode.img)
 	// The paint copy carries orientation and object-view-box pixels; sizing
 	// above uses the original ref so the element keeps its intrinsic box.
@@ -425,14 +425,14 @@ func (e *engine) buildImage(node *html.Node, sty ResolvedStyle, posX, posY float
 	// Paint replaced images that are not deferred to the inline line box.
 	// collectImageItem passes paint=false so emitInlineImage owns placement
 	// (including display:block thumbs nested in inline <a href>).
-	if paint {
+	if paint && !hidesPaint(&sty) {
 		e.paintReplacedImage(boxNode, sty, posX, posY, size, thumbImg, borderL, padL, borderT, padT)
 	}
 
 	return boxNode
 }
 
-//nolint:cyclop // replaced image layout with border, padding and thumbnail handling
+//nolint:cyclop,funlen // replaced image layout with border, padding and thumbnail handling
 func (e *engine) paintReplacedImage(
 	boxNode *box, sty ResolvedStyle, posX, posY float64,
 	size imageUsedSize, thumbImg bool,
@@ -444,7 +444,8 @@ func (e *engine) paintReplacedImage(
 
 	inlineLevel := sty.Display == cssDisplayInline || sty.Display == cssDisplayInlineBlock ||
 		sty.Display == displayInlineFlex || sty.Display == displayInlineGrid || sty.Display == ""
-	if sty.Float == cssDisplayNone && inlineLevel && !e.isGridOrFlexItem(boxNode.node) {
+	if sty.Float == cssDisplayNone && !isOutOfFlowPosition(sty.Position) && inlineLevel &&
+		!e.isGridOrFlexItem(boxNode.node) {
 		return
 	}
 
@@ -469,20 +470,31 @@ func (e *engine) paintReplacedImage(
 	}
 
 	intrinsicW, intrinsicH := replacedIntrinsicPt(e, sty, boxNode.img)
-	fitX, fitY, fitW, fitH := applyObjectFitToPaint(sty, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH)
+	imgData, isJPEG, pixW, pixH, fitX, fitY, fitW, fitH := objectFitCroppedPaint(
+		sty, imgData, isJPEG, boxNode.img.w, boxNode.img.h, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH,
+	)
 
-	imgData, isJPEG = applyPaintClipPathMask(
+	imgData, isJPEG = e.applyPaintClipPathMask(
 		sty, imgData, isJPEG, fitX, fitY, fitW, fitH, posX, posY, boxNode.w, boxNode.height,
 	)
 
-	e.add((Op{ //nolint:exhaustruct // intentional zero fields
-		Kind:   OpImage,
-		X:      fitX,
-		Y:      fitY,
-		W:      fitW,
-		H:      fitH,
-		IsJPEG: isJPEG,
-	}).withImage(imgData, boxNode.img.w, boxNode.img.h, alt))
+	if masked := maskObjectViewBoxShape(imgData, sty.ObjectViewBox, sty.FontSize,
+		fitX, fitY, fitW, fitH, fitX, fitY, fitW, fitH); masked != nil {
+		imgData, isJPEG = masked, false
+	}
+
+	// A fully hidden fitted image (object-position pushed it outside the
+	// content box) comes back with nil data and emits no image op.
+	if len(imgData) > 0 {
+		e.add((Op{ //nolint:exhaustruct // intentional zero fields
+			Kind:   OpImage,
+			X:      fitX,
+			Y:      fitY,
+			W:      fitW,
+			H:      fitH,
+			IsJPEG: isJPEG,
+		}).withImage(imgData, pixW, pixH, alt).withImageRendering(sty.ImageRendering))
+	}
 
 	if thumbImg {
 		e.emitThumbImageBottomSeparator(sty, posX, posY, size.w, size.h)
@@ -490,20 +502,28 @@ func (e *engine) paintReplacedImage(
 		return
 	}
 
-	e.prependChrome(len(e.ops)-1, boxNode, sty, posX, posY, boxNode.w, boxNode.height)
+	chromeAt := len(e.ops) - 1
+	if len(imgData) == 0 {
+		chromeAt = len(e.ops)
+	}
+
+	e.prependChrome(chromeAt, boxNode, sty, posX, posY, boxNode.w, boxNode.height)
 }
 
 // applyPaintClipPathMask masks paint bytes with sty's clip-path shape when one
 // parses and the mask succeeds. Unsupported or invalid values and mask
-// failures return the bytes unchanged.
-func applyPaintClipPathMask(
+// failures return the bytes unchanged. A url(#id) reference settles here
+// against the same-document <clipPath> (clip_path_url.go).
+func (e *engine) applyPaintClipPathMask(
 	sty ResolvedStyle, imgData []byte, isJPEG bool,
 	fitX, fitY, fitW, fitH, refX, refY, refW, refH float64,
 ) ([]byte, bool) {
-	clipShape, ok := parseClipPathShape(sty.ClipPath, sty.FontSize)
+	clipShape, ok := e.clipShapeForStyle(sty, refW, refH)
 	if !ok {
 		return imgData, isJPEG
 	}
+
+	clipShape = withClipRule(clipShape, sty.ClipRule)
 
 	masked := maskImageWithClipPath(
 		imgData, clipShape, fitX, fitY, fitW, fitH, refX, refY, refW, refH,

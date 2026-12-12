@@ -25,7 +25,7 @@ func TestRadiusSlash(t *testing.T) {
 	assertCornerRadiusXY(t, slash.BorderRadiusBottomRight, slash.BorderRadiusBottomRightY, 10, 5, "slash BR")
 	assertCornerRadiusXY(t, slash.BorderRadiusBottomLeft, slash.BorderRadiusBottomLeftY, 10, 5, "slash BL")
 
-	circle := styleByClass(t, styles, "circle")
+	circle := styleByClass(t, styles, listStyleCircle)
 	if !near(circle.BorderRadius, 8) {
 		t.Fatalf("circular shorthand BorderRadius = %.3f, want 8", circle.BorderRadius)
 	}
@@ -65,7 +65,7 @@ func TestRadiusEllipticalLonghand(t *testing.T) {
 	space := styleByClass(t, styles, "space")
 	assertCornerRadiusXY(t, space.BorderRadiusTopRight, space.BorderRadiusTopRightY, 8, 4, "longhand space")
 
-	round := styleByClass(t, styles, "round")
+	round := styleByClass(t, styles, cornerShapeKeywordRound)
 	if !near(round.BorderRadiusBottomRight, 6) {
 		t.Fatalf("circular longhand X = %.3f, want 6", round.BorderRadiusBottomRight)
 	}

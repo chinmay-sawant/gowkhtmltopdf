@@ -12,7 +12,7 @@ import "strings"
 const (
 	containValueNone     = "none"
 	containValueStrict   = "strict"
-	containValueContent  = "content"
+	containValueContent  = fieldSizingContent
 	containKeywordSize   = "size"
 	containKeywordLayout = "layout"
 	containKeywordPaint  = "paint"
@@ -45,7 +45,7 @@ func applyContainmentProps(
 	switch prop {
 	case "contain":
 		return applyContainKeyword(style, val)
-	case "contain-intrinsic-size":
+	case propContainIntrinsicSize:
 		width, height, ok := parseContainIntrinsicSizes(val, fsize, 2)
 		if !ok {
 			return false
@@ -55,15 +55,15 @@ func applyContainmentProps(
 		style.ContainIntrinsicHeight = height
 
 		return true
-	case "contain-intrinsic-width":
+	case propContainIntrinsicWidth:
 		return applyContainIntrinsicAxis(&style.ContainIntrinsicWidth, val, fsize)
-	case "contain-intrinsic-height":
+	case propContainIntrinsicHeight:
 		return applyContainIntrinsicAxis(&style.ContainIntrinsicHeight, val, fsize)
-	case "contain-intrinsic-block-size":
+	case propContainIntrinsicBlock:
 		return applyContainIntrinsicAxis(&style.ContainIntrinsicBlockSize, val, fsize)
-	case "contain-intrinsic-inline-size":
+	case propContainIntrinsicInl:
 		return applyContainIntrinsicAxis(&style.ContainIntrinsicInlineSize, val, fsize)
-	case "content-visibility":
+	case propContentVisibility:
 		switch val {
 		case contentVisibilityVisible, contentVisibilityAuto, contentVisibilityHidden:
 			style.ContentVisibility = val

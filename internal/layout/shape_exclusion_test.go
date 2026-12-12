@@ -203,7 +203,7 @@ func TestShapeOutsideApplyParsesBasicShapes(t *testing.T) {
 		t.Fatalf("c shape-outside=%q", cStyle.ShapeOutside)
 	}
 
-	if dStyle.ShapeOutside != shapeOutsideNone {
-		t.Fatalf("polygon must stay unsupported (initial), got %q", dStyle.ShapeOutside)
+	if dStyle.ShapeOutside != "polygon(0 0, 100% 0, 100% 100%)" {
+		t.Fatalf("d shape-outside=%q, want canonical polygon", dStyle.ShapeOutside)
 	}
 }

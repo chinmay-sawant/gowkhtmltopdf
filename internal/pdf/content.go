@@ -7,6 +7,8 @@ import (
 	"maps"
 	"strconv"
 	"strings"
+
+	"github.com/go-text/typesetting/shaping"
 )
 
 // errContentNoDocument rejects a transparency group on a Content that was
@@ -36,6 +38,8 @@ type Content struct {
 	opacity     float64            // 0 disables the shared /opacity state
 	alphaUses   map[string]float64 // group-buffer resource name -> /CA //ca value
 	blendUses   map[string]string  // resource name -> PDF blend mode name
+	softMasks   map[string]objRef  // sm resource name -> soft-mask /G form ref (lazy)
+	softMaskSeq int                // next sm resource suffix
 	markedDepth int                // tracks nesting of BDC/EMC blocks
 	formSeq     int                // next Fm form resource suffix
 	doc         *Document
@@ -50,6 +54,8 @@ type imageResource struct {
 type imageDedupKey struct {
 	digest    [32]byte
 	grayscale bool
+	// interpolate: 0 omit, 1 false, 2 true (image-rendering).
+	interpolate uint8
 }
 
 var pdfBlendModes = map[string]string{ //nolint:gochecknoglobals // immutable CSS-to-PDF mode mapping
@@ -178,6 +184,8 @@ func cloneContent(cur *Content) *Content {
 		opacity:     cur.opacity,
 		alphaUses:   maps.Clone(cur.alphaUses),
 		blendUses:   cloneStringMap(cur.blendUses),
+		softMasks:   maps.Clone(cur.softMasks),
+		softMaskSeq: cur.softMaskSeq,
 		markedDepth: cur.markedDepth,
 		formSeq:     cur.formSeq,
 		doc:         cur.doc,
@@ -374,6 +382,14 @@ func (c *Content) BeginTransparencyGroup() *Content {
 // the fonts, images, nested forms, and ExtGStates the buffered operators
 // actually used.
 func (c *Content) EndTransparencyGroup(group *Content, blendMode string, bbox [4]float64) error {
+	return c.endTransparencyGroup(group, blendMode, bbox, "")
+}
+
+// endTransparencyGroup is the shared form-end path. When softMaskName
+// is non-empty it is applied with gs immediately after Save, so the
+// masked variant wraps the blend-mode gs and the form Do in one
+// q ... Q pair. The empty name keeps the original emission order.
+func (c *Content) endTransparencyGroup(group *Content, blendMode string, bbox [4]float64, softMaskName string) error {
 	if c == nil || group == nil {
 		return nil
 	}
@@ -389,6 +405,12 @@ func (c *Content) EndTransparencyGroup(group *Content, blendMode string, bbox [4
 	c.imageUses[name] = ref.String()
 
 	c.Save()
+
+	if softMaskName != "" {
+		c.buf.WriteString("/")
+		c.buf.WriteString(softMaskName)
+		c.buf.WriteString(" gs\n")
+	}
 
 	if pdfName, ok := pdfBlendModes[strings.ToLower(strings.TrimSpace(blendMode))]; ok && pdfName != "Normal" {
 		c.SetBlendMode(blendMode)
@@ -527,6 +549,17 @@ func (c *Content) SetCharSpacing(spacing float64) {
 	c.writePDFNums(" Tc\n", 1, spacing, 0, 0, 0, 0, 0)
 }
 
+// SetHorizontalScaling sets the horizontal scaling percent for the active
+// text object (Tz). 100 is the PDF default; callers that scale one run
+// must restore 100 after it, since Tz is text state and persists.
+func (c *Content) SetHorizontalScaling(percent float64) {
+	if percent <= 0 {
+		return
+	}
+
+	c.writePDFNums(" Tz\n", 1, percent, 0, 0, 0, 0, 0)
+}
+
 // TextNextLine moves to the next line (TL).
 func (c *Content) TextNextLine() { c.buf.WriteString("T*\n") }
 
@@ -564,29 +597,18 @@ func (c *Content) TextShowLanguageFeatures(text, lang, featureSettings string) {
 	feats := ParseFontFeatureSettings(featureSettings)
 	hasFeats := len(feats) > 0
 
-	// Pure-ASCII text is untouched by shaping (no RTL/combining/CJK
-	// features) and never needs Type0, so skip the decision passes below
-	// and go straight to the simple emitter. A language override or explicit
-	// OpenType feature opts back in: GSUB/GPOS may rewrite even ASCII runs.
-	ascii := lang == "" && !hasFeats
-
-	if ascii {
-		for i := range len(text) {
-			if text[i] > asciiMax {
-				ascii = false
-
-				break
-			}
-		}
-	}
-
-	if ascii {
+	if isPureASCIIText(text, lang, hasFeats) {
 		c.textShowSimple(text)
 
 		return
 	}
 
 	fnt := c.fontFiles[c.curFont]
+
+	if c.emitShapedText(text, fnt, feats, lang, hasFeats) {
+		return
+	}
+
 	// PDF emission needs the shaped text only. ShapeRun also computes per-rune
 	// advances for the raster adapter, which is unnecessary here and creates
 	// two slices for every text operator.
@@ -604,6 +626,383 @@ func (c *Content) TextShowLanguageFeatures(text, lang, featureSettings string) {
 	if c.curFont != base {
 		c.SetFont(base, c.curSize)
 	}
+}
+
+// isPureASCIIText reports whether shaping cannot change the text: pure-ASCII
+// text is untouched by shaping (no RTL/combining/CJK features) and never
+// needs Type0, so the caller goes straight to the simple emitter. A language
+// override or explicit OpenType feature opts back in: GSUB/GPOS may rewrite
+// even ASCII runs.
+func isPureASCIIText(text, lang string, hasFeats bool) bool {
+	if lang != "" || hasFeats {
+		return false
+	}
+
+	for idx := range len(text) {
+		if text[idx] > asciiMax {
+			return false
+		}
+	}
+
+	return true
+}
+
+// emitShapedText tries the shaped glyph paths for a featured or
+// language-tagged run. Featured runs emit shaped glyphs with TJ adjustments
+// so painted positions match the shaped measure advances (kern pairs,
+// numeric substitutions). Glyphs that cannot round-trip (a ligature or
+// substituted glyph with no reverse-cmap rune) still carry shaped advances,
+// so the source forms paint with TJ adjustments and following glyphs land
+// at the shaped positions instead of the default advances. It reports
+// false when neither path applies, leaving the caller on the string path.
+func (c *Content) emitShapedText(
+	text string, fnt *Font, feats []shaping.FontFeature, lang string, hasFeats bool,
+) bool {
+	if !(hasFeats || lang != "") || fnt == nil {
+		return false
+	}
+
+	if c.emitShapedGlyphs(text, fnt, feats, lang) {
+		return true
+	}
+
+	return c.emitShapedAdvanceFallback(text, fnt, feats, lang)
+}
+
+// shapedTJAdjustmentDue reports whether a glyph adjustment is worth
+// emitting in a TJ array: a final adjustment only moves something when
+// another group follows in the same text object (trailing).
+func shapedTJAdjustmentDue(idx, glyphCount int, trailing bool, adj float64) bool {
+	return (idx+1 < glyphCount || trailing) && shapedTJWorth(adj)
+}
+
+// shapedTJWorth reports whether a TJ adjustment exceeds shaping
+// quantization noise (see shapedTJMin).
+func shapedTJWorth(adj float64) bool {
+	return adj > shapedTJMin || adj < -shapedTJMin
+}
+
+// emitShapedGlyphGroups paints same-mode glyph groups in order. Consecutive
+// glyphs with the same simple/Type0 mode form one group; trailing reports
+// that another group follows, for the last glyph adjustment of the group.
+func (c *Content) emitShapedGlyphGroups(glyphs []ShapedGlyph, adjs []float64, base string) {
+	for start := 0; start < len(glyphs); {
+		type0 := shapedGlyphType0(glyphs[start].Rune)
+		end := start + 1
+
+		for end < len(glyphs) && shapedGlyphType0(glyphs[end].Rune) == type0 {
+			end++
+		}
+
+		c.emitShapedGlyphGroup(glyphs[start:end], adjs[start:end], type0, base, end < len(glyphs))
+		start = end
+	}
+}
+
+// shapedTJMin is the smallest TJ adjustment (PDF thousandths of an em)
+// worth emitting. Smaller deltas are below shaping quantization noise.
+const shapedTJMin = 0.01
+
+// emitShapedGlyphs paints text from real shaped glyphs. Consecutive
+// glyphs with the same simple/Type0 mode form one run; a run whose shaped
+// advances differ from the emitted runes' default advances goes out as a
+// TJ array with per-glyph adjustments, otherwise as the usual Tj string.
+// It reports false when any glyph cannot round-trip through the reverse
+// cmap (no Unicode for the glyph, or a rune the face lacks), leaving the
+// caller on the existing string path. A multi-rune cluster whose glyph
+// does have a reverse-cmap rune (the ffi ligature at U+FB03 on DejaVu)
+// emits that rune, matching the string path glyph for glyph; only the
+// TJ adjustments are added. The painted glyph for a substituted advance
+// (tabular numerals) is the reverse-cmap glyph; the TJ adjustment
+// carries the shaped advance.
+func (c *Content) emitShapedGlyphs(text string, fnt *Font, feats []shaping.FontFeature, lang string) bool {
+	if c.curSize <= 0 || text == "" {
+		return false
+	}
+
+	glyphs, glyphsOK := ShapeGlyphsWithFeaturesLanguage(text, fnt, c.curSize, feats, lang)
+	if !glyphsOK {
+		return false
+	}
+
+	adjs, adjsOK := shapedGlyphAdjustments(glyphs, fnt, c.curSize)
+	if !adjsOK {
+		return false
+	}
+
+	base := strings.TrimSuffix(c.curFont, "_u")
+
+	c.emitShapedGlyphGroups(glyphs, adjs, base)
+
+	if c.curFont != base {
+		c.SetFont(base, c.curSize)
+	}
+
+	return true
+}
+
+// shapedGlyphAdjustments builds the per-glyph TJ adjustments for shaped
+// glyphs: default advance minus shaped advance, in PDF thousandths of an
+// em. It reports false when any glyph cannot round-trip through the
+// reverse cmap (no Unicode, a negative advance, or a rune the face lacks).
+func shapedGlyphAdjustments(glyphs []ShapedGlyph, fnt *Font, size float64) ([]float64, bool) {
+	adjs := make([]float64, len(glyphs))
+
+	for idx, glyph := range glyphs {
+		if glyph.Rune == 0 || glyph.Advance < 0 || fnt.GlyphID(glyph.Rune) == 0 {
+			return nil, false
+		}
+
+		adjs[idx] = (fnt.AdvanceInPoints(glyph.Rune, size) - glyph.Advance) * pdfUnitsPerEm / size
+	}
+
+	return adjs, true
+}
+
+// shapedGlyphType0 reports whether a rune needs the Type0 path, mirroring
+// textNeedsType0 for a single rune.
+func shapedGlyphType0(r rune) bool {
+	if r > maxLatin1Code {
+		r = winAnsiFold(r)
+	}
+
+	return r > maxLatin1Code
+}
+
+// syntheticSourceGlyphs builds one painted glyph per source rune at its
+// default advance. Only the painted fields matter here; cluster fields
+// stay zero. It reports false when a source rune is missing from the face.
+func syntheticSourceGlyphs(runes []rune, fnt *Font, size float64) ([]ShapedGlyph, bool) {
+	synthetic := make([]ShapedGlyph, len(runes))
+
+	for idx, sourceRune := range runes {
+		if fnt.GlyphID(sourceRune) == 0 {
+			return nil, false
+		}
+
+		synthetic[idx] = ShapedGlyph{
+			GlyphID:      0,
+			Rune:         sourceRune,
+			Advance:      fnt.AdvanceInPoints(sourceRune, size),
+			ClusterStart: 0,
+			ClusterLen:   0,
+		}
+	}
+
+	return synthetic, true
+}
+
+// shapedClusterAdjustments builds the per-rune TJ adjustments for the
+// advance fallback: each shaped glyph's adjustment lands on the last rune
+// of its cluster. It reports false when the shaped glyphs do not partition
+// the source runes in order, or when no adjustment is worth emitting.
+func shapedClusterAdjustments(glyphs, synthetic []ShapedGlyph, size float64) ([]float64, bool) {
+	adjs := make([]float64, len(synthetic))
+	want := 0
+	worth := false
+
+	for _, glyph := range glyphs {
+		if glyph.ClusterStart != want || glyph.ClusterLen < 1 || glyph.Advance < 0 ||
+			want+glyph.ClusterLen > len(synthetic) {
+			return nil, false
+		}
+
+		var clusterDefault float64
+
+		for idx := want; idx < want+glyph.ClusterLen; idx++ {
+			clusterDefault += synthetic[idx].Advance
+		}
+
+		adj := (clusterDefault - glyph.Advance) * pdfUnitsPerEm / size
+		adjs[want+glyph.ClusterLen-1] = adj
+
+		if shapedTJWorth(adj) {
+			worth = true
+		}
+
+		want += glyph.ClusterLen
+	}
+
+	if want != len(synthetic) || !worth {
+		return nil, false
+	}
+
+	return adjs, true
+}
+
+// emitShapedAdvanceFallback paints the source forms when a shaped glyph
+// has no reverse-cmap rune (a substituted tabular or slashed-zero digit,
+// a full-width kana form, or a ligature glyph the face does not encode).
+// The substituted glyph form cannot reach the page through the
+// reverse-cmap string path, so the source glyphs paint and a TJ
+// adjustment on the last rune of each cluster carries the difference
+// between the cluster default advances and the shaped glyph advance.
+// Following glyphs then start at the shaped positions measure used.
+// It reports false when the shaped glyphs do not partition the source
+// runes in order, when a source rune is missing from the face, or when
+// no adjustment is worth emitting.
+func (c *Content) emitShapedAdvanceFallback(text string, fnt *Font, feats []shaping.FontFeature, lang string) bool {
+	if c.curSize <= 0 || text == "" {
+		return false
+	}
+
+	glyphs, glyphsOK := ShapeGlyphsWithFeaturesLanguage(text, fnt, c.curSize, feats, lang)
+	if !glyphsOK {
+		return false
+	}
+
+	runes := []rune(text)
+
+	synthetic, syntheticOK := syntheticSourceGlyphs(runes, fnt, c.curSize)
+	if !syntheticOK {
+		return false
+	}
+
+	adjs, adjsOK := shapedClusterAdjustments(glyphs, synthetic, c.curSize)
+	if !adjsOK {
+		return false
+	}
+
+	base := strings.TrimSuffix(c.curFont, "_u")
+
+	c.emitShapedGlyphGroups(synthetic, adjs, base)
+
+	if c.curFont != base {
+		c.SetFont(base, c.curSize)
+	}
+
+	return true
+}
+
+// emitShapedGlyphGroup paints one same-mode glyph group, as Tj when no
+// adjustment is worth emitting and as TJ otherwise. trailing reports
+// that another group follows in the same text object, so the last
+// glyph adjustment shifts that group's first glyph and must emit.
+func (c *Content) emitShapedGlyphGroup(glyphs []ShapedGlyph, adjs []float64, type0 bool, base string, trailing bool) {
+	needsTJ := false
+
+	for _, adj := range adjs {
+		if adj > shapedTJMin || adj < -shapedTJMin {
+			needsTJ = true
+
+			break
+		}
+	}
+
+	if type0 {
+		if c.curFont != base && c.curFont != base+"_u" {
+			c.SetFont(base, c.curSize)
+		}
+
+		if !needsTJ {
+			c.textShowType0(shapedGlyphString(glyphs))
+
+			return
+		}
+
+		c.textShowType0TJ(glyphs, adjs, trailing)
+
+		return
+	}
+
+	name := c.runFallbackFont(base, shapedGlyphString(glyphs))
+
+	if c.curFont != name {
+		c.SetFont(name, c.curSize)
+	}
+
+	if !needsTJ {
+		c.textShowSimple(shapedGlyphString(glyphs))
+
+		return
+	}
+
+	c.textShowSimpleTJ(glyphs, adjs, trailing)
+}
+
+func shapedGlyphString(glyphs []ShapedGlyph) string {
+	var out strings.Builder
+
+	for _, g := range glyphs {
+		out.WriteRune(g.Rune)
+	}
+
+	return out.String()
+}
+
+// textShowSimpleTJ paints glyphs as one TJ array on the simple font.
+// A TJ number adjusts the advance of the glyph before it, so each
+// glyph's adjustment follows its own string. trailing also emits the
+// last glyph adjustment when another group follows in the same text
+// object; a final adjustment alone would move nothing.
+func (c *Content) textShowSimpleTJ(glyphs []ShapedGlyph, adjs []float64, trailing bool) {
+	out := c.buf.AvailableBuffer()
+	out = append(out, '[', ' ')
+
+	for idx, glyph := range glyphs {
+		encoded := glyph.Rune
+		if encoded > maxLatin1Code {
+			encoded = winAnsiFold(encoded)
+		}
+
+		if encoded > maxLatin1Code {
+			encoded = '?'
+		}
+
+		c.recordFontRune(c.curFont, encoded)
+
+		out = append(out, '(')
+		out = appendPDFLiteralByte(out, byte(encoded))
+		out = append(out, ')', ' ')
+
+		if shapedTJAdjustmentDue(idx, len(glyphs), trailing, adjs[idx]) {
+			out = appendPDFNum(out, adjs[idx])
+			out = append(out, ' ')
+		}
+	}
+
+	out = append(out, ']', ' ', 'T', 'J', '\n')
+	_, _ = c.buf.Write(out)
+}
+
+// textShowType0TJ paints glyphs as one TJ array on the Type0 font.
+func (c *Content) textShowType0TJ(glyphs []ShapedGlyph, adjs []float64, trailing bool) {
+	base := strings.TrimSuffix(c.curFont, "_u")
+	uname := base + "_u"
+
+	if f := c.fontFiles[base]; f != nil {
+		c.UseEmbeddedFont(uname, f)
+	} else if f := c.fontFiles[c.curFont]; f != nil && c.curFont == uname {
+		c.UseEmbeddedFont(uname, f)
+	}
+
+	if c.curFont != uname {
+		c.SetFont(uname, c.curSize)
+	}
+
+	out := c.buf.AvailableBuffer()
+	out = append(out, '[', ' ')
+
+	for idx, glyph := range glyphs {
+		rVal := glyph.Rune
+		if rVal > maxBMPCode {
+			rVal = '?'
+		}
+
+		c.recordFontRune(uname, rVal)
+
+		out = append(out, '<')
+		out = appendHex4(out, rVal)
+		out = append(out, '>', ' ')
+
+		if shapedTJAdjustmentDue(idx, len(glyphs), trailing, adjs[idx]) {
+			out = appendPDFNum(out, adjs[idx])
+			out = append(out, ' ')
+		}
+	}
+
+	out = append(out, ']', ' ', 'T', 'J', '\n')
+	_, _ = c.buf.Write(out)
 }
 
 // splitType0Runs breaks s into simple vs Type0 segments. Type0 is used only
@@ -916,7 +1315,7 @@ const extGStateHint = 64
 //
 //nolint:wsl // resource sorting and serialization stay together for deterministic output
 func (c *Content) extGState() string {
-	if c.opacity <= 0 && len(c.blendUses) == 0 && len(c.alphaUses) == 0 {
+	if c.opacity <= 0 && len(c.blendUses) == 0 && len(c.alphaUses) == 0 && len(c.softMasks) == 0 {
 		return ""
 	}
 
@@ -934,16 +1333,7 @@ func (c *Content) extGState() string {
 		out = append(out, " >>"...)
 	}
 
-	resources := sortedStringKeys(c.blendUses)
-	for _, resourceName := range resources {
-		out = append(out, sep...)
-		sep = " "
-		out = append(out, '/')
-		out = append(out, resourceName...)
-		out = append(out, " << /BM /"...)
-		out = append(out, c.blendUses[resourceName]...)
-		out = append(out, " >>"...)
-	}
+	out, sep = c.appendBlendExtGStates(out, sep)
 
 	alphaNames := sortedStringKeys(c.alphaUses)
 	for _, resourceName := range alphaNames {
@@ -959,9 +1349,39 @@ func (c *Content) extGState() string {
 		out = append(out, " >>"...)
 	}
 
+	softMaskNames := sortedStringKeys(c.softMasks)
+	for _, resourceName := range softMaskNames {
+		out = append(out, sep...)
+		sep = " "
+		out = append(out, '/')
+		out = append(out, resourceName...)
+		out = append(out, " << /S /Alpha /G "...)
+		out = append(out, c.softMasks[resourceName].String()...)
+		out = append(out, " >>"...)
+	}
+
 	out = append(out, " >>"...)
 
 	return string(out)
+}
+
+// appendBlendExtGStates appends the sorted blend-mode ExtGState entries
+// to out, threading the separator between entries.
+func (c *Content) appendBlendExtGStates(out []byte, sep string) ([]byte, string) {
+	resources := sortedStringKeys(c.blendUses)
+
+	for _, resourceName := range resources {
+		out = append(out, sep...)
+		sep = " "
+
+		out = append(out, '/')
+		out = append(out, resourceName...)
+		out = append(out, " << /BM /"...)
+		out = append(out, c.blendUses[resourceName]...)
+		out = append(out, " >>"...)
+	}
+
+	return out, sep
 }
 
 // BeginMarkedContent begins a marked-content sequence with a structure tag and MCID.

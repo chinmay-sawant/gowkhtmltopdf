@@ -30,9 +30,9 @@ body { margin: 0 }
 	gridRes := layoutWith("grid")
 	flexRes := layoutWith("flex")
 
-	blockBox := findBoxByClass(t, blockRes, "wrap")
-	gridBox := findBoxByClass(t, gridRes, "wrap")
-	flexBox := findBoxByClass(t, flexRes, "wrap")
+	blockBox := findBoxByClass(t, blockRes, columnWrapWrap)
+	gridBox := findBoxByClass(t, gridRes, columnWrapWrap)
+	flexBox := findBoxByClass(t, flexRes, columnWrapWrap)
 
 	if !near(blockBox.height, gridBox.height) || !near(blockBox.height, flexBox.height) {
 		t.Fatalf("auto-height bordered boxes disagree: block %.3f grid %.3f flex %.3f",

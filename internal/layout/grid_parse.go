@@ -1,8 +1,14 @@
 package layout
 
 import (
+	"math"
 	"strconv"
 	"strings"
+)
+
+const (
+	minContentKeyword = "min-content"
+	maxContentKeyword = "max-content"
 )
 
 // --- Track parsing (minmax / fr / intrinsic) --------------------------------
@@ -307,9 +313,9 @@ func parseTrackSize(tok string) gridTrackSize {
 	switch lower {
 	case overflowAuto:
 		return gridTrackSize{kind: trackAuto} //nolint:exhaustruct // intentional zero fields
-	case "min-content":
+	case minContentKeyword:
 		return gridTrackSize{kind: trackMinContent} //nolint:exhaustruct // intentional zero fields
-	case "max-content":
+	case maxContentKeyword:
 		return gridTrackSize{kind: trackMaxContent} //nolint:exhaustruct // intentional zero fields
 	}
 
@@ -328,6 +334,107 @@ func parseTrackSize(tok string) gridTrackSize {
 	}
 
 	return gridTrackSize{kind: trackAuto} //nolint:exhaustruct // intentional zero fields
+}
+
+// validGridTrackListValue reports whether every token in value is a track
+// size the parser can read: a length, percentage, finite fr factor,
+// intrinsic keyword, minmax(), repeat(), fit-content(), or a bracketed
+// line name. The cascade uses it to drop a bad track list before the bad
+// value can replace an earlier valid winner.
+func validGridTrackListValue(value string) bool {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return false
+	}
+
+	if strings.EqualFold(value, cssDisplayNone) {
+		return true
+	}
+
+	toks := tokenizeGridTracks(value)
+	if len(toks) == 0 {
+		return false
+	}
+
+	for _, tok := range toks {
+		if !validGridTrackToken(tok) {
+			return false
+		}
+	}
+
+	return true
+}
+
+//nolint:cyclop // validGridTrackToken keeps its decision branches together
+func validGridTrackToken(tok string) bool {
+	tok = strings.TrimSpace(tok)
+	if tok == "" {
+		return false
+	}
+
+	lower := strings.ToLower(tok)
+
+	switch lower {
+	case overflowAuto, minContentKeyword, maxContentKeyword, "masonry":
+		return true
+	}
+
+	if strings.HasPrefix(tok, "[") && strings.HasSuffix(tok, "]") {
+		return true
+	}
+
+	if strings.HasPrefix(lower, "repeat(") && strings.HasSuffix(tok, ")") {
+		parts := splitTopLevelComma(tok[len("repeat(") : len(tok)-1])
+		if len(parts) != two {
+			return false
+		}
+
+		first := strings.TrimSpace(strings.ToLower(parts[0]))
+		if first != "auto-fit" && first != "auto-fill" {
+			node, err := strconv.Atoi(first)
+			if err != nil || node <= 0 || node >= 64 {
+				return false
+			}
+		}
+
+		return validGridTrackListValue(parts[1])
+	}
+
+	if strings.HasPrefix(lower, "minmax(") && strings.HasSuffix(tok, ")") {
+		parts := splitTopLevelComma(tok[len("minmax(") : len(tok)-1])
+
+		return len(parts) == two && validGridTrackSizeToken(parts[0]) && validGridTrackSizeToken(parts[1])
+	}
+
+	if strings.HasPrefix(lower, "fit-content(") && strings.HasSuffix(tok, ")") {
+		return validGridTrackSizeToken(tok[len("fit-content(") : len(tok)-1])
+	}
+
+	return validGridTrackSizeToken(tok)
+}
+
+func validGridTrackSizeToken(tok string) bool {
+	tok = strings.TrimSpace(tok)
+	lower := strings.ToLower(tok)
+
+	switch lower {
+	case overflowAuto, minContentKeyword, maxContentKeyword:
+		return true
+	}
+
+	if size, ok := parseFrSize(lower); ok {
+		return size.val > 0 && !math.IsInf(size.val, 0) && !math.IsNaN(size.val)
+	}
+
+	if pct, ok := parseTrackPct(tok); ok {
+		pctVal := -pct.val
+
+		return pctVal >= 0 && !math.IsInf(pctVal, 0) && !math.IsNaN(pctVal)
+	}
+
+	val, ok := lengthBox(tok, trackDefaultFontPt, 0, overflowAuto)
+
+	return ok && val >= 0
 }
 
 // --- Areas + auto-flow placement (kept separate from track parsing) ---------

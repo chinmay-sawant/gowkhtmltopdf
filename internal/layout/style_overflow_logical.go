@@ -8,7 +8,7 @@ func applyOverflowLogicalProps(
 	style *ResolvedStyle, prop, value string, _ float64, _ *styleContext, _ *ResolvedStyle, _ bool,
 ) bool {
 	switch prop {
-	case "overflow-block", "overflow-inline":
+	case overflowBlockProperty, overflowInlineProperty:
 		setOverflowLogical(style, prop, value)
 	default:
 		return false
@@ -24,7 +24,7 @@ func setOverflowLogical(style *ResolvedStyle, prop, value string) {
 	}
 
 	blockIsY := !isVerticalWritingMode(style.WritingMode)
-	toY := (prop == "overflow-block" && blockIsY) || (prop == "overflow-inline" && !blockIsY)
+	toY := (prop == overflowBlockProperty && blockIsY) || (prop == overflowInlineProperty && !blockIsY)
 
 	if toY {
 		style.OverflowY = overflow

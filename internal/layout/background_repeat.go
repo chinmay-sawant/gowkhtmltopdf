@@ -4,8 +4,8 @@ import "strings"
 
 const (
 	backgroundRepeatShorthandTwoValues = 2
-	backgroundRepeatRepeat             = "repeat"
-	backgroundRepeatNoRepeat           = "no-repeat"
+	backgroundRepeatRepeat             = maskRepeatRepeat
+	backgroundRepeatNoRepeat           = maskRepeatNoRepeat
 )
 
 // backgroundRepeatAxes resolves the independent horizontal and vertical
@@ -85,11 +85,15 @@ func parseBackgroundRepeatShorthand(value string) (string, string) {
 
 func normalizeBackgroundRepeatValue(value string) string {
 	value = strings.ToLower(strings.TrimSpace(value))
-	if value == "" {
+	switch value {
+	case "", backgroundRepeatRepeat, backgroundRepeatNoRepeat, "space", borderRepeatRound:
+		return value
+	default:
+		// An unrecognized longhand value keeps the axis value already
+		// resolved from the shorthand or initial value instead of
+		// silently becoming repeat.
 		return ""
 	}
-
-	return normalizedRepeatOrDefault(value)
 }
 
 func normalizedRepeatOrDefault(value string) string {

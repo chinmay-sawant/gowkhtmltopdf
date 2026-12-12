@@ -978,6 +978,12 @@ func paintTransformedOp(
 	}
 }
 
+// opHasCornerRadius reports whether the op carries any corner radius.
+func opHasCornerRadius(paintOp *layout.Op) bool {
+	return paintOp.Radius > 0 || paintOp.RadiusTopLeft > 0 || paintOp.RadiusTopRight > 0 ||
+		paintOp.RadiusBottomRight > 0 || paintOp.RadiusBottomLeft > 0
+}
+
 // paintFillRect fills rect with the paintOp color, over-composited unless opaque.
 func paintFillRect(img *image.NRGBA, paintOp *layout.Op, pxPerPt float64) {
 	// Raw alpha for Over compositing — see paint comment (PDF vs raster).
@@ -993,8 +999,13 @@ func paintFillRect(img *image.NRGBA, paintOp *layout.Op, pxPerPt float64) {
 	rect := ptRectScale(paintOp.X, paintOp.Y, paintOp.W, paintOp.H, pxPerPt).Intersect(img.Bounds())
 
 	if !rect.Empty() {
-		if paintOp.Radius > 0 || paintOp.RadiusTopLeft > 0 || paintOp.RadiusTopRight > 0 ||
-			paintOp.RadiusBottomRight > 0 || paintOp.RadiusBottomLeft > 0 {
+		if points, ok := paintOp.PathPointsValue(); ok && len(points) >= 3 {
+			paintShapedFill(img, rect, points, pxPerPt, col)
+
+			return
+		}
+
+		if opHasCornerRadius(paintOp) {
 			paintRoundedFill(img, rect, paintOp, pxPerPt, col)
 
 			return
@@ -1042,6 +1053,134 @@ func paintRoundedFill(
 	}
 
 	draw.DrawMask(img, rect, image.NewUniform(col), image.Point{X: 0, Y: 0}, mask, rect.Min, draw.Over)
+}
+
+// shapedOutlineMaxPoints bounds one baked corner-shape outline: four
+// corners of at most nine points each (see layout corner trace). The
+// raster painters scale points into a stack buffer of this size; a
+// longer hand-built outline grows the slice past it once.
+const shapedOutlineMaxPoints = 36
+
+func appendScaledShapedPoints(
+	dst []rasterPoint, points []layout.CornerShapePoint, pxPerPt float64,
+) []rasterPoint {
+	for _, point := range points {
+		dst = append(dst, rasterPoint{X: point.X * pxPerPt, Y: point.Y * pxPerPt})
+	}
+
+	return dst
+}
+
+// paintShapedFill fills a baked corner-shape outline. rect is the op
+// rect already intersected with the image window, so a pagination
+// fragment or overflow-clipped op fills only its remaining band.
+func paintShapedFill(
+	img *image.NRGBA, rect image.Rectangle,
+	points []layout.CornerShapePoint, pxPerPt float64, col color.NRGBA,
+) {
+	var stack [shapedOutlineMaxPoints]rasterPoint
+
+	scaled := appendScaledShapedPoints(stack[:0], points, pxPerPt)
+	mask := image.NewAlpha(rect)
+
+	for y := rect.Min.Y; y < rect.Max.Y; y++ {
+		for x := rect.Min.X; x < rect.Max.X; x++ {
+			if rasterPointInPolygon(float64(x)+pixelCenter, float64(y)+pixelCenter, scaled) {
+				mask.SetAlpha(x, y, color.Alpha{A: opaqueAlpha})
+			}
+		}
+	}
+
+	draw.DrawMask(img, rect, image.NewUniform(col), image.Point{X: 0, Y: 0}, mask, rect.Min, draw.Over)
+}
+
+// rasterPointInPolygon reports even-odd containment for one pixel
+// centre. The baked outline is a simple (possibly concave) polygon in
+// clockwise order, so even-odd and winding agree.
+func rasterPointInPolygon(pixelX, pixelY float64, polygon []rasterPoint) bool {
+	inside := false
+
+	for idx, point := range polygon {
+		prev := polygon[(idx+len(polygon)-1)%len(polygon)]
+		if (point.Y > pixelY) == (prev.Y > pixelY) {
+			continue
+		}
+
+		crossX := (prev.X-point.X)*(pixelY-point.Y)/(prev.Y-point.Y) + point.X
+		if pixelX < crossX {
+			inside = !inside
+		}
+	}
+
+	return inside
+}
+
+// paintShapedStroke strokes a baked corner-shape outline as a closed
+// polyline. Each edge is clipped to the op rect first, so a
+// pagination fragment paints only the rails and corner runs inside
+// its band instead of the whole outline again.
+func paintShapedStroke(
+	img *image.NRGBA, paintOp *layout.Op,
+	points []layout.CornerShapePoint, col color.NRGBA, lineWidth int, pxPerPt float64,
+) {
+	var stack [shapedOutlineMaxPoints]rasterPoint
+
+	scaled := appendScaledShapedPoints(stack[:0], points, pxPerPt)
+	minX, minY := paintOp.X*pxPerPt, paintOp.Y*pxPerPt
+	maxX, maxY := (paintOp.X+paintOp.W)*pxPerPt, (paintOp.Y+paintOp.H)*pxPerPt
+
+	for idx, start := range scaled {
+		end := scaled[(idx+1)%len(scaled)]
+		if clippedStart, clippedEnd, ok := clipRasterSegment(start, end, minX, minY, maxX, maxY); ok {
+			paintStrokeSegment(img, clippedStart, clippedEnd, col, lineWidth)
+		}
+	}
+}
+
+// clipRasterSegment clips one segment to an axis-aligned rect
+// (Liang-Barsky). Zero-length results report false.
+func clipRasterSegment(
+	start, end rasterPoint, minX, minY, maxX, maxY float64,
+) (rasterPoint, rasterPoint, bool) {
+	deltaX, deltaY := end.X-start.X, end.Y-start.Y
+	tMin, tMax := 0.0, 1.0
+
+	edges := [4][2]float64{
+		{-deltaX, start.X - minX}, {deltaX, maxX - start.X}, {-deltaY, start.Y - minY}, {deltaY, maxY - start.Y},
+	}
+
+	for _, edge := range edges {
+		pValue, qValue := edge[0], edge[1]
+		if pValue == 0 {
+			if qValue < 0 {
+				return rasterPoint{X: 0, Y: 0}, rasterPoint{X: 0, Y: 0}, false
+			}
+
+			continue
+		}
+
+		ratio := qValue / pValue
+		if pValue < 0 {
+			if ratio > tMax {
+				return rasterPoint{X: 0, Y: 0}, rasterPoint{X: 0, Y: 0}, false
+			}
+
+			tMin = max(tMin, ratio)
+		} else {
+			if ratio < tMin {
+				return rasterPoint{X: 0, Y: 0}, rasterPoint{X: 0, Y: 0}, false
+			}
+
+			tMax = min(tMax, ratio)
+		}
+	}
+
+	if tMax <= tMin {
+		return rasterPoint{X: 0, Y: 0}, rasterPoint{X: 0, Y: 0}, false
+	}
+
+	return rasterPoint{X: start.X + tMin*deltaX, Y: start.Y + tMin*deltaY},
+		rasterPoint{X: start.X + tMax*deltaX, Y: start.Y + tMax*deltaY}, true
 }
 
 //nolint:varnamelen,mnd // raster geometry mirrors the compact PDF path
@@ -1307,7 +1446,6 @@ func roundedContains(
 	return true
 }
 
-//nolint:cyclop // rounded and rectangular stroke painting
 func paintStrokeRect(img *image.NRGBA, paintOp *layout.Op, paintStyle layout.PaintStyle, pxPerPt float64) {
 	alpha := 1.0
 	if paintOp.Alpha > 0 && paintOp.Alpha < 1 {
@@ -1320,34 +1458,58 @@ func paintStrokeRect(img *image.NRGBA, paintOp *layout.Op, paintStyle layout.Pai
 	}
 	lineWidth := strokeWidthScale(paintStyle.StrokeWidth, pxPerPt)
 
-	if paintOp.StrokeMask != 0 {
-		// Partial multi-page frames: paint only the selected sides.
-		if paintOp.StrokeMask&layout.StrokeMaskTop != 0 {
-			paintRoundedTopStroke(img, paintOp, col, lineWidth, pxPerPt)
-		}
-
-		if paintOp.StrokeMask&layout.StrokeMaskBottom != 0 {
-			paintRoundedBottomStroke(img, paintOp, col, lineWidth, pxPerPt)
-		}
-
-		if paintOp.StrokeMask&layout.StrokeMaskLeft != 0 {
-			paintRoundedLeftStroke(img, paintOp, col, lineWidth, pxPerPt)
-		}
-
-		if paintOp.StrokeMask&layout.StrokeMaskRight != 0 {
-			paintRoundedRightStroke(img, paintOp, col, lineWidth, pxPerPt)
-		}
+	if points, ok := paintOp.PathPointsValue(); ok && len(points) >= 2 {
+		// Shaped uniform border, including pagination fragments whose
+		// StrokeMask was stamped after the outline was baked: the
+		// polyline segments outside the fragment band fall outside
+		// the op rect window paintStrokeSegment clips to per segment.
+		paintShapedStroke(img, paintOp, points, col, lineWidth, pxPerPt)
 
 		return
 	}
 
-	if paintOp.Radius > 0 || paintOp.RadiusTopLeft > 0 || paintOp.RadiusTopRight > 0 ||
-		paintOp.RadiusBottomRight > 0 || paintOp.RadiusBottomLeft > 0 {
+	if paintOp.StrokeMask != 0 {
+		paintMaskedStrokeSides(img, paintOp, col, lineWidth, pxPerPt)
+
+		return
+	}
+
+	if opHasCornerRadius(paintOp) {
 		paintRoundedStroke(img, paintOp, col, lineWidth, pxPerPt)
 
 		return
 	}
 
+	paintStrokeRectSides(img, paintOp, col, lineWidth, pxPerPt)
+}
+
+// paintMaskedStrokeSides paints only the sides selected by the op mask
+// (partial multi-page frames).
+func paintMaskedStrokeSides(
+	img *image.NRGBA, paintOp *layout.Op, col color.NRGBA, lineWidth int, pxPerPt float64,
+) {
+	if paintOp.StrokeMask&layout.StrokeMaskTop != 0 {
+		paintRoundedTopStroke(img, paintOp, col, lineWidth, pxPerPt)
+	}
+
+	if paintOp.StrokeMask&layout.StrokeMaskBottom != 0 {
+		paintRoundedBottomStroke(img, paintOp, col, lineWidth, pxPerPt)
+	}
+
+	if paintOp.StrokeMask&layout.StrokeMaskLeft != 0 {
+		paintRoundedLeftStroke(img, paintOp, col, lineWidth, pxPerPt)
+	}
+
+	if paintOp.StrokeMask&layout.StrokeMaskRight != 0 {
+		paintRoundedRightStroke(img, paintOp, col, lineWidth, pxPerPt)
+	}
+}
+
+// paintStrokeRectSides paints the four straight sides of a rectangular
+// stroke.
+func paintStrokeRectSides(
+	img *image.NRGBA, paintOp *layout.Op, col color.NRGBA, lineWidth int, pxPerPt float64,
+) {
 	rect := ptRectScale(paintOp.X, paintOp.Y, paintOp.W, paintOp.H, pxPerPt)
 
 	rects := [4]image.Rectangle{

@@ -33,6 +33,7 @@ func newRepeatedResourceServer(tb testing.TB) *repeatedResourceServer {
 	resources := &repeatedResourceServer{
 		image: benchmarkPNG(),
 	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("/shared.png", func(writer http.ResponseWriter, _ *http.Request) {
 		resources.fetches.Add(1)
@@ -51,17 +52,18 @@ func newRepeatedResourceServer(tb testing.TB) *repeatedResourceServer {
 		}
 		_, _ = io.WriteString(writer, "</body></html>")
 	})
+
 	resources.server = httptest.NewServer(mux)
 	tb.Cleanup(resources.server.Close)
 
 	return resources
 }
 
-//nolint:wsl // request construction keeps object defaults and per-page fields together.
 func repeatedResourceRequest(serverURL string, pages int, output io.Writer) *convert.Request {
 	global := settings.DefaultPdfGlobal()
 	global.Quiet = true
 	objects := make([]settings.PdfObject, pages)
+
 	for index := range objects {
 		objects[index] = settings.DefaultPdfObject()
 		objects[index].Page = fmt.Sprintf("%s/document-%d.html", serverURL, index)
@@ -137,6 +139,7 @@ func processPeakRSSBytes() int64 {
 //nolint:wsl // evidence assertions intentionally follow the conversion call.
 func TestRepeatedResourceCacheEvidence(t *testing.T) {
 	t.Parallel()
+
 	for _, pages := range []int{1, 10, 500} {
 		t.Run(fmt.Sprintf("%dPages", pages), func(t *testing.T) {
 			t.Parallel()

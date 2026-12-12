@@ -1,4 +1,4 @@
-//nolint:cyclop,varnamelen // :is() cascade proofs
+//nolint:cyclop // :is() cascade proofs
 package layout
 
 import (

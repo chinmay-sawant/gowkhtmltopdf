@@ -1,13 +1,22 @@
-# Plans 0.2.7 - Next 72 and next 100 CSS properties
+# Plans 0.2.7 - CSS coverage and Blinkless integration
 
-> **Branch:** `feature/027-next-72` (next-100 authored on `docs/027-next-100` then merged)
+> **Blinkless implementation:** `feature/blinkless-phase-96`
+> **Earlier branch:** `feature/027-next-72` (next-100 authored on `docs/027-next-100` then merged)
 > **Status:** Next-72 complete. Next-100 planned. Phase 95 has 65 reference PDFs and a corpus comparator. The pinned corpus run and CI job remain open. Phase 94 stays active until all references pass.
 > **Baseline:** 354 Implemented / 0 Partial / 464 Unsupported (v0.2.6 catalog)
 > **After next-72 honest flips:** 407 Implemented / 0 Partial / 411 Unsupported of 818 (53 of 72 Implemented; 0 Partial; 19 Unsupported by choice)
 
+The [Blinkless comparison](../../documentation/blinkless-pdf.md) uses the
+Blinkless module in CSS tests. Its property counts do not change the PDF
+baseline above. The PDF renderer still uses the local layout engine.
+
+The [Blinkless implementation plan](96-canonical-blinkless.md) covers 625
+eligible names in phases 96 to 103. The two-page pilot passed. 405 property checks passed, 77 are partial
+and 143 remain open. Phase 96 still has release and dependency work.
+
 ## What this folder is
 
-Execution ledger for two CSS waves and the sample-PDF visual checks:
+The Blinkless plan builds on two CSS waves and the sample-PDF visual checks.
 
 1. The next 72 print-relevant properties in `next-72-properties.json`, proven by
    `testdata/golden/fixture-64-next-72-props.html`.
@@ -26,6 +35,7 @@ Execution ledger for two CSS waves and the sample-PDF visual checks:
 
 | File | Role |
 |------|------|
+| [96-canonical-blinkless.md](96-canonical-blinkless.md) | Integration, prioritized property checklists and PDF acceptance gates |
 | [87-canonical-0.2.7-next-72.md](87-canonical-0.2.7-next-72.md) | Next-72 parent: batches 87.1-87.8 |
 | [88-canonical-0.2.7-next-100.md](88-canonical-0.2.7-next-100.md) | Next-100 parent: batches 88.1-88.9 |
 | [89-canonical-0.2.7-selectors-functions-atrules.md](89-canonical-0.2.7-selectors-functions-atrules.md) | Selector, function, and at-rule ledger: batches 89.1-89.8; starts with a recount because those catalog counts are stale |
@@ -36,7 +46,9 @@ Execution ledger for two CSS waves and the sample-PDF visual checks:
 | [next-100-fixture-authoring.md](next-100-fixture-authoring.md) | Fixture-66 authoring contract |
 | [validator-test/](validator-test/95-canonical-pixel-regression-tests.md) | Pixel-level PDF visual regression; 65 references and corpus test are present, pinned comparison and CI remain open |
 
-## Gate policy (this version only)
+## Gate policy for phases 87 through 95
+
+Phases 96 through 103 use their own [phase exit checks](96-canonical-blinkless.md#phase-exit-checks).
 
 | When | Allowed | Forbidden |
 |------|---------|-----------|

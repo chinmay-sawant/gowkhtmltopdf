@@ -19,9 +19,10 @@ func TestTextBoxTrimBothShrinksHalfLeading(t *testing.T) {
 	}
 
 	sty := initialStyle()
-	applyTextBoxProps(&sty, "text-box", "trim-both cap alphabetic", 12, nil, nil, false)
+	applyTextBoxProps(&sty, textBoxProperty, "trim-both cap alphabetic", 12, nil, nil, false)
 
-	if sty.TextBoxTrim != "trim-both" || sty.TextBoxEdgeOver != "cap" || sty.TextBoxEdgeUnder != "alphabetic" {
+	if sty.TextBoxTrim != textBoxTrimBothKeyword || sty.TextBoxEdgeOver != "cap" ||
+		sty.TextBoxEdgeUnder != initialLetterAlignAlpha {
 		t.Fatalf("shorthand apply: trim=%q over=%q under=%q", sty.TextBoxTrim, sty.TextBoxEdgeOver, sty.TextBoxEdgeUnder)
 	}
 }
@@ -45,10 +46,10 @@ func TestTextAutospaceIdeographAlpha(t *testing.T) {
 
 	sty := initialStyle()
 	applyTextAutospaceProps(&sty, "text-autospace", "ideograph-alpha", 12, nil, nil, false)
-	applyTextAutospaceProps(&sty, "text-spacing-trim", "trim-start", 12, nil, nil, false)
-	applyTextAutospaceProps(&sty, "text-spacing", "trim-start", 12, nil, nil, false)
+	applyTextAutospaceProps(&sty, "text-spacing-trim", textBoxTrimStartKeyword, 12, nil, nil, false)
+	applyTextAutospaceProps(&sty, "text-spacing", textBoxTrimStartKeyword, 12, nil, nil, false)
 
-	if sty.TextAutospace != "ideograph-alpha" || sty.TextSpacingTrim != "trim-start" {
+	if sty.TextAutospace != "ideograph-alpha" || sty.TextSpacingTrim != textBoxTrimStartKeyword {
 		t.Fatalf("autospace/spacing apply: autospace=%q trim=%q spacing=%q",
 			sty.TextAutospace, sty.TextSpacingTrim, sty.TextSpacing)
 	}
@@ -76,12 +77,12 @@ func TestTextSpacingTrimApply(t *testing.T) {
 	t.Parallel()
 
 	sty := initialStyle()
-	if !applyTextAutospaceProps(&sty, "text-fit", "scale", 12, nil, nil, false) {
+	if !applyTextAutospaceProps(&sty, "text-fit", textFitGrowKeyword, 12, nil, nil, false) {
 		t.Fatal("text-fit apply should consume the declaration")
 	}
 
-	if sty.TextFit != "scale" {
-		t.Fatalf("TextFit=%q, want scale (stored; scale-search consumer not shipped)", sty.TextFit)
+	if sty.TextFit != textFitGrowKeyword {
+		t.Fatalf("TextFit=%q, want grow (normalized declared value)", sty.TextFit)
 	}
 }
 
@@ -143,7 +144,7 @@ func TestHyphenateLimitChars(t *testing.T) {
 	applyHyphenationProps(&sty, "hyphenate-limit-chars", "6 3 3", 12, nil, nil, false)
 	applyHyphenationProps(&sty, "hyphenate-limit-zone", "8%", 12, &styleContext{viewportW: 100}, nil, false)
 	applyHyphenationProps(&sty, "hyphenate-limit-lines", "2", 12, nil, nil, false)
-	applyHyphenationProps(&sty, "hyphenate-limit-last", "always", 12, nil, nil, false)
+	applyHyphenationProps(&sty, "hyphenate-limit-last", pageBreakAlways, 12, nil, nil, false)
 	applyHyphenationProps(&sty, "hanging-punctuation", "first", 12, nil, nil, false)
 
 	if sty.HyphenateLimitMinWord != 6 || sty.HyphenateLimitMinBefore != 3 || sty.HyphenateLimitMinAfter != 3 {
@@ -156,7 +157,7 @@ func TestHyphenateLimitChars(t *testing.T) {
 	}
 
 	if sty.HyphenateLimitZonePct != 8 || sty.HyphenateLimitLines != 2 ||
-		sty.HyphenateLimitLast != "always" || sty.HangingPunctuation != "first" {
+		sty.HyphenateLimitLast != pageBreakAlways || sty.HangingPunctuation != "first" {
 		t.Fatalf("limit/hanging apply failed: zonePct=%v lines=%d last=%q hang=%q",
 			sty.HyphenateLimitZonePct, sty.HyphenateLimitLines, sty.HyphenateLimitLast, sty.HangingPunctuation)
 	}

@@ -152,7 +152,7 @@ func (e *engine) flowFlexVerticalColumn(
 	return curY + lineCross
 }
 
-//nolint:lll,wsl // intrinsic cross-size measurement mirrors the placement pass
+//nolint:wsl // intrinsic cross-size measurement mirrors the placement pass
 func (e *engine) measureVerticalColumnCrossMax(
 	items []flexMeas, widths []float64, startX, topY float64,
 ) float64 {
@@ -162,7 +162,8 @@ func (e *engine) measureVerticalColumnCrossMax(
 	leftX := startX
 	for idx, item := range items {
 		style := e.stylePtr(item.n)
-		if measured := e.buildFlexRowItem(item.n, style, false, -1, widths[idx], leftX, topY); measured != nil && measured.height > maxH {
+		if measured := e.buildFlexRowItem(item.n, style, false, -1, widths[idx], leftX, topY); measured != nil &&
+			measured.height > maxH {
 			maxH = measured.height
 		}
 		leftX += widths[idx] + flexRowNormalMargins(e, item)
@@ -292,7 +293,7 @@ func verticalColumnBaselineTarget(
 		if style.AlignSelf != "" && style.AlignSelf != fxAuto {
 			align = style.AlignSelf
 		}
-		if align != "baseline" {
+		if align != namedFlowKeywordBaseline {
 			continue
 		}
 		cross := eng.measureVerticalColumnItemCross(item.n, style, item.baseW, 0, lineTop)
@@ -346,7 +347,7 @@ func verticalColumnCrossY(
 		align = itemStyle.AlignSelf
 	}
 	switch align {
-	case "baseline":
+	case namedFlowKeywordBaseline:
 		if baselineTarget >= 0 {
 			return baselineTarget - itemCross
 		}

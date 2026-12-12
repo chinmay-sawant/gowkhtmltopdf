@@ -1,4 +1,4 @@
-//nolint:gocognit,varnamelen,wsl,lll,cyclop,funlen,gocyclo,maintidx // tests verify internal tagged PDF structures and object streams
+//nolint:gocognit,wsl,lll,cyclop,funlen,gocyclo,maintidx // tests verify internal tagged PDF structures and object streams
 package pdf
 
 import (

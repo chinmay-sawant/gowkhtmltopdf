@@ -209,6 +209,7 @@ func compliancePolicy(
 		Version:            version,
 		ConformanceProfile: canonicalProfile,
 	}
+
 	if err := policy.Validate(); err != nil {
 		return pdf.WriterPolicy{}, err //nolint:wrapcheck // delegating policy validation
 	}
@@ -403,6 +404,7 @@ func Run(ctx context.Context, req *Request, log io.Writer, progress func(phase s
 
 	registry := pdf.RegistryFromGlobal(req.Global)
 	pdf.LogFontRegistryScan(req.Global, log)
+
 	run := &runContext{
 		req:      req,
 		loader:   loader,
@@ -485,7 +487,7 @@ func (run *runContext) initTOC(ctx context.Context, obj *settings.PdfObject, idx
 // policy skipped the object). It is the body half of the objectRenderer
 // contract.
 //
-//nolint:cyclop,funlen,wsl // per-object rendering lifecycle
+//nolint:cyclop,funlen // per-object rendering lifecycle
 func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject, idx int) (*objectState, error) {
 	geom, err := newHFGeom(run.req.Global)
 	if err != nil {
@@ -520,6 +522,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 		prepOpts,
 		run.log,
 	)
+
 	if err != nil {
 		return nil, fmt.Errorf("object %d (%s): %w", idx+1, obj.Page, err)
 	}
@@ -626,9 +629,11 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 			return layout.ContextWithStyles(ctx, root, options, sharedStyles)
 		},
 	)
+
 	if err != nil {
 		return nil, fmt.Errorf("object %d (%s): %w", idx+1, obj.Page, err)
 	}
+
 	if err := applyBodyPolicies(ctx, state, objectRender, lres); err != nil {
 		return nil, fmt.Errorf("object %d (%s): %w", idx+1, obj.Page, err)
 	}
@@ -642,7 +647,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 	state.geom.pageNames = layout.PageNames(lres, state.geom.contentH)
 	state.pages = run.doc.PageCount() - before
 	state.offset = before
-	state.headings = collectObjectHeadings(root, lres, *obj)
+	state.headings = collectObjectHeadings(root, lres, *obj, sharedStyles)
 	state.navigation = collectBodyNavigation(lres)
 
 	return state, nil
@@ -650,7 +655,6 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 
 type layoutBodyFunc func(layout.Options) (*layout.Result, error)
 
-//nolint:wsl // smart-shrink is one bounded second-pass policy.
 func layoutBody(
 	ctx context.Context,
 	state *objectState,
@@ -673,6 +677,7 @@ func layoutBody(
 
 	contentW := state.geom.contentW
 	contentW2 := measuredWidth(result)
+
 	if contentW2 <= contentW+smartShrinkMinOverflow {
 		return result, render, nil
 	}
@@ -690,6 +695,7 @@ func layoutBody(
 	if zoomFactor := state.obj.Load.ZoomFactor; zoomFactor > 0 {
 		effZoom = zoom * zoomFactor
 	}
+
 	render.zoom = effZoom
 	if err := ctx.Err(); err != nil {
 		return nil, render, fmt.Errorf("smart-shrink layout: %w", err)
@@ -764,6 +770,7 @@ func (st *objectState) bodyLayoutOpts(render objectRenderContext) layout.Options
 // all four surfaces keeps footer --replace working for library users.
 func mergedReplaces(obj *settings.PdfObject, glob settings.PdfGlobal) map[string]string {
 	out := map[string]string{}
+
 	for k, v := range glob.Header.Replace {
 		out[k] = v
 	}

@@ -201,7 +201,7 @@ body { margin: 0; font-size: 10pt; }
 		return textX, boxW, stored
 	}
 
-	inX, inW, inRef := layoutRef("inline")
+	inX, inW, inRef := layoutRef(floatRefInline)
 	pgX, pgW, pgRef := layoutRef("page")
 
 	if inRef != floatRefInline {

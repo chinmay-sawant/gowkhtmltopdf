@@ -161,7 +161,7 @@ func TestIsTextInputTypes(t *testing.T) {
 		want bool
 	}{
 		{"", true}, {"text", true}, {"PASSWORD", true}, {"search", true},
-		{"email", true}, {"tel", true}, {"url", true}, {"number", true},
+		{"email", true}, {"tel", true}, {urlKeyword, true}, {"number", true},
 		{"checkbox", false}, {"radio", false}, {"range", false}, {"button", false},
 		{"submit", false}, {"reset", false}, {"file", false}, {"hidden", false},
 	}

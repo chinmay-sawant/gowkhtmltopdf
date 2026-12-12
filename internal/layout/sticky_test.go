@@ -624,7 +624,7 @@ func TestStickyFixture31SplitFillsPreservePaintOrder(t *testing.T) { //nolint:go
 
 		opZ := 0
 		if paintOp.ZIndexSet {
-			opZ = paintOp.ZIndex
+			opZ = int(paintOp.ZIndex)
 		}
 
 		if opZ >= 1 {

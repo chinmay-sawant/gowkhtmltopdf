@@ -94,10 +94,11 @@ func (e *engine) layoutTableGrid(
 	}
 
 	tableBox.rows = cellData
+	tableBox.rowSpacing = spacingV
 	tableHeight := e.borderBoxBottom(style, curY)
 	tableBox.height = tableY + tableHeight - tableBox.y
 
-	if style.BGColor[3] > 0 && e.backgroundPaintEnabled(&style) {
+	if !hidesPaint(&style) && style.BGColor[3] > 0 && e.backgroundPaintEnabled(&style) {
 		e.add(Op{ //nolint:exhaustruct // intentional zero fields
 			Kind: OpFillRect, X: posX, Y: tableY, W: tableBox.w, H: tableHeight,
 			R: style.BGColor[0], G: style.BGColor[1], B: style.BGColor[2], Alpha: style.BGColor[3],
@@ -293,7 +294,7 @@ func (e *engine) emitTableCells(
 	// Separate borders: stroke the table box. Collapsed grids include the
 	// outer perimeter — stroking both doubles the outer edge and leaves the
 	// table chrome behind when only cell ops shift across pages.
-	if !collapse {
+	if !collapse && !hidesPaint(&sty) {
 		e.emitBorders(sty, posX, posY, tableBox.w, tableHeight)
 	}
 
@@ -985,7 +986,7 @@ func borderStyleRank(style string) int {
 		return 3
 	case borderStyleDotted:
 		return 2
-	case "ridge", "outset", "groove", "inset":
+	case "ridge", outsetKeyword, "groove", "inset":
 		return 1
 	default:
 		return 0
@@ -1271,7 +1272,7 @@ func (e *engine) emitCell(cell *box, skipBorders bool) {
 	sty := *cell.style
 	start := len(e.ops)
 
-	hideEmpty := isEmptyCellHidden(e, cell, sty)
+	hideEmpty := hidesPaint(&sty) || isEmptyCellHidden(e, cell, sty)
 
 	if e.backgroundPaintEnabled(&sty) && !hideEmpty {
 		if r, g, bl, a, ok := e.cellBG(cell); ok {
@@ -1352,7 +1353,7 @@ func isEmptyTableCell(cell *box) bool {
 	if cell == nil {
 		return false
 	}
-	if cell.hasInk {
+	if cell.hasInk || cellHoldsBlankText(cell.node) {
 		return false
 	}
 	if cell.node != nil && len(cell.node.Children) == 0 {

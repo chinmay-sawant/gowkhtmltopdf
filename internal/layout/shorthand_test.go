@@ -28,12 +28,12 @@ func TestFlexFlowShorthand(t *testing.T) {
 	cases := []struct {
 		name, decl, dir, wrap string
 	}{
-		{"both", "flex-flow: column wrap", fxCol, "wrap"},
+		{"both", "flex-flow: column wrap", fxCol, columnWrapWrap},
 		{"dir-only", "flex-flow: row-reverse", "row-reverse", "nowrap"},
-		{"wrap-only", "flex-flow: wrap", fxRow, "wrap"},
+		{"wrap-only", "flex-flow: wrap", fxRow, columnWrapWrap},
 		{"wrap-reverse", "flex-flow: wrap-reverse", fxRow, fxWrapRev},
-		{"column-reverse", "flex-flow: column-reverse wrap", fxColRev, "wrap"},
-		{"token-order", "flex-flow: wrap column", fxCol, "wrap"},
+		{"column-reverse", "flex-flow: column-reverse wrap", fxColRev, columnWrapWrap},
+		{"token-order", "flex-flow: wrap column", fxCol, columnWrapWrap},
 	}
 
 	for _, testCase := range cases {

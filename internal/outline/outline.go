@@ -63,6 +63,23 @@ type Heading struct {
 	X, Y    float64
 	W, H    float64
 	Anchor  string // synthetic __WKANCHOR_<base36>, stable across runs
+	// Open is the used bookmark-state: true shows children by
+	// default. CollectHeadings sets it from bookmark-state (inline
+	// style or resolved props); a zero Heading is treated as open
+	// only when built by collection.
+	Open bool
+}
+
+// BookmarkProps carries resolved bookmark-* values for one heading
+// node into collection. Set flags distinguish declared values from
+// initial ones.
+type BookmarkProps struct {
+	Level    int
+	LevelSet bool
+	Label    string
+	LabelSet bool
+	Open     bool
+	OpenSet  bool
 }
 
 // PageOf is the explicit ordering contract used when headings from more than
@@ -121,16 +138,18 @@ func headingLevel(name string) int {
 	return 0
 }
 
-// parseBookmarkStyle reads bookmark-level and bookmark-label from an inline style string.
+// parseBookmarkStyle reads bookmark-level, bookmark-label and
+// bookmark-state from an inline style string.
 //
 //nolint:mnd // split limit and length count
-func parseBookmarkStyle(styleAttr string, baseLevel int) (int, string) {
+func parseBookmarkStyle(styleAttr string, baseLevel int) (int, string, bool) {
 	if styleAttr == "" {
-		return baseLevel, ""
+		return baseLevel, "", true
 	}
 
 	lvl := baseLevel
 	title := ""
+	open := true
 
 	for _, decl := range strings.Split(styleAttr, ";") {
 		parts := strings.SplitN(decl, ":", 2)
@@ -140,26 +159,68 @@ func parseBookmarkStyle(styleAttr string, baseLevel int) (int, string) {
 
 		key := strings.ToLower(strings.TrimSpace(parts[0]))
 		val := strings.TrimSpace(parts[1])
+		lvl, title, open = applyBookmarkDecl(key, val, lvl, title, open)
+	}
 
-		switch key {
-		case "bookmark-level":
-			if val == "none" {
-				lvl = 0
-			} else if n, err := strconv.Atoi(val); err == nil && n >= 0 {
-				lvl = n
-			}
-		case "bookmark-label":
-			title = strings.Trim(val, "'\"")
+	return lvl, title, open
+}
+
+// applyBookmarkDecl applies one bookmark-* declaration to the running
+// level, label, and open state from the inline style.
+func applyBookmarkDecl(key, val string, lvl int, title string, open bool) (int, string, bool) {
+	switch key {
+	case "bookmark-level":
+		if val == "none" {
+			lvl = 0
+		} else if n, err := strconv.Atoi(val); err == nil && n >= 0 {
+			lvl = n
+		}
+	case "bookmark-label":
+		title = strings.Trim(val, "'\"")
+	case "bookmark-state":
+		if strings.EqualFold(val, "closed") {
+			open = false
+		} else if strings.EqualFold(val, "open") {
+			open = true
 		}
 	}
 
-	return lvl, title
+	return lvl, title, open
+}
+
+// unquoteBookmarkLabel reduces a resolved bookmark-label value to a
+// plain title: a quoted string unwraps, none falls back to element
+// text.
+func unquoteBookmarkLabel(label string) string {
+	trimmed := strings.TrimSpace(label)
+	if trimmed == "" || strings.EqualFold(trimmed, "none") {
+		return ""
+	}
+
+	if len(trimmed) >= 2 && (trimmed[0] == '"' || trimmed[0] == '\'') &&
+		trimmed[len(trimmed)-1] == trimmed[0] {
+		return trimmed[1 : len(trimmed)-1]
+	}
+
+	if strings.ContainsAny(trimmed, " \t\"'()") {
+		return ""
+	}
+
+	return trimmed
 }
 
 // CollectHeadings walks root in document order and returns one Heading per
 // h1..h6 element with its whitespace-collapsed text title. Location fields
 // are zero until Lookup runs.
 func CollectHeadings(root *html.Node) []*Heading {
+	return CollectHeadingsWithProps(root, nil)
+}
+
+// CollectHeadingsWithProps is CollectHeadings with resolved
+// bookmark-* values from the cascade. Declared resolved values win
+// over the inline style attribute; unset resolved values fall back
+// to it.
+func CollectHeadingsWithProps(root *html.Node, propsFor func(*html.Node) BookmarkProps) []*Heading {
 	if root == nil {
 		return nil
 	}
@@ -171,7 +232,10 @@ func CollectHeadings(root *html.Node) []*Heading {
 			return
 		}
 
-		lvl, title := parseBookmarkStyle(node.Attribute("style"), headingLevel(node.Name))
+		lvl, title, open := parseBookmarkStyle(node.Attribute("style"), headingLevel(node.Name))
+
+		lvl, title, open = applyBookmarkProps(node, propsFor, lvl, title, open)
+
 		if lvl <= 0 {
 			return
 		}
@@ -184,10 +248,40 @@ func CollectHeadings(root *html.Node) []*Heading {
 			Node:  node,
 			Title: title,
 			Level: lvl,
+			Open:  open,
 		})
 	})
 
 	return out
+}
+
+// applyBookmarkProps overlays resolved bookmark-* cascade values on the
+// inline-style level, label, and open state. A nil propsFor keeps the
+// inline values unchanged.
+func applyBookmarkProps(
+	node *html.Node, propsFor func(*html.Node) BookmarkProps, lvl int, title string, open bool,
+) (int, string, bool) {
+	if propsFor == nil {
+		return lvl, title, open
+	}
+
+	props := propsFor(node)
+
+	if props.LevelSet {
+		lvl = props.Level
+	}
+
+	if props.LabelSet {
+		if label := unquoteBookmarkLabel(props.Label); label != "" {
+			title = label
+		}
+	}
+
+	if props.OpenSet {
+		open = props.Open
+	}
+
+	return lvl, title, open
 }
 
 // Lookup fills Page/X/Y/W/H of each heading whose node appears in locs

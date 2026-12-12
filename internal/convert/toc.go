@@ -175,13 +175,15 @@ func layoutTOC(ctx context.Context, font *pdf.Font, state *objectState, entries 
 
 	contentW := state.geom.contentW
 	pageOf := func(h *outline.Heading) int {
-		p := h.DocPage
+		page := h.DocPage
+
 		if h.DocPage == 0 {
-			p = h.Page // view copies put DocPage into Page (including 0)
+			page = h.Page // view copies put DocPage into Page (including 0)
 		}
 
-		return tocGuess + p + 1 + glob.PageOffset
+		return tocGuess + page + 1 + glob.PageOffset
 	}
+
 	htmlDoc := genTOCHTML(toc, entries, pageOf, font, contentW)
 	// TOC HTML is a generated string template, not loaded document bytes.
 	root, err := html.Parse(htmlDoc)
@@ -200,6 +202,7 @@ func layoutTOC(ctx context.Context, font *pdf.Font, state *objectState, entries 
 		Font:   font,
 		Media:  media,
 	})
+
 	if err != nil {
 		return nil, nil, fmt.Errorf("object %d: toc: layout: %w", state.idx+1, err)
 	}
@@ -222,6 +225,7 @@ func renderTOCObjects(ctx context.Context, font *pdf.Font, doc *pdf.Document, re
 
 	// Iteration 1: measure with tocGuess = 0.
 	guess := 0
+
 	for _, state := range tocs {
 		root, res, err := layoutTOC(ctx, font, state, entries, guess, glob, log)
 		if err != nil {

@@ -116,7 +116,7 @@ body { width: 400pt }`)
 				logo = boxNode
 			case "meta":
 				meta = boxNode
-			case "clear":
+			case clearKeyword:
 				clearBox = boxNode
 			}
 		}

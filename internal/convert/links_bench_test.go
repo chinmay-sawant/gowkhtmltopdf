@@ -29,6 +29,7 @@ func largeNavigationResult(idsCount, opsCount int) *layout.Result {
 		loc := layout.ElementLocation{
 			Node: n, Y: float64(idx*400 + 5), H: 20,
 		}
+
 		locs[idx] = loc
 	}
 

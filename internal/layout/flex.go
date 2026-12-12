@@ -15,15 +15,15 @@ const (
 	fxCenter    = "center"
 	fxCol       = "column"
 	fxColRev    = "column-reverse"
-	fxEnd       = "end"
+	fxEnd       = namedFlowKeywordEnd
 	fxEvenly    = "space-evenly"
 	fxFlexEnd   = "flex-end"
 	fxFlexStart = "flex-start"
 	fxRow       = "row"
 	fxRowRev    = "row-reverse"
-	fxStart     = "start"
+	fxStart     = RubyAlignStart
 	fxStretch   = "stretch"
-	fxWrap      = "wrap"
+	fxWrap      = columnWrapWrap
 	fxWrapRev   = "wrap-reverse"
 )
 
@@ -241,7 +241,7 @@ func (e *engine) flowFlexRow(
 	reverse := flexRowPhysicalReverse(style)
 	contentH := resolveContentHeight(style, e)
 	items := e.flexRowItems(kids, contentW, contentH)
-	lines := e.flexWrapLines(items, wrap, reverse, style.FlexWrap == fxWrapRev, colGap, contentW)
+	lines := e.flexWrapLines(items, wrap, reverse, style.FlexWrap == fxWrapRev, colGap, contentW, style.FlexLineCount)
 
 	lineCross := -1.0
 	if !wrap {
@@ -385,12 +385,23 @@ func (e *engine) flexAspectContentWidth(node *html.Node, style ResolvedStyle, cr
 	return width
 }
 
+// flexAtLineCap reports whether the current flex line is the last one
+// flex-line-count allows. closed is the number of lines already closed, so
+// the current line is number closed+1. maxLines of 0 means no cap.
+func flexAtLineCap(closed, maxLines int) bool {
+	return maxLines > 0 && closed+1 >= maxLines
+}
+
 // flexWrapLines packs measured items into flex lines, honoring wrap mode and
 // reverse direction (item order within each line, then line order). The trial
 // line is checked after flex grow/shrink and min/max clamping, because a
 // content-based minimum can make a line overflow even when raw flex bases fit.
+// Once flex-line-count (maxLines, 0 for no cap) lines are reached the current
+// line never closes, so remaining items stay on it and shrink or overflow.
+//
+//nolint:cyclop,funlen // flexWrapLines keeps its decision branches together
 func (e *engine) flexWrapLines(
-	items []flexMeas, wrap, reverse, wrapReverse bool, colGap, contentW float64,
+	items []flexMeas, wrap, reverse, wrapReverse bool, colGap, contentW float64, maxLines int,
 ) [][]flexMeas {
 	if !wrap {
 		if reverse {
@@ -413,13 +424,21 @@ func (e *engine) flexWrapLines(
 			return nil
 		}
 
+		// wrap-before: flex forces a new flex line even when the item
+		// fits (flow_wrap_wire.go; nowrap returns before this loop).
+		if len(line) > 0 && !flexAtLineCap(len(lines), maxLines) && e.flexWrapBreakBefore(item) {
+			lines = append(lines, finalizeFlexLine(line, reverse))
+			line = nil
+			used = 0
+		}
+
 		need := item.hypotheticalW
 		if len(line) > 0 {
 			need += colGap
 		}
 
 		trial := append(append([]flexMeas(nil), line...), item)
-		if len(line) > 0 && !e.flexLineFits(trial, contentW, colGap) {
+		if len(line) > 0 && !flexAtLineCap(len(lines), maxLines) && !e.flexLineFits(trial, contentW, colGap) {
 			lines = append(lines, finalizeFlexLine(line, reverse))
 			line = nil
 			used = 0
@@ -428,6 +447,13 @@ func (e *engine) flexWrapLines(
 
 		line = append(line, item)
 		used += need
+
+		// wrap-after: flex ends the line after the item.
+		if !flexAtLineCap(len(lines), maxLines) && e.flexWrapBreakAfter(item) {
+			lines = append(lines, finalizeFlexLine(line, reverse))
+			line = nil
+			used = 0
+		}
 	}
 
 	if len(line) > 0 {
@@ -1571,7 +1597,7 @@ func (e *engine) buildRowItems(
 // alignRowItems applies align-items/align-self offsets on the cross axis
 // within a line (stretch sizing happened during build).
 //
-//nolint:cyclop,goconst // alignment keeps baseline and cross-axis branches together
+//nolint:cyclop // alignment keeps baseline and cross-axis branches together
 func (e *engine) alignRowItems(
 	style ResolvedStyle,
 	built []flexPlacedItem,
@@ -1608,7 +1634,7 @@ func (e *engine) alignRowItems(
 			}
 		case fxCenter:
 			deltaY = (topY + cyOffset + (alignH-page.box.height)/2) - page.box.y
-		case "baseline":
+		case namedFlowKeywordBaseline:
 			if target, ok := baselineY[page.box]; ok {
 				deltaY = target - page.box.y
 			}
@@ -1647,7 +1673,7 @@ func (e *engine) rowBaseline(
 		if itemStyle.AlignSelf != "" && itemStyle.AlignSelf != fxAuto {
 			align = itemStyle.AlignSelf
 		}
-		if align != "baseline" {
+		if align != namedFlowKeywordBaseline {
 			continue
 		}
 
@@ -1743,7 +1769,7 @@ func flexItemCrossStretch(cstate, cstate2 ResolvedStyle) bool {
 	}
 
 	switch align {
-	case fxFlexStart, fxStart, fxFlexEnd, fxEnd, fxCenter, "baseline":
+	case fxFlexStart, fxStart, fxFlexEnd, fxEnd, fxCenter, namedFlowKeywordBaseline:
 		return false
 	}
 	// Definite height/% means the used cross size is already specified.
@@ -1842,7 +1868,16 @@ func (e *engine) flexMinCrossMainSize(node *html.Node, baseH, mainSize float64) 
 	was := e.noEmit
 	e.noEmit = true
 	start := len(e.ops)
-	contentSug := e.layoutCell(node, *cstate, indefiniteContentCap)
+	// Block-axis min-intrinsic compression folds compressed
+	// descendants to chrome inside this measure (min_intrinsic_block.go).
+	// Vertical items floor the inline axis with the vertical measure
+	// instead (min_intrinsic_vertical.go), reached from the vertical
+	// row path in flex_logical_axes.go through this same floor.
+	contentSug := e.minIntrinsicBlockContentHeight(node, *cstate)
+	if isVerticalWritingMode(cstate.WritingMode) {
+		contentSug = e.minIntrinsicVerticalContentHeight(node, *cstate)
+	}
+
 	e.ops = e.ops[:start]
 	e.noEmit = was
 
@@ -1869,7 +1904,7 @@ func (e *engine) flexMinCrossMainSize(node *html.Node, baseH, mainSize float64) 
 // container, so it keeps the content-based automatic minimum.
 func flexAutoMinSizeIsZero(overflow string) bool {
 	switch overflow {
-	case overflowAuto, "scroll", overflowHidden:
+	case overflowAuto, overflowScroll, overflowHidden:
 		return true
 	default:
 		return false
@@ -1938,12 +1973,14 @@ func (e *engine) flowFlexColumn(
 // applyRelativeOffset shifts a position:relative box and its ops by top/left
 // (right/bottom when the corresponding auto flags are set). position:sticky
 // uses tagSticky + applyStickyPrint instead (print scrollport clamp).
-func (e *engine) applyRelativeOffset(boxNode *box) {
-	if boxNode == nil || boxNode.style.Position != "relative" {
+// Percentage offsets use the containing block: availW for left and right, the
+// definite parent content height for top and bottom (auto when indefinite).
+func (e *engine) applyRelativeOffset(boxNode *box, availW float64) {
+	if boxNode == nil || boxNode.style.Position != positionRelative {
 		return
 	}
 
-	sty := boxNode.style
+	sty := e.resolveInsetPercents(*boxNode.style, availW, e.containingBlockHeight())
 	deltaX, deltaY := 0.0, 0.0
 
 	if !sty.LeftAuto {

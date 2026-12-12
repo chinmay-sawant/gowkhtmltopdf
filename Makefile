@@ -2,13 +2,14 @@
 # Pure-Go runtime: the standard library plus the allowlisted direct modules
 # below. No cgo, browser, or native converter process is required.
 # Direct third-party requires must stay ⊆ {
+#   github.com/chinmay-sawant/blinkless, # CSS compatibility tests only
 #   github.com/go-text/typesetting,  # OpenType shaping
 #   github.com/tdewolff/canvas,      # SVG-as-image rasterization
 # }
 # (enforced by internal/pdf.TestDirectModuleAllowlist).
 
 # Pin golangci-lint for local + CI reproducibility. Override: make lint GOLANGCI_LINT_VERSION=vX.Y.Z
-# Build with the local toolchain (go1.26.4): golangci-lint refuses to run when the
+# Build with the local toolchain (go1.26.12): golangci-lint refuses to run when the
 # binary's Go version is lower than the module's targeted Go version.
 GOLANGCI_LINT_VERSION ?= v1.64.8
 

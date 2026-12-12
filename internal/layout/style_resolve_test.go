@@ -118,21 +118,27 @@ func TestNthChildRowsResolvePerPosition(t *testing.T) {
 }
 
 // TestInheritablePropBitsComplete pins the declared-property mask table: every
-// inheritable name maps to its own entry's bit, and the table fits one word.
+// inheritable name maps to its own entry's bit, and the table fits two words.
+// The mask was widened from one uint64 word to [2]uint64 when the table grew
+// past 64 entries; entries 64 and up live in the second word.
+//
+//nolint:cyclop // TestInheritablePropBitsComplete keeps its decision branches together
 func TestInheritablePropBitsComplete(t *testing.T) {
 	t.Parallel()
 
-	if len(inheritableProps) > 64 {
-		t.Fatalf("inheritableProps has %d entries; the uint64 declared mask fits 64", len(inheritableProps))
+	if len(inheritableProps) > 128 {
+		t.Fatalf("inheritableProps has %d entries; the [2]uint64 declared mask fits 128", len(inheritableProps))
 	}
 
 	// Names can be shared between entries (list-style), so the expected bit
 	// set for a name is the OR of every entry that lists it.
-	wantBits := make(map[string]uint64, len(inheritablePropBits))
+	wantBits := make(map[string][2]uint64, len(inheritablePropBits))
 
 	for i, entry := range inheritableProps {
 		for _, name := range entry.names {
-			wantBits[name] |= uint64(1) << i
+			cur := wantBits[name]
+			cur[i>>6] |= uint64(1) << (i & 63)
+			wantBits[name] = cur
 		}
 	}
 
@@ -145,7 +151,7 @@ func TestInheritablePropBitsComplete(t *testing.T) {
 		}
 
 		if got != want {
-			t.Errorf("inheritable property %q bits = %#x, want %#x", name, got, want)
+			t.Errorf("inheritable property %q bits = %#v, want %#v", name, got, want)
 		}
 	}
 
@@ -154,16 +160,37 @@ func TestInheritablePropBitsComplete(t *testing.T) {
 			t.Errorf("inheritablePropBits has stale name %q", name)
 		}
 	}
+
+	// Entries 64 and up land in the second word. Entry 64 (image-resolution)
+	// is the first second-word slot, so its bits are exactly word 1 bit 0,
+	// and every later entry sets its bit in word 1.
+	if len(inheritableProps) > 64 {
+		if got, want := inheritablePropBits["image-resolution"], [2]uint64{0, 1}; got != want {
+			t.Errorf("image-resolution bits = %#v, want %#v (second word, bit 0)", got, want)
+		}
+
+		for i := 64; i < len(inheritableProps); i++ {
+			wantBit := uint64(1) << (i & 63)
+
+			for _, name := range inheritableProps[i].names {
+				if got := inheritablePropBits[name][1]; got&wantBit == 0 {
+					t.Errorf("entry %d (%q) second-word bits = %#x, want bit %#x set", i, name, got, wantBit)
+				}
+			}
+		}
+	}
 }
 
 // TestDeclaredInheritableMask pins the fold itself: a multi-name entry sets
 // one bit for either spelling, unknown properties contribute nothing, and an
 // empty map yields no bits.
+//
+//nolint:cyclop // TestDeclaredInheritableMask keeps its decision branches together
 func TestDeclaredInheritableMask(t *testing.T) {
 	t.Parallel()
 
-	if got := declaredInheritableMask(nil); got != 0 {
-		t.Fatalf("nil raw mask = %#x, want 0", got)
+	if got := declaredInheritableMask(nil); got != ([2]uint64{}) {
+		t.Fatalf("nil raw mask = %#v, want [2]uint64{}", got)
 	}
 
 	wordWrap, ok := inheritablePropBits["word-wrap"]
@@ -173,26 +200,38 @@ func TestDeclaredInheritableMask(t *testing.T) {
 
 	overflowWrap := inheritablePropBits["overflow-wrap"]
 
-	if got := declaredInheritableMask(map[string]string{"word-wrap": "break-word"}); got != wordWrap {
-		t.Fatalf("word-wrap mask = %#x, want %#x", got, wordWrap)
+	if got := declaredInheritableMask(map[string]string{"word-wrap": overflowWrapBreakWord}); got != wordWrap {
+		t.Fatalf("word-wrap mask = %#v, want %#v", got, wordWrap)
 	}
 
 	if got := declaredInheritableMask(map[string]string{"overflow-wrap": "normal"}); got != overflowWrap {
-		t.Fatalf("overflow-wrap mask = %#x, want %#x", got, overflowWrap)
+		t.Fatalf("overflow-wrap mask = %#v, want %#v", got, overflowWrap)
 	}
 
 	if wordWrap != overflowWrap {
-		t.Fatalf("word-wrap bit %#x != overflow-wrap bit %#x", wordWrap, overflowWrap)
+		t.Fatalf("word-wrap bit %#v != overflow-wrap bit %#v", wordWrap, overflowWrap)
 	}
 
-	if got := declaredInheritableMask(map[string]string{"margin-top": "0", "display": "block"}); got != 0 {
-		t.Fatalf("non-inheritable declarations mask = %#x, want 0", got)
+	if got := declaredInheritableMask(map[string]string{"margin-top": "0", "display": "block"}); got != ([2]uint64{}) {
+		t.Fatalf("non-inheritable declarations mask = %#v, want [2]uint64{}", got)
 	}
 
 	color := inheritablePropBits["color"]
 
 	if got := declaredInheritableMask(map[string]string{"color": "#fff"}); got != color {
-		t.Fatalf("color mask = %#x, want %#x", got, color)
+		t.Fatalf("color mask = %#v, want %#v", got, color)
+	}
+
+	// An entry at index 64 or above (text-orientation) sets only the second
+	// word, so declaring it suppresses its inherit copy.
+	orientation := inheritablePropBits["text-orientation"]
+
+	if got := declaredInheritableMask(map[string]string{"text-orientation": "mixed"}); got != orientation {
+		t.Fatalf("text-orientation mask = %#v, want %#v", got, orientation)
+	}
+
+	if orientation[0] != 0 || orientation[1] == 0 {
+		t.Fatalf("text-orientation bits = %#v, want word 0 clear and word 1 set", orientation)
 	}
 }
 
@@ -206,8 +245,8 @@ func TestSortRestLonghandPropsPreservesSortOrder(t *testing.T) {
 		nil,
 		{},
 		{"a"},
-		{"overflow-x", "overflow", "overflow-y"},
-		{"z-index", "color", "width", "margin-top", "border-top-width", "background", "background-color"},
+		{overflowXProperty, overflowProperty, overflowYProperty},
+		{"z-index", "color", "width", "margin-top", "border-top-width", "background", backgroundColorProp},
 		{"b", "a", "d", "c", "f", "e"},
 	}
 

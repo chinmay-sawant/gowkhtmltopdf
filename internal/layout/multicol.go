@@ -3,6 +3,7 @@ package layout
 
 import (
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
@@ -51,15 +52,37 @@ func (e *engine) buildMulticol(node *html.Node, style ResolvedStyle, availW, x, 
 		return e.flowMulticolSingleColumn(boxNode, node, style, contentX, contentW, yPos, curY, contentStart)
 	}
 
-	for _, seg := range e.collectMulticolSegs(node) {
+	segs := e.collectMulticolSegs(node)
+	prevBandH := 0.0
+	hasPrevBand := false
+
+	for segIdx, seg := range segs {
 		if seg.spanner {
-			curY = e.flowMulticolSpanner(boxNode, seg.nodes, contentW, contentX, yPos, curY)
+			bandStartCy := curY
+			curY = e.flowMulticolSpanner(boxNode, seg.nodes, style, nCols, colW, gap, contentW, contentX, yPos, curY)
+			prevBandH = curY - bandStartCy
+			hasPrevBand = true
 
 			continue
 		}
 
-		curY = e.flowMulticolSegment(boxNode, seg.nodes, style, nCols, colW, gap, contentX, yPos, curY)
+		edges := columnRuleLineEdges{} //nolint:exhaustruct // junction flags set below
+
+		if hasPrevBand {
+			edges.topJunction = true
+			edges.topCrossSize = prevBandH
+		}
+
+		if segIdx+1 < len(segs) && segs[segIdx+1].spanner {
+			edges.bottomJunction = true
+			edges.bottomCrossSize = e.columnRuleSpannerBandHeight(segs[segIdx+1].nodes, contentW)
+		}
+
+		curY = e.flowMulticolSegment(boxNode, seg.nodes, style, nCols, colW, gap, contentX, yPos, curY, edges)
+		hasPrevBand = false
 	}
+
+	e.deferFloatsToColumns(boxNode, contentX, colW, gap, nCols)
 
 	curY = clampMulticolHeight(curY, style, e)
 	boxNode.height = curY
@@ -203,9 +226,12 @@ func (e *engine) flowMulticolSingleColumn(
 
 // flowMulticolSpanner lays out column-span:all children across the full
 // content width. Returns the advanced content-relative cy.
-func (e *engine) flowMulticolSpanner(boxNode *box, nodes []*html.Node, contentW, contentX, yPos, curY float64) float64 {
+func (e *engine) flowMulticolSpanner(
+	boxNode *box, nodes []*html.Node, style ResolvedStyle, nCols int, colW, gap, contentW, contentX, yPos, curY float64,
+) float64 {
 	for _, kid := range nodes {
 		cs := e.stylePtr(kid)
+		bandTop := yPos + curY
 		curY += collapseMargins(0, e.scalePt(cs.MarginTop))
 
 		cblock := e.build(kid, contentW, contentX, yPos+curY)
@@ -215,6 +241,7 @@ func (e *engine) flowMulticolSpanner(boxNode *box, nodes []*html.Node, contentW,
 
 		curY += cblock.height
 		boxNode.children = append(boxNode.children, cblock)
+		e.paintColumnRuleSpannerContinuation(style, contentX, colW, gap, nCols, bandTop, yPos+curY)
 	}
 
 	return curY
@@ -352,6 +379,7 @@ func columnWidth(n int, avail, gap float64) float64 {
 // boundary. Returns the advanced content-relative cy.
 func (e *engine) flowMulticolSegment(
 	parent *box, nodes []*html.Node, style ResolvedStyle, nCols int, colW, gap, contentX, yPos, curY float64,
+	edges columnRuleLineEdges,
 ) float64 {
 	if nCols < 1 {
 		nCols = 1
@@ -387,12 +415,13 @@ func (e *engine) flowMulticolSegment(
 			parent, items[0], style, nCols, colW, gap, contentX, yPos, curY, maxColH, balance,
 		)
 		lineH = e.finalizeMulticolLineHeight(style, lineH, maxColH)
-		e.emitColumnRules(style, contentX, colW, gap, nCols, lineTop, lineH)
+		e.emitColumnRules(style, contentX, colW, gap, nCols, lineTop, lineH, edges)
 
 		return curY + lineH
 	}
 
 	idx := 0
+	emittedAny := false
 	for idx < len(items) {
 		maxColH, snappedCy, snap := e.multicolColumnHeight(items, idx, style, balance, definiteH, padTop, yPos, curY, pageH)
 		if snap {
@@ -413,7 +442,21 @@ func (e *engine) flowMulticolSegment(
 			parent, batch, style, nCols, colW, gap, contentX, yPos, curY, maxColH, balance, totalH,
 		)
 		lineH = e.finalizeMulticolLineHeight(style, lineH, maxColH)
-		e.emitColumnRules(style, contentX, colW, gap, nCols, lineTop, lineH)
+
+		lineEdges := columnRuleLineEdges{} //nolint:exhaustruct // junction flags set below
+
+		if !emittedAny {
+			lineEdges.topJunction = edges.topJunction
+			lineEdges.topCrossSize = edges.topCrossSize
+		}
+
+		if idx >= len(items) {
+			lineEdges.bottomJunction = edges.bottomJunction
+			lineEdges.bottomCrossSize = edges.bottomCrossSize
+		}
+
+		e.emitColumnRules(style, contentX, colW, gap, nCols, lineTop, lineH, lineEdges)
+		emittedAny = true
 		curY += lineH
 
 		// column-wrap:nowrap: one row only; remaining items are not packed
@@ -459,6 +502,15 @@ func (e *engine) placeMulticolAnonColumns(
 	// otherwise totalH/nCols from a tall single-column strip creates multi-
 	// page blank table rows.
 	bandH := totalH / float64(nCols)
+	if balance && style.ColumnHeight < 0 && resolveContentHeight(style, e) < 0 {
+		// Snap the band to a whole number of lines so the column
+		// break falls between lines instead of mid-line; a mid-line
+		// cut plus the anchor shift below can push the last line
+		// past the used height and drop it.
+		if pitch := multicolAnonLinePitch(e.ops, cblock.opStart, cblock.opEnd); pitch > 0 {
+			bandH = math.Ceil(bandH/pitch) * pitch
+		}
+	}
 	if !balance && maxColH > 0 {
 		bandH = maxColH
 	}
@@ -522,7 +574,7 @@ func (e *engine) placeMulticolAnonColumns(
 	}
 
 	used := bandH
-	if balance && maxColH <= 0 {
+	if balance && style.ColumnHeight < 0 && resolveContentHeight(style, e) < 0 {
 		// Auto-height balance: column height is the even split (or leftover).
 		if rem := totalH - bandH*float64(nCols-1); rem > used {
 			used = rem
@@ -530,6 +582,21 @@ func (e *engine) placeMulticolAnonColumns(
 	}
 	if maxColH > 0 && used > maxColH {
 		used = maxColH
+	}
+
+	if balance && style.ColumnHeight < 0 && resolveContentHeight(style, e) < 0 {
+		// Auto-height balance has no definite cap: never prune ink
+		// the anchor shift moved below the band height.
+		for _, a := range assigns {
+			if a.col < 0 {
+				continue
+			}
+
+			op := &e.ops[a.idx]
+			if (op.Kind == OpText || op.Kind == OpBullet) && op.Y-top+1 > used {
+				used = op.Y - top + 1
+			}
+		}
 	}
 	// Drop ink that still sits below the used column height so definite-height
 	// demos (fixture-61 #23/#32) do not spill into the next table row.
@@ -558,6 +625,33 @@ func (e *engine) placeMulticolAnonColumns(
 	cblock.height = used
 
 	return used
+}
+
+// multicolAnonLinePitch returns the smallest positive baseline gap
+// between text ops in the strip, or 0 when fewer than two distinct
+// baselines exist.
+func multicolAnonLinePitch(ops []Op, opStart, opEnd int) float64 {
+	pitch := 0.0
+	prev := 0.0
+	seen := false
+
+	for k := opStart; k <= opEnd && k < len(ops); k++ {
+		if ops[k].Kind != OpText && ops[k].Kind != OpBullet {
+			continue
+		}
+
+		y := ops[k].Y
+		if seen && y > prev {
+			if gap := y - prev; pitch == 0 || gap < pitch {
+				pitch = gap
+			}
+		}
+
+		seen = true
+		prev = y
+	}
+
+	return pitch
 }
 
 // measureMulticolItems measures each in-flow element child at the column width.
@@ -615,7 +709,16 @@ func (e *engine) multicolColumnHeight(
 		// repeatedly (16pt content -> ~1270pt curY -> 37 PDF pages).
 		// Author height still wins in clampMulticolHeight (curY = h) and
 		// in placeMulticolAnonColumns for the fixture-61 blank-page case.
-		maxColH = clampMulticolRemainder(maxColH, definiteH-(curY-padTop))
+		left := definiteH - (curY - padTop)
+		if left <= 0 {
+			// Earlier segments (before a spanner) or rows already used the
+			// definite height. The next segment or row gets a fresh column
+			// of the definite height instead of a zero-height column that
+			// page-snaps every following item onto its own page.
+			left = definiteH
+		}
+
+		maxColH = clampMulticolRemainder(maxColH, left)
 	}
 
 	// Multicol-2 column-height: clamp each column box before spilling into
@@ -768,29 +871,97 @@ func (e *engine) measureMulticolChildHeight(n *html.Node, availW float64) float6
 
 // emitColumnRules paints the column rules between columns for one multicol
 // line. The rule is centered in the gap and spans lineH.
-func (e *engine) emitColumnRules(style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64) {
-	if e == nil || e.noEmit || nCols <= 1 || lineH <= 0 {
+func (e *engine) emitColumnRules(
+	style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64, edges columnRuleLineEdges,
+) {
+	e.paintColumnRules(style, contentX, colW, gap, nCols, yTop, lineH, edges)
+}
+
+// --- float-defer (99.5.3) ---
+// Port of upstream float_defer.go deferFloatsToColumns, adapted to the
+// flat ResolvedStyle.FloatDefer string. The declaration handler lives
+// in style_float_page_props.go (applyFloatPageProps arm calling
+// parseFloatDefer below); that wiring is reported, not edited here.
+
+const floatDeferEps = 1e-9
+
+// parseFloatDefer validates a float-defer value: `<integer> | last |
+// none`. none (and a rejected token) leave the stored value alone;
+// the handler distinguishes via ok.
+func parseFloatDefer(raw string) (string, bool) {
+	word := strings.ToLower(strings.TrimSpace(raw))
+
+	switch word {
+	case cssDisplayNone:
+		return "", true
+	case "last":
+		return word, true
+	}
+
+	number, err := strconv.Atoi(strings.TrimPrefix(word, "+"))
+	if err != nil {
+		return "", false
+	}
+
+	return strconv.Itoa(number), true
+}
+
+// deferFloatsToColumns moves each floated child of a multicol
+// container that declares float-defer to a later column. An integer N
+// moves it N columns to the right and `last` moves it to the last
+// column. A float already in the last column stays there, which is
+// also where a float lands when fewer than N columns follow it. The
+// float keeps its own y. Outside a multicol container there is no
+// later column, so the float stays where it is. Lite: the float's
+// recorded exclusion is not replayed into the new column (upstream
+// lite rule is the same).
+func (e *engine) deferFloatsToColumns(boxNode *box, contentX, colW, gap float64, nCols int) {
+	step := colW + gap
+	if step <= 0 || nCols < 2 {
 		return
 	}
 
-	if style.ColumnRuleStyle == "" || style.ColumnRuleStyle == cssDisplayNone {
-		return
+	for _, child := range boxNode.children {
+		if child == nil || child.style == nil || child.style.Float == cssDisplayNone {
+			continue
+		}
+
+		target, ok := floatDeferTarget(child.style.FloatDefer, columnOf(child.x, contentX, step), nCols)
+		if !ok {
+			continue
+		}
+
+		delta := float64(target)*step + contentX - child.x
+		if math.Abs(delta) < floatDeferEps {
+			continue
+		}
+
+		e.shiftBoxOps(child, delta, 0)
+		child.x += delta
+	}
+}
+
+// columnOf is the index of the column whose left edge is nearest to x.
+func columnOf(x, contentX, step float64) int {
+	return int(math.Round((x - contentX) / step))
+}
+
+// floatDeferTarget returns the column a float with the given
+// float-defer value ends up in, clamped to the last column.
+func floatDeferTarget(value string, column, nCols int) (int, bool) {
+	last := nCols - 1
+
+	switch value {
+	case "":
+		return 0, false
+	case "last":
+		return last, true
 	}
 
-	ruleW := e.scalePt(style.ColumnRuleWidth)
-	if ruleW <= 0 {
-		return
+	count, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, false
 	}
 
-	var col [3]float64
-	if style.ColumnRuleColorSet {
-		col = style.ColumnRuleColor
-	} else {
-		col = style.Color
-	}
-
-	for i := 0; i < nCols-1; i++ {
-		ruleX := contentX + float64(i+1)*(colW+gap) - gap/2
-		e.emitBorderLine(ruleX, yTop, 0, lineH, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
-	}
+	return min(max(column+count, 0), last), true
 }

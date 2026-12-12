@@ -72,8 +72,15 @@ func measureSizeContainersContext(
 
 		borderW := contentInlineSize(*sty, availW)
 		if sty.ContainerType == containerInlineSize || sty.ContainerType == containerSize {
+			block := -1.0
+
+			if sty.ContainerType == containerSize {
+				block = contentBlockSize(*sty)
+			}
+
 			out[node] = sizeContainer{
 				inlineSize: borderW,
+				blockSize:  block,
 				fontSize:   sty.FontSize,
 				names:      sty.ContainerName,
 			}
@@ -129,6 +136,54 @@ func contentInlineSize(sty ResolvedStyle, availW float64) float64 {
 	}
 
 	return contentW
+}
+
+// contentBlockSize returns the used content-box block size (pt, unscaled)
+// for a container-type:size box, or a negative value when the block size is
+// unknown at measure time. A definite authored height resolves directly
+// (border-box heights lose vertical padding and border, absolute min/max
+// clamp first). Auto and percentage heights fall back to the intrinsic
+// sizes when set, then 0 for a size-contained box (container-type:size
+// contains both axes), else unknown.
+//
+//nolint:cyclop // contentBlockSize keeps its decision branches together
+func contentBlockSize(sty ResolvedStyle) float64 {
+	//nolint:nestif // the nested guard belongs with the block it protects
+	if sty.HeightPercent < 0 && sty.Height >= 0 {
+		height := sty.Height
+
+		if sty.MinHeight > 0 && height < sty.MinHeight {
+			height = sty.MinHeight
+		}
+
+		if sty.MaxHeight >= 0 && height > sty.MaxHeight {
+			height = sty.MaxHeight
+		}
+
+		if sty.BoxSizing == borderBox {
+			height -= sty.PaddingTop + sty.PaddingBottom +
+				sty.BorderTop.Width + sty.BorderBottom.Width
+			if height < 0 {
+				height = 0
+			}
+		}
+
+		return height
+	}
+
+	if sty.ContainIntrinsicBlockSize >= 0 {
+		return sty.ContainIntrinsicBlockSize
+	}
+
+	if sty.ContainIntrinsicHeight >= 0 {
+		return sty.ContainIntrinsicHeight
+	}
+
+	if sty.ContainerType == containerSize {
+		return 0
+	}
+
+	return -1
 }
 
 // contentBaseInlineSize resolves the specified width (auto → containing-block

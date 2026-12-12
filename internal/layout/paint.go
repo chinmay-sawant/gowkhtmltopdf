@@ -47,6 +47,8 @@ const splitSlackPerCrossing = 2
 // same-band tests, matching nearLayout.
 const layoutCoordEpsilon = 0.01
 
+const percentScaleFactor = 100
+
 // maxLatin1Rune gates fake-bold synthesis to Latin text; stroking CJK/Type0
 // outlines creates horizontal streak artifacts.
 const maxLatin1Rune = 0xFF
@@ -341,8 +343,6 @@ func PaintContext(ctx context.Context, doc *pdf.Document, res *Result, opts Pain
 
 	stretchPaginatedChrome(res)
 
-	fixedIdx := fixedOpIndices(res)
-
 	// Split rect ops at page boundaries first so sticky clamps the natural
 	// fragment geometry that will actually be painted (fixture-31).
 	splitCrossingRects(res, contentH)
@@ -359,6 +359,12 @@ func PaintContext(ctx context.Context, doc *pdf.Document, res *Result, opts Pain
 	// continuation clones.
 	applyStickyPrint(res, contentH)
 	stretchPaginatedChrome(res)
+
+	// Fixed background layers become per-page tiles only now, after every
+	// pagination shift has settled (background_fixed.go). Expansion
+	// rewrites the slice, so the position:fixed index list is recollected.
+	expandFixedBackgroundLayers(res, contentH)
+	fixedIdx := fixedOpIndices(res)
 
 	if err := validatePaintPageIndices(res.Ops, contentH); err != nil {
 		return err
@@ -553,6 +559,7 @@ func paintPages(
 		var groups groupStack
 		if hasGroups {
 			groups = newGroupStack(page)
+			groups.setGeom(pageIdx, contentH, opts.forPage(pageIdx).MarginLeft, opts.forPage(pageIdx).MarginTop, page.Height())
 			groups.prepare(res.Ops, pageOrder, fixedOrder)
 		}
 
@@ -984,6 +991,7 @@ func paintBandOps(
 
 	if hasGroups {
 		groups = newGroupStack(page)
+		groups.setGeom(0, contentH, margins.MarginLeft, margins.MarginTop, pageH)
 		groups.prepare(ops, ordered)
 	}
 
@@ -1166,6 +1174,12 @@ func drawFill(c *pdf.Content, op *Op, pageIdx int, contentH float64, opts PaintO
 	ps := StyleOf(op)
 	fillR, fillG, fillB := sRGBRangeLimit(ps.FillR, ps.FillG, ps.FillB, opts.colorAdjust.rangeLimit)
 	c.SetFillColor(fillR, fillG, fillB)
+	if points, ok := op.PathPointsValue(); ok && len(points) >= 2 {
+		drawShapedPath(c, op, points, pageIdx, contentH, opts, pageH, false)
+
+		return
+	}
+
 	if op.Radius > 0 || opHasRoundedCorners(op) {
 		rx, ry := OpRadiiXY(op)
 		roundedRectPathCorners(c, x, y, op.W, op.H, rx, ry)
@@ -1173,6 +1187,75 @@ func drawFill(c *pdf.Content, op *Op, pageIdx int, contentH float64, opts PaintO
 		c.Rect(x, y, op.W, op.H)
 	}
 	c.Fill()
+}
+
+// drawShapedPath paints one baked corner-shape outline as a closed
+// polygon path: fill for a background, stroke for a uniform border.
+// Pagination fragments and overflow clipping truncate the op rect
+// after the outline was baked at layout time, so when the outline now
+// extends past the op rect the path is clipped to the rect first (the
+// fragment band for a split stroke, the padding box for a clipped
+// fill); an untruncated op paints with no clip at all, which keeps the
+// round path byte-identical for every other op.
+func drawShapedPath(
+	pdfContent *pdf.Content, paintOp *Op, points []CornerShapePoint,
+	pageIdx int, contentH float64, opts PaintOptions, pageH float64, stroke bool,
+) {
+	clipped := shapedPathNeedsClip(paintOp, points)
+	if clipped {
+		rectX, rectY := canvasToPDF(paintOp.X, paintOp.Y+paintOp.H, pageIdx, contentH, opts, pageH)
+
+		pdfContent.Save()
+		pdfContent.Rect(rectX, rectY, paintOp.W, paintOp.H)
+		pdfContent.Clip()
+	}
+
+	for idx, point := range points {
+		pointX, pointY := canvasToPDF(point.X, point.Y, pageIdx, contentH, opts, pageH)
+		if idx == 0 {
+			pdfContent.MoveTo(pointX, pointY)
+		} else {
+			pdfContent.LineTo(pointX, pointY)
+		}
+	}
+
+	// Close back to the first point so the closing edge (the top edge
+	// segment from the last corner to the first) strokes too; fill
+	// would close implicitly, stroke would not.
+	firstX, firstY := canvasToPDF(points[0].X, points[0].Y, pageIdx, contentH, opts, pageH)
+	pdfContent.LineTo(firstX, firstY)
+
+	if stroke {
+		pdfContent.Stroke()
+	} else {
+		pdfContent.Fill()
+	}
+
+	if clipped {
+		pdfContent.Restore()
+	}
+}
+
+// shapedPathNeedsClip reports whether the baked outline extends past
+// the op rect by more than the layout epsilon, which happens only
+// after a pagination split or overflow clip truncated the rect.
+func shapedPathNeedsClip(paintOp *Op, points []CornerShapePoint) bool {
+	if len(points) == 0 {
+		return false
+	}
+
+	minX, minY := points[0].X, points[0].Y
+	maxX, maxY := minX, minY
+
+	for _, point := range points[1:] {
+		minX = math.Min(minX, point.X)
+		minY = math.Min(minY, point.Y)
+		maxX = math.Max(maxX, point.X)
+		maxY = math.Max(maxY, point.Y)
+	}
+
+	return minX < paintOp.X-layoutCoordEpsilon || minY < paintOp.Y-layoutCoordEpsilon ||
+		maxX > paintOp.X+paintOp.W+layoutCoordEpsilon || maxY > paintOp.Y+paintOp.H+layoutCoordEpsilon
 }
 
 //nolint:varnamelen,wsl // PDF path helpers use compact graphics-state names
@@ -1206,6 +1289,17 @@ func drawStroke(c *pdf.Content, op *Op, pageIdx int, contentH float64, opts Pain
 		width = 1
 	}
 	c.SetLineWidth(width)
+	if points, ok := op.PathPointsValue(); ok && len(points) >= 2 {
+		// Shaped uniform border. A pagination split stamps a
+		// StrokeMask on later fragments; the baked outline clipped to
+		// the fragment rect already paints only the open sides, so
+		// the points branch wins over the masked round sides (which
+		// carry no points and stay round for mixed borders).
+		drawShapedPath(c, op, points, pageIdx, contentH, opts, pageH, true)
+
+		return
+	}
+
 	if op.StrokeMask != 0 {
 		// Partial / open multi-page frames: paint each selected side.
 		drawMaskedStroke(c, op, x, y, width)
@@ -1530,7 +1624,7 @@ func drawLine(chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opt
 	chld.SetLineCap(0) // restore PDF default butt for later strokes
 }
 
-func drawText( //nolint:cyclop
+func drawText( //nolint:cyclop,funlen // drawText keeps its ordered steps together
 	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
 ) {
 	paintOp.bindEmptyExtra()
@@ -1569,10 +1663,26 @@ func drawText( //nolint:cyclop
 	}
 
 	chld.SetCharSpacing(paintOp.LetterSpacing)
+
+	fontWidth := paintOp.FontWidthPercent()
+	scaled := fontWidth != percentScaleFactor
+
+	if scaled {
+		chld.SetHorizontalScaling(fontWidth)
+	}
 	// Fake bold only for Latin when CSS wants bold but the face is not bold.
 	// Stroking CJK/Type0 outlines creates horizontal streak artifacts.
+	// An authored -webkit-text-stroke (text_stroke.go) outranks fake bold:
+	// its width and resolved color drive the same fill+stroke mode.
 	fakeBold := FakeBoldFor(paintOp)
-	if fakeBold {
+	strokeWidth, strokeColor, hasStroke := paintOp.TextStroke()
+
+	if hasStroke {
+		sr, sg, sb := sRGBRangeLimit(strokeColor[0], strokeColor[1], strokeColor[2], opts.colorAdjust.rangeLimit)
+		chld.SetStrokeColor(sr, sg, sb)
+		chld.SetLineWidth(strokeWidth)
+		chld.TextRenderMode(pdfTextRenderFillStroke) // fill + stroke
+	} else if fakeBold {
 		chld.SetStrokeColor(fillR, fillG, fillB)
 		chld.SetLineWidth(paintOp.Size * fakeBoldStrokeRatio)
 		chld.TextRenderMode(pdfTextRenderFillStroke) // fill + stroke
@@ -1585,11 +1695,15 @@ func drawText( //nolint:cyclop
 		chld.TextShowLanguageFeatures(text, paintOp.TextLanguage(), paintOp.FontFeatures())
 	}
 
-	if fakeBold {
+	if fakeBold || hasStroke {
 		chld.TextRenderMode(0)
 	}
 
 	chld.EndText()
+
+	if scaled {
+		chld.SetHorizontalScaling(percentScaleFactor)
+	}
 }
 
 func drawImage(
@@ -1604,15 +1718,26 @@ func drawImage(
 		name = "I0"
 	}
 
+	interpolate := uint8(0)
+
+	switch paintOp.ImageRendering() {
+	case imageRenderingQuality:
+		interpolate = 2
+	case imageRenderingSpeed:
+		interpolate = 1
+	}
+
 	if paintOp.IsJPEG {
-		if err := chld.AddJPEGImage(name, posX, posY, paintOp.W, paintOp.H, paintOp.Image); err != nil {
+		if err := chld.AddJPEGImageInterpolate(
+			name, posX, posY, paintOp.W, paintOp.H, paintOp.Image, interpolate,
+		); err != nil {
 			return fmt.Errorf("layout: embed jpeg %s: %w", name, err)
 		}
 
 		return nil
 	}
 
-	if err := chld.AddPNGImage(name, posX, posY, paintOp.W, paintOp.H, paintOp.Image); err != nil {
+	if err := chld.AddPNGImageInterpolate(name, posX, posY, paintOp.W, paintOp.H, paintOp.Image, interpolate); err != nil {
 		return fmt.Errorf("layout: embed png %s: %w", name, err)
 	}
 

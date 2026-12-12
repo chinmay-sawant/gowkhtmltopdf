@@ -1,4 +1,3 @@
-//nolint:varnamelen // targeted paint tests for the color-adjust family
 package layout
 
 import (

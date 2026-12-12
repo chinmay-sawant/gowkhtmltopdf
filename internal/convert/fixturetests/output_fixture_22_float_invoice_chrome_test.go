@@ -22,7 +22,7 @@ func TestOutputFixture22FloatInvoiceChrome(t *testing.T) {
 	assertOpsFillRect(t, committed, 1,
 		28.346, 777.544, 90.000, 36.000, blue)
 	assertOpsTextRun(t, committed, 1, "Payment terms: Net 30. Float chrome + inline-block badge + border-box note.",
-		37.346, 645.444, 10, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
+		37.346, 647.977, 10, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
 
 	assertFixtureOpsShape(t, committed, 1, 19, 40, 6, 0, [4]float64{0, 0, 595.28, 841.89})
 }

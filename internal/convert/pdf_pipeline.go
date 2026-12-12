@@ -77,6 +77,7 @@ func (p *pdfPipeline) assembleTOC(ctx context.Context) error {
 	tocOpts := outline.Options{ //nolint:exhaustruct // intentional zero-value fields
 		Exclude: run.exclude,
 	}
+
 	tocTree, err := outline.BuildTreeBy(run.headings, tocOpts, outline.DocumentPage)
 
 	if err != nil {
@@ -96,6 +97,7 @@ func (p *pdfPipeline) assembleTOC(ctx context.Context) error {
 	}
 
 	pos := 0
+
 	for _, tr := range run.tocs {
 		tr.start = pos
 		pos += tr.tocPages
@@ -123,9 +125,11 @@ func (p *pdfPipeline) assembleOutline(ctx context.Context) error {
 		MaxDepth: run.req.Global.OutlineDepth,
 		Exclude:  run.exclude,
 	}, outline.DocumentPage)
+
 	if err != nil {
 		return fmt.Errorf("outline tree: %w", err)
 	}
+
 	if run.req.Global.DumpOutline {
 		xml := outline.DumpOutlineXMLBy(outTree, run.tocTotal, outline.DocumentPage)
 		if _, err := run.req.OutlineOutput.Write(xml); err != nil {
@@ -137,6 +141,7 @@ func (p *pdfPipeline) assembleOutline(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("outline assembly: %w", err)
 	}
+
 	if len(root.Children) > 0 {
 		run.doc.SetOutline(root)
 	}
@@ -144,7 +149,6 @@ func (p *pdfPipeline) assembleOutline(ctx context.Context) error {
 	return nil
 }
 
-//nolint:wsl // links are assembled in separately cancellable passes.
 func (p *pdfPipeline) assembleLinks(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("link assembly: %w", err)
@@ -154,11 +158,13 @@ func (p *pdfPipeline) assembleLinks(ctx context.Context) error {
 	warnLink := func(format string, args ...any) {
 		line.Emit(run.log, line.Warn, format, args...)
 	}
+
 	if len(run.tocs) > 0 {
 		if err := applyTOCLinks(ctx, run.doc, run.tocs, run.bodies, run.tocTotal, run.headings, warnLink); err != nil {
 			return err
 		}
 	}
+
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("link assembly: %w", err)
 	}
@@ -166,6 +172,7 @@ func (p *pdfPipeline) assembleLinks(ctx context.Context) error {
 	if err := applyInternalLinks(ctx, run.doc, run.bodies, run.tocTotal, warnLink); err != nil {
 		return err
 	}
+
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("link assembly: %w", err)
 	}
@@ -190,7 +197,6 @@ func (p *pdfPipeline) buildPagePlan() error {
 	return nil
 }
 
-//nolint:wsl // document metadata and page planning have explicit checkpoints.
 func (p *pdfPipeline) assembleDocument(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("document assembly: %w", err)
@@ -222,6 +228,7 @@ func (p *pdfPipeline) assembleDocument(ctx context.Context) error {
 	run.doc.SetCompression(run.req.Global.UseCompression)
 	run.doc.SetGrayscale(run.req.Global.Grayscale)
 	run.doc.SetCreationTime(run.req.now())
+
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("document assembly: %w", err)
 	}
@@ -229,7 +236,6 @@ func (p *pdfPipeline) assembleDocument(ctx context.Context) error {
 	return nil
 }
 
-//nolint:wsl // copy materialization and reordering have explicit checkpoints.
 func (p *pdfPipeline) assembleCopies(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("copy assembly: %w", err)
@@ -252,9 +258,11 @@ func (p *pdfPipeline) assembleCopies(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("copy assembly: %w", err)
 	}
+
 	if err := run.doc.ReorderPages(order); err != nil {
 		return fmt.Errorf("assemble copies: %w", err)
 	}

@@ -261,6 +261,7 @@ func fetchTVMazeShows(ctx context.Context, client *http.Client) ([]tvMazeShow, i
 	}
 
 	var shows []tvMazeShow
+
 	if err := json.Unmarshal(body, &shows); err != nil {
 		return nil, 0, fmt.Errorf("decode TVmaze shows: %w", err)
 	}
@@ -314,6 +315,7 @@ func liveBenchmarkShows(tb testing.TB) []tvMazeShow {
 	shows, _, err := fetchTVMazeShows(ctx, &http.Client{
 		Timeout: 30 * time.Second,
 	})
+
 	if err != nil {
 		tb.Fatalf("fetch TVmaze shows: %v", err)
 	}
@@ -325,6 +327,7 @@ func executeBenchmarkTemplate(tb testing.TB, tpl *template.Template, data any) [
 	tb.Helper()
 
 	var rendered bytes.Buffer
+
 	if err := tpl.Execute(&rendered, data); err != nil {
 		tb.Fatalf("execute benchmark template: %v", err)
 	}
@@ -366,6 +369,7 @@ func benchmarkPDFPageCount(data []byte) int {
 
 func benchmarkPNG() []byte {
 	const size = 48
+
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))
 
 	for y := range size {
@@ -380,6 +384,7 @@ func benchmarkPNG() []byte {
 	}
 
 	var encoded bytes.Buffer
+
 	if err := png.Encode(&encoded, img); err != nil {
 		panic(fmt.Sprintf("encode benchmark PNG: %v", err))
 	}
@@ -565,6 +570,7 @@ func TestGenerateBenchmarkOutputs(t *testing.T) { //nolint:cyclop,funlen // mate
 	}
 
 	reportTemplate := loadBenchmarkTemplate(t, "report.html.tmpl")
+
 	for _, pages := range benchmarkPageSizes {
 		source := executeBenchmarkTemplate(t, reportTemplate, benchmarkTemplateData{ //nolint:lll // intentional zero-value fields
 			Pages: benchmarkPages(pages),
@@ -584,6 +590,7 @@ func TestGenerateBenchmarkOutputs(t *testing.T) { //nolint:cyclop,funlen // mate
 		writeBenchmarkOutput(t, fmt.Sprintf("pdf-pages-%03d.pdf", pages), output.Bytes())
 
 		output.Reset()
+
 		templateRequest := benchmarkPDFRequest(nil, &output)
 
 		if err := reportTemplate.Execute(&output, benchmarkTemplateData{
@@ -684,6 +691,7 @@ func TestGenerateLiveMovieOutput(t *testing.T) {
 	})
 
 	var imageOutput bytes.Buffer
+
 	if err := imageout.RunRequest(t.Context(), benchmarkImageRequest(source, &imageOutput), io.Discard); err != nil {
 		t.Fatalf("generate live movie PNG: %v", err)
 	}
@@ -691,6 +699,7 @@ func TestGenerateLiveMovieOutput(t *testing.T) {
 	writeBenchmarkOutput(t, "live-movie-listing-010.png", imageOutput.Bytes())
 
 	var pdfOutput bytes.Buffer
+
 	if err := convert.Run(
 		t.Context(),
 		benchmarkPDFRequest(source, &pdfOutput),
@@ -734,6 +743,7 @@ func BenchmarkLiveMovieData(b *testing.B) {
 // timed conversion fetches the real poster URLs from TVmaze's image CDN.
 func BenchmarkLiveMovieListing(b *testing.B) {
 	liveBenchmarkEnabled(b)
+
 	shows := liveBenchmarkShows(b)
 	tpl := loadBenchmarkTemplate(b, "movie-listing.html.tmpl")
 
@@ -771,6 +781,7 @@ func BenchmarkWebFetchImage(b *testing.B) {
 	pngData := benchmarkPNG()
 
 	sources := make(map[int][]byte, len(benchmarkPageSizes))
+
 	for _, images := range benchmarkPageSizes {
 		sources[images] = executeBenchmarkTemplate(b, tpl, benchmarkTemplateData{ //nolint:lll // intentional zero-value fields
 			Images:   benchmarkImages(images, "/benchmark-image.png"),

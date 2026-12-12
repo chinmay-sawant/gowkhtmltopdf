@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,paralleltest,cyclop // outline stroke probes
+//nolint:wsl,paralleltest,cyclop // outline stroke probes
 package layout
 
 import (

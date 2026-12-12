@@ -33,7 +33,7 @@ html, body { margin: 0; padding: 0; }
 	flexible := classBoxes(res.root, "flex-one")
 	percentages := classBoxes(res.root, "percentage-child")
 	markers := classBoxes(res.root, "marker")
-	fixed := classBoxes(res.root, "fixed")
+	fixed := classBoxes(res.root, fieldSizingFixed)
 	if len(containers) != 1 || len(flexible) != 1 || len(percentages) != 1 || len(markers) != 1 || len(fixed) != 1 {
 		t.Fatalf(
 			"boxes: case=%d flexible=%d percentage=%d marker=%d fixed=%d, want 1 each",
@@ -150,9 +150,9 @@ html, body { margin: 0; padding: 0; }
 		start float64
 		gap   float64
 	}{
-		{name: "start", start: 0, gap: 0},
+		{name: RubyAlignStart, start: 0, gap: 0},
 		{name: "center", start: 150, gap: 0},
-		{name: "end", start: 300, gap: 0},
+		{name: namedFlowKeywordEnd, start: 300, gap: 0},
 		{name: "between", start: 0, gap: 150},
 	}
 

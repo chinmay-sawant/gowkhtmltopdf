@@ -21,7 +21,7 @@ func TestLeftoversPropsWave5(t *testing.T) {
 	raw := map[string]string{
 		"stroke-dasharray":  "5pt 10pt 15pt",
 		"stroke-dashoffset": "2pt",
-		"stroke-linecap":    "round",
+		"stroke-linecap":    cornerShapeKeywordRound,
 		"stroke-linejoin":   "bevel",
 		"stroke-miterlimit": "4",
 	}
@@ -30,7 +30,7 @@ func TestLeftoversPropsWave5(t *testing.T) {
 	if len(s.StrokeDashArray) != 3 || s.StrokeDashArray[0] != 5 || s.StrokeDashArray[1] != 10 || s.StrokeDashArray[2] != 15 {
 		t.Errorf("mismatch on stroke-dasharray: %v", s.StrokeDashArray)
 	}
-	if s.StrokeDashOffset != 2 || s.StrokeLineCap != "round" || s.StrokeLineJoin != "bevel" || s.StrokeMiterLimit != 4 {
+	if s.StrokeDashOffset != 2 || s.StrokeLineCap != cornerShapeKeywordRound || s.StrokeLineJoin != "bevel" || s.StrokeMiterLimit != 4 {
 		t.Errorf("mismatch on stroke props: off=%v, cap=%q, join=%q, miter=%v",
 			s.StrokeDashOffset, s.StrokeLineCap, s.StrokeLineJoin, s.StrokeMiterLimit)
 	}

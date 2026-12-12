@@ -10,6 +10,10 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	optimizeSpeedKeyword = "optimizespeed"
+)
+
 // Image adjustment support group: image-orientation, image-resolution,
 // object-view-box, object-fit, and object-position. Paint/sizing consumers
 // live in layout_images.go and object_fit.go; raster transforms live in
@@ -37,13 +41,30 @@ const (
 	objectViewBoxRectShape = "rect"
 )
 
+const (
+	imageRenderingProp    = "image-rendering"
+	imageRenderingAuto    = "auto"
+	imageRenderingQuality = "optimizeQuality"
+	imageRenderingSpeed   = "optimizeSpeed"
+)
+
 // applyImageAdjustProps owns image-orientation, image-resolution,
-// object-view-box, object-fit, and object-position. Invalid values leave the
-// previous value in place, matching the other apply groups.
+// object-view-box, object-fit, object-position and image-rendering.
+// Invalid values leave the previous value in place, matching the
+// other apply groups.
 func applyImageAdjustProps(
 	style *ResolvedStyle, prop, value string, _ float64, _ *styleContext, _ *ResolvedStyle, _ bool,
 ) bool {
 	switch prop {
+	case "image-rendering":
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "auto":
+			style.ImageRendering = imageRenderingAuto
+		case "optimizequality":
+			style.ImageRendering = imageRenderingQuality
+		case optimizeSpeedKeyword:
+			style.ImageRendering = imageRenderingSpeed
+		}
 	case "image-orientation":
 		if canonical, deg, ok := parseImageOrientation(value); ok {
 			style.ImageOrientation = canonical
@@ -72,6 +93,51 @@ func applyImageAdjustProps(
 	}
 
 	return true
+}
+
+// validImageAdjustCascadeValue rejects malformed image adjustment
+// declarations before the cascade picks a winner, delegating to the
+// existing parsers. var() and CSS-wide keywords pass through unchanged.
+func validImageAdjustCascadeValue(prop, value string) bool {
+	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
+		return true
+	}
+
+	if strings.TrimSpace(value) == "" {
+		return false
+	}
+
+	switch prop {
+	case "image-orientation":
+		_, _, ok := parseImageOrientation(value)
+
+		return ok
+	case "image-resolution":
+		_, _, ok := parseImageResolution(value)
+
+		return ok
+	case "object-view-box":
+		_, ok := parseObjectViewBox(value)
+
+		return ok
+	case "object-fit":
+		_, ok := parseObjectFit(value)
+
+		return ok
+	case "object-position":
+		_, _, ok := parseObjectPosition(value)
+
+		return ok
+	case "image-rendering":
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case imageRenderingAuto, "optimizequality", optimizeSpeedKeyword:
+			return true
+		}
+
+		return false
+	default:
+		return true
+	}
 }
 
 func parseObjectFit(raw string) (string, bool) {
@@ -355,7 +421,7 @@ func parseObjectViewBox(raw string) (string, bool) {
 		return canonicalInsetViewBox(args)
 	case "xywh", objectViewBoxRectShape:
 		return canonicalRectViewBox(name, args)
-	case listStyleCircle, "ellipse", "polygon":
+	case listStyleCircle, shapeEllipseKeyword, polygonKeyword:
 		return name + "(" + args + ")", true
 	default:
 		return "", false

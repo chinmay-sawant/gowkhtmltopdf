@@ -4,7 +4,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
+)
+
+const (
+	stringSetPieceCapacity = 2
 )
 
 const (
@@ -13,8 +18,9 @@ const (
 )
 
 // pseudoContent cascades the CSS content property for ::before/::after on n.
-// Supports string literals, attr(name), counter()/counters(), open-quote /
-// close-quote, and none/normal (empty). Wiki hlist separators use
+// Supports string literals, attr(name), counter()/counters(), string(name)
+// (named strings from string-set, collected in document order below),
+// open-quote / close-quote, and none/normal (empty). Wiki hlist separators use
 // li::after{content:"\a0 · "}; print external links use
 // a.external::after{content:' (' attr(href) ')'}.
 func contentNeedsEnv(value string) bool {
@@ -44,11 +50,17 @@ func (e *engine) pseudoContent(node *html.Node, pseudoEl string) string {
 		return ""
 	}
 
-	if !contentNeedsEnv(best.value) {
-		return evalContentValue(best.value, node, nil)
+	var table *namedStringTable
+
+	if strings.Contains(strings.ToLower(best.value), "string(") {
+		table = e.documentStringTable(node)
 	}
 
-	return evalContentValue(best.value, node, e.contentEnvAt(node, pseudoEl))
+	if !contentNeedsEnv(best.value) {
+		return evalContentValueWithTable(best.value, node, nil, table)
+	}
+
+	return evalContentValueWithTable(best.value, node, e.contentEnvAt(node, pseudoEl), table)
 }
 
 func (e *engine) pseudoContentURL(node *html.Node, pseudoEl string) string {
@@ -127,7 +139,7 @@ func selectContentDecl(ctx *styleContext, n *html.Node, pseudoEl string) *conten
 
 	for _, rowH := range ctx.matchedRules(n, pseudoEl) {
 		for _, d := range rowH.rule.Decls {
-			if !strings.EqualFold(d.Prop, "content") {
+			if !strings.EqualFold(d.Prop, fieldSizingContent) {
 				continue
 			}
 
@@ -177,6 +189,10 @@ func parseContentValue(value string, node *html.Node) string {
 }
 
 func evalContentValue(value string, node *html.Node, env *contentEnv) string {
+	return evalContentValueWithTable(value, node, env, nil)
+}
+
+func evalContentValueWithTable(value string, node *html.Node, env *contentEnv, table *namedStringTable) string {
 	value = strings.TrimSpace(value)
 	low := strings.ToLower(value)
 
@@ -196,7 +212,7 @@ func evalContentValue(value string, node *html.Node, env *contentEnv) string {
 
 	idx := 0
 	for idx < len(value) {
-		next, ok := scanContentToken(value, idx, node, env, &boxNode)
+		next, ok := scanContentToken(value, idx, node, env, table, &boxNode)
 		if !ok {
 			break
 		}
@@ -211,7 +227,7 @@ func evalContentValue(value string, node *html.Node, env *contentEnv) string {
 // text to boxNode, and returns the index just past it. ok is false when
 // scanning must stop (unbalanced quote).
 func scanContentToken(
-	value string, idx int, node *html.Node, env *contentEnv, boxNode *strings.Builder,
+	value string, idx int, node *html.Node, env *contentEnv, table *namedStringTable, boxNode *strings.Builder,
 ) (int, bool) {
 	idx = skipCSSWhitespace(value, idx)
 	if idx >= len(value) {
@@ -229,7 +245,7 @@ func scanContentToken(
 		return idx, false
 	}
 
-	if next, ok := scanContentFunction(value, idx, node, env, boxNode); ok {
+	if next, ok := scanContentFunction(value, idx, node, env, table, boxNode); ok {
 		return next, true
 	}
 
@@ -241,7 +257,7 @@ func scanContentToken(
 }
 
 func scanContentFunction(
-	value string, idx int, node *html.Node, env *contentEnv, boxNode *strings.Builder,
+	value string, idx int, node *html.Node, env *contentEnv, table *namedStringTable, boxNode *strings.Builder,
 ) (int, bool) {
 	if !isIdentStart(value[idx]) {
 		return 0, false
@@ -272,7 +288,12 @@ func scanContentFunction(
 		boxNode.WriteString(text)
 
 		return next, true
-	case "url":
+	case "string":
+		text, next := evalStringFunction(value, idx, table)
+		boxNode.WriteString(text)
+
+		return next, true
+	case urlKeyword:
 		// content:url() is an image replaced element (minimal: skip text, caller creates OpImage)
 		return skipCSSFunction(value, paren+1), true
 	default:
@@ -494,4 +515,460 @@ func decodeHexEscape(value string, start int) (rune, int) {
 
 func isHex(c byte) bool {
 	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+
+// Named-string table for CSS string-set (css-content-3), ported from
+// upstream internal/layout/string_set.go and the "string" case in
+// upstream internal/layout/pseudo_content.go. The cascade stores the
+// used value on ResolvedStyle.StringSet (style_nav_props.go); the
+// collector below reads it in document order. The first assignment of a
+// name wins. string-set: none clears the table. A declaration the
+// strict parser rejects does not write, so a bad token leaves an
+// earlier assignment in place. Quoted strings concatenate. content()
+// and content(text) read the element's own text; content(before) and
+// content(after) read that pseudo-element, or nothing when it has no
+// content. Running headers are not painted (no page-margin box
+// consumer); content:string(name) on ::before/::after is the painted
+// reader here. The table is built fresh for one string() read and
+// dropped after, matching upstream documentStringTable; no engine
+// field holds it across reads.
+
+// namedStringTable is a per-document named-string store. Names match
+// ASCII case-insensitively.
+type namedStringTable struct {
+	values map[string]string
+}
+
+func newNamedStringTable() *namedStringTable {
+	return &namedStringTable{values: map[string]string{}}
+}
+
+// setFirst records name=value unless name is already present.
+func (table *namedStringTable) setFirst(name, value string) {
+	key := strings.ToLower(strings.TrimSpace(name))
+	if key == "" {
+		return
+	}
+
+	if table.values == nil {
+		table.values = map[string]string{}
+	}
+
+	if _, present := table.values[key]; present {
+		return
+	}
+
+	table.values[key] = value
+}
+
+// clear drops every name. string-set: none uses this so a later
+// string() read does not paint a value assigned earlier.
+func (table *namedStringTable) clear() {
+	table.values = map[string]string{}
+}
+
+// lookup reports the stored used value for name, or "" when absent.
+func (table *namedStringTable) lookup(name string) string {
+	if table == nil {
+		return ""
+	}
+
+	return table.values[strings.ToLower(strings.TrimSpace(name))]
+}
+
+// stringSetAssignment is one parsed assignment: the lower-cased name
+// plus its pieces. Quoted pieces already hold decoded text; content()
+// pieces stay symbolic until the element is known.
+type stringSetAssignment struct {
+	name   string
+	pieces []stringSetPiece
+}
+
+// stringSetPiece is one term after the name. fn is false for a quoted
+// string. keyword is empty for content(), or text, before, after,
+// first-letter, or marker.
+type stringSetPiece struct {
+	literal string
+	keyword string
+	fn      bool
+}
+
+// parseStringSetValue parses a string-set declaration value into used
+// assignments in source order. It reports false for anything outside
+// the supported syntax, in which case the table stays untouched. none
+// and initial are valid and yield zero assignments.
+func parseStringSetValue(raw string) ([]stringSetAssignment, bool) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil, false
+	}
+
+	switch strings.ToLower(trimmed) {
+	case "none", resetInitial:
+		return nil, true
+	case "inherit", resetUnset, "default", "revert", resetRevertLayer:
+		return nil, false
+	}
+
+	items := splitCommaLayers(trimmed)
+
+	assignments := make([]stringSetAssignment, 0, len(items))
+
+	for _, item := range items {
+		assignment, ok := parseStringSetItem(strings.TrimSpace(item))
+		if !ok {
+			return nil, false
+		}
+
+		assignments = append(assignments, assignment)
+	}
+
+	return assignments, true
+}
+
+// parseStringSetItem parses one comma item: an identifier followed by
+// one or more quoted strings or content() terms. A bare identifier
+// with no term is invalid, matching upstream ParseStringSet.
+//
+//nolint:cyclop // parseStringSetItem keeps its decision branches together
+func parseStringSetItem(item string) (stringSetAssignment, bool) {
+	empty := stringSetAssignment{name: "", pieces: nil}
+
+	nameEnd := skipCSSIdent(item, 0)
+	if nameEnd == 0 {
+		return empty, false
+	}
+
+	name := item[:nameEnd]
+	if !isIdentStart(name[0]) || isStringSetReservedName(name) {
+		return empty, false
+	}
+
+	pieces := make([]stringSetPiece, 0, stringSetPieceCapacity)
+
+	idx := nameEnd
+
+	for {
+		idx = skipCSSWhitespace(item, idx)
+		if idx >= len(item) {
+			break
+		}
+
+		if item[idx] == '"' || item[idx] == '\'' {
+			end, ok := scanQuotedContent(item, idx+1, item[idx])
+			if !ok {
+				return empty, false
+			}
+
+			pieces = append(pieces, stringSetPiece{
+				literal: decodeCSSString(item[idx+1 : end]), keyword: "", fn: false,
+			})
+			idx = end + 1
+
+			continue
+		}
+
+		keyword, next, isFn := scanStringSetContent(item, idx)
+		if !isFn {
+			return empty, false
+		}
+
+		pieces = append(pieces, stringSetPiece{literal: "", keyword: keyword, fn: true})
+		idx = next
+	}
+
+	if len(pieces) == 0 {
+		return empty, false
+	}
+
+	return stringSetAssignment{name: strings.ToLower(name), pieces: pieces}, true
+}
+
+// isStringSetReservedName reports CSS-wide keywords and none, which
+// cannot be string-set names.
+func isStringSetReservedName(name string) bool {
+	switch strings.ToLower(name) {
+	case "none", resetInitial, "inherit", resetUnset, "default", "revert", resetRevertLayer:
+		return true
+	default:
+		return false
+	}
+}
+
+// scanStringSetContent parses one content() term at idx. The returned
+// keyword is empty for content(), which means content(text).
+//
+//nolint:cyclop // scanStringSetContent keeps its decision branches together
+func scanStringSetContent(item string, idx int) (string, int, bool) {
+	nameEnd := skipCSSIdent(item, idx)
+	if nameEnd == idx || !strings.EqualFold(item[idx:nameEnd], fieldSizingContent) {
+		return "", 0, false
+	}
+
+	paren := skipCSSWhitespace(item, nameEnd)
+	if paren >= len(item) || item[paren] != '(' {
+		return "", 0, false
+	}
+
+	end := skipCSSFunction(item, paren+1)
+	if end <= paren+1 || end > len(item) || item[end-1] != ')' {
+		return "", 0, false
+	}
+
+	arg := strings.TrimSpace(item[paren+1 : end-1])
+	if arg == "" {
+		return "", end, true
+	}
+
+	switch strings.ToLower(arg) {
+	case "text", "before", "after", "first-letter", "marker":
+		return strings.ToLower(arg), end, true
+	default:
+		return "", 0, false
+	}
+}
+
+// evalStringFunction reads string(name) from the document table. An
+// unknown name contributes nothing. The optional first/start/last
+// keyword after a comma is accepted and ignored: this canvas keeps
+// the first assignment.
+func evalStringFunction(value string, idx int, table *namedStringTable) (string, int) {
+	nameEnd := skipCSSIdent(value, idx)
+	paren := skipCSSWhitespace(value, nameEnd)
+
+	if paren >= len(value) || value[paren] != '(' {
+		return "", idx
+	}
+
+	next := skipCSSFunction(value, paren+1)
+	if next <= paren+1 || next > len(value) || value[next-1] != ')' {
+		return "", next
+	}
+
+	arg := strings.TrimSpace(value[paren+1 : next-1])
+	name := arg
+
+	if comma := strings.IndexByte(arg, ','); comma >= 0 {
+		name = strings.TrimSpace(arg[:comma])
+	}
+
+	if !stringSetNameOK(name) || table == nil {
+		return "", next
+	}
+
+	return table.lookup(name), next
+}
+
+// stringSetNameOK reports whether name is one CSS identifier.
+func stringSetNameOK(name string) bool {
+	if name == "" || !isIdentStart(name[0]) {
+		return false
+	}
+
+	for idx := 1; idx < len(name); idx++ {
+		if !isIdentCont(name[idx]) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// documentStringTable is the named-string table visible to a string()
+// read on stop. Assignments after stop are ignored, so a later
+// string-set: none does not erase a reader that already passed.
+func (e *engine) documentStringTable(stop *html.Node) *namedStringTable {
+	table := newNamedStringTable()
+	if e == nil || stop == nil {
+		return table
+	}
+
+	root := documentRoot(stop)
+	root.WalkUntil(func(node *html.Node) bool {
+		if node == stop {
+			return false
+		}
+
+		e.applyStringSet(table, node)
+
+		return true
+	})
+
+	return table
+}
+
+// applyStringSet records one element's cascaded string-set, if it
+// declared one. The first assignment of a name wins; none clears.
+// An unparsable stored value is skipped.
+//
+//nolint:cyclop // applyStringSet keeps its decision branches together
+func (e *engine) applyStringSet(table *namedStringTable, node *html.Node) {
+	if e == nil || table == nil || node == nil || node.Type != html.ElementNode {
+		return
+	}
+
+	raw := e.stylePtr(node).StringSet
+	if raw == "" {
+		return
+	}
+
+	if strings.EqualFold(strings.TrimSpace(raw), "none") {
+		table.clear()
+
+		return
+	}
+
+	assignments, parsed := parseStringSetValue(raw)
+	if !parsed {
+		// The shared cascade gate accepts a bare name with no term
+		// (validStringSetValue in style_nav_props.go), so the winner
+		// stored on the style can be a declaration this strict parser
+		// rejects. Recover the last valid declaration from the sheets
+		// and inline style so malformed input keeps the earlier valid
+		// value, as the cascade rules require.
+		raw, parsed = e.lastValidStringSetRaw(node)
+		if !parsed {
+			return
+		}
+
+		if strings.EqualFold(strings.TrimSpace(raw), "none") {
+			table.clear()
+
+			return
+		}
+
+		assignments, parsed = parseStringSetValue(raw)
+		if !parsed {
+			return
+		}
+	}
+
+	for _, assignment := range assignments {
+		table.setFirst(assignment.name, e.resolveStringSetAssignment(node, assignment))
+	}
+}
+
+// lastValidStringSetRaw returns the winning string-set declaration for
+// node among declarations the strict parser accepts (or none), ranked
+// like the cascade: importance, then specificity, then source order,
+// with inline style on top. It mirrors winningPropHit and
+// winningInlinePropHit in counter.go with a validity filter.
+func (e *engine) lastValidStringSetRaw(node *html.Node) (string, bool) {
+	ctx := e.pseudoStyleContext()
+
+	var best *contentHit
+
+	consider := func(hit contentHit) {
+		if !strings.EqualFold(strings.TrimSpace(hit.value), "none") {
+			if _, ok := parseStringSetValue(hit.value); !ok {
+				return
+			}
+		}
+
+		if betterContentHit(hit, best) {
+			copied := hit
+			best = &copied
+		}
+	}
+
+	for _, rowH := range ctx.matchedRules(node, "") {
+		for _, decl := range rowH.rule.Decls {
+			if !strings.EqualFold(decl.Prop, "string-set") {
+				continue
+			}
+
+			consider(contentHit{
+				value: decl.Value, a: rowH.a, b: rowH.b, c: rowH.c,
+				order: rowH.rule.Order, important: decl.Important,
+			})
+		}
+	}
+
+	for _, decl := range css.ParseInline(node.Attribute("style")) {
+		if !strings.EqualFold(decl.Prop, "string-set") {
+			continue
+		}
+
+		consider(contentHit{
+			value: decl.Value, a: inlineStylePriority, b: 0, c: 0,
+			order: inlineStylePriority, important: decl.Important,
+		})
+	}
+
+	if best == nil {
+		return "", false
+	}
+
+	return best.value, true
+}
+
+// resolveStringSetAssignment turns one parsed assignment into the text
+// string() will paint. Quoted pieces are already decoded; content()
+// reads the element.
+func (e *engine) resolveStringSetAssignment(node *html.Node, assignment stringSetAssignment) string {
+	var built strings.Builder
+
+	for _, piece := range assignment.pieces {
+		if !piece.fn {
+			built.WriteString(piece.literal)
+
+			continue
+		}
+
+		built.WriteString(e.stringSetKeywordText(node, piece.keyword))
+	}
+
+	return built.String()
+}
+
+// stringSetKeywordText resolves one content() argument. An empty
+// keyword is content(), which reads the same text as content(text).
+func (e *engine) stringSetKeywordText(node *html.Node, keyword string) string {
+	switch keyword {
+	case "", "text":
+		return stringSetElementText(node)
+	case "before":
+		return e.stringSetPseudoText(node, pseudoBefore)
+	case "after":
+		return e.stringSetPseudoText(node, pseudoAfter)
+	case "first-letter":
+		text := stringSetElementText(node)
+		if text == "" {
+			return ""
+		}
+
+		return string([]rune(text)[:1])
+	default:
+		return ""
+	}
+}
+
+// stringSetElementText returns the whitespace-collapsed text of node.
+func stringSetElementText(node *html.Node) string {
+	if node == nil {
+		return ""
+	}
+
+	return strings.Join(strings.Fields(node.TextContent()), " ")
+}
+
+// stringSetPseudoText reads ::before or ::after for content(before)
+// and content(after). A pseudo that itself calls string() contributes
+// nothing, so building the table cannot recurse through the same
+// reader.
+func (e *engine) stringSetPseudoText(node *html.Node, pseudo string) string {
+	if e == nil || node == nil {
+		return ""
+	}
+
+	best := selectContentDecl(e.pseudoStyleContext(), node, pseudo)
+	if best == nil || strings.Contains(strings.ToLower(best.value), "string(") {
+		return ""
+	}
+
+	if contentNeedsEnv(best.value) {
+		return evalContentValue(best.value, node, e.contentEnvAt(node, pseudo))
+	}
+
+	return evalContentValue(best.value, node, nil)
 }

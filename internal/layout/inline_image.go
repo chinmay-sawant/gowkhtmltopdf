@@ -42,13 +42,15 @@ func (e *engine) emitInlineImage(
 	und.flush(e)
 
 	top := e.alignedInlineTop(item, lineY, lineH, baseline)
-	imgX, imgY, imgW, imgH := e.applyInlineImageBorders(item, leftX, top)
+	paintX := leftX + item.relDX
+	paintTop := top + item.relDY
+	imgX, imgY, imgW, imgH := e.applyInlineImageBorders(item, paintX, paintTop)
 
-	e.paintInlineImageItem(item, leftX, top, imgX, imgY, imgW, imgH)
+	e.paintInlineImageItem(item, paintX, paintTop, imgX, imgY, imgW, imgH)
 
 	if item.href != "" {
 		e.add((Op{ //nolint:exhaustruct // intentional zero fields
-			Kind: OpLinkURI, X: leftX, Y: top, W: item.w, H: item.h,
+			Kind: OpLinkURI, X: paintX, Y: paintTop, W: item.w, H: item.h,
 		}).withURI(item.href))
 	}
 
@@ -62,6 +64,8 @@ func (e *engine) emitInlineImage(
 
 // paintInlineImageItem paints one inline image bitmap: filters, object-fit
 // sizing, and clip-path masking, mirroring the replaced-image paint path.
+//
+//nolint:cyclop // paintInlineImageItem keeps its decision branches together
 func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, imgW, imgH float64) {
 	if item.imgRef == nil || item.imgRef.data == nil || imgW <= 0 || imgH <= 0 {
 		return
@@ -82,18 +86,29 @@ func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, 
 	}
 
 	intrinsicW, intrinsicH := replacedIntrinsicPt(e, sty, item.imgRef)
-	fitX, fitY, fitW, fitH := applyObjectFitToPaint(sty, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH)
+	imgData, isJPEG, pixW, pixH, fitX, fitY, fitW, fitH := objectFitCroppedPaint(
+		sty, imgData, isJPEG, item.imgRef.w, item.imgRef.h, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH,
+	)
 
-	if clipShape, ok := parseClipPathShape(sty.ClipPath, sty.FontSize); ok {
+	if len(imgData) == 0 {
+		return
+	}
+
+	if clipShape, ok := e.clipShapeForStyle(sty, item.w, item.h); ok {
 		if masked := maskImageWithClipPath(
-			imgData, clipShape, fitX, fitY, fitW, fitH, leftX, top, item.w, item.h,
+			imgData, withClipRule(clipShape, sty.ClipRule), fitX, fitY, fitW, fitH, leftX, top, item.w, item.h,
 		); masked != nil {
 			imgData = masked
 			isJPEG = false
 		}
 	}
 
+	if masked := maskObjectViewBoxShape(imgData, sty.ObjectViewBox, sty.FontSize,
+		fitX, fitY, fitW, fitH, fitX, fitY, fitW, fitH); masked != nil {
+		imgData, isJPEG = masked, false
+	}
+
 	e.add((Op{ //nolint:exhaustruct // intentional zero fields
 		Kind: OpImage, X: fitX, Y: fitY, W: fitW, H: fitH, IsJPEG: isJPEG,
-	}).withImage(imgData, item.imgRef.w, item.imgRef.h, item.alt))
+	}).withImage(imgData, pixW, pixH, item.alt).withImageRendering(sty.ImageRendering))
 }

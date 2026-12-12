@@ -29,6 +29,7 @@ func loadWebFixture(t *testing.T, file string) string {
 // title and stays within a small page-count band (no live network).
 func TestWebWikiFixtureAcceptance(t *testing.T) {
 	t.Parallel()
+
 	html := loadWebFixture(t, "wiki-like-article.html")
 	cmd, _ := newCommand(t, html, filepath.Join(t.TempDir(), "wiki.pdf"))
 	cmd.Global.UseCompression = false
@@ -68,6 +69,7 @@ func TestWebWikiFixtureAcceptance(t *testing.T) {
 // fixture must surface hero + primary CTA text in the PDF (CI-safe, offline).
 func TestWebMarketingFixtureAcceptance(t *testing.T) {
 	t.Parallel()
+
 	html := loadWebFixture(t, "marketing-landing.html")
 	cmd, _ := newCommand(t, html, filepath.Join(t.TempDir(), "marketing.pdf"))
 	cmd.Global.UseCompression = false
@@ -85,6 +87,7 @@ func TestWebMarketingFixtureAcceptance(t *testing.T) {
 	// CTA may wrap across Tj runs ("Start free" + "trial"); accept contiguous or split.
 	hasCTA := bytes.Contains(data, []byte("Start free trial")) ||
 		(bytes.Contains(data, []byte("Start free")) && bytes.Contains(data, []byte("trial")))
+
 	if !hasCTA {
 		t.Error("PDF missing primary CTA text")
 	}

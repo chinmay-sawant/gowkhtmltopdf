@@ -28,6 +28,7 @@ const (
 	maxEmbeddedEncodedBytes   = 32 << 20
 	maxEmbeddedDecodedBytes   = 128 << 20
 	decodedImageBytesPerPixel = 8 // decoder plus RGB/alpha output working set
+	interpolateTrue           = 2 // /Interpolate flag value: 0 omit, 1 false, 2 true
 )
 
 func validateEmbeddedImage(dataLen, width, height int) error {
@@ -152,9 +153,19 @@ func validJPEGDims(width, height int) bool {
 
 // AddJPEGImage embeds a JPEG as a DCTDecode pass-through XObject and paints
 // it into the rect. Errors are returned so the layout can fall back.
-//
-//nolint:cyclop,funlen // validation, grayscale, deduplication, and emission stay together.
 func (c *Content) AddJPEGImage(name string, posX, posY, drawW, drawH float64, data []byte) error {
+	return c.addJPEGImage(name, posX, posY, drawW, drawH, data, 0)
+}
+
+// AddJPEGImageInterpolate is AddJPEGImage with an explicit /Interpolate
+// flag: 0 omit, 1 false, 2 true.
+func (c *Content) AddJPEGImageInterpolate(
+	name string, posX, posY, drawW, drawH float64, data []byte, interpolate uint8,
+) error {
+	return c.addJPEGImage(name, posX, posY, drawW, drawH, data, interpolate)
+}
+
+func (c *Content) addJPEGImage(name string, posX, posY, drawW, drawH float64, data []byte, interpolate uint8) error {
 	if len(data) > maxEmbeddedEncodedBytes {
 		return fmt.Errorf(
 			"%w: %d bytes, limit %d",
@@ -172,24 +183,13 @@ func (c *Content) AddJPEGImage(name string, posX, posY, drawW, drawH float64, da
 	if err := validateEmbeddedImage(len(data), width, height); err != nil {
 		return err
 	}
-	// Grayscale mode desaturates at embed time: decode, fold Rec.601 luma,
-	// re-encode as a 1-component gray JPEG. Pass-through stays untouched.
-	if c.doc != nil && c.doc.grayscale && components > 1 {
-		if gray, err := grayJPEG(data); err == nil {
-			data = gray
-			components = 1
-		}
-	}
+
+	data, components = c.maybeGrayJPEG(data, components)
 
 	grayscale := c.doc != nil && c.doc.grayscale
-	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale}
+	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale, interpolate: interpolate}
 
-	if resource, ok := c.imageDedup[key]; ok {
-		name = c.uniqueImageName(name)
-		c.imageRefs[name] = resource
-		c.imageUses[name] = resource.ref.String()
-		c.drawImageResource(name, posX, posY, drawW, drawH)
-
+	if c.drawDedupedImage(key, name, posX, posY, drawW, drawH) {
 		return nil
 	}
 
@@ -200,14 +200,18 @@ func (c *Content) AddJPEGImage(name string, posX, posY, drawW, drawH float64, da
 
 	name = c.uniqueImageName(name)
 	ref := c.doc.newObject()
-	c.doc.setDict(ref, dict{}.add("/Type", "/XObject").
+	imageDict := dict{}.add("/Type", "/XObject").
 		add("/Subtype", "/Image").
 		add("/Width", strconv.Itoa(width)).
 		add("/Height", strconv.Itoa(height)).
 		add("/ColorSpace", "/"+csVal).
 		add("/BitsPerComponent", "8").
 		add("/Filter", "/DCTDecode").
-		add("/Length", strconv.Itoa(len(data))).String())
+		add("/Length", strconv.Itoa(len(data)))
+
+	imageDict = addInterpolateFlag(imageDict, interpolate)
+
+	c.doc.setDict(ref, imageDict.String())
 	c.doc.setStream(ref, data)
 	c.imageRefs[name] = &imageResource{ref: ref, width: width, height: height}
 	c.imageUses[name] = ref.String()
@@ -220,6 +224,35 @@ func (c *Content) AddJPEGImage(name string, posX, posY, drawW, drawH float64, da
 	c.Restore()
 
 	return nil
+}
+
+// maybeGrayJPEG desaturates at embed time in grayscale mode: decode, fold
+// Rec.601 luma, re-encode as a 1-component gray JPEG. Pass-through stays
+// untouched, as does a failed conversion.
+func (c *Content) maybeGrayJPEG(data []byte, components int) ([]byte, int) {
+	if c.doc != nil && c.doc.grayscale && components > 1 {
+		if gray, err := grayJPEG(data); err == nil {
+			return gray, 1
+		}
+	}
+
+	return data, components
+}
+
+// addInterpolateFlag adds the /Interpolate entry for a nonzero flag:
+// 1 is false, 2 (interpolateTrue) is true, 0 omits the entry.
+func addInterpolateFlag(imageDict dict, interpolate uint8) dict {
+	if interpolate == 0 {
+		return imageDict
+	}
+
+	interpVal := "false"
+
+	if interpolate == interpolateTrue {
+		interpVal = "true"
+	}
+
+	return imageDict.add("/Interpolate", interpVal)
 }
 
 // grayJPEG decodes a JPEG and re-encodes it as a grayscale JPEG. The decode
@@ -292,56 +325,41 @@ func (b *limitedImageBuffer) Write(data []byte) (int, error) {
 
 // AddPNGImage decodes PNG with image/png and embeds as a Flate RGB
 // XObject (alpha channel becomes a soft-mask when present).
-//
-//nolint:cyclop,funlen // decode, validate, deduplicate, and emit one image resource.
 func (c *Content) AddPNGImage(
 	name string,
 	posX, posY, drawWidth, drawHeight float64,
 	data []byte,
 ) error {
-	if len(data) > maxEmbeddedEncodedBytes {
-		return fmt.Errorf(
-			"%w: %d bytes, limit %d",
-			errImageEncodedTooLarge,
-			len(data),
-			maxEmbeddedEncodedBytes,
-		)
-	}
+	return c.addPNGImage(name, posX, posY, drawWidth, drawHeight, data, 0)
+}
 
-	cfg, err := png.DecodeConfig(bytes.NewReader(data))
+// AddPNGImageInterpolate is AddPNGImage with an explicit /Interpolate
+// flag: 0 omit, 1 false, 2 true.
+func (c *Content) AddPNGImageInterpolate(
+	name string,
+	posX, posY, drawWidth, drawHeight float64,
+	data []byte,
+	interpolate uint8,
+) error {
+	return c.addPNGImage(name, posX, posY, drawWidth, drawHeight, data, interpolate)
+}
+
+func (c *Content) addPNGImage(
+	name string,
+	posX, posY, drawWidth, drawHeight float64,
+	data []byte,
+	interpolate uint8,
+) error {
+	img, bounds, err := decodePNGImage(data)
 	if err != nil {
-		return fmt.Errorf("image: config: %w", err)
-	}
-
-	if err := validateEmbeddedImage(len(data), cfg.Width, cfg.Height); err != nil {
 		return err
 	}
-
-	img, err := png.Decode(bytes.NewReader(data))
-	if err != nil {
-		return fmt.Errorf("image: %w", err)
-	}
-
-	bounds := img.Bounds()
 
 	width, height := bounds.Dx(), bounds.Dy()
-	if width <= 0 || height <= 0 {
-		return errImageEmptyPNG
-	}
-
-	if err := validateEmbeddedImage(len(data), width, height); err != nil {
-		return err
-	}
-
 	grayscale := c.doc != nil && c.doc.grayscale
-	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale}
+	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale, interpolate: interpolate}
 
-	if resource, ok := c.imageDedup[key]; ok {
-		name = c.uniqueImageName(name)
-		c.imageRefs[name] = resource
-		c.imageUses[name] = resource.ref.String()
-		c.drawImageResource(name, posX, posY, drawWidth, drawHeight)
-
+	if c.drawDedupedImage(key, name, posX, posY, drawWidth, drawHeight) {
 		return nil
 	}
 
@@ -354,7 +372,7 @@ func (c *Content) AddPNGImage(
 	}
 
 	name = c.uniqueImageName(name)
-	c.emitPNGXObject(name, width, height, rgba, mask, hasAlpha)
+	c.emitPNGXObject(name, width, height, rgba, mask, hasAlpha, interpolate)
 
 	if c.imageDedup == nil {
 		c.imageDedup = map[imageDedupKey]*imageResource{}
@@ -364,6 +382,67 @@ func (c *Content) AddPNGImage(
 	c.drawImageResource(name, posX, posY, drawWidth, drawHeight)
 
 	return nil
+}
+
+// decodePNGImage decodes and validates one PNG within the embedded-image
+// budgets. The config dimensions and the decoded bounds are both checked
+// against the same limits, config first so oversized images fail before
+// the full decode.
+func decodePNGImage(data []byte) (image.Image, image.Rectangle, error) {
+	if len(data) > maxEmbeddedEncodedBytes {
+		return nil, image.Rectangle{}, fmt.Errorf(
+			"%w: %d bytes, limit %d",
+			errImageEncodedTooLarge,
+			len(data),
+			maxEmbeddedEncodedBytes,
+		)
+	}
+
+	cfg, err := png.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, image.Rectangle{}, fmt.Errorf("image: config: %w", err)
+	}
+
+	if err := validateEmbeddedImage(len(data), cfg.Width, cfg.Height); err != nil {
+		return nil, image.Rectangle{}, err
+	}
+
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, image.Rectangle{}, fmt.Errorf("image: %w", err)
+	}
+
+	bounds := img.Bounds()
+
+	width, height := bounds.Dx(), bounds.Dy()
+	if width <= 0 || height <= 0 {
+		return nil, image.Rectangle{}, errImageEmptyPNG
+	}
+
+	if err := validateEmbeddedImage(len(data), width, height); err != nil {
+		return nil, image.Rectangle{}, err
+	}
+
+	return img, bounds, nil
+}
+
+// drawDedupedImage registers name as an alias of an already-embedded
+// image resource and paints it when key matches a deduplicated embed.
+// It reports whether the image was deduplicated (and painted).
+func (c *Content) drawDedupedImage(
+	key imageDedupKey, name string, posX, posY, drawWidth, drawHeight float64,
+) bool {
+	resource, found := c.imageDedup[key]
+	if !found {
+		return false
+	}
+
+	name = c.uniqueImageName(name)
+	c.imageRefs[name] = resource
+	c.imageUses[name] = resource.ref.String()
+	c.drawImageResource(name, posX, posY, drawWidth, drawHeight)
+
+	return true
 }
 
 func (c *Content) drawImageResource(name string, posX, posY, drawWidth, drawHeight float64) {
@@ -377,7 +456,7 @@ func (c *Content) drawImageResource(name string, posX, posY, drawWidth, drawHeig
 
 // emitPNGXObject builds the Flate RGB XObject (plus alpha soft-mask) and
 // registers it on the content stream.
-func (c *Content) emitPNGXObject(name string, width, height int, rgba, mask []byte, hasAlpha bool) {
+func (c *Content) emitPNGXObject(name string, width, height int, rgba, mask []byte, hasAlpha bool, interpolate uint8) {
 	raw := rgba
 	dct := dict{}.add("/Type", "/XObject").
 		add("/Subtype", "/Image").
@@ -385,6 +464,8 @@ func (c *Content) emitPNGXObject(name string, width, height int, rgba, mask []by
 		add("/Height", strconv.Itoa(height)).
 		add("/ColorSpace", "/DeviceRGB").
 		add("/BitsPerComponent", "8")
+
+	dct = addInterpolateFlag(dct, interpolate)
 
 	if c.doc.useCompression {
 		raw = flateBytes(raw)

@@ -25,6 +25,7 @@ func applyCSSPageMargins(geom hfGeom, sheets []*css.Stylesheet) hfGeom {
 	geom = applyPageSize(geom, box.size)
 	geom = applyPageMargin(geom, box.margin)
 	geom.recomputeContent()
+
 	geom.first = pageMarginOverride(geom, box.firstMargin)
 	geom.left = pageMarginOverride(geom, box.leftMargin)
 	geom.right = pageMarginOverride(geom, box.rightMargin)
@@ -83,6 +84,7 @@ func collectPageBox(sheets []*css.Stylesheet) pageBoxRaw {
 		}
 
 		box = applyUnnamedPageBox(box, sheet.Page)
+
 		for _, rule := range sheet.Pages {
 			box = applyOnePageRule(box, rule)
 		}
@@ -150,7 +152,7 @@ func applyNamedPageRule(box pageBoxRaw, sel, margin string) pageBoxRaw {
 	return box
 }
 
-//nolint:cyclop,wsl,varnamelen,mnd,nestif // compact CSS size expansion
+//nolint:cyclop,varnamelen,mnd,nestif // compact CSS size expansion
 func applyPageSize(geom hfGeom, rawSize string) hfGeom {
 	if rawSize == "" {
 		return geom
@@ -175,9 +177,11 @@ func applyPageSize(geom hfGeom, rawSize string) hfGeom {
 		} else {
 			v1, u1, ok1 := css.ParseLength(parts[0])
 			v2, u2, ok2 := css.ParseLength(parts[1])
+
 			if ok1 && ok2 {
 				pt1, okPt1 := css.LengthToPt(v1, u1, 12)
 				pt2, okPt2 := css.LengthToPt(v2, u2, 12)
+
 				if okPt1 && okPt2 && pt1 > 0 && pt2 > 0 {
 					geom.pageW = pt1
 					geom.pageH = pt2

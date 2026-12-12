@@ -27,7 +27,7 @@ func TestGridGapAliasesMatchGap(t *testing.T) {
 	styles := resolveStyles(root, []*css.Stylesheet{cssSheet}, "print", testViewport, 800)
 
 	gap := styleByClass(t, styles, "gap")
-	alias := styleByClass(t, styles, "grid-gap")
+	alias := styleByClass(t, styles, gridGapProperty)
 	row := styleByClass(t, styles, "row")
 	col := styleByClass(t, styles, "col")
 
@@ -132,7 +132,7 @@ func TestOverflowBlockInlineMapToAxes(t *testing.T) {
 </body></html>`)
 		styles := resolveStyles(root, []*css.Stylesheet{cssSheet}, "print", testViewport, 800)
 		block := styleByClass(t, styles, "block")
-		inline := styleByClass(t, styles, "inline")
+		inline := styleByClass(t, styles, floatRefInline)
 
 		if block.OverflowY != overflowHidden || block.OverflowX != visibleKeyword {
 			t.Fatalf("overflow-block horizontal: x=%q y=%q", block.OverflowX, block.OverflowY)
@@ -183,13 +183,22 @@ func TestObjectFitCover(t *testing.T) {
 	res := imgAdjustLayout(t, "width:40pt;height:40pt;object-fit:cover", data)
 	img := imgAdjustSingleImage(t, res)
 
-	// cover of 40x10 into 40x40 → height fills, width ~160
+	// Cover of 40x10 (30x7.5pt intrinsic) into 40x40 scales by 40/7.5, so
+	// the uncropped fit rect is 160x40. The display list carries no clip
+	// entry for an image, so the emitted op is the visible sub-rect cropped
+	// to the box (40x40) with the center 10x10 source pixels. This matches
+	// the convert neighbor "cover crops to the box" in
+	// TestPrintReplacedImageObjectFit.
 	if img.H < 38 || img.H > 42 {
 		t.Fatalf("cover H=%.1f, want ~40", img.H)
 	}
 
-	if img.W < 140 || img.W > 180 {
-		t.Fatalf("cover W=%.1f, want ~160 (wider than box)", img.W)
+	if img.W < 38 || img.W > 42 {
+		t.Fatalf("cover W=%.1f, want ~40 (cropped to the box, not the 160pt fit rect)", img.W)
+	}
+
+	if img.ImgW != 10 || img.ImgH != 10 {
+		t.Fatalf("cover payload = %dx%d, want the center crop 10x10", img.ImgW, img.ImgH)
 	}
 }
 

@@ -11,49 +11,53 @@ func applyTextPropsWave3(
 	style *ResolvedStyle, prop, value string, fsize float64, _ *ResolvedStyle, _ bool,
 ) bool {
 	switch prop {
-	case "text-align-last":
+	case textAlignLastProperty:
 		setTextAlignLast(style, value)
-	case "text-align-all":
+	case textAlignAllProperty:
 		setTextAlignValue(style, value)
 		setTextAlignLast(style, value)
 	case tabSizeProperty:
 		setTabSize(style, value, fsize)
-	case "text-wrap":
+	case textWrapProperty:
 		setTextWrap(style, value)
-	case "text-wrap-mode":
+	case textWrapModeProperty:
 		setTextWrapMode(style, value)
-	case "text-wrap-style":
-		style.TextWrapStyle = strings.ToLower(strings.TrimSpace(value))
-	case "white-space-collapse":
+	case textWrapStyleProperty:
+		setTextWrapStyle(style, value)
+	case whiteSpaceCollapseProperty:
 		setWhiteSpaceCollapse(style, value)
-	case "white-space-trim":
-		style.WhiteSpaceTrim = strings.ToLower(strings.TrimSpace(value))
-	case "hyphens":
+	case whiteSpaceTrimProperty:
+		setWhiteSpaceTrim(style, value)
+	case hyphensProperty:
 		setHyphens(style, value)
-	case "hyphenate-character":
-		style.HyphenateCharacter = strings.Trim(strings.TrimSpace(value), `"'`)
-	case "text-justify":
-		style.TextJustify = strings.ToLower(strings.TrimSpace(value))
-	case "line-break":
-		style.LineBreak = strings.ToLower(strings.TrimSpace(value))
+	case hyphenateCharacterProperty:
+		setHyphenateCharacter(style, value)
+	case textJustifyProperty:
+		setTextJustify(style, value)
+	case lineBreakProperty:
+		setLineBreakKeyword(style, value)
 
-	case "text-decoration-line":
+	case textDecorationLineProperty:
 		setTextDecorationLine(style, value)
-	case "text-decoration-color":
+	case textDecorationColorProperty:
 		if c, ok := parseUsedColor(value, style.Color); ok {
 			style.TextDecorationColor = c
 			style.TextDecorationColorSet = true
 		}
-	case "text-decoration-style":
+	case textDecorationStyleProperty:
 		setTextDecorationStyle(style, value)
-	case "text-decoration-thickness":
+	case textDecorationThicknessProperty:
 		setTextDecorationThickness(style, value, fsize)
-	case "text-underline-offset":
+	case textUnderlineOffsetProperty:
 		if off, ok := plainLength(value, fsize, 0); ok {
 			style.TextUnderlineOffset = off
 		}
-	case "text-underline-position":
-		style.TextUnderlinePosition = strings.ToLower(strings.TrimSpace(value))
+	case textUnderlinePositionProperty:
+		setTextUnderlinePosition(style, value)
+	case textStrokeWidthProp:
+		setTextStrokeWidth(style, value, fsize)
+	case textStrokeProp:
+		applyTextStrokeShorthand(style, value, fsize)
 	case textShadowProperty:
 		applyTextShadow(style, value, fsize)
 	case textEmphasisProperty:
@@ -65,8 +69,7 @@ func applyTextPropsWave3(
 	case textEmphasisPositionProperty:
 		setTextEmphasisPosition(style, value)
 	case textEmphasisSkipProperty:
-		ensureEmphasisMap(style)
-		style.CustomProps["__emph_skip"] = strings.ToLower(strings.TrimSpace(value))
+		setTextEmphasisSkip(style, value)
 
 	default:
 		return false
@@ -85,51 +88,136 @@ func setTextEmphasis(style *ResolvedStyle, value string) {
 	ensureEmphasisMap(style)
 	val := strings.TrimSpace(value)
 	low := strings.ToLower(val)
-	if low == "" || low == "none" {
+	if low == "" {
+		return
+	}
+
+	if low == "none" {
 		style.CustomProps["__emph_style"] = "none"
 		return
 	}
-	parts := strings.Fields(val)
-	for _, tok := range parts {
-		if c, ok := parseUsedColor(tok, style.Color); ok {
-			style.CustomProps["__emph_color"] = tok
-			_ = c
+
+	// Validate every token before writing anything, so a malformed
+	// shorthand keeps the earlier valid winner.
+	var styleToks []string
+
+	colorTok := ""
+
+	for _, tok := range strings.Fields(val) {
+		tl := strings.ToLower(tok)
+		if isEmphasisStyleKeyword(tl) {
+			styleToks = append(styleToks, tl)
+
 			continue
 		}
-		tl := strings.ToLower(tok)
-		if tl != "" {
-			style.CustomProps["__emph_style"] = tl
+
+		if _, ok := parseUsedColor(tok, style.Color); ok {
+			colorTok = tok
+
+			continue
 		}
+
+		return
 	}
+
+	if len(styleToks) > 0 {
+		style.CustomProps["__emph_style"] = strings.Join(styleToks, " ")
+	}
+
+	if colorTok != "" {
+		style.CustomProps["__emph_color"] = colorTok
+	}
+
 	if style.CustomProps["__emph_style"] == "" {
-		style.CustomProps["__emph_style"] = "filled"
+		style.CustomProps["__emph_style"] = emphasisStyleFilled
 	}
 }
 
 func setTextEmphasisStyle(style *ResolvedStyle, value string) {
 	ensureEmphasisMap(style)
-	style.CustomProps["__emph_style"] = strings.ToLower(strings.TrimSpace(value))
+	val := strings.ToLower(strings.TrimSpace(value))
+	if val == "" {
+		return
+	}
+
+	if val == "none" {
+		style.CustomProps["__emph_style"] = "none"
+		return
+	}
+
+	for _, tok := range strings.Fields(val) {
+		if !isEmphasisStyleKeyword(tok) {
+			return
+		}
+	}
+
+	style.CustomProps["__emph_style"] = val
 }
 
 func setTextEmphasisColor(style *ResolvedStyle, value string) {
 	ensureEmphasisMap(style)
-	if c, ok := parseUsedColor(value, style.Color); ok {
-		_ = c
-		style.CustomProps["__emph_color"] = strings.TrimSpace(value)
-	} else {
+
+	if _, ok := parseUsedColor(value, style.Color); ok {
 		style.CustomProps["__emph_color"] = strings.TrimSpace(value)
 	}
 }
 
 func setTextEmphasisPosition(style *ResolvedStyle, value string) {
 	ensureEmphasisMap(style)
-	style.CustomProps["__emph_position"] = strings.ToLower(strings.TrimSpace(value))
+	val := strings.ToLower(strings.TrimSpace(value))
+	if val == "over" || val == RubyPositionUnder {
+		style.CustomProps["__emph_position"] = val
+	}
+}
+
+func setTextEmphasisSkip(style *ResolvedStyle, value string) {
+	ensureEmphasisMap(style)
+	val := strings.ToLower(strings.TrimSpace(value))
+	if val == "" {
+		return
+	}
+
+	if val == "none" {
+		style.CustomProps["__emph_skip"] = val
+		return
+	}
+
+	for _, tok := range strings.Fields(val) {
+		switch tok {
+		case RubyOverhangSpaces, emphasisSkipPunctuation, "symbols", "narrow":
+		default:
+			return
+		}
+	}
+
+	style.CustomProps["__emph_skip"] = val
+}
+
+// isEmphasisStyleKeyword reports the text-emphasis-style keywords other
+// than none: the filled/open fill plus the shape.
+func isEmphasisStyleKeyword(tok string) bool {
+	switch tok {
+	case emphasisStyleFilled, emphasisStyleOpen, "dot", listStyleCircle, "double-circle", "triangle", "sesame":
+		return true
+	default:
+		return false
+	}
+}
+
+// setTextUnderlinePosition stores auto | from-font | under | left | right.
+// Invalid values keep the earlier winner.
+func setTextUnderlinePosition(style *ResolvedStyle, value string) {
+	val := strings.ToLower(strings.TrimSpace(value))
+	switch val {
+	case overflowAuto, underlinePositionFromFont, RubyPositionUnder, "left", "right":
+		style.TextUnderlinePosition = val
+	}
 }
 
 func setTextAlignLast(style *ResolvedStyle, value string) {
 	val := strings.ToLower(strings.TrimSpace(value))
 	switch val {
-	case "auto", floatLeft, floatRight, fxCenter, cssTextAlignJustify, "start", "end":
+	case "auto", floatLeft, floatRight, fxCenter, cssTextAlignJustify, RubyAlignStart, namedFlowKeywordEnd:
 		style.TextAlignLast = val
 	}
 }
@@ -150,11 +238,99 @@ func setTabSize(style *ResolvedStyle, value string, fsize float64) {
 	}
 }
 
+const (
+	textJustifyNone           = "none"
+	textJustifyInterCharacter = "inter-character"
+)
+
+// setTextJustify stores validated text-justify tokens. no-compress is
+// kept for the mode helper to strip; it only forbids shrinking, which
+// this engine never does.
+func setTextJustify(style *ResolvedStyle, value string) {
+	val := strings.ToLower(strings.TrimSpace(value))
+	tokens := strings.Fields(val)
+	if len(tokens) == 0 {
+		return
+	}
+
+	for _, tok := range tokens {
+		switch tok {
+		case overflowAuto, cssDisplayNone, interWordKeyword, textJustifyInterCharacter, "no-compress":
+		default:
+			return
+		}
+	}
+
+	style.TextJustify = val
+}
+
+// textJustifyMode normalizes a text-justify value to its justification
+// method (auto | none | inter-word | inter-character). The no-compress
+// modifier is stripped. Unknown values fall back to auto.
+func textJustifyMode(style *ResolvedStyle) string {
+	if style == nil {
+		return overflowAuto
+	}
+
+	cleaned := strings.ReplaceAll(strings.ToLower(style.TextJustify), "no-compress", " ")
+
+	for _, field := range strings.Fields(cleaned) {
+		switch field {
+		case cssDisplayNone:
+			return textJustifyNone
+		case textJustifyInterCharacter:
+			return textJustifyInterCharacter
+		case interWordKeyword:
+			return interWordKeyword
+		}
+	}
+
+	return overflowAuto
+}
+
+func setTextWrapStyle(style *ResolvedStyle, value string) {
+	val := strings.ToLower(strings.TrimSpace(value))
+	if validTextWrapStyleValue(val) {
+		style.TextWrapStyle = val
+	}
+}
+
+func setWhiteSpaceTrim(style *ResolvedStyle, value string) {
+	val := strings.ToLower(strings.TrimSpace(value))
+	if validWhiteSpaceTrimValue(val) {
+		style.WhiteSpaceTrim = val
+	}
+}
+
+func setHyphenateCharacter(style *ResolvedStyle, value string) {
+	val := strings.ToLower(strings.TrimSpace(value))
+	// Upstream accepts auto or one token, quoted or bare, and strips
+	// surrounding quotes unconditionally. A quoted string may hold
+	// spaces. Bare tokens count only as a single rune (the unquoted
+	// ~ case); a bare multi-rune ident such as bogus is rejected so
+	// malformed declarations keep the earlier valid character.
+	if val == overflowAuto || isQuotedStringValue(val) ||
+		(len(strings.Fields(val)) == 1 && len([]rune(val)) == 1) {
+		style.HyphenateCharacter = strings.Trim(strings.TrimSpace(value), `"'`)
+	}
+}
+
+func setLineBreakKeyword(style *ResolvedStyle, value string) {
+	val := strings.ToLower(strings.TrimSpace(value))
+	if validLineBreakKeywordValue(val) {
+		style.LineBreak = val
+	}
+}
+
 func setTextWrap(style *ResolvedStyle, value string) {
+	if !validTextWrapValue(strings.ToLower(strings.TrimSpace(value))) {
+		return
+	}
+
 	style.TextWrap = strings.TrimSpace(value)
 	for _, tok := range strings.Fields(value) {
 		tok = strings.ToLower(tok)
-		if tok == "wrap" || tok == "nowrap" {
+		if tok == columnWrapWrap || tok == "nowrap" {
 			setTextWrapMode(style, tok)
 		} else {
 			style.TextWrapStyle = tok
@@ -164,25 +340,36 @@ func setTextWrap(style *ResolvedStyle, value string) {
 
 func setTextWrapMode(style *ResolvedStyle, value string) {
 	val := strings.ToLower(strings.TrimSpace(value))
+	if val != columnWrapWrap && val != cssWhiteSpaceNowrap {
+		return
+	}
+
 	style.TextWrapMode = val
 	if val == "nowrap" {
 		style.WhiteSpace = cssWhiteSpaceNowrap
-	} else if val == "wrap" && style.WhiteSpace == cssWhiteSpaceNowrap {
+	} else if val == columnWrapWrap && style.WhiteSpace == cssWhiteSpaceNowrap {
 		style.WhiteSpace = contentNormal
 	}
 }
 
 func setWhiteSpaceCollapse(style *ResolvedStyle, value string) {
 	val := strings.ToLower(strings.TrimSpace(value))
+	switch val {
+	case namedFlowKeywordCollapse, whiteSpacePreserveValue, preserveBreaksKeyword,
+		preserveSpacesKeyword, breakSpacesKeyword:
+	default:
+		return
+	}
+
 	style.WhiteSpaceCollapse = val
 	switch val {
-	case "collapse":
+	case namedFlowKeywordCollapse:
 		style.WhiteSpace = contentNormal
-	case "preserve":
+	case whiteSpacePreserveValue:
 		style.WhiteSpace = cssWhiteSpacePre
-	case "preserve-breaks":
+	case preserveBreaksKeyword:
 		style.WhiteSpace = cssWhiteSpacePreLine
-	case "preserve-spaces", "break-spaces":
+	case preserveSpacesKeyword, breakSpacesKeyword:
 		style.WhiteSpace = cssWhiteSpacePreWrap
 	}
 }
@@ -190,20 +377,70 @@ func setWhiteSpaceCollapse(style *ResolvedStyle, value string) {
 func setHyphens(style *ResolvedStyle, value string) {
 	val := strings.ToLower(strings.TrimSpace(value))
 	switch val {
-	case "none", "manual", "auto":
+	case "none", hyphenationManual, "auto":
 		style.Hyphens = val
 	}
 }
 
 func setTextDecorationLine(style *ResolvedStyle, value string) {
-	val := strings.ToLower(strings.TrimSpace(value))
-	style.TextDecorationLine = val
+	toks := strings.Fields(strings.ToLower(strings.TrimSpace(value)))
+	if len(toks) == 0 {
+		return
+	}
+
+	var underline, overline, lineThrough, blink, none bool
+
+	for _, tok := range toks {
+		switch tok {
+		case cssTextDecorationUnderline:
+			if underline {
+				return
+			}
+
+			underline = true
+		case cssTextDecorationOverline:
+			if overline {
+				return
+			}
+
+			overline = true
+		case cssTextDecorationLineThrough:
+			if lineThrough {
+				return
+			}
+
+			lineThrough = true
+		case blinkKeyword:
+			if blink {
+				return
+			}
+
+			blink = true
+		case "none":
+			if none {
+				return
+			}
+
+			none = true
+		default:
+			return
+		}
+	}
+
+	if none && len(toks) > 1 {
+		return
+	}
+
+	style.TextDecorationLine = strings.Join(toks, " ")
+
 	switch {
-	case strings.Contains(val, "underline"):
+	case underline:
 		style.TextDecoration = cssTextDecorationUnderline
-	case strings.Contains(val, "line-through"):
+	case lineThrough:
 		style.TextDecoration = cssTextDecorationLineThrough
-	case val == "none":
+	case overline:
+		style.TextDecoration = cssTextDecorationOverline
+	default:
 		style.TextDecoration = cssDisplayNone
 	}
 }
@@ -218,7 +455,7 @@ func setTextDecorationStyle(style *ResolvedStyle, value string) {
 
 func setTextDecorationThickness(style *ResolvedStyle, value string, fsize float64) {
 	val := strings.TrimSpace(value)
-	if val == "auto" || val == "from-font" {
+	if val == "auto" || val == underlinePositionFromFont {
 		style.TextDecorationThickness = 0
 		return
 	}
@@ -241,39 +478,54 @@ func applyTextShadow(style *ResolvedStyle, value string, fsize float64) {
 
 	shadows := splitCommaRespectParens(val)
 	if len(shadows) == 0 {
-		style.TextShadowSet = false
 		return
 	}
+
 	// First shadow goes into the primary fields for backward compat.
-	first := shadows[0]
-	parts := strings.Fields(first)
-	if len(parts) >= 2 {
-		if x, ok := plainLength(parts[0], fsize, 0); ok {
-			style.TextShadowX = x
-		}
-		if y, ok := plainLength(parts[1], fsize, 0); ok {
-			style.TextShadowY = y
-		}
-		style.TextShadowSet = true
+	// Parse and validate it fully before writing, so a malformed value
+	// keeps the earlier valid shadow.
+	parts := strings.Fields(shadows[0])
+	if len(parts) < 2 {
+		return
 	}
-	if len(parts) >= 3 {
-		if b, ok := plainLength(parts[2], fsize, 0); ok && b >= 0 {
-			style.TextShadowBlur = b
-		} else {
-			style.TextShadowBlur = 0
-		}
-	} else {
-		style.TextShadowBlur = 0
+
+	offsetX, okX := plainLength(parts[0], fsize, 0)
+	offsetY, okY := plainLength(parts[1], fsize, 0)
+
+	if !okX || !okY {
+		return
 	}
-	if len(parts) >= 4 {
-		if c, ok := parseUsedColor(strings.Join(parts[3:], " "), style.Color); ok {
-			style.TextShadowColor = c
-		} else {
-			style.TextShadowColor = style.Color
+
+	blur := 0.0
+	idx := 2
+
+	if idx < len(parts) {
+		if b, ok := plainLength(parts[idx], fsize, 0); ok {
+			if b < 0 {
+				return
+			}
+
+			blur = b
+			idx++
 		}
-	} else {
-		style.TextShadowColor = style.Color
 	}
+
+	color := style.Color
+
+	if idx < len(parts) {
+		c, ok := parseUsedColor(strings.Join(parts[idx:], " "), style.Color)
+		if !ok {
+			return
+		}
+
+		color = c
+	}
+
+	style.TextShadowX = offsetX
+	style.TextShadowY = offsetY
+	style.TextShadowBlur = blur
+	style.TextShadowColor = color
+	style.TextShadowSet = true
 	// Store remaining shadows encoded for paint.
 	if len(shadows) > 1 {
 		ensureEmphasisMap(style)

@@ -32,6 +32,7 @@ func longBody(marker string) string {
 
 func TestTextHeaderFooter(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, longBody(""), filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Global.Header.Left = "Page [page]/[topage]"
 	cmd.Global.Footer.Right = "doc [title]"
@@ -83,6 +84,7 @@ func TestTextHeaderFooter(t *testing.T) {
 
 func TestPlaceholderReplace(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body><p>x</p></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Global.Footer.Center = "[who] inc. - [unknown]"
 	cmd.Global.Header.Replace = map[string]string{"[who]": "Acme"}
@@ -104,6 +106,7 @@ func TestSectionSubsectionPlaceholder(t *testing.T) {
 	body := `<html><body><h1>Chap A</h1><h2>Sec B</h2><p>` +
 		"text " +
 		"text text</p></body></html>"
+
 	cmd, _ := newCommand(t, body, filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Global.Header.Right = "[section]/[subsection]"
 	cmd.Global.UseCompression = false
@@ -116,6 +119,7 @@ func TestSectionSubsectionPlaceholder(t *testing.T) {
 
 func TestOutlineWiring(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(
 		t,
 		`<html><body><h1>Book One</h1><p>text</p></body></html>`,
@@ -123,6 +127,7 @@ func TestOutlineWiring(t *testing.T) {
 	)
 
 	data := runPDF(t, cmd)
+
 	for _, want := range []string{
 		"/Outlines", "/PageMode /UseOutlines",
 		"/Type /Outlines", "/Count 1",
@@ -137,6 +142,7 @@ func TestOutlineWiring(t *testing.T) {
 
 func TestOutlineDisabled(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body><h1>Book</h1></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Global.Outline = false
 
@@ -150,12 +156,14 @@ func TestOutlineDisabled(t *testing.T) {
 // each a chapter on its own page.
 func tocCommand(t *testing.T, out string) *Request {
 	t.Helper()
+
 	cmd := newCommandMulti(t,
 		[]string{
 			`<html><body><h1>Chapter One</h1><p>text of the first chapter</p></body></html>`,
 			`<html><body><h1>Chapter Two</h1><p>text of the second chapter</p></body></html>`,
 		},
 		out)
+
 	toc := settings.DefaultPdfObject()
 	toc.IsTableOfContent = true
 	toc.UseOutline = false
@@ -168,6 +176,7 @@ func tocCommand(t *testing.T, out string) *Request {
 
 func TestTOC(t *testing.T) {
 	t.Parallel()
+
 	cmd := tocCommand(t, filepath.Join(t.TempDir(), "out.pdf"))
 	data := runPDF(t, cmd)
 
@@ -266,6 +275,7 @@ func TestTOCLinkStructDestIdentity(t *testing.T) {
 
 func TestInternalLinkDest(t *testing.T) {
 	t.Parallel()
+
 	cmd := tocCommand(t, filepath.Join(t.TempDir(), "out.pdf"))
 	data := runPDF(t, cmd)
 	// 2 outline items + 2 TOC forward links = 4 GoTo destinations.
@@ -276,6 +286,7 @@ func TestInternalLinkDest(t *testing.T) {
 
 func TestHTMLHeader(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 
 	headerPath := filepath.Join(dir, "header.html")
@@ -295,6 +306,7 @@ func TestHTMLHeader(t *testing.T) {
 
 func TestHTMLHeaderPlaceholderPerPage(t *testing.T) {
 	t.Parallel()
+
 	dir := t.TempDir()
 
 	headerPath := filepath.Join(dir, "header.html")
@@ -320,11 +332,13 @@ func TestHTMLHeaderPlaceholderPerPage(t *testing.T) {
 
 func TestHTMLHeaderRawMarkupRejected(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body><p>BODYONLY</p></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Global.Header.HTMLURL = "<html><body>bad</body></html>"
 	cmd.Global.UseCompression = false
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if bytes.Contains(data, []byte("bad")) {
@@ -363,6 +377,7 @@ func TestHTMLHeaderRelativePath(t *testing.T) {
 	req := NewPDFRequest(global, []settings.PdfObject{obj}, nil, nil)
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, req, &log)
 
 	if bytes.Contains(log.Bytes(), []byte("no such file")) {
@@ -380,6 +395,7 @@ func TestHTMLHeaderRelativePath(t *testing.T) {
 
 func TestAutoMargin(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, `<html><body><p>BODYTEXT</p></body></html>`, filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Global.Margin.Top = -1
 	cmd.Global.Margin.Bottom = 10
@@ -451,6 +467,7 @@ func TestCoverNoHeaderFooter(t *testing.T) {
 
 func TestFromPagePlaceholder(t *testing.T) {
 	t.Parallel()
+
 	cmd, _ := newCommand(t, longBody(""), filepath.Join(t.TempDir(), "out.pdf"))
 	cmd.Global.Header.Left = "f[frompage]"
 	cmd.Global.UseCompression = false
@@ -539,6 +556,7 @@ func TestSingleDocumentChildUnderStructTreeRoot(t *testing.T) {
 	cmd.Objects = append(cmd.Objects, settings.PdfObject{
 		Page: body2,
 	})
+
 	cmd.Global.PdfProfile = settings.ProfilePDFUA1
 	cmd.Global.Title = "Multi Object Doc"
 	cmd.Global.UseCompression = false

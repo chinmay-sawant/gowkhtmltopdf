@@ -717,7 +717,7 @@ func TestDisplayNone(t *testing.T) {
 	res := layoutHTML(t, `<html><body><div>visible</div><div class="hidden">secret</div></body></html>`, s)
 
 	texts := opsOfKind(res, OpText)
-	if len(texts) != 1 || texts[0].Text != "visible" {
+	if len(texts) != 1 || texts[0].Text != contentVisibilityVisible {
 		t.Errorf("texts = %+v, want only visible", texts)
 	}
 }

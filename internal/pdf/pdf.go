@@ -139,7 +139,8 @@ type Document struct {
 	creationTime      time.Time // zero value → deterministic fixed date
 	nextID            int
 	pages             []*Page
-	pendingForms      []pendingForm // transparency groups buffered until finalize (see finalizeForms)
+	pendingForms      []pendingForm     // transparency groups buffered until finalize (see finalizeForms)
+	pendingSoftMasks  []pendingSoftMask // CSS soft-mask forms buffered until finalize (see finalizeSoftMasks)
 	outlineRoot       *Outline
 	fontCache         map[string]objRef // subset key -> font dict ref
 	fontRuneSet       map[string]map[rune]struct{}
@@ -551,10 +552,13 @@ func (p *Page) SetLinkDestStruct(elem *StructElem) {
 
 // Outline is a PDF outline (bookmark) node.
 type Outline struct {
-	Title      string
-	PageRef    string // page object ref, set by caller after layout
-	X, Y       float64
-	Children   []*Outline
+	Title    string
+	PageRef  string // page object ref, set by caller after layout
+	X, Y     float64
+	Children []*Outline
+	// Closed writes a negative /Count so viewers render the item
+	// collapsed (bookmark-state:closed).
+	Closed     bool
 	StructElem *StructElem // optional: associated heading StructElem for PDF/UA-2 /SD
 
 	refStr objRef // assigned during finalize
@@ -1066,6 +1070,8 @@ func (d *Document) finalizeForms() error {
 
 	d.pendingForms = nil
 
+	d.finalizeSoftMasks()
+
 	return nil
 }
 
@@ -1500,7 +1506,13 @@ func buildOutlineItems(parent *Outline, parentRef objRef, doc *Document) error {
 		if len(child.Children) > 0 {
 			first := child.Children[0].refStr
 			last := child.Children[len(child.Children)-1].refStr
-			parts = append(parts, fmt.Sprintf("/First %s /Last %s /Count %d", first, last, countChildren(child)))
+			count := countChildren(child)
+
+			if child.Closed {
+				count = -count
+			}
+
+			parts = append(parts, fmt.Sprintf("/First %s /Last %s /Count %d", first, last, count))
 		}
 
 		parts = append(parts, "/Parent "+parentRef.String())
@@ -1621,8 +1633,11 @@ func winAnsiFold(rVal rune) rune {
 		return '\''
 	case '\u201C', '\u201D': // curly double quotes
 		return '"'
-	case '\u2022', '\u2023', '\u25E6', '\u2043': // bullets
+	case '\u2022', '\u2023', '\u2043': // bullets
 		return '\u00B7' // middle dot
+		// U+25E6 (white bullet, list-style-type:circle) is deliberately not
+		// folded: it keeps its own glyph on the Type0 path so disc and
+		// circle markers stay distinct.
 	case '\u2026': // ellipsis
 		return '.'
 	case '\u00A0', '\u2009', '\u200A', '\u2008', '\u2002', '\u2003':

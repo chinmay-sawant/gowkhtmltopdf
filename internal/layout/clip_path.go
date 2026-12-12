@@ -24,6 +24,7 @@ const (
 	clipPathCircle
 	clipPathEllipse
 	clipPathPolygon
+	clipPathURLReference
 )
 
 // clipPathLength is one component of a basic shape: an absolute length in
@@ -62,11 +63,16 @@ type clipPathShape struct {
 	centerY  clipPathLength
 	points   []clipPathPoint
 	fillRule string
+	// urlChildren is the settled geometry for clipPathURLReference shapes,
+	// baked in reference-box coordinates by clipPathURL resolver.
+	urlChildren []clipPathURLChild
 }
 
 // applyClipPathProps owns clip-path. Supported values are stored canonically;
 // unsupported or invalid values leave the previous declaration intact so the
-// renderer keeps today's no-clip behavior for them.
+// renderer keeps today's no-clip behavior for them. An exact internal
+// url(#id) reference stores canonically too (id case preserved from the raw
+// value); it settles at mask time in clip_path_url.go.
 func applyClipPathProps(
 	style *ResolvedStyle, prop, value string, fsize float64, _ *styleContext,
 	_ *ResolvedStyle, _ bool,
@@ -78,6 +84,12 @@ func applyClipPathProps(
 	normalized := normalizeCSSValue(value)
 	if normalized == clipPathNone {
 		style.ClipPath = ""
+
+		return true
+	}
+
+	if id, ok := parseClipPathURLRef(value); ok {
+		style.ClipPath = canonicalClipPathURL(id)
 
 		return true
 	}
@@ -105,11 +117,11 @@ func parseClipPathShape(raw string, fsize float64) (clipPathShape, bool) {
 	switch name {
 	case "inset":
 		return parseClipPathInset(args, fsize)
-	case "circle":
+	case listStyleCircle:
 		return parseClipPathCircle(args, fsize)
-	case "ellipse":
+	case shapeEllipseKeyword:
 		return parseClipPathEllipse(args, fsize)
-	case "polygon":
+	case polygonKeyword:
 		return parseClipPathPolygon(args, fsize)
 	default:
 		return clipPathShape{}, false //nolint:exhaustruct // unsupported shape
@@ -404,6 +416,8 @@ func (s clipPathShape) contains(x, y, w, h float64) bool {
 		return dx*dx+dy*dy <= 1
 	case clipPathPolygon:
 		return polygonContains(s.points, s.fillRule, x, y, w, h)
+	case clipPathURLReference:
+		return s.containsClipPathURL(x, y)
 	default:
 		return true
 	}

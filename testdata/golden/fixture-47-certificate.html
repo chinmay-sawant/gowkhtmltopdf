@@ -12,10 +12,10 @@
   <style>
     @page { margin: 0; }
     body { font-family: sans-serif; margin: 0; color: #243447; text-align: center; background: transparent; }
-    .certificate { position: relative; height: 1123px; box-sizing: border-box; padding: 115px 90px 50px; }
-    /* A4 is 793px by 1123px at the renderer's CSS scale. The transform
-       compensates for the padded absolute-position containing block. */
-    .certificate-bg { display: block; position: absolute; z-index: -1; top: 0; left: 0; width: 793px; height: 1123px; transform-origin: top left; transform: translate(-111px, -132px) scale(1.23); }
+    .certificate { position: relative; height: 1122px; box-sizing: border-box; padding: 115px 90px 50px; }
+    /* A4 is 793px by 1123px at the renderer's CSS scale. The image is placed
+       from the padding box of .certificate and the transform centres it. */
+    .certificate-bg { display: block; position: absolute; z-index: -1; top: 0; left: 0; width: 793px; height: 1122px; transform-origin: top left; transform: translate(-91px, -130px) scale(1.23); }
     .content { position: relative; z-index: 1; width: 100%; text-align: center; }
     .eyebrow { color: #8a601a; font-size: 18pt; font-weight: bold; letter-spacing: 3px; text-transform: uppercase; transform: translateX(34px); }
     .medallion { width: 70px; height: 70px; margin: 22px auto 16px; border: 2px solid #b88935; border-radius: 50%; color: #8a601a; line-height: 70px; font-size: 25pt; font-weight: bold; }

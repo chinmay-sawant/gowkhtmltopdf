@@ -38,13 +38,14 @@ type pagePlan struct {
 // newPagePlan builds the logical owner list and delegates page-index mapping
 // to the focused render module.
 //
-//nolint:cyclop,wsl // page ownership adapter
+//nolint:cyclop // page ownership adapter
 func newPagePlan(tocs, bodies []*objectState, copies int, collate bool) (*pagePlan, error) {
 	if err := render.ValidateCopies(copies); err != nil {
 		return nil, err
 	}
 
 	logicalPages := 0
+
 	for _, state := range tocs {
 		logicalPages += state.tocPages
 	}
@@ -66,29 +67,37 @@ func newPagePlan(tocs, bodies []*objectState, copies int, collate bool) (*pagePl
 
 	tocCounts := make([]int, len(tocs))
 	bodyCounts := make([]int, len(bodies))
+
 	for index, st := range tocs {
 		tocCounts[index] = st.tocPages
 	}
+
 	for index, st := range bodies {
 		bodyCounts[index] = st.pages
 	}
+
 	model, err := render.NewPlan(tocCounts, bodyCounts, copies, collate)
 	if err != nil {
 		return nil, fmt.Errorf("build render page plan: %w", err)
 	}
+
 	pagePlan := &pagePlan{ //nolint:exhaustruct // owners are populated below
 		owners: make([]pageOwner, 0, logicalPages), objectStart: make([]int, 0, len(tocs)+len(bodies)),
 		model: model, copies: copies, collate: collate,
 	}
+
 	for _, st := range tocs {
 		pagePlan.objectStart = append(pagePlan.objectStart, len(pagePlan.owners))
 		pagePlan.tocTotal += st.tocPages
+
 		for i := range st.tocPages {
 			pagePlan.owners = append(pagePlan.owners, pageOwner{st, i})
 		}
 	}
+
 	for _, st := range bodies {
 		pagePlan.objectStart = append(pagePlan.objectStart, len(pagePlan.owners))
+
 		for i := range st.pages {
 			pagePlan.owners = append(pagePlan.owners, pageOwner{st, i})
 		}
@@ -98,16 +107,16 @@ func newPagePlan(tocs, bodies []*objectState, copies int, collate bool) (*pagePl
 }
 
 // OwnerOf resolves the object that owns final page p.
-//
-//nolint:wsl // compatibility owner adapter
 func (pp *pagePlan) OwnerOf(page int) (pageOwner, bool) {
 	if pp == nil || pp.model == nil {
 		return pageOwner{}, false //nolint:exhaustruct // invalid page
 	}
+
 	owner, ok := pp.model.OwnerOf(page)
 	if !ok || owner.Object < 0 || owner.Object >= len(pp.objectStart) {
 		return pageOwner{}, false //nolint:exhaustruct // invalid page
 	}
+
 	logical := pp.objectStart[owner.Object] + owner.Local
 	if logical < 0 || logical >= len(pp.owners) {
 		return pageOwner{}, false //nolint:exhaustruct // defensive guard
@@ -122,12 +131,15 @@ func (pp *pagePlan) Remap(logicalDest, srcPage int) int {
 	if pp == nil {
 		return logicalDest
 	}
+
 	if pp.model == nil { //nolint:wsl
+
 		count := len(pp.owners)
 		if pp.copies <= 1 || count <= 0 {
 			return logicalDest
 		}
-		if pp.collate { //nolint:wsl
+
+		if pp.collate {
 			return (srcPage/count)*count + logicalDest
 		}
 
@@ -151,7 +163,8 @@ func (pp *pagePlan) Ranges() []render.Range {
 	if pp == nil || pp.model == nil {
 		return nil
 	}
-	ranges := pp.model.Ranges() //nolint:wsl
+
+	ranges := pp.model.Ranges()
 
 	return ranges
 }
@@ -174,7 +187,7 @@ func tocFirstOrder(tocs, bodies []*objectState) []int {
 	return order
 }
 
-//nolint:cyclop,wsl // copy materialization and per-copy link rewiring
+//nolint:cyclop // copy materialization and per-copy link rewiring
 func materializeCopies(ctx context.Context, doc *pdf.Document, ranges []render.Range, copies int) error {
 	if err := render.ValidateCopies(copies); err != nil {
 		return err
@@ -204,6 +217,7 @@ func materializeCopies(ctx context.Context, doc *pdf.Document, ranges []render.R
 	// Duplicates are appended, so the logical indices keep resolving to the
 	// originals across copy iterations.
 	originalOf := make(map[*pdf.Page]int, len(logical))
+
 	for pos, page := range logical {
 		originalOf[doc.PageAt(page)] = pos
 	}
@@ -214,6 +228,7 @@ func materializeCopies(ctx context.Context, doc *pdf.Document, ranges []render.R
 		}
 
 		clones := make([]*pdf.Page, len(logical))
+
 		for pos, page := range logical {
 			if err := ctx.Err(); err != nil {
 				return fmt.Errorf("assemble copies: %w", err)

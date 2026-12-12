@@ -49,6 +49,7 @@ func assertPageFirstGeom(t *testing.T, unnamedPt, firstPt float64) {
 		marginLeft:   unnamedPt,
 		marginRight:  unnamedPt,
 	}
+
 	geom := applyCSSPageMargins(initGeom, []*css.Stylesheet{sheet})
 
 	if math.Abs(geom.marginTop-unnamedPt) > 0.05 || math.Abs(geom.marginLeft-unnamedPt) > 0.05 {

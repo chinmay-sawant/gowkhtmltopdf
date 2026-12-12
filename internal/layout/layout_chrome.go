@@ -427,6 +427,13 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 		clipOpsSlice(e.ops[insertAt:], e.paddingBoxRect(posX, posY, width, height, sty))
 	}
 
+	// Keep descendant clipping above, including explicitly visible descendants.
+	if hidesPaint(&sty) {
+		return
+	}
+
+	canvasBG := e.isCanvasBackgroundBox(boxNode)
+
 	var chrome []Op
 	radii, radiiY := usedBorderRadiiXY(sty, width, height)
 	radius := uniformRadius(radii)
@@ -435,34 +442,99 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 	// (CSS Backgrounds §7.1 / fixture-61 box-shadow-position), or the fill
 	// hides them.
 	chrome = e.appendBoxShadow(chrome, sty, posX, posY, width, height, radii, radiiY, false)
-	if sty.BGColor[3] > 0 && e.backgroundPaintEnabled(&sty) {
-		bgOp := Op{ //nolint:exhaustruct // intentional zero fields
-			Kind: OpFillRect, X: posX, Y: posY, W: width, H: height,
-			R: sty.BGColor[0], G: sty.BGColor[1], B: sty.BGColor[2], Alpha: sty.BGColor[3], Radius: radius,
-			RadiusTopLeft: radii[0], RadiusTopRight: radii[1], RadiusBottomRight: radii[2], RadiusBottomLeft: radii[3],
-		}
 
-		bgClip := strings.ToLower(strings.TrimSpace(sty.BackgroundClip))
-		if bgClip == "content-box" || bgClip == "padding-box" {
-			cx, cy, cw, ch := resolveBackgroundClipBox(sty, posX, posY, width, height)
-			clip := clipRect{x: cx, y: cy, w: cw, h: ch}
-			if !clip.empty() {
-				clipRectOp(&bgOp, clip)
-				if bgOp.W > 0 && bgOp.H > 0 {
-					chrome = append(chrome, bgOp)
+	shapeK, shaped := cornerShapePaintK(sty)
+
+	var shapedOutline []CornerShapePoint
+	if shaped && hasRoundedRadii(radii) {
+		shapedOutline = cornerShapeOutlinePoints(posX, posY, width, height, radii, radiiY, shapeK)
+	}
+
+	// Border-shape outline replacement (border_shape_paint.go). A shaped
+	// corner box keeps the corner-shape paint, so these ops are only used
+	// when no corner is shaped.
+	borderShapeFillOp, borderShapeBorderOp, borderShapeFill, borderShapeBorder := e.borderShapePaintOps(sty, posX, posY, width, height)
+
+	if sty.BGColor[3] > 0 && e.backgroundPaintEnabled(&sty) {
+		if shaped {
+			if fillOp, ok := shapedFillOp(sty, posX, posY, width, height, radii, radiiY, shapeK, shapedOutline); ok {
+				if canvasBG {
+					fillOp.setCanvasBackground()
 				}
+
+				chrome = append(chrome, fillOp)
 			}
+		} else if borderShapeFill {
+			if canvasBG {
+				borderShapeFillOp.setCanvasBackground()
+			}
+
+			chrome = append(chrome, borderShapeFillOp)
 		} else {
-			chrome = append(chrome, bgOp)
+			bgOp := Op{ //nolint:exhaustruct // intentional zero fields
+				Kind: OpFillRect, X: posX, Y: posY, W: width, H: height,
+				R: sty.BGColor[0], G: sty.BGColor[1], B: sty.BGColor[2], Alpha: sty.BGColor[3], Radius: radius,
+				RadiusTopLeft: radii[0], RadiusTopRight: radii[1], RadiusBottomRight: radii[2], RadiusBottomLeft: radii[3],
+			}
+
+			if canvasBG {
+				bgOp.setCanvasBackground()
+			}
+
+			bgClip := strings.ToLower(strings.TrimSpace(sty.BackgroundClip))
+			if bgClip == "content-box" || bgClip == "padding-box" {
+				cx, cy, cw, ch := resolveBackgroundClipBox(sty, posX, posY, width, height)
+				clip := clipRect{x: cx, y: cy, w: cw, h: ch}
+				if !clip.empty() {
+					clipRectOp(&bgOp, clip)
+					if bgOp.W > 0 && bgOp.H > 0 {
+						chrome = append(chrome, bgOp)
+					}
+				}
+			} else {
+				chrome = append(chrome, bgOp)
+			}
 		}
 	}
+	bgImageStart := len(chrome)
 	chrome = e.appendBackgroundImage(chrome, sty, posX, posY, width, height)
+
+	if canvasBG {
+		for i := bgImageStart; i < len(chrome); i++ {
+			chrome[i].setCanvasBackground()
+		}
+	}
+
 	chrome = e.appendBoxShadow(chrome, sty, posX, posY, width, height, radii, radiiY, true)
+
+	borderStart := len(chrome)
+	clipValues := BorderClipStyleOf(&sty)
 
 	if sty.BorderImageSource != "" {
 		chrome = e.appendBorderImage(chrome, sty, posX, posY, width, height)
+	} else if sty.MaskBorderSource != "" {
+		chrome = e.appendMaskBorderFrame(
+			chrome, sty, sty.MaskBorderSource, sty.MaskBorderSlice,
+			sty.MaskBorderWidth, sty.MaskBorderOutset, sty.MaskBorderRepeat,
+			posX, posY, width, height,
+		)
+	} else if clipValues.Active() {
+		// Clipped edges paint square lines so ClipBorderOps can cut
+		// them; rounded stroke rects have no line segments to clip.
+		chrome = append(chrome, e.collapsedOrFullBorderOps(boxNode, sty, posX, posY, width, height)...)
 	} else {
 		switch {
+		// Shaped outline replaces the stroke only for a uniform solid
+		// border (upstream corner_shape_paint.go: differing side width,
+		// color, or style keeps borderHandled false). Mixed sides keep
+		// the round base stroke plus masked overlays below, dashed and
+		// dotted sides keep their segmented lines, and masked accent
+		// ops (roundedTopPath and kin) stay round.
+		case shaped && len(shapedOutline) > 0 && uniformRoundedBorder(sty) &&
+			!sty.BorderTop.Transparent && borderPaint(sty.BorderTop) > 0:
+			chrome = append(chrome, e.shapedBorderOps(sty, posX, posY, width, height, shapedOutline)...)
+		case borderShapeBorder && !shaped:
+			chrome = append(chrome, borderShapeBorderOp)
 		case hasRoundedRadii(radii) && roundedSolidBorder(sty):
 			chrome = append(chrome, e.roundedBorderOps(sty, posX, posY, width, height, radii)...)
 		case hasRoundedRadii(radii) && roundedAccentBorder(sty):
@@ -471,6 +543,11 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 			chrome = append(chrome, e.collapsedOrFullBorderOps(boxNode, sty, posX, posY, width, height)...)
 		}
 	}
+	if clipValues.Active() && sty.BorderImageSource == "" && sty.MaskBorderSource == "" {
+		clipped := ClipBorderOps(chrome[borderStart:], clipValues, &sty, posX, posY, width, height)
+		chrome = append(chrome[:borderStart], clipped...)
+	}
+
 	if boxNode != nil && outlinePaints(&sty) {
 		effW, _ := effectiveOutline(&sty)
 		boxNode.outlineInflate = e.scalePt(outlineInflate(effW, sty.OutlineOffset))
@@ -483,9 +560,11 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 
 	for i := range chrome {
 		chrome[i].bindEmptyExtra()
-		chrome[i].ZIndex = e.zIndex
+		chrome[i].ZIndex = opZIndex(e.zIndex)
 		chrome[i].ZIndexSet = e.zIndexSet
 		chrome[i].Positioned = e.positioned
+		chrome[i].PositionedSeq = opSeq(e.posSeq)
+		chrome[i].stampStackCtx(e)
 		if e.blendGroup != nil {
 			chrome[i].setBlendGroup(e.blendGroup)
 		} else if chrome[i].BlendMode == "" || chrome[i].BlendMode == blendNormal {
@@ -569,6 +648,123 @@ func uniformRoundedBorder(sty ResolvedStyle) bool {
 
 	return top.Width > 0 && top.Style == solidKeyword &&
 		top == sty.BorderRight && top == sty.BorderBottom && top == sty.BorderLeft
+}
+
+// cornerShapeOutlineCap bounds one traced outline: four corners, each
+// contributing at most cornerShapeSegments+1 points (the two edge
+// points plus seven interior samples for a finite non-bevel K; bevel,
+// square, and notch contribute fewer). Pre-sizing to the cap keeps the
+// trace to one allocation per shaped box.
+const cornerShapeOutlineCap = 4 * (cornerShapeSegments + 1)
+
+// cornerShapePaintK returns the per-corner K values in top-left,
+// top-right, bottom-right, bottom-left order and whether any corner is
+// non-round. The zero style carries K=0 with empty keywords (bevel by
+// value, unset by intent); the cascade always stores a keyword beside
+// K, so an all-empty keyword set reads as round and never diverts a
+// hand-built or sentinel style onto the shaped path.
+func cornerShapePaintK(sty ResolvedStyle) ([4]float64, bool) {
+	shapeK := [4]float64{
+		sty.CornerShapeTopLeft, sty.CornerShapeTopRight,
+		sty.CornerShapeBottomRight, sty.CornerShapeBottomLeft,
+	}
+	if CornerShapeIsRound(shapeK) {
+		return shapeK, false
+	}
+
+	keywords := [4]string{
+		sty.CornerShapeTopLeftKeyword, sty.CornerShapeTopRightKeyword,
+		sty.CornerShapeBottomRightKeyword, sty.CornerShapeBottomLeftKeyword,
+	}
+
+	for _, keyword := range keywords {
+		if keyword != "" {
+			return shapeK, true
+		}
+	}
+
+	return shapeK, false
+}
+
+// cornerShapeOutlinePoints traces the shaped outer outline of one box
+// into a pre-sized slice. Radii are the used border radii for the box;
+// AppendCornerShapeOutline clamps them per corner.
+func cornerShapeOutlinePoints(
+	posX, posY, width, height float64,
+	radii, radiiY [4]float64, shapeK [4]float64,
+) []CornerShapePoint {
+	if !(width > 0 && height > 0) {
+		return nil
+	}
+
+	points := make([]CornerShapePoint, 0, cornerShapeOutlineCap)
+
+	return AppendCornerShapeOutline(points, posX, posY, width, height, radii, radiiY, shapeK)
+}
+
+// shapedFillOp builds the shaped background fill replacing the radiused
+// OpFillRect. The fill box follows the same background-clip rule as the
+// round fill: content-box and padding-box clip the fill box (traced on
+// the clipped box with the border-box radii clamped into it), any other
+// value keeps the border box and reuses borderOutline. Radius fields
+// stay zero; the baked points replace the ellipse at paint.
+func shapedFillOp(
+	sty ResolvedStyle, posX, posY, width, height float64,
+	radii, radiiY [4]float64, shapeK [4]float64, borderOutline []CornerShapePoint,
+) (Op, bool) {
+	fillOp := Op{ //nolint:exhaustruct // intentional zero fields
+		Kind: OpFillRect, X: posX, Y: posY, W: width, H: height,
+		R: sty.BGColor[0], G: sty.BGColor[1], B: sty.BGColor[2], Alpha: sty.BGColor[3],
+	}
+
+	bgClip := strings.ToLower(strings.TrimSpace(sty.BackgroundClip))
+	if bgClip == "content-box" || bgClip == "padding-box" {
+		cx, cy, cw, ch := resolveBackgroundClipBox(sty, posX, posY, width, height)
+		clip := clipRect{x: cx, y: cy, w: cw, h: ch}
+		if clip.empty() {
+			return Op{}, false //nolint:exhaustruct // empty sentinel with ok=false
+		}
+
+		clipRectOp(&fillOp, clip)
+	}
+
+	if fillOp.W <= 0 || fillOp.H <= 0 {
+		return Op{}, false //nolint:exhaustruct // empty sentinel with ok=false
+	}
+
+	points := borderOutline
+	if fillOp.X != posX || fillOp.Y != posY || fillOp.W != width || fillOp.H != height || len(points) == 0 {
+		points = cornerShapeOutlinePoints(fillOp.X, fillOp.Y, fillOp.W, fillOp.H, radii, radiiY, shapeK)
+	}
+
+	if len(points) == 0 {
+		return Op{}, false //nolint:exhaustruct // empty sentinel with ok=false
+	}
+
+	fillOp.setPathPoints(points)
+
+	return fillOp, true
+}
+
+// shapedBorderOps builds the shaped uniform-border stroke replacing the
+// rounded OpStrokeRect. The caller gates on a uniform solid border, so
+// one outline stroke paints all four sides with the shared side color
+// and width; radius fields stay zero.
+func (e *engine) shapedBorderOps(
+	sty ResolvedStyle, posX, posY, width, height float64, outline []CornerShapePoint,
+) []Op {
+	if len(outline) == 0 {
+		return nil
+	}
+
+	base := sty.BorderTop
+	borderOp := Op{ //nolint:exhaustruct // intentional zero fields
+		Kind: OpStrokeRect, X: posX, Y: posY, W: width, H: height,
+		R: base.Color[0], G: base.Color[1], B: base.Color[2], Width: e.scalePt(borderPaint(base)),
+	}
+	borderOp.setPathPoints(outline)
+
+	return []Op{borderOp}
 }
 
 func roundedSolidBorder(sty ResolvedStyle) bool {
@@ -717,6 +913,8 @@ func (e *engine) roundedAccentBorderOps(
 // at the same index follows document order (ancestors before descendants,
 // earlier siblings before later ones).
 func (e *engine) finalizeChrome(root *box) {
+	e.addBorderBoundary(root)
+
 	if len(e.deferredChrome) > 0 {
 		entries := e.deferredChrome
 		e.deferredChrome = nil
@@ -735,6 +933,10 @@ func (e *engine) finalizeChrome(root *box) {
 		// expand Fixed onto chrome in the same range when any op is Fixed.
 		restampStickyFixed(root, e.ops)
 	}
+
+	// Filtered backdrop rasters splice in after chrome ranges are final
+	// and before overflow clips run, so clips see the raster too.
+	e.applyBackdropFilters(root)
 
 	e.applyOverflowClips(root)
 }

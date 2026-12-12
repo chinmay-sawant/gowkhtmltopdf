@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,nlreturn // direct fixture traversal keeps the source-to-box mapping visible
+//nolint:wsl,nlreturn // direct fixture traversal keeps the source-to-box mapping visible
 package layout
 
 import (

@@ -98,6 +98,7 @@ func attachHFCompanions(req *Request, dir, file string) {
 // fixture's relative links and images resolve.
 func requestForFixture(t *testing.T, file string) *Request {
 	t.Helper()
+
 	dir := t.TempDir()
 
 	if err := copyGoldenTree(goldenDir(), dir); err != nil {
@@ -422,8 +423,13 @@ var fixturePageBounds = map[string]fixtureBounds{ //nolint:gochecknoglobals // i
 		// gap and logical margin/padding now apply, but dom-foot orphans are
 		// excluded so the footer stays with its section. ARC-37 includes the
 		// real bottom border of auto-height flex containers (border-box), so
-		// the section 07 tail spills one widow page; count is 21.
-		minPages: 21, maxPages: 21,
+		// the section 07 tail spills one widow page. Then commit c4557ba5
+		// made the two-value gap shorthand apply row-gap and column-gap
+		// (before, lengthBox rejected "0.3rem 0.4rem" and both axes stayed
+		// 0): domain-04 grows 7.20pt and domain-07 grows 7.69pt from the
+		// added row gaps, the cumulative shift moves domain-09's tail
+		// inside its page, and the count drops from 21 to 20.
+		minPages: 20, maxPages: 20,
 	},
 	"fixture-57-vanguard-telemetry-audit.html": {
 		minPages: 9, maxPages: 9,
@@ -590,6 +596,7 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 
 	ctx := t.Context()
 	loader, err := load.NewLoaderWithError(cmd.Global.Load)
+
 	if err != nil {
 		t.Fatalf("new loader: %v", err)
 	}
@@ -633,6 +640,7 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 		Media:      mediaPrint,
 		Background: true,
 	})
+
 	if err != nil {
 		t.Fatalf("layout: %v", err)
 	}
@@ -668,6 +676,7 @@ func collectStyleSheets(root *html.Node) []*css.Stylesheet {
 	var sheets []*css.Stylesheet
 
 	var walk func(n *html.Node)
+
 	walk = func(num *html.Node) {
 		if num.Type != html.ElementNode {
 			return

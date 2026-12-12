@@ -248,7 +248,8 @@ func parseRadialGradient(raw string, current [3]float64) (*radialGradientSpec, b
 
 	firstPart := strings.TrimSpace(parts[0])
 	firstLow := strings.ToLower(firstPart)
-	if strings.Contains(firstLow, "circle") || strings.Contains(firstLow, "ellipse") || strings.Contains(firstLow, "at ") {
+	if strings.Contains(firstLow, listStyleCircle) || strings.Contains(firstLow, shapeEllipseKeyword) ||
+		strings.Contains(firstLow, "at ") {
 		stopParts = parts[1:]
 		if atIdx := strings.Index(firstLow, "at "); atIdx >= 0 {
 			posStr := strings.TrimSpace(firstLow[atIdx+3:])

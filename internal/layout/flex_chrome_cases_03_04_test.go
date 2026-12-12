@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,nlreturn,cyclop,gocognit,lll // table-driven fixture geometry stays together
+//nolint:wsl,nlreturn,cyclop,gocognit,lll // table-driven fixture geometry stays together
 package layout
 
 import "testing"
@@ -84,7 +84,7 @@ func TestChromeColumnsAutoSize(t *testing.T) { //nolint:gocyclo,funlen // explic
 
 	res := chromeFlexFixture(t, "case-04-legacy-columns-auto-size.html")
 
-	t.Run("content", func(t *testing.T) {
+	t.Run(fieldSizingContent, func(t *testing.T) {
 		t.Parallel()
 
 		container := findBoxByID(res.root, "column-content")

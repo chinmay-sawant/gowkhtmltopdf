@@ -30,6 +30,65 @@ func applyLeftoversProps(style *ResolvedStyle, prop, value string, fsize float64
 		applyScaleProperty(style, value)
 	case "translate":
 		applyTranslateProperty(style, value, fsize)
+	case "transform-box":
+		ApplyTransformBox(style, value)
+	case "backface-visibility":
+		if IsValidBackfaceVisibilityValue(value) {
+			style.BackfaceVisibility = strings.ToLower(strings.TrimSpace(value))
+		}
+	case "transform-style":
+		if IsValidTransformStyleValue(value) {
+			style.TransformStyle = strings.ToLower(strings.TrimSpace(value))
+		}
+	case "perspective":
+		if dist, has, ok := ParsePerspectiveValue(value, fsize); ok {
+			style.PerspectiveDist = dist
+			style.HasPerspective = has
+		}
+	case "perspective-origin":
+		if spec, ok := parseTransformOrigin(value, fsize); ok {
+			style.PerspectiveOrigin = spec
+			style.PerspectiveOriginSet = true
+		}
+	case "offset", "offset-path", "offset-distance", "offset-rotate", "offset-anchor", "offset-position":
+		if ValidTransformCascadeValue(prop, value) {
+			trimmed := strings.TrimSpace(value)
+			switch prop {
+			case "offset":
+				style.Offset = trimmed
+			case "offset-path":
+				style.OffsetPath = trimmed
+			case "offset-distance":
+				style.OffsetDistance = trimmed
+			case "offset-rotate":
+				style.OffsetRotate = trimmed
+			case "offset-anchor":
+				style.OffsetAnchor = trimmed
+			case "offset-position":
+				style.OffsetPosition = trimmed
+			}
+
+			if _, ok := ResolveOffsetMatrix(
+				style.Offset, style.OffsetPath, style.OffsetDistance,
+				style.OffsetRotate, style.OffsetAnchor, style.OffsetPosition,
+				style.FontSize, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			); ok {
+				style.HasTransform = true
+			}
+		}
+	case dominantBaselineProperty:
+		switch normalized := strings.ToLower(strings.TrimSpace(value)); normalized {
+		case "auto", initialLetterAlignAlpha, initialLetterAlignHanging, initialLetterAlignIdeo, cssVerticalAlignMiddle, baselineCentral,
+			baselineMath, baselineBeforeEdge, baselineAfterEdge:
+			style.DominantBaseline = normalized
+		}
+	case alignmentBaselineProperty:
+		switch normalized := strings.ToLower(strings.TrimSpace(value)); normalized {
+		case "auto", namedFlowKeywordBaseline, initialLetterAlignAlpha, initialLetterAlignHanging,
+			initialLetterAlignIdeo, cssVerticalAlignMiddle, baselineCentral,
+			baselineMath, baselineBeforeEdge, baselineAfterEdge, "before-edge", "after-edge":
+			style.AlignmentBaseline = normalized
+		}
 
 	default:
 		return false

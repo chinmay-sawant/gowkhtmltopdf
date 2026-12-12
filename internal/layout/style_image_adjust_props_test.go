@@ -1,4 +1,4 @@
-//nolint:cyclop,funlen,gocognit,varnamelen // image adjustment property parsing tests
+//nolint:cyclop,funlen,gocognit // image adjustment property parsing tests
 package layout
 
 import (
@@ -43,7 +43,7 @@ func TestImageAdjustParsing(t *testing.T) {
 			{value: "flip 90deg", wantValue: "90deg flip", wantAngle: 90, valid: true},
 			{value: "90", wantValue: "from-image"},
 			{value: "from-image flip", wantValue: "from-image"},
-			{value: "flip flip", wantValue: "from-image"}, //nolint:dupword // duplicate tokens must be rejected
+			{value: "flip flip", wantValue: "from-image"},
 			{value: "banana", wantValue: "from-image"},
 		}
 
@@ -82,7 +82,7 @@ func TestImageAdjustParsing(t *testing.T) {
 			{value: "-1dpi", wantValue: "from-image"},
 			{value: "1200", wantValue: "from-image"},
 			{value: "banana", wantValue: "from-image"},
-			{value: "from-image from-image", wantValue: "from-image"}, //nolint:dupword // duplicate tokens must be rejected
+			{value: "from-image from-image", wantValue: "from-image"},
 			{value: "300dpi 96dpi", wantValue: "from-image"},
 		}
 

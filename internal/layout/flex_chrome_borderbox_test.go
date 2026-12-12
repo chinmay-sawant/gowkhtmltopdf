@@ -88,7 +88,7 @@ body { margin: 0 }
 
 	flexBox := findBoxByClass(t, res, "flex")
 	item := findBoxByClass(t, res, "item")
-	inner := findBoxByClass(t, res, "inner")
+	inner := findBoxByClass(t, res, svgLineJoinInnerKeyword)
 
 	// 102 = 100pt content + 1pt border on each side.
 	if !near(flexBox.w, 102) {

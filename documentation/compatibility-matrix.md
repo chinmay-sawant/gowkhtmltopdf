@@ -3,8 +3,11 @@
 > **Parent:** `plans/0.1.0/00-canonical-pure-go-rewrite.md` (Phase 0.1); post-MVP updates under `plans/0.2.0/10-canonical-post-mvp-roadmap.md`  
 > **Status:** living contract - amendments go through plan review  
 > **Target:** authored HTML templates → PDF. **Not** a browser.  
-> **Last honesty audit:** 2026-09-21 · catalog 407 Implemented / 0 Partial / 411 Unsupported of 818 (`plans/0.2.6/catalog/mapping.json`) · fidelity guide: [fidelity.md](fidelity.md)
+> **Last honesty audit:** 2026-12-12 · catalog 411 Implemented / 3 Partial / 404 Unsupported of 818 (`plans/0.2.6/catalog/mapping.json`) · fidelity guide: [fidelity.md](fidelity.md)
 > **Phase 21 note:** arbitrary-website / "decent print" work does **not** expand this matrix. CSS remains a **print CSS subset** (Partial flex/grid/position; many properties Not implemented). No new Implemented rows until code + tests ship - see [fidelity.md § Arbitrary websites](fidelity.md#arbitrary-websites-phase-21).
+
+See the [Blinkless matrix](blinkless-matrix.md) and [PDF eligibility breakdown](blinkless-pdf.md)
+for the separate upstream inventory. Blinkless test results describe its drawing list.
 
 This document is the **contract** the layout engine is allowed to implement.
 Anything not listed here is *unsupported*; unsupported input must degrade
@@ -54,6 +57,7 @@ Status legend (verified against `applyRestProps` in
 
 | Property | Status | Notes / verified by |
 |----------|--------|---------------------|
+| `all` | Partial | Literal `unset` restores inheritance and resets other properties. Literal `initial` resets inherited values too. Both preserve custom properties, `direction` and `unicode-bidi`. Other reset keywords remain unsupported. See `TestAllResetCascade` and `TestInvoicePaintControls`. |
 | `margin` / `margin-top|right|bottom|left` | Implemented | `setFour` / `marginLen` (`style_values.go:246`, `style_values.go:564`) via `applyRestProps` (`style_cascade.go:666`) and `style_properties.go`; sibling margin collapsing `layout.go:263`; tests `TestBlockWidthsAndMargins`, `TestMarginCollapse` |
 | `margin-block` / `margin-inline` (and start/end longhands) | Implemented | Logical margin shorthands and longhands mapping to physical top/bottom/left/right for horizontal-tb. Tests `TestLogicalMargin` |
 | `padding` / `padding-top|right|bottom|left` | Implemented | `style.go:350-359`; test `TestPaddingBorderBox` |
@@ -63,6 +67,12 @@ Status legend (verified against `applyRestProps` in
 | `border` / `border-top|right|bottom|left` | Implemented | `style.go:360-379` (`parseBorder` `style.go:521`); styles `solid|dashed|dotted|none`, width + color; test `TestPaddingBorderBox` |
 | `border-width`, `border-style`, `border-color` | Implemented | `style.go:380-401`; `thin|medium|thick` widths `style.go:546` |
 | `border-radius` | Implemented | Shorthand including `rx / ry` slash (`setBorderRadius` `border_radius.go`). Longhands `border-top-left-radius` and siblings, including `10pt / 5pt` and `10pt 5pt`. Paint uses elliptical Bezier arcs when rx != ry (`roundedRectPathCorners` `paint.go`). Percent corners resolve per CSS against width and height axes. Tests `TestRadiusLonghand`, `TestRadiusSlash`, `TestRadiusEllipticalLonghand`, `TestRadiusPercentAxes`. |
+| `size`, `min-size`, `max-size` | Implemented subset | Blinkless element shorthands, separate from the 818-name inventory. One nonnegative length or percentage sets both physical axes. Two values set width then height. The first two shorthands also accept `auto`, and `max-size` accepts `none`. A malformed pair leaves both axes unchanged. Page paper size still uses the separate `@page` descriptor. See `TestPrintBoxSizes` and `TestPhysicalSizeShorthands`. |
+| `inline-sizing` | Implemented subset | Inherited `normal` or `stretch` for decorated text spans. Stretch fits the background and border to the line height less vertical margins. See `TestPrintInlineSizing`. |
+| `zoom` | Partial | Number or percentage on an element. Scales that element's own width, height, limits, margin, padding, border widths, font size and line height. It is not inherited, so a descendant's absolute lengths stay unscaled, and percentages and `auto` are unchanged. Malformed or negative values keep the earlier one. See `TestPrintSizingZoom`. |
+| `field-sizing` | Partial | `content` makes an auto-height `textarea` one line tall instead of two rows. Widths of `input`, `select` and `textarea` are unchanged. See `TestPrintSizingFieldSizingTextarea`. |
+| `frame-sizing`, `min-intrinsic-sizing` | Not implemented | Drafts with no static print effect in this engine (no iframes, no shipped behavior). `TestPrintSizingDraftNamesDoNotMoveInk` pins that the declarations leave ink unchanged. |
+| `box-shadow-inset` | Implemented subset | Blinkless spelling for `box-shadow-position` outside the 818-name inventory. Use `inset` or `outset` with shadow longhands. A `box-shadow` layer list keeps its own inset keywords in either declaration order. See `TestPrintShadowLayers`. |
 | `width`, `height` | Implemented | `style.go:316-323`; consumed in `layout.go:176-191` (block) and `layout.go:315-320` (images) |
 | `aspect-ratio` (`auto` \| `<ratio>`) | Implemented | Apply `style_aspect_ratio_props.go`; definite width→height (and inverse) for blocks/flex/grid/replaced via `aspect_ratio.go`, `resolveContentHeightForWidth`, `resolveUsedWidth`, `usedImageSize`. Test `TestAspectRatioOneToOne` |
 | `min-width`, `min-height`, `max-width`, `max-height` | Implemented | `style.go:324-339`; enforced `layout.go:181-186, 321-328`; `%` resolves against viewport approximation |
@@ -89,9 +99,9 @@ Status legend (verified against `applyRestProps` in
 | `float-reference` (`inline` / `column` / `region` / `page`) | Implemented (lite) | `inline` is the current BFC. `page` uses the page content box; `column` lite uses the parent BFC inside multicol. `region` stores and behaves as `inline`. Apply `style_float_page_props.go`; `placeFloat` in `layout_flow.go`. Tests `TestFloatReferenceInline`, `TestFloatReferencePageVsInline`. |
 | `float-defer` | Unsupported | No page-float defer model. No apply arm. |
 | `clear` (`left|right|both`) | Implemented (lite) | advances past named float bottoms (`float.go`); test `TestFloatLeftRightClear` |
-| `position` (`static|relative|absolute|fixed|sticky`) | Implemented | static in-flow; `relative`/`absolute`/`fixed` lite via `buildAbsolute` / `buildFixed` / `applyRelativeOffset` (fixtures 26/28). `sticky` = print-scoped clamp (page content box = scrollport; `sticky.go`, fixture-31, `TestSticky*`) plus overflow-box scrollport at offset 0 |
+| `position` (`static|relative|absolute|fixed|sticky`) | Implemented | static in-flow; `relative`/`absolute`/`fixed` via `buildAbsolute` / `buildFixed` / `applyRelativeOffset` (fixtures 26/28). Absolute boxes resolve against the padding box of the nearest positioned ancestor, else the page; `top`/`left`/`right`/`bottom`/`inset*` accept lengths and percentages of the containing block (`TestPrintPosition*`). A relative offset on an inline-level box is ignored. `sticky` = print-scoped clamp (page content box = scrollport; `sticky.go`, fixture-31, `TestSticky*`) plus overflow-box scrollport at offset 0 |
 | `position: sticky` | Implemented | Default scrollport = page content box (`contentH`); clamps `top`/`bottom`/`left`/`right` within the containing block; natural fragment only, with no fixed-style continuation-page clones. Inside `overflow:auto|scroll|hidden|clip`, that box is the scrollport at **scroll offset 0** (PDF has no scroll; no page clones). Path: `sticky.go` / `applyStickyPrint`; fixture-31; `TestSticky*` / `TestStickyOverflow*` |
-| `z-index` | Implemented (lite) | Integer or `auto` (`setZIndexValue` `style_properties.go:114`). Copied onto ops (`pushZ` `layout.go:715`) and sorted (`sortPaintIndices` `paint_order.go:32`). Not a full CSS stacking-context tree. Test `TestZIndexPaintOrder` |
+| `z-index` | Implemented (lite) | Integer or `auto` (`setZIndexValue` `style_properties.go:114`). Copied onto ops (`pushZ` `layout.go:715`) and sorted (`sortPaintIndices` `paint_order.go:32`). Applies to positioned boxes and flex or grid items. One flat sort, so nested stacking contexts are not scoped. Tests `TestZIndexPaintOrder`, `TestPrintPositionZIndex` |
 | `contain` (`none\|strict\|content` / `[size\|\|layout\|\|paint\|\|style]`) | Implemented (subset) | `size` sizes the box from the `contain-intrinsic-*` values as if empty (children still paint and may overflow); `paint` clips descendant paint to the padding box through the overflow-clip stamp. `layout` and `style` parse for cascade fidelity with no print-observable effect; `inline-size` is not implemented. Apply arm `style_containment_props.go:45`; consumers `layout_flow.go:224` and `:262`. Fixture-61 rows 33-38. |
 | `contain-intrinsic-size` / `-width` / `-height` / `-block-size` / `-inline-size` | Implemented (with `contain:size`) | Placeholder size that replaces the content-derived size under size containment. Physical `width`/`height` win over logical; logical maps through the writing mode (horizontal-tb: inline is width, block is height; vertical modes swap). Consumers `layout_flow.go:262` (`containmentIntrinsicHeight`) and `:758` (`containmentIntrinsicWidth`). Fixture-61 rows 34-38. |
 | `content-visibility` (`visible\|auto\|hidden`) | Implemented (`hidden`) | `hidden` skips descendant layout and paint entirely; the box keeps its own chrome and uses its intrinsic size (0 when unset). `visible` and `auto` are print no-ops. Apply arm `style_containment_props.go:65`; consumers `layout_flow.go:211` and `:757`. Fixture-61 row 43. |
@@ -165,7 +175,7 @@ Status legend (verified against `applyRestProps` in
 | `background-blend-mode` | Implemented (standard modes) | Parsed into `ResolvedStyle.BackgroundBlendMode` and applied per background-image layer. PDF uses ExtGState blend modes; PNG uses shared alpha compositing (`style_advanced_props.go`, `background_image.go`, `blend.go`, `pdf/content.go`). Tests `TestBlendModeParsing`, `TestBackgroundBlendModeForLayerRepeatsLastMode`, `TestContentBlendModeUsesPDFExtGState`. |
 | `isolation` (`auto|isolate`) | Implemented | Parsed into `ResolvedStyle.Isolation` (`style_advanced_props.go:89`). `isolate` creates a stacking context and an isolated element group even when the blend mode is empty; PDF emits a Form XObject with `/Group << /S /Transparency /I true /CS /DeviceRGB >>` and no `/BM` entry, PNG composites the group from a transparent scratch backdrop. Consumers `layout.go:1024` (group creation) and `:1075` (`Isolate: true`); tests `TestIsolationClearsInheritedOperationBlendScope`, `TestIsolationOnlyGroupUsesNoBlendExtGState`. Subset: a group subtree split across pages composites as one isolated group per page fragment (nothing dropped); element opacity stays stamped per descendant op and group composite alpha is 1, so CSS once-at-group opacity is not implemented; the group composites at its last member's position in the engine's global paint order, not a full CSS stacking-context tree; form `/BBox` is the page box (conservative, never clips); PDF/UA tagging inside forms was not validated by veraPDF. Fixture 61 cell 99: auto chip multiplies to dark green, isolate chip stays blue. |
 | `mix-blend-mode` | Implemented | Standard modes parse into `ResolvedStyle.MixBlendMode` (`style_advanced_props.go:69`) and paint as element-level transparency groups. Consumers `layout.go:1024` (`pushZ` creates the element group) and `:1058` (`enterBlendIsolation` writes `BlendGroup.Mode`); PDF `content.go:377` `EndTransparencyGroup` emits the Form XObject with `/Group << /S /Transparency /I true /CS /DeviceRGB >>` and `/BM` via ExtGState; PNG `imageout/groups.go:163` composites each group buffer once; form fonts share the page subset (`pdf.go:977` `finalizeForms` after `unionFontRunes`); sibling paint routes by each op's own group chain (`paint_groups.go` `target`/`enter`/`closeReady`); group alpha per distinct value via `SetGroupOpacity`. Tests `TestBlendGroupMarkersNestAroundSubtree`, `TestBlendGroupEmitsTransparencyForm`, `TestSiblingBlendGroupsEmitSiblingForms`, `TestRasterizeSiblingOutsideBlendGroupKeepsPixels`, `TestBlendGroupKeepsPlainFlexSiblingOutOfForm`, `TestTransparencyGroupFontMatchesPageFont`. Subset: group subtree split across pages composites per page fragment (nothing dropped); element opacity stays per descendant op and group composite alpha is 1, so CSS once-at-group opacity is not implemented; the group composites at its last member's position in the engine's global paint order, not a full CSS stacking-context tree; `plus-lighter` remains unsupported; form `/BBox` is the page box (conservative, never clips); PDF/UA tagging inside forms was not validated by veraPDF. Fixture 62 cell 16: multiply chip renders dark green, normal control keeps translucent blue. |
-| `color-adjust` / `print-color-adjust` (`economy\|exact`) | Implemented | `exact` forces this element's background color and image paint past the print economy gate (`--no-background`); `economy` is the initial. Apply arm `style_color_adjust_props.go:37`; consumer `background_image.go:30` (`backgroundPaintEnabled`), called from `inline_paint.go:310`, `layout_chrome.go:425`, `layout_tables.go:100/1276`. Fixture-61 row 21 / fixture-62 row 60. |
+| `color-adjust` / `print-color-adjust` (`economy\|exact`) | Implemented | Both names share a cascade winner, including source order and `!important`. `exact` forces this element's background color and image paint past the print economy gate (`--no-background`); `economy` is the initial. Apply arm `style_color_adjust_props.go:37`; consumer `background_image.go:30` (`backgroundPaintEnabled`), called from `inline_paint.go:310`, `layout_chrome.go:425`, `layout_tables.go:100/1276`. Fixture-61 row 21 / fixture-62 row 60. |
 | `color-scheme` | Implemented (root-scoped) | Only the `html` element's used value is read. The first `light`/`dark` token picks the scheme; `dark` with no author background paints a #121212 canvas and light default text (initial-black text only), and `forced-color-adjust:none` opts text out of that default. Custom idents are dropped. Apply arm `style_color_adjust_props.go:55`; consumers `paint.go:111-117`, `:165`, `:183`, `:207`. Fixture-61 row 22. |
 | `forced-color-adjust` (`auto\|none\|preserve-parent-color`) | Implemented | Print has no forced-colors mode; `none` keeps author colors by opting out of the dark-scheme text default. `preserve-parent-color` behaves like `auto`. Apply arm `style_color_adjust_props.go:46`; consumer `paint.go:208`, read at `paint.go:115`. Fixture-61 row 71. |
 | `dynamic-range-limit` (`standard\|no-limit\|high\|constrained\|constrained-high`) | Implemented (sRGB clamp) | `standard` and `constrained-high` clamp channels to 0..1; `high` and `no-limit` pass through. The PDF writer and rasterizer emit sRGB, so all values look the same in output today; the field records the authored limit. Apply arm `style_color_adjust_props.go:64`; consumer `paint.go:223` (`sRGBRangeLimit`), used at `paint.go:1064/1099/1404/1425`. Fixture-61 row 48. |
@@ -432,27 +442,20 @@ Total: 87 properties across three hard-defer categories. All remain Not implemen
 
 ### 5.3 Vendor-prefix aliases (-webkit-) - Phase 69 and Phase 82
 
-This section is the contract for vendor-prefixed alias handling. Alias mechanism is
-`normalizeVendorPrefix` at `internal/layout/style_cascade.go:913` called from
-`applyStyleProp`, plus `display` value remaps at `internal/layout/style_properties.go:81`
-and value remaps in `remapWebkitValue` at `internal/layout/style_cascade.go:1000`.
+The engine recognizes 31 of the 70 tracked aliases. It ignores the remaining 39.
+The three background aliases enter the cascade under their standard names
+at `internal/layout/style_cascade.go:744`. Source order, specificity and
+`!important` decide which spelling wins. See `TestWebkitBackgroundCascade`,
+`TestInvoicePaintControls` and `TestWebkitBackgroundImagePDF`.
 
-- **Total tracked:** 70 `-webkit-` alias names.
-- **Implemented:** 28 aliases that map to an already Implemented unprefixed base.
-- **Unsupported:** 42 aliases whose bases are not Implemented or are print-noop. These are
-  not Implemented and degrade gracefully (ignored declaration).
-
-Do not treat Unsupported aliases as Implemented. Tests for Implemented aliases live in
-`internal/layout/style_cascade_test.go:188` (`TestWebkitPrefixAliases`).
-
-#### 5.3.1 Implemented vendor aliases (28)
-
-28 = 22 from Phase 69 + 6 new in Phase 82 slice A. Each entry has a prefixed-name
-test and a consumer in layout or paint (the unprefixed base is already Implemented).
+#### 5.3.1 Implemented vendor aliases (31)
 
 | Vendor alias | Canonical property | Notes / base |
 |--------------|--------------------|--------------|
-| `-webkit-box-sizing` | `box-sizing` | `normalizeVendorPrefix` `style_cascade.go:913` |
+| `-webkit-background-clip` | `background-clip` | Border, padding and content boxes. Glyph clipping is unavailable. |
+| `-webkit-background-origin` | `background-origin` | Border, padding and content boxes for image placement. |
+| `-webkit-background-size` | `background-size` | Image layers accept `auto`, `cover`, `contain`, lengths and percentages. |
+| `-webkit-box-sizing` | `box-sizing` | `normalizeVendorPrefix` `style_cascade.go:1512` |
 | `-webkit-border-radius` | `border-radius` | same |
 | `-webkit-border-top-left-radius` | `border-top-left-radius` | same |
 | `-webkit-border-top-right-radius` | `border-top-right-radius` | same |
@@ -474,9 +477,9 @@ test and a consumer in layout or paint (the unprefixed base is already Implement
 | `-webkit-order` | `order` | same |
 | `-webkit-box-shadow` | `box-shadow` | alias to `box-shadow` (see `box-shadow` row in 2.4) |
 | `-webkit-filter` | `filter` | alias to `filter` |
-| `-webkit-box-align` | `align-items` | **New in Phase 82 slice A.** Value remap `start`->`flex-start`, `end`->`flex-end`, `center`->`center`, `stretch`->`stretch`, `baseline`->`baseline` via `remapWebkitValue` `style_cascade.go:1000` |
+| `-webkit-box-align` | `align-items` | **New in Phase 82 slice A.** Value remap `start`->`flex-start`, `end`->`flex-end`, `center`->`center`, `stretch`->`stretch`, `baseline`->`baseline` via `remapWebkitValue` `style_cascade.go:1635` |
 | `-webkit-box-flex` | `flex-grow` | **New in Phase 82 slice A.** Direct value pass-through to `flex-grow` |
-| `-webkit-box-ordinal-group` | `order` | **New in Phase 82 slice A.** Value remap `N` -> `N-1` (1-based group to 0-based order) via `remapWebkitValue` `style_cascade.go:1000` |
+| `-webkit-box-ordinal-group` | `order` | **New in Phase 82 slice A.** Value remap `N` -> `N-1` (1-based group to 0-based order) via `remapWebkitValue` `style_cascade.go:1635` |
 | `-webkit-box-orient` | `flex-direction` | **New in Phase 82 slice A.** Value remap `horizontal`/`inline-axis`->`row`, `vertical`/`block-axis`->`column` via `remapWebkitValue` |
 | `-webkit-box-pack` | `justify-content` | **New in Phase 82 slice A.** Value remap `start`->`flex-start`, `end`->`flex-end`, `center`->`center`, `justify`->`space-between` via `remapWebkitValue` |
 | `-webkit-text-fill-color` | `color` | **New in Phase 82 slice A.** Alias to `color` |
@@ -488,21 +491,7 @@ Display value aliases (also Phase 82 slice A, at `internal/layout/style_properti
 | `display: -webkit-box` | `display: flex` |
 | `display: -webkit-inline-box` | `display: inline-flex` |
 
-#### 5.3.2 Still Unsupported vendor aliases (42)
-
-42 aliases remain **Unsupported**. They are not Implemented. Each group notes the
-blocking base. Do not claim Implemented for any of these 42.
-
-**Group B - 3 background longhands:** bases `background-clip`,
-`background-origin`, and `background-size` are Implemented. Their `-webkit-*`
-remaps are not registered, so the aliases stay Unsupported
-(`plans/0.2.6/catalog/mapping.json`).
-
-| Vendor alias | Base | Reason |
-|--------------|------|--------|
-| `-webkit-background-clip` | `background-clip` | remap not registered |
-| `-webkit-background-origin` | `background-origin` | remap not registered |
-| `-webkit-background-size` | `background-size` | remap not registered |
+#### 5.3.2 Unsupported vendor aliases (39)
 
 **Group C - 14 mask family (wait Phase 83 hard defer):** bases `mask` and
 `mask-border` families are hard-deferred. No alias flips until bases are
@@ -572,7 +561,7 @@ The following 155 properties across six categories are intentionally left **unsu
 |----------|-------|--------|-----------------------|
 | Time, animation, and transition (`A_time_animation_transition`) | 45 | Not implemented | Static print PDF has no animation time loop, transition timeline, trigger activation, or view-transition engine (`animation`, `animation-composition`, `animation-delay`, `animation-delay-end`, `animation-delay-start`, `animation-direction`, `animation-duration`, `animation-fill-mode`, `animation-iteration-count`, `animation-name`, `animation-play-state`, `animation-range`, `animation-range-center`, `animation-range-end`, `animation-range-start`, `animation-timeline`, `animation-timing-function`, `animation-trigger`, `event-trigger`, `event-trigger-name`, `event-trigger-source`, `image-animation`, `pointer-timeline`, `pointer-timeline-axis`, `pointer-timeline-name`, `timeline-trigger`, `timeline-trigger-activation-range`, `timeline-trigger-activation-range-end`, `timeline-trigger-activation-range-start`, `timeline-trigger-active-range`, `timeline-trigger-active-range-end`, `timeline-trigger-active-range-start`, `timeline-trigger-name`, `timeline-trigger-source`, `transition`, `transition-behavior`, `transition-delay`, `transition-duration`, `transition-property`, `transition-timing-function`, `trigger-scope`, `view-transition-class`, `view-transition-group`, `view-transition-name`, `view-transition-scope`). |
 | Scroll snap, overscroll, and scrollbar (`A_scroll_snap_overscroll`) | 41 | Not implemented | Static print PDF has no scroll viewport, scroll snapping, scroll margin/padding offsets, scroll timeline drivers, or scrollbar gutter/color/width chrome (`overscroll-behavior`, `overscroll-behavior-block`, `overscroll-behavior-inline`, `overscroll-behavior-x`, `overscroll-behavior-y`, `scroll-axis-lock`, `scroll-behavior`, `scroll-initial-target`, `scroll-margin`, `scroll-margin-block`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-bottom`, `scroll-margin-inline`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-left`, `scroll-margin-right`, `scroll-margin-top`, `scroll-marker-group`, `scroll-padding`, `scroll-padding-block`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-bottom`, `scroll-padding-inline`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-left`, `scroll-padding-right`, `scroll-padding-top`, `scroll-snap-align`, `scroll-snap-stop`, `scroll-snap-type`, `scroll-target-group`, `scroll-timeline`, `scroll-timeline-axis`, `scroll-timeline-name`, `scrollbar-color`, `scrollbar-gutter`, `scrollbar-width`). |
-| Pointer, caret, and form UI (`A_pointer_form_ui`) | 25 | Not implemented | Static print PDF has no mouse pointer, cursor styling, caret animation/color/shape, spatial navigation, dynamic field sizing, input security masking, touch gestures, user text selection, or window dragging (`appearance`, `caret`, `caret-animation`, `caret-color`, `caret-shape`, `cursor`, `field-sizing`, `input-security`, `interactivity`, `interest-delay`, `interest-delay-end`, `interest-delay-start`, `nav-down`, `nav-left`, `nav-right`, `nav-up`, `pointer-events`, `resize`, `slider-orientation`, `spatial-navigation-action`, `spatial-navigation-contain`, `spatial-navigation-function`, `touch-action`, `user-select`, `window-drag`). |
+| Pointer, caret, and form UI (`A_pointer_form_ui`) | 24 | Not implemented | Static print PDF has no mouse pointer, cursor styling, caret animation/color/shape, spatial navigation, input security masking, touch gestures, user text selection, or window dragging (`appearance`, `caret`, `caret-animation`, `caret-color`, `caret-shape`, `cursor`, `input-security`, `interactivity`, `interest-delay`, `interest-delay-end`, `interest-delay-start`, `nav-down`, `nav-left`, `nav-right`, `nav-up`, `pointer-events`, `resize`, `slider-orientation`, `spatial-navigation-action`, `spatial-navigation-contain`, `spatial-navigation-function`, `touch-action`, `user-select`, `window-drag`). |
 | Anchor positioning, offset motion, and view timelines (`A_anchor_timeline_motion`) | 21 | Not implemented | Interactive anchor positioning, motion path offset rotations/distances, view timelines, scroll anchoring, and paint invalidation hints have no print PDF consumer (`anchor-name`, `anchor-scope`, `offset`, `offset-anchor`, `offset-distance`, `offset-path`, `offset-position`, `offset-rotate`, `overflow-anchor`, `position-anchor`, `position-area`, `position-try`, `position-try-fallbacks`, `position-try-order`, `position-visibility`, `timeline-scope`, `view-timeline`, `view-timeline-axis`, `view-timeline-inset`, `view-timeline-name`, `will-change`). |
 | Speech and aural (`A_speech_aural`) | 19 | Not implemented | Visual print PDF has no aural speech synthesis, sound cues, pauses, rests, or speech voice properties (`cue`, `cue-after`, `cue-before`, `pause`, `pause-after`, `pause-before`, `rest`, `rest-after`, `rest-before`, `speak`, `speak-as`, `voice-balance`, `voice-duration`, `voice-family`, `voice-pitch`, `voice-range`, `voice-rate`, `voice-stress`, `voice-volume`). |
 | 3D transforms (`A_3d_transforms`) | 4 | Not implemented | Static 2D affine transforms (`transform`, `transform-origin`) are Implemented for paint CTM; 3D transform matrices, perspective projection, perspective origins, and backface culling are permanent non-goals for print PDF (`backface-visibility`, `perspective`, `perspective-origin`, `transform-style`). |

@@ -134,9 +134,20 @@ func (e *engine) computeBoxOverflowClip(boxNode *box, current *clipRect) *clipRe
 }
 
 // clipsPaintAxis reports whether one overflow axis clips paint: the axis
-// longhand, the overflow shorthand, or contain: paint.
+// longhand, the overflow shorthand, or contain: paint. A clip shorthand
+// marker does not spill onto the other axis: overflow-x:clip alone leaves
+// the block axis unclipped. Hidden, scroll and auto markers keep the
+// shorthand fallback, which mirrors their computed-axis behavior.
 func clipsPaintAxis(style *ResolvedStyle, axis string) bool {
-	return overflowClipsPaint(axis) || overflowClipsPaint(style.Overflow) || containsPaint(*style)
+	if overflowClipsPaint(axis) || containsPaint(*style) {
+		return true
+	}
+
+	if style.Overflow == overflowClip {
+		return false
+	}
+
+	return overflowClipsPaint(style.Overflow)
 }
 
 func (e *engine) clipOverflowTree(boxNode *box, clip *clipRect) {
@@ -159,6 +170,8 @@ func (e *engine) clipOverflowTree(boxNode *box, clip *clipRect) {
 	for _, child := range boxNode.children {
 		e.clipOverflowTree(child, next)
 	}
+
+	e.clipDeprecatedRect(boxNode)
 }
 
 func (e *engine) clipBoxContents(boxNode *box, clip clipRect) {

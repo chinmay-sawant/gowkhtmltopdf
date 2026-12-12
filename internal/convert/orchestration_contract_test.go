@@ -19,13 +19,17 @@ func TestLayoutBodyKeepsSmartShrinkAtAReplaceableSeam(t *testing.T) {
 		obj:  &settings.PdfObject{Page: "inline"},
 		geom: hfGeom{contentW: 100},
 	}
+
 	render := objectRenderContext{
 		global: settings.PdfGlobal{SmartShrinking: true},
 		obj:    state.obj,
 		zoom:   1,
 	}
+
 	var calls int
+
 	var zooms []float64
+
 	result, _, err := layoutBody(
 		t.Context(),
 		state,
@@ -42,23 +46,26 @@ func TestLayoutBodyKeepsSmartShrinkAtAReplaceableSeam(t *testing.T) {
 			return &layout.Result{Width: width}, nil
 		},
 	)
+
 	if err != nil {
 		t.Fatalf("layoutBody: %v", err)
 	}
+
 	if result == nil || calls != 2 {
 		t.Fatalf("layout calls = %d, result = %v, want two calls", calls, result != nil)
 	}
-	if len(zooms) != 2 || zooms[1] >= zooms[0] {
-		t.Fatalf("layout zooms = %v, want a reduced second-pass zoom", zooms)
+
+	if len(zooms) != 2 || zooms[0] != 1 || zooms[1] != 0.5 {
+		t.Fatalf("layout zooms = %v, want exactly one 0.5 scale after a unit first pass", zooms)
 	}
 }
 
-//nolint:wsl // focused white-box seam fixture.
 func TestLayoutBodyStopsBeforeLayoutWhenCanceled(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
+
 	state := &objectState{obj: &settings.PdfObject{Page: "inline"}}
 	calls := 0
 	_, _, err := layoutBody(ctx, state, objectRenderContext{}, io.Discard,
@@ -67,9 +74,11 @@ func TestLayoutBodyStopsBeforeLayoutWhenCanceled(t *testing.T) {
 
 			return &layout.Result{}, nil
 		})
+
 	if err == nil || !errors.Is(err, context.Canceled) {
 		t.Fatalf("layoutBody error = %v, want context.Canceled", err)
 	}
+
 	if calls != 0 {
 		t.Fatalf("layout calls = %d, want no callback invocation", calls)
 	}

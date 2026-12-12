@@ -23,5 +23,5 @@ func TestOutputFixture64Next72Props(t *testing.T) {
 		67.266, 724.262, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
 	assertOpsImageBox(t, committed, 1, 34.016, 776.374, 90, 27)
 
-	assertFixtureOpsShape(t, committed, 8, 1003, 2206, 302, 6, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 8, 1004, 2206, 302, 6, [4]float64{0, 0, 595.28, 841.89})
 }

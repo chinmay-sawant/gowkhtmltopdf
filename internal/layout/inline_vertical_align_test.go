@@ -46,9 +46,9 @@ func verticalAlignOps(t *testing.T, ops []Op) (Op, Op, Op) {
 		}
 
 		switch {
-		case strings.Contains(textOp.Text, "super"):
+		case strings.Contains(textOp.Text, verticalAlignSuper):
 			sup = textOp
-		case strings.Contains(textOp.Text, "sub"):
+		case strings.Contains(textOp.Text, verticalAlignSub):
 			sub = textOp
 		case strings.Contains(textOp.Text, "base"):
 			base = textOp

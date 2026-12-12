@@ -38,7 +38,7 @@ func renderIndependentBlocks(
 			return fmt.Errorf("policy independent block: %w", err)
 		}
 
-		if err := paintIndependentResult(ctx, doc, state, render, section, res, start); err != nil {
+		if err := paintIndependentResult(ctx, doc, state, render, section, res, start, styles); err != nil {
 			workspace.Release(res)
 
 			return err
@@ -61,6 +61,7 @@ func paintIndependentResult(
 	section *html.Node,
 	res *layout.Result,
 	start int,
+	styles map[*html.Node]*layout.ResolvedStyle,
 ) error {
 	before := doc.PageCount()
 
@@ -75,8 +76,9 @@ func paintIndependentResult(
 		pageOffset,
 	)
 
-	for _, heading := range collectObjectHeadings(section, res, *render.obj) {
+	for _, heading := range collectObjectHeadings(section, res, *render.obj, styles) {
 		heading.Page += pageOffset
+
 		state.headings = append(state.headings, heading)
 	}
 
@@ -115,11 +117,13 @@ func appendBlockNavigation(dst *bodyNavigation, src bodyNavigation, pageOffset i
 	for id, loc := range src.ids {
 		loc.Page += pageOffset
 		loc.Y += yOffset
+
 		dst.ids[id] = loc
 	}
 
 	for _, link := range src.links {
 		link.loc.Y += yOffset
+
 		dst.links = append(dst.links, link)
 	}
 }

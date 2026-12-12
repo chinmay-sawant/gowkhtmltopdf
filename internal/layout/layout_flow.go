@@ -223,6 +223,11 @@ func (e *engine) flowChildren(
 	// so the existing overflow:clip pass (overflow_clip.go) applies it.
 	e.stampContainmentClip(parent, sty)
 
+	// Named flows (flow_wrap_wire.go): a source withholds its children,
+	// a region swaps in the named flow content, and the frame carries
+	// the region cut to the post-hook below.
+	namedFlowFrame := e.namedFlowBeginWire(parent, &children, &sty, contentX, posY, curY)
+
 	sizeContained := containsSize(sty)
 
 	prevBottom := 0.0
@@ -241,20 +246,24 @@ func (e *engine) flowChildren(
 	// Absolute/fixed containing-block origin is the content edge at entry.
 	// Do not use the post-flow cy or deferred boxes sit below in-flow siblings.
 	absOriginY := posY + curY
-	absCBX, absCBW, absOriginY := e.flowAbsCB(sty, children, contentX, contentW, absOriginY)
+
+	absCBX, absCBW, absOriginY, ownCB, releaseCB := e.absContainingBlock(sty, contentX, contentW, absOriginY)
+	defer releaseCB()
 
 	// margin-trim lite: find first/last in-flow block child for trimming.
 	parentTrim := sty.MarginTrim
 	firstBlockIdx, lastBlockIdx := e.flowTrimBounds(children, parentTrim)
 
 	idx := 0
+	seenContent := false
+
 	for idx < len(children) {
 		if e.checkContext() {
 			return curY
 		}
 
-		curY, prevBottom, idx, deferred = e.flowOneChild(parent, children, idx, sty,
-			contentW, contentX, posY, curY, prevBottom, floats, deferred, parentTrim, firstBlockIdx, lastBlockIdx)
+		curY, prevBottom, idx, deferred, seenContent = e.flowOneChild(parent, children, idx, sty,
+			contentW, contentX, posY, curY, prevBottom, floats, deferred, parentTrim, firstBlockIdx, lastBlockIdx, seenContent)
 	}
 
 	if sizeContained {
@@ -281,7 +290,7 @@ func (e *engine) flowChildren(
 	parentHeight := e.applyHeightConstraints(sty, curY+e.scalePt(sty.PaddingBottom))
 	cbHeight := parentHeight - (absOriginY - posY)
 
-	if cbHeight < 0 {
+	if cbHeight < 0 || !ownCB {
 		cbHeight = 0
 	}
 
@@ -298,32 +307,26 @@ func (e *engine) flowChildren(
 		curY += prevBottom
 	}
 
+	if namedFlowFrame != nil {
+		curY = e.namedFlowFinishWire(namedFlowFrame, parent, posY, curY)
+	}
+
 	return curY
 }
 
 // flowAbsCB resolves the containing block for absolute/fixed descendants:
-// the padding box when the parent is positioned, transformed, or applies
+// the padding box when the parent is positioned (relative, absolute, fixed or
+// sticky), transformed, or applies
 // layout/paint containment (CSS Containment makes both containment kinds a
 // containing block for absolute and fixed descendants), else the content box.
 // absOriginY is the content edge at flow entry.
 func (e *engine) flowAbsCB(
-	sty ResolvedStyle, children []*html.Node, contentX, contentW, absOriginY float64,
+	sty ResolvedStyle, contentX, contentW, absOriginY float64,
 ) (float64, float64, float64) {
 	absCBX, absCBW := contentX, contentW
 
-	paddingBoxCB := sty.HasTransform || containsLayout(sty) || containsPaint(sty)
-
-	if sty.Position == positionRelative {
-		for _, child := range children {
-			childStyle := e.stylePtr(child)
-			if childStyle.Position == positionAbsolute &&
-				(!childStyle.BottomAuto || (childStyle.Height < 0 && childStyle.HeightPercent < 0)) {
-				paddingBoxCB = true
-
-				break
-			}
-		}
-	}
+	paddingBoxCB := sty.HasTransform || containsLayout(sty) || containsPaint(sty) ||
+		isPositionedValue(sty.Position)
 
 	if paddingBoxCB {
 		// A positioned or transformed element uses its padding box as the
@@ -399,8 +402,8 @@ func (e *engine) flushDeferredFlowChildren(
 func (e *engine) flowOneChild(
 	parent *box, children []*html.Node, idx int, sty ResolvedStyle,
 	contentW, contentX, posY, curY, prevBottom float64, floats *floatState, deferred []*html.Node,
-	parentTrim string, firstBlockIdx, lastBlockIdx int,
-) (float64, float64, int, []*html.Node) {
+	parentTrim string, firstBlockIdx, lastBlockIdx int, seenContent bool,
+) (float64, float64, int, []*html.Node, bool) {
 	node := children[idx]
 	// Fetch the child's resolved style once; all flow-child predicates and
 	// the float branch reuse it (was four e.styles map lookups per child).
@@ -413,6 +416,8 @@ func (e *engine) flowOneChild(
 		// Defer out-of-flow boxes so they paint above in-flow content
 		// (absolute overlays sit on top of later siblings' text).
 		deferred = append(deferred, node)
+		e.recordAbsStatic(node, contentX, posY+curY+prevBottom)
+
 		idx++
 	case isFlowFloat(node, cst):
 		var childStyle ResolvedStyle
@@ -428,7 +433,9 @@ func (e *engine) flowOneChild(
 	case e.isInlineChild(node):
 		run, next := collectInlineRun(children, idx, e)
 		idx = next
-		curY, prevBottom = e.layoutInlineRun(parent, sty, run, contentW, contentX, posY, curY, floats, prevBottom)
+		curY, prevBottom = e.layoutInlineRun(parent, sty, run, contentW, contentX,
+			posY, curY, floats, prevBottom, !seenContent)
+		seenContent = true
 	case node.Type == html.ElementNode:
 		var cblock *box
 
@@ -441,19 +448,21 @@ func (e *engine) flowOneChild(
 		)
 		attachFlowBox(parent, cblock, e)
 
+		seenContent = true
+
 		idx++
 	default:
 		idx++
 	}
 
-	return curY, prevBottom, idx, deferred
+	return curY, prevBottom, idx, deferred, seenContent
 }
 
 // layoutInlineRun lays out one maximal inline run, returning the advanced cy
 // and the margin accumulator.
 func (e *engine) layoutInlineRun(
 	parent *box, _ ResolvedStyle, run []*html.Node, contentW, contentX, posY, curY float64,
-	floats *floatState, prevBottom float64,
+	floats *floatState, prevBottom float64, firstRun bool,
 ) (float64, float64) {
 	if onlyCollapsibleWS(run) {
 		return curY, prevBottom
@@ -463,7 +472,7 @@ func (e *engine) layoutInlineRun(
 		// Pass the real parent only. Synthetic measure-only boxes used to
 		// allocate a full ResolvedStyle per inline run (hot on table cells);
 		// emitLine tolerates a nil box (skips firstBaseline / text-align).
-		h := e.layoutInlineFloats(parent, run, contentW, contentX, posY+curY, floats)
+		h := e.layoutInlineFloats(parent, run, contentW, contentX, posY+curY, floats, firstRun)
 		curY += h
 
 		if h > 0 {
@@ -614,10 +623,14 @@ func (e *engine) stampContainmentClip(boxNode *box, sty ResolvedStyle) {
 // parentTrim/isFirst/isLast implement margin-trim lite for horizontal-tb:
 // block-start => top of first, block-end => bottom of last,
 // inline-start => left of first, inline-end => right of last.
+//
+//nolint:cyclop,funlen // layoutBlockChild keeps its decision branches together
 func (e *engine) layoutBlockChild(
 	node *html.Node, floats *floatState, contentW, contentX, posY, curY, prevBottom float64,
 	parentTrim string, isFirst, isLast bool,
 ) (float64, float64, *box) {
+	entryCurY := curY
+
 	// margin-trim lite: override child margins at container edges.
 	if trim := e.marginTrimOverride(node, parentTrim, isFirst, isLast); trim != nil {
 		e.styleOverrides = append(e.styleOverrides, styleOverride{node: node, style: trim})
@@ -663,12 +676,84 @@ func (e *engine) layoutBlockChild(
 	// (Chrome 130+; fixture-61 #102 justify-self:center in a table cell).
 	boxX, boxW = e.applyJustifySelfFitContent(node, cstate, boxX, boxW)
 
+	// wrap-through: none builds the child against a scratch floatState
+	// so outside exclusions do not shorten its lines
+	// (flow_wrap_wire.go).
+	bypass := e.beginWrapThroughBypass(floats, e.stylePtr(node))
 	cblock := e.build(node, boxW, boxX, posY+curY)
+
+	endWrapThroughBypass(floats, bypass)
+
 	if cblock == nil {
 		return curY, 0, nil
 	}
 
-	return curY + cblock.height, e.scalePt(cstate.MarginBottom), cblock
+	// A wrap-flow box becomes an exclusion and leaves the flow: later
+	// content keeps the entry Y and wraps around it.
+	if exclusionApplies(e.stylePtr(node)) {
+		floats.placeExclusion(cblock, cstate.WrapFlow, contentX, contentW)
+
+		return entryCurY, prevBottom, cblock
+	}
+
+	// block-step (draft_stepping.go): round this box outer height to
+	// its step multiple. Margin-box shares flow through the advance
+	// below; padding/content shares grow the box and shift content.
+	stepAdvance := 0.0
+	margB := e.scalePt(cstate.MarginBottom)
+	chrome := e.scalePt(cstate.PaddingTop+cstate.PaddingBottom) +
+		e.scalePt(borderLayoutWidth(&cstate, cstate.BorderTop)) +
+		e.scalePt(borderLayoutWidth(&cstate, cstate.BorderBottom))
+	before, after, growth, inside, stepped := e.blockStepPlan(
+		&cstate, cblock.height, cblock.height+e.scalePt(cstate.MarginTop)+margB, chrome)
+	//nolint:nestif // the nested guard belongs with the block it protects
+	if stepped {
+		if inside {
+			cblock.height += growth
+			e.shiftBoxContentOnly(cblock, before)
+			e.regrowBoxChrome(cblock, cstate, cblock.height)
+		} else {
+			stepAdvance = before + after
+
+			if before != 0 {
+				cblock.y += before
+				e.shiftBoxOps(cblock, 0, before)
+
+				if cblock.firstBaseline > 0 {
+					cblock.firstBaseline += before
+				}
+			}
+		}
+	}
+
+	// line-grid/line-snap (draft_stepping.go): shift the whole box so
+	// its first baseline lands on the direct parent grid.
+	if shift := e.lineGridSnapShift(node, &cstate, cblock.firstBaseline, posY); shift > 0 {
+		cblock.y += shift
+		e.shiftBoxOps(cblock, 0, shift)
+
+		if cblock.firstBaseline > 0 {
+			cblock.firstBaseline += shift
+		}
+
+		stepAdvance += shift
+	}
+
+	// box-snap (box_snap_apply.go): shift the whole box so its
+	// snapped anchor lands on the direct parent grid. Zero when
+	// box-snap is unset or none, so flow is untouched then.
+	if shift := e.boxSnapShift(node, &cstate, cblock, posY); shift > 0 {
+		cblock.y += shift
+		e.shiftBoxOps(cblock, 0, shift)
+
+		if cblock.firstBaseline > 0 {
+			cblock.firstBaseline += shift
+		}
+
+		stepAdvance += shift
+	}
+
+	return curY + cblock.height + stepAdvance, margB, cblock
 }
 
 // marginTrimOverride returns the margin-trimmed style override for a block
@@ -1146,7 +1231,7 @@ func (e *engine) placeFloat( //nolint:cyclop,funlen
 	// float-offset lite: block-axis nudge before recording exclusion.
 	nudgeFloatOffset(e, fbox, cstate)
 
-	shape := buildShapeExclusion(cstate, fbox, margL, margR, e.scale)
+	shape := e.buildShapeOutside(cstate, fbox, margL, margR)
 	floats.place(cstate.Float, fbox, margL, margR, shape)
 
 	return fbox

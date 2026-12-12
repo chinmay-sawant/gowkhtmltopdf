@@ -76,6 +76,7 @@ func TestCollectBodyNavigationEmptySkipsMaps(t *testing.T) {
 		Ops:         make([]layout.Op, 64),
 		Locations:   make([]layout.ElementLocation, 64),
 	})
+
 	if nav.ids != nil || nav.idElems != nil || nav.links != nil {
 		t.Fatalf("empty census allocated nav maps: %#v", nav)
 	}
@@ -96,6 +97,7 @@ func TestCollectBodyNavigationEmptyDoesNotAllocateMaps(t *testing.T) {
 			t.Fatal("empty census allocated maps")
 		}
 	})
+
 	if allocs != 0 {
 		t.Fatalf("allocs = %v, want 0", allocs)
 	}

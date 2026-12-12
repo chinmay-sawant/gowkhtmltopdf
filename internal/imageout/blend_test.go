@@ -362,7 +362,7 @@ func TestTilePaintElementGroup(t *testing.T) {
 // through group buffering, so the child overlap stays blue rather than the
 // per-op multiply result (black).
 //
-//nolint:cyclop,varnamelen // full-canvas pixel census uses x/y loop names
+//nolint:cyclop // full-canvas pixel census uses x/y loop names
 func TestRasterizeElementGroupFromLayout(t *testing.T) {
 	t.Parallel()
 

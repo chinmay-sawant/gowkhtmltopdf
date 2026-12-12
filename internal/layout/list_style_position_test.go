@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,usetesting // list-style-position probes
+//nolint:wsl,usetesting // list-style-position probes
 package layout
 
 import (

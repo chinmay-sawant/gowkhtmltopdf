@@ -27,6 +27,10 @@ func (e *engine) emitVerticalUprightRun(
 		return e.emitUprightColumn(item, leftX, baseline, size, ascent, descent), true
 	}
 
+	if degrees, ok := glyphOrientationVerticalDegrees(style); ok && degrees == 0 {
+		return e.emitUprightColumn(item, leftX, baseline, size, ascent, descent), true
+	}
+
 	// text-combine-upright: one upright cell centered in the column.
 	runWidth := e.measureTextFace(transformInlineText(item.text, style.TextTransform), style)
 	e.emitInlineFaceRuns(item, leftX+(item.w-runWidth)/two, baseline, size, ascent, descent)
