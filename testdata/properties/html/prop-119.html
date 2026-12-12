@@ -138,8 +138,8 @@
       <tr>
         <td class="idx">595</td>
         <td class="prop"><code>text-wrap-mode</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-wrap-mode: wrap</code> the line breaks at the box edge and continues on the next line inside the box. Both samples are kept short in fixed width boxes so they stay inside the Effect cell; the nowrap side stays on one line and runs to the box edge, so any remaining spill past that edge is the gap to check here.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">wrap</span><div style="width:98px;height:46px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.3;padding:4px 6px;overflow:hidden;text-wrap-mode: wrap;">Long line wraps at edge</div></div><div><span class="cap">nowrap</span><div style="width:98px;height:46px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.3;padding:4px 6px;overflow:hidden;text-wrap-mode: nowrap;">Long line wraps at edge</div></div></div></td>
+        <td class="desc">With <code>text-wrap-mode: nowrap</code> the text stays on one line even when it is wider than its box, while <code>wrap</code> breaks it at the box edge onto a second line. In print the wrap box shows two lines and the nowrap box shows one line that runs past its right edge.</td>
+        <td class="effect"><div class="pair" style="padding-right:26px;"><div><span class="cap">wrap</span><div style="width:72px;min-height:46px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.3;padding:4px 6px;overflow:hidden;text-wrap-mode: wrap;">Long line wraps here</div></div><div><span class="cap">nowrap</span><div style="width:72px;min-height:46px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.3;padding:4px 6px;overflow:hidden;text-wrap-mode: nowrap;">Long line wraps here</div></div></div></td>
       </tr>
     </tbody>
   </table>

@@ -138,7 +138,7 @@
       <tr>
         <td class="idx">16</td>
         <td class="prop"><code>-webkit-mask-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-position: 0 0</code> set beside it, both boxes paint identical solid orange in this printed screenshot. No mask tile position shows, so the pair looks the same.</td>
+        <td class="desc">With <code>-webkit-mask-position: 0 0</code> the mask window sits at the top left of the box, and with <code>100% 100%</code> it sits at the bottom right. In print each box shows only the part inside its window: a block at the top left in the first box and a block at the bottom right in the second.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">0 0</span><div class="p4-tile" style="-webkit-mask-position:0 0;mask-position:0 0;">Pos</div></div>
@@ -149,7 +149,7 @@
       <tr>
         <td class="idx">17</td>
         <td class="prop"><code>-webkit-mask-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-repeat: repeat</code> set beside it, both boxes paint identical solid orange in this printed screenshot. No repeating mask tile shows, so the repeat difference does not show.</td>
+        <td class="desc">With <code>-webkit-mask-repeat: repeat</code> copies of the mask window fill the whole box, so all of it shows. With <code>no-repeat</code> there is one copy, so only one block shows. In print the repeat box is filled with orange and the no-repeat box shows a single block.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">repeat</span><div class="p4-tile" style="-webkit-mask-repeat:repeat;mask-repeat:repeat;">Tile</div></div>
@@ -160,11 +160,11 @@
       <tr>
         <td class="idx">18</td>
         <td class="prop"><code>-webkit-mask-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-size: cover</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The cover and contain sizing difference does not show, so the pair looks the same.</td>
+        <td class="desc">With <code>-webkit-mask-size: cover</code> the mask image is scaled to cover the whole box, and with <code>contain</code> it is scaled to fit inside the box. In print the cover box is fully visible, and the contain box is narrower with empty space at its left end.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">cover</span><div class="p4-dotmask" style="-webkit-mask-size:cover;mask-size:cover;"></div></div>
-            <div><span class="cap">contain</span><div class="p4-dotmask" style="-webkit-mask-size:contain;mask-size:contain;"></div></div>
+            <div><span class="cap">cover</span><div class="p4-dotmask" style="-webkit-mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);-webkit-mask-position:center;mask-position:center;-webkit-mask-size:cover;mask-size:cover;"></div></div>
+            <div><span class="cap">contain</span><div class="p4-dotmask" style="-webkit-mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;"></div></div>
           </div>
         </td>
       </tr>

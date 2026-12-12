@@ -126,7 +126,7 @@
       <tr>
         <td class="idx">551</td>
         <td class="prop"><code>stroke-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-repeat: repeat</code> the pattern painted along the outline of the shape should repeat over and over so the whole outline is covered in the pattern. In print here no outline is visible on the left, only a pale fill with a hairline edge, while the flat shape on the right shows a solid blue outline.</td>
+        <td class="desc">With <code>stroke-repeat: repeat</code> the stroke image tile repeats along the outline. The left shape uses a gradient stroke, which this engine does not paint, so it shows only the pale fill and a hairline edge. The flat shape on the right shows a solid blue outline.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">repeat</span><div class="p111-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p111g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f4b99"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><rect x="10" y="7" width="100" height="24" style="stroke-repeat:repeat;stroke:url(#p111g);stroke-width:6;fill:#dbeafe;"/></svg></div></div>
@@ -137,7 +137,7 @@
       <tr>
         <td class="idx">552</td>
         <td class="prop"><code>stroke-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-size: 5px</code> the outline painted on the shape should be 5px thick, much heavier than a hairline. With <code>stroke-size: 1px</code> the same outline is a thin line. In print here both sides show the same thin line, so the claimed 5px thickness is absent on the left and the pair looks identical.</td>
+        <td class="desc"><code>stroke-size</code> sizes a stroke image, not the line width. This row uses a flat colour stroke, so the 5px and 1px shapes look the same in print: both have the same thin outline.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">5px</span><div class="p111-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="9" width="96" height="20" style="stroke-size:5px;stroke:#e4572e;fill:#1f4b99;"/></svg></div></div>

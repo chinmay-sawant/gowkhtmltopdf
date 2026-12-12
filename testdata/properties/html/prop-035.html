@@ -132,8 +132,8 @@
       <tr>
         <td class="idx">173</td>
         <td class="prop"><code>column-fill</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>column-fill: balance</code> in the fixed-height frame, the text is expected to even out so both columns end at about the same height, while the height setting fills the first column before starting the second. In print the balance and height boxes look identical, so the fill difference does not show here.</td>
-        <td class="effect"><div class="pair stack"><div><span class="cap">balance</span><div class="p35-frame"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-fill: balance;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div><div><span class="cap">height</span><div class="p35-frame"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-fill: height;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div></div></td>
+        <td class="desc">With <code>column-fill: auto</code> on a box with a set height, the first column is filled before the second one starts. With <code>balance</code> the text is split evenly. In print the balance box shows two even columns, and the auto box fills the first column and leaves only "follow the water." in the second.</td>
+        <td class="effect"><div class="pair stack"><div><span class="cap">balance</span><div class="p35-frame"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-fill: balance; height: 56px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div><div><span class="cap">auto</span><div class="p35-frame"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-fill: auto; height: 56px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">174</td>

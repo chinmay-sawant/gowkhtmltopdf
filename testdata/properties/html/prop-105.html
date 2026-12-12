@@ -145,10 +145,10 @@
       <tr>
         <td class="idx">522</td>
         <td class="prop"><code>scale</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>scale: 1.2 0.75</code> the blue box is stretched wider and squeezed shorter than its normal size, while its text stretches with it. The pair compares the scaled box with a normal box of the same starting size. In the PDF the stretched and squeezed box is the expected result.</td>
+        <td class="desc">With <code>scale: 1.2 0.75</code> the blue box is drawn 1.2 times wider and 0.75 times as tall as the normal box beside it, and its text scales with it. In print the scaled box is wider and shorter than the normal box.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">normal</span><div class="p105-box">Box</div></div>
+            <div><span class="cap">normal</span><div class="p105-box" style="width:82%;margin:0 auto;">Box</div></div>
             <div><span class="cap">scaled</span><div class="p105-box" style="width:82%;margin:0 auto;scale:1.2 0.75;">Box</div></div>
           </div>
         </td>

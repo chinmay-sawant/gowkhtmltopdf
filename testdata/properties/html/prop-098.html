@@ -133,14 +133,14 @@
       <tr>
         <td class="idx">489</td>
         <td class="prop"><code>row-rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule: 2px solid #e4572e</code> on a two-column box, this sets the width, style, and color together (a 2px solid orange rule) of the horizontal rule that should appear between row fragments when content breaks across columns or pages. No break happens inside this small cell, so no rule is expected to show here. In PDF print, the rule between fragments should carry this setting.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule: 2px solid #e4572e</code> on a grid with two rows, a line is drawn in the gap between the rows. Without it the gap is empty. In print the right grid shows an orange line between its two rows and the left grid shows none.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">row-rule</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">490</td>
         <td class="prop"><code>row-rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-break: break</code> on a two-column box, the row rule may break where row fragments break across columns or pages. No break happens in this small cell, so no rule shows here.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-break:break;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-break: intersection</code> the row line stops where it meets a column line, instead of running through it as <code>none</code> does. In print the left grid's orange line passes through the grey column line, and the right grid's line breaks at the column line with a gap on each side.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;row-rule-break:none;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">intersection</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;row-rule-break:intersection;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
     </tbody>
   </table>

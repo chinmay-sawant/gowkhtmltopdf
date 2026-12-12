@@ -142,8 +142,8 @@
       <tr>
         <td class="idx">350</td>
         <td class="prop"><code>isolation</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>isolation: isolate</code> the overlapping translucent circles are blended only inside this box. The orange and blue circles overlap in the middle without reaching outside the bordered host.</td>
-        <td class="effect"><div style="position:relative;height:42px;border:1px solid #94a3b8;background:#fff;isolation:isolate;"><div style="position:absolute;left:22px;top:5px;width:32px;height:32px;border-radius:50%;background:rgba(31,75,153,0.75);"></div><div style="position:absolute;left:42px;top:5px;width:32px;height:32px;border-radius:50%;background:rgba(242,183,5,0.75);"></div><span style="position:absolute;right:8px;top:14px;font-size:8pt;">isolate</span></div></td>
+        <td class="desc">With <code>isolation: isolate</code> the group is blended on its own, so a circle with <code>mix-blend-mode: multiply</code> only blends inside the group. With <code>auto</code> the circle multiplies with the orange behind it. In print the auto circle is almost black and the isolated circle stays blue.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><div style="background:#e4572e;padding:6px;"><div style=""><div style="width:34px;height:34px;border-radius:50%;background:#1f4b99;mix-blend-mode:multiply;"></div></div></div></div><div><span class="cap">isolate</span><div style="background:#e4572e;padding:6px;"><div style="isolation:isolate;"><div style="width:34px;height:34px;border-radius:50%;background:#1f4b99;mix-blend-mode:multiply;"></div></div></div></div></div></td>
       </tr>
     </tbody>
   </table>

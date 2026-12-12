@@ -145,7 +145,7 @@
       <tr>
         <td class="idx">12</td>
         <td class="prop"><code>-webkit-mask-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-clip: border-box</code> and a fading mask image set beside it, both boxes paint identical solid blue in this printed screenshot. No fade shows, so the clip difference does not show.</td>
+        <td class="desc">With <code>-webkit-mask-clip: border-box</code> the mask also covers the border, so the border fades with the fill. With <code>padding-box</code> the border lies outside the mask and is not painted. In print the border-box bar keeps its dark border and fades on the right, and the padding-box bar shows no border.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">border-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:border-box;mask-clip:border-box;">Clip</div></div>
@@ -156,7 +156,7 @@
       <tr>
         <td class="idx">13</td>
         <td class="prop"><code>-webkit-mask-composite</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-composite: add</code> set beside it, both boxes paint identical solid blue in this printed screenshot. No joined gradient or cut hole shows, so the composite difference does not show.</td>
+        <td class="desc">With <code>-webkit-mask-composite: add</code> two mask layers combine into their union, so the box shows wherever either layer is opaque. With <code>subtract</code> the second layer is cut out of the first. In print the add box keeps an L-shaped area and the subtract box keeps only a small block at its top left.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">add</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);-webkit-mask-composite:add;mask-composite:add;">Join</div></div>
@@ -167,7 +167,7 @@
       <tr>
         <td class="idx">14</td>
         <td class="prop"><code>-webkit-mask-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-image: linear-gradient(0deg, #000 35%, transparent 95%)</code> set beside it, both boxes paint identical solid blue in this printed screenshot. No fade toward the top shows, so the mask effect does not show.</td>
+        <td class="desc">With <code>-webkit-mask-image: linear-gradient(0deg, #000 35%, transparent 95%)</code> the box is solid at the bottom and fades out toward the top. In print the masked box fades at the top, so its "Fade" label is faint, and the plain box beside it stays solid.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">no mask</span><div class="p3-stripes">Fade</div></div>
@@ -178,7 +178,7 @@
       <tr>
         <td class="idx">15</td>
         <td class="prop"><code>-webkit-mask-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-origin: border-box</code> set beside it, both boxes paint identical solid orange in this printed screenshot. No small mask tile or origin position shows, so the pair looks the same.</td>
+        <td class="desc">With <code>-webkit-mask-origin</code> the mask window starts at the border edge (border-box) or at the padding edge (padding-box). In print the border-box box shows part of its dark border and the padding-box box shows only the orange fill, with its window shifted inward by the border width.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">border-box</span><div class="p3-tile" style="-webkit-mask-origin:border-box;mask-origin:border-box;">Origin</div></div>

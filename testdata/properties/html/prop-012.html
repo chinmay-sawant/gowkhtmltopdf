@@ -157,11 +157,11 @@
       <tr>
         <td class="idx">59</td>
         <td class="prop"><code>block-step-insert</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>block-step-insert: always</code> and a 16px block step set beside it, a step gap is always inserted so the next block starts on a step boundary in print. With <code>block-step-insert: none</code> no gap is forced. This is a best-effort in-cell label.</td>
+        <td class="desc">With <code>block-step-insert: padding-box</code> and a 16px block step set beside it, the extra space needed to reach the step is added inside the box as padding. With <code>margin-box</code> it is added outside as margin. In print the padding-box box is a few pixels taller than the margin-box box.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">none</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:none;">insert box</div></div>
-            <div><span class="cap">always</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:always;">insert box</div></div>
+            <div><span class="cap">margin-box</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:margin-box;">insert box</div></div>
+            <div><span class="cap">padding-box</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:padding-box;">insert box</div></div>
           </div>
         </td>
       </tr>

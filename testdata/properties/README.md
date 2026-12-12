@@ -80,6 +80,38 @@ box-shadow-position, bookmark levels), demos that could not differ in real CSS
 text-justify, text-rendering), clipped column boxes, and the corner-shape rows,
 which now use a 16px radius so the bevel, scoop and notch shapes show.
 
+Second review pass (same three reviewers, one per file range, all 125 PNGs
+re-read after the first round of fixes). Result for all 625 rows: 347 OK, 125
+demo still weak, 111 engine gap, 36 label only, 4 description wrong, 2 unsure.
+The first pass had 279 OK. This pass then fixed rows 24, 54, 59, 98, 173,
+180-186, 211, 224, 241, 252, 278, 289, 329-334, 340, 450, 451, 453, 508-510,
+522, 528, 547, 549-552, 558 and 595. Those fixes were checked by rendering
+them, not by a third review.
+
+Engine fix found by this review: the PDF writer wrote each soft-mask
+ExtGState as `<< /S /Alpha /G n 0 R >>` instead of nesting it under `/SMask`
+(`internal/pdf/content.go`), so no viewer applied any CSS mask. Fixed, with a
+test in `internal/pdf/content_blend_test.go`. `mask`, `mask-image`, `mask-clip`,
+`mask-composite`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`,
+`mask-size` and the `-webkit-mask-*` rows now fade or clip their boxes. Masks
+from hard-stop gradients still paint flat, so the demos use soft gradients or
+small PNG tiles. `mask-border` and `-webkit-mask-box-image` are parsed but not
+painted by the engine (see the comment above `maskBorderShorthandProperty` in
+`internal/layout/border_image.go`), and `mask-type` on SVG masks is not applied.
+
+Third round of demo fixes after that: the `row-rule` and `rule` families
+(rows 489-503, 508-510, 514, 516, 518) now use a two-row grid, which the engine
+paints; the font rows 286, 287, 291, 294, 295, 304 and 306 use the test fonts
+Gowk Var and Palette Demo; rows 4, 18, 421 and 422 use PNG pictures with a
+real aspect ratio; rows 350, 412, 562 and others now show their effect.
+
+Known cause of weak demos that are left: the font rows need a font with the
+right tables (`testdata/fonts` has `GowkVar-VF.ttf` and `PaletteDemo-Regular.ttf`
+for the font-optical-sizing, font-palette, font-variation-settings and
+font-width rows), the mask rows need sources with transparent parts, the
+position-try, row-rule, wrap-flow and ruby rows need a layout this table cell
+cannot hold, and several rows need CJK or bidi text.
+
 Still open, by design:
 - Label-only rows that need a page break, a region flow or a print driver to
   show anything (for example margin-break, float-defer, widows, page,
@@ -87,7 +119,6 @@ Still open, by design:
 - Font rows that need a font with the right tables; Liberation Sans has no
   ligatures, small caps or alternates. `testdata/fonts` has a variable font
   that could replace it.
-- Engine gaps: hard-stop gradients paint flat, masks and mask-border paint
-  nothing, a double border side is dropped, preserve-3d drops its child, the
+- Engine gaps: hard-stop gradients paint flat, mask-border paints nothing, a double border side is dropped, preserve-3d drops its child, the
   logical padding properties and word-spacing are not applied, counter-set runs
   before the increment, and several overflow clips are not applied.

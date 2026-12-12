@@ -115,32 +115,32 @@
       <tr>
         <td class="idx">491</td>
         <td class="prop"><code>row-rule-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-color: #e4572e</code> on a two-column box, this sets the color of the rule between row fragments. No break happens here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-color:#e4572e;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-color: #e4572e</code> the row line turns orange, while without it the line keeps the blue from the <code>row-rule</code> shorthand. In print the left grid's line is blue and the right grid's line is orange.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #1f4b99;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">#e4572e</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #1f4b99;row-rule-color:#e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">492</td>
         <td class="prop"><code>row-rule-inset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset: 8px 14px</code> on a two-column box, this sets how far the rule is pulled in at both edges. No break happens here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset:8px 14px;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset: 10px</code> the row line is pulled in by 10px at both ends. In print the right grid's line is shorter than the left grid's, with a gap at each end.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">inset 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;row-rule-inset:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">493</td>
         <td class="prop"><code>row-rule-inset-cap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset-cap: round</code> on a two-column box, this sets the shape of both ends of the inset rule. No break happens here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset-cap:round;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset-cap: 10px</code> the row line ends are pulled in by 10px. In print the right grid's line starts later and ends earlier than the left grid's line.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">cap 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;row-rule-inset-cap:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">494</td>
         <td class="prop"><code>row-rule-inset-cap-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset-cap-end: round</code> on a two-column box, this sets the shape of the inline-end end of the inset rule. No break happens here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset-cap-end:round;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset-cap-end: 10px</code> the far end of the row line is pulled in by 10px. In print the right grid's line ends earlier than the left grid's line, and the start is unchanged.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">cap-end 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;row-rule-inset-cap-end:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">495</td>
         <td class="prop"><code>row-rule-inset-cap-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset-cap-start: round</code> on a two-column box, this sets the shape of the inline-start end of the inset rule. No break happens here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset-cap-start:round;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset-cap-start: 10px</code> the near end of the row line is pulled in by 10px. In print the right grid's line starts later than the left grid's line, and the end is unchanged.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">cap-start 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;row-rule-inset-cap-start:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
     </tbody>
   </table>

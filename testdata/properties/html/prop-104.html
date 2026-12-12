@@ -121,13 +121,8 @@
       <tr>
         <td class="idx">516</td>
         <td class="prop"><code>rule-overlap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>rule-overlap: 6px</code> the line between the columns should be allowed to overlap its neighbours by 6px where rules meet, extending past the join point. In print here there is no join in the demo and both sides show the same single line with no overlap, so the pair looks identical.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">6px</span><div class="p104-col" style="rule-overlap:6px;column-rule:2px solid #1f4b99;">One two three four five six.</div></div>
-            <div><span class="cap">0px</span><div class="p104-col" style="rule-overlap:0px;column-rule:2px solid #1f4b99;">One two three four five six.</div></div>
-          </div>
-        </td>
+        <td class="desc">With <code>rule-overlap: column-over-row</code> the vertical line is drawn on top of the horizontal line where they cross, and with <code>row-over-column</code> the horizontal line is on top. In print the left grid shows the orange row line over the blue column line, and the right grid shows the blue column line over the orange row line.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">row-over-column</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:5px solid #e4572e;column-rule:5px solid #1f4b99;rule-overlap:row-over-column;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">column-over-row</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:5px solid #e4572e;column-rule:5px solid #1f4b99;rule-overlap:column-over-row;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">517</td>
@@ -143,13 +138,8 @@
       <tr>
         <td class="idx">518</td>
         <td class="prop"><code>rule-visibility-items</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>rule-visibility-items: all</code> every column rule in the box should be shown, including rules between all columns. Both sides now carry the same blue column rule, and in print the pair looks identical, so no visibility difference is visible between the two settings.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">all</span><div class="p104-col" style="rule-visibility-items:all;column-rule:2px solid #1f4b99;">One two three four five six.</div></div>
-            <div><span class="cap">none</span><div class="p104-col" style="column-rule:2px solid #1f4b99;">One two three four five six.</div></div>
-          </div>
-        </td>
+        <td class="desc">With <code>rule-visibility-items: around</code> row lines are drawn at the outer top and bottom edges as well as between the rows. With <code>between</code> there are only lines between the cells. In print the around grid shows extra orange lines along its top and bottom, and the between grid shows only the cross.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">between</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-visibility-items:between;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">around</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-visibility-items:around;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">519</td>

@@ -85,6 +85,7 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+      @position-try --p96fb { top: anchor(bottom); left: anchor(left); }
   </style>
 </head>
 <body>
@@ -115,25 +116,25 @@
       <tr>
         <td class="idx">476</td>
         <td class="prop"><code>position-try</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>position-try: --p96fb</code> on an anchored box, a named fallback placement is tried when the first spot does not fit. In PDF print this is unsupported, so the blue target stays at the top right.</td>
-        <td class="effect"><div style="position:relative;height:44px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:6px;right:6px;background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try:--p96fb;">try target</span></div></td>
+        <td class="desc">With <code>position-try: --p96fb</code>, a browser first tries to place the target to the right of the anchor. That spot overflows the 104px box, so it uses the named fallback and puts the target below the anchor. In print the engine does not resolve anchor positions or fallbacks, so the target is laid out in the normal flow, below the anchor.</td>
+        <td class="effect"><div style="position:relative;width:104px;height:62px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:anchor(top);left:anchor(right);background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try:--p96fb;">try target</span></div></td>
       </tr>
       <tr>
         <td class="idx">477</td>
         <td class="prop"><code>position-try-fallbacks</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>position-try-fallbacks: --p96a, --p96b</code>, fallback placements are tried in order if a spot does not fit. Unsupported in print, the target stays at the top right.</td>
-        <td class="effect"><div style="position:relative;height:44px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:6px;right:6px;background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try-fallbacks:--p96a, --p96b;">fallback target</span></div></td>
+        <td class="desc">With <code>position-try-fallbacks: --p96fb</code>, a browser first tries to place the target to the right of the anchor. That spot overflows the 104px box, so it moves the target below the anchor. In print the engine does not resolve fallbacks, so the target is laid out in the normal flow, below the anchor.</td>
+        <td class="effect"><div style="position:relative;width:104px;height:62px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:anchor(top);left:anchor(right);background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try-fallbacks:--p96fb;">fallback target</span></div></td>
       </tr>
       <tr>
         <td class="idx">478</td>
         <td class="prop"><code>position-try-order</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>position-try-order: most-height</code> on an anchored box, fallbacks are tried tallest first. In PDF print this is unsupported, so the blue target stays at the top right.</td>
-        <td class="effect"><div style="position:relative;height:44px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:6px;right:6px;background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try-order:most-height;">order target</span></div></td>
+        <td class="desc">With <code>position-try-order: most-width</code> and a fallback, a browser picks the fallback that leaves the most width. In print the engine does not resolve anchor positions or fallbacks, so the target is laid out in the normal flow, below the anchor.</td>
+        <td class="effect"><div style="position:relative;width:104px;height:62px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:anchor(top);left:anchor(right);background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-try-order:most-width;position-try-fallbacks:--p96fb;">order target</span></div></td>
       </tr>
       <tr>
         <td class="idx">479</td>
         <td class="prop"><code>position-visibility</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>position-visibility: anchors-visible</code>, the box would hide when its anchor leaves view. In PDF print this is unsupported and nothing scrolls, so the target stays visible at the top right.</td>
+        <td class="desc">With <code>position-visibility: anchors-visible</code>, a browser hides the target when its anchor is scrolled out of view. Nothing scrolls in print, so the target stays visible at the top right, with or without the property.</td>
         <td class="effect"><div style="position:relative;height:44px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:6px;right:6px;background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-visibility:anchors-visible;">watch target</span></div></td>
       </tr>
       <tr>

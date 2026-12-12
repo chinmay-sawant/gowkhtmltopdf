@@ -133,8 +133,8 @@
       <tr>
         <td class="idx">474</td>
         <td class="prop"><code>position-anchor</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>position-anchor: --p95</code> on an absolutely placed box, the box is placed relative to the element named --p95 (the yellow anchor tag here) instead of guessing from the page edges. A browser that supports anchors would snap the blue target to that anchor. In PDF print this catalog lists the property as unsupported, so the target simply stays at its inset position in the cell.</td>
-        <td class="effect"><div style="position:relative;height:44px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p95;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p95;top:22px;left:64px;background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;">target</span></div></td>
+        <td class="desc">With <code>position-anchor: --p95</code> and <code>top: anchor(bottom); left: anchor(left)</code>, a browser places the blue target directly below the yellow anchor, with their left edges aligned. In print the engine does not resolve anchor positions, so the target is laid out in the normal flow of the box. It happens to sit below the anchor, which is not proof that the anchor was used.</td>
+        <td class="effect"><div style="position:relative;width:104px;height:62px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p95;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p95;top:anchor(bottom);left:anchor(left);background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;">target</span></div></td>
       </tr>
       <tr>
         <td class="idx">475</td>

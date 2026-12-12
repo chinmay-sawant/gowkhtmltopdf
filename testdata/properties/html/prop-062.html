@@ -115,11 +115,11 @@
       <tr>
         <td class="idx">306</td>
         <td class="prop"><code>font-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-width: condensed</code> the text is set in a condensed face that is narrower than normal, so the same words take less width on the right. In print the right box is visibly narrower than the left, so the condensed width shows.</td>
+        <td class="desc">With <code>font-width: 200%</code> a variable font with a width axis draws its glyphs at twice the normal width. The demo uses the test font Gowk Var, which draws the letter A as a bar. In print the right bars are wider than the normal bars on the left.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">normal width</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:15pt;">Width Ag Wm</div></div>
-            <div><span class="cap">condensed</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:15pt;font-width: condensed;">Width Ag Wm</div></div>
+            <div><span class="cap">normal width</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;white-space:nowrap;font-family:'Gowk Var';font-size:15pt;">AAA</div></div>
+            <div><span class="cap">font-width: 200%</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;white-space:nowrap;font-family:'Gowk Var';font-size:15pt;font-width:200%;">AAA</div></div>
           </div>
         </td>
       </tr>

@@ -142,11 +142,11 @@
       <tr>
         <td class="idx">562</td>
         <td class="prop"><code>text-box-edge</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-box-edge: cap alphabetic</code> the highlight edges should sit at the cap height and baseline. In print both highlights look identical, with no edge difference visible.</td>
+        <td class="desc">With <code>text-box-edge: cap alphabetic</code> and <code>text-box-trim: trim-both</code> the text box is cut to the capital height and the baseline instead of the font ascent and descent. In print the cap alphabetic highlight is a thinner band than the default highlight beside it.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">cap alphabetic</span><div class="p113-trimbox"><span class="p113-trim" style="text-box-edge:cap alphabetic;">Edge</span></div></div>
-            <div><span class="cap">default</span><div class="p113-trimbox"><span class="p113-trim">Edge</span></div></div>
+            <div><span class="cap">cap alphabetic</span><div class="p113-trimbox"><span class="p113-trim" style="text-box-trim:trim-both;text-box-edge:cap alphabetic;">Edge</span></div></div>
+            <div><span class="cap">default</span><div class="p113-trimbox"><span class="p113-trim" style="text-box-trim:trim-both;">Edge</span></div></div>
           </div>
         </td>
       </tr>

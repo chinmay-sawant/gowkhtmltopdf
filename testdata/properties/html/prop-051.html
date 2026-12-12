@@ -136,10 +136,10 @@
       <tr>
         <td class="idx">252</td>
         <td class="prop"><code>field-sizing</code><div class="meta">PDF catalog: partial · Blinkless: implemented</div></td>
-        <td class="desc">With <code>field-sizing: content</code> on a text field, the field grows or shrinks to fit the text inside it instead of staying at a fixed width. In print the content field shows its whole text, "Grows with text", while the fixed field keeps its set width.</td>
+        <td class="desc">With <code>field-sizing: content</code> on a text field, the field grows to fit the text inside it. The fixed field has the same text and a 60px width. In print the content field shows the whole text, "Grows with text", and the fixed field cuts it off after "Grows w".</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">fixed</span><input class="p051-input" style="width:84px;" value="Fixed width"></div>
+            <div><span class="cap">fixed</span><input class="p051-input" style="width:60px;" value="Grows with text"></div>
             <div><span class="cap">field-sizing: content</span><input class="p051-input" style="field-sizing:content;" value="Grows with text"></div>
           </div>
         </td>

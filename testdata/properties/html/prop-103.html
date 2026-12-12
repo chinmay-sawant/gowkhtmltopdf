@@ -154,13 +154,8 @@
       <tr>
         <td class="idx">514</td>
         <td class="prop"><code>rule-inset-junction</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>rule-inset-junction: 8px</code> the line between the columns should be pulled in by 8px where it meets another rule at a junction. In print here there is no junction in the demo and both sides show the same single line with no gap, so the pair looks identical.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">8px</span><div class="p103-col" style="rule-inset-junction:8px;">One two three four five six.</div></div>
-            <div><span class="cap">0px</span><div class="p103-col" style="rule-inset-junction:0px;">One two three four five six.</div></div>
-          </div>
-        </td>
+        <td class="desc">With <code>rule-inset-junction: 10px</code> the lines are expected to stop 10px short where they cross. In print both grids look the same: the lines meet at the middle in both, so the junction inset does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">junction 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-inset-junction:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">515</td>

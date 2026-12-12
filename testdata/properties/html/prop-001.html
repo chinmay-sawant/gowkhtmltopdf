@@ -163,18 +163,18 @@
       <tr>
         <td class="idx">4</td>
         <td class="prop"><code>-webkit-background-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-background-size: cover</code> set beside it, both boxes paint identical solid yellow in this printed screenshot. The cover and contain sizing difference does not show.</td>
+        <td class="desc">With <code>-webkit-background-size: cover</code> the two-colour picture is scaled to fill the whole box and is cropped where it does not fit. With <code>contain</code> it is scaled to fit inside the box, so the blue box colour shows at the sides. In print the cover box is filled with orange and yellow, and the contain box shows a narrower picture with blue on both sides.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">cover</span><div class="ball" style="-webkit-background-size:cover;background-size:cover;"></div></div>
-            <div><span class="cap">contain</span><div class="ball" style="-webkit-background-size:contain;background-size:contain;"></div></div>
+            <div><span class="cap">cover</span><div class="ball" style="background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAH0lEQVR42mN8Eq73nwEP4Eu4jk+agYmBQjBqwGAwAABYDgO9GxONeQAAAABJRU5ErkJggg==);background-position:center;-webkit-background-size:cover;background-size:cover;"></div></div>
+            <div><span class="cap">contain</span><div class="ball" style="background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAH0lEQVR42mN8Eq73nwEP4Eu4jk+agYmBQjBqwGAwAABYDgO9GxONeQAAAABJRU5ErkJggg==);background-position:center;-webkit-background-size:contain;background-size:contain;"></div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">5</td>
         <td class="prop"><code>-webkit-mask</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask: linear-gradient(90deg, #000 30%, transparent 95%)</code> set on the right box, both boxes paint identical solid blue in this printed screenshot. No fade to transparent shows on the right, so the mask effect does not show.</td>
+        <td class="desc">With <code>-webkit-mask: linear-gradient(90deg, #000 30%, transparent 95%)</code> the striped bar stays solid on the left and fades out toward the right. In print the masked bar fades away on the right and the plain bar beside it stays solid.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">no mask</span><div class="stripes"></div></div>

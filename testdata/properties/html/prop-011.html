@@ -100,7 +100,7 @@
       height: 44px; border: 1px solid #b8c0cc; background: #e8eef8; padding: 8px; font-size: 11pt;
     }
     .p11-flexbase {
-      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
+      height: 58px; border: 1px solid #b8c0cc; background: #e8eef8;
       display: flex; align-items: baseline; gap: 6px; padding: 6px; font-size: 11pt;
     }
     .p11-ellipsis {
@@ -170,11 +170,11 @@
       <tr>
         <td class="idx">54</td>
         <td class="prop"><code>baseline-source</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>baseline-source: last</code> on the large middle item, both boxes look identical in this printed screenshot. No first or last baseline shift shows, so the pair looks the same.</td>
+        <td class="desc">With <code>baseline-source: last</code> on the two-line middle item, the row is expected to line up on that item's last line instead of its first. In print the first and last boxes look identical, so the baseline source does not show.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">first</span><div class="p11-flexbase"><span>Ag</span><span style="font-size:16pt;baseline-source:first;">Qq</span><span>Ag</span></div></div>
-            <div><span class="cap">last</span><div class="p11-flexbase"><span>Ag</span><span style="font-size:16pt;baseline-source:last;">Qq</span><span>Ag</span></div></div>
+            <div><span class="cap">first</span><div class="p11-flexbase"><span>Ag</span><span style="font-size:11pt;line-height:20px;baseline-source:first;">Qq<br>Qq</span><span>Ag</span></div></div>
+            <div><span class="cap">last</span><div class="p11-flexbase"><span>Ag</span><span style="font-size:11pt;line-height:20px;baseline-source:last;">Qq<br>Qq</span><span>Ag</span></div></div>
           </div>
         </td>
       </tr>

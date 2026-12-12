@@ -124,8 +124,8 @@
       <tr>
         <td class="idx">342</td>
         <td class="prop"><code>inline-sizing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>inline-sizing: containing</code> the box inline size fits its containing block rule instead of stretching. This narrow blue box shows the containing sizing as a label for that fit.</td>
-        <td class="effect"><div style="inline-sizing:containing;width:150px;height:36px;background:#1f4b99;color:#fff;text-align:center;font-size:8.5pt;line-height:36px;">containing inline size</div></td>
+        <td class="desc">With <code>inline-sizing: stretch</code> an inline box accepts <code>width</code> like a block box does, while <code>normal</code> ignores it. Both spans have <code>width: 90px</code>. In print both spans are only as wide as their text, so the property does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="line-height:30px;"><span style="display:inline;background:#1f4b99;color:#fff;font-size:8.5pt;width:90px;inline-sizing:normal;">inline text</span></div></div><div><span class="cap">stretch</span><div style="line-height:30px;"><span style="display:inline;background:#1f4b99;color:#fff;font-size:8.5pt;width:90px;inline-sizing:stretch;">inline text</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">343</td>

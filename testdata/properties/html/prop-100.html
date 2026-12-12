@@ -115,32 +115,32 @@
       <tr>
         <td class="idx">496</td>
         <td class="prop"><code>row-rule-inset-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset-end: 14px</code> on a two-column box, this sets how far the rule is pulled in from the inline-end edge. No break here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset-end:14px;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset-end: 10px</code> the far end of the row line is pulled in by 10px. In print the right grid's line ends earlier than the left grid's line, and the start is unchanged.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">end 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;row-rule-inset-end:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">497</td>
         <td class="prop"><code>row-rule-inset-junction</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset-junction: round</code> on a two-column box, this sets how the inset part joins the full-width part. No break here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset-junction:round;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset-junction: 10px</code> the row line is expected to stop 10px short where it meets a column line. In print both grids look the same: the row line has the same length, so the junction inset does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">junction 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;row-rule-inset-junction:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">498</td>
         <td class="prop"><code>row-rule-inset-junction-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset-junction-end: round</code> on a two-column box, this sets the join at the inline-end junction. No break here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset-junction-end:round;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset-junction-end: 10px</code> the row line is expected to stop 10px short at its far junction with a column line. In print both grids look the same: the row line has the same length, so the junction inset does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">junction-end 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;row-rule-inset-junction-end:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">499</td>
         <td class="prop"><code>row-rule-inset-junction-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset-junction-start: round</code> on a two-column box, this sets the join at the inline-start junction. No break here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset-junction-start:round;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset-junction-start: 10px</code> the row line is expected to stop 10px short at its near junction with a column line. In print both grids look the same: the row line has the same length, so the junction inset does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">junction-start 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;column-rule:2px solid #8899aa;row-rule-inset-junction-start:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">500</td>
         <td class="prop"><code>row-rule-inset-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>row-rule-inset-start: 14px</code> on a two-column box, this sets how far the rule is pulled in from the inline-start edge. No break here, so no rule shows.</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;line-height:1.5;padding:5px 7px;overflow:hidden;columns:2;column-gap:12px;column-rule:1px solid #b8c0cc;row-rule:2px solid #e4572e;row-rule-inset-start:14px;">One two three four five six seven eight nine ten eleven twelve</div></td>
+        <td class="desc">With <code>row-rule-inset-start: 10px</code> the near end of the row line is pulled in by 10px. In print the right grid's line starts later than the left grid's line, and the end is unchanged.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">start 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:2px solid #e4572e;row-rule-inset-start:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
     </tbody>
   </table>

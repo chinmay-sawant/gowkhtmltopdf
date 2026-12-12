@@ -131,8 +131,8 @@
         <td class="desc">With <code>stroke-miterlimit: 2</code> a too-sharp corner on a thick line should be beveled off flat, because the pointed join would stretch more than twice the line width. In print here both corners stay pointed at limit 2, with no bevel visible on the left, so the pair looks identical.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">2</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="18,32 60,6 102,32" style="stroke-miterlimit:2;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
-            <div><span class="cap">10</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="18,32 60,6 102,32" style="stroke-miterlimit:10;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
+            <div><span class="cap">2</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="40,34 60,4 80,34" style="stroke-miterlimit:2;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
+            <div><span class="cap">10</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polyline points="40,34 60,4 80,34" style="stroke-miterlimit:10;stroke:#1f4b99;stroke-width:8;fill:none;"/></svg></div></div>
           </div>
         </td>
       </tr>
@@ -150,7 +150,7 @@
       <tr>
         <td class="idx">549</td>
         <td class="prop"><code>stroke-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-origin: fill-box</code> the thick outline of the shape should be laid out from the edge of the filled box, so the outline band hugs the filled rectangle exactly. In print here both sides show identical orange bands around the blue shape, with no origin difference visible.</td>
+        <td class="desc"><code>stroke-origin</code> picks the box that a stroke image is laid out against. This row uses a flat colour stroke, so there is no image to position, and the two shapes look the same in print.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">fill-box</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="9" width="92" height="20" style="stroke-origin:fill-box;stroke:#e4572e;stroke-width:6;fill:#1f4b99;"/></svg></div></div>
@@ -161,7 +161,7 @@
       <tr>
         <td class="idx">550</td>
         <td class="prop"><code>stroke-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-position: inside</code> the thick outline should sit fully inside the edge of the filled shape, so the shape stays its drawn size. In print here both sides look identical, with the same orange band in the same place and no inside shift visible on the left.</td>
+        <td class="desc"><code>stroke-position</code> positions a stroke image inside its box, not the line itself. This row uses a flat colour stroke, so the inside and center shapes look the same in print.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">inside</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="8" width="100" height="22" style="stroke-position:inside;stroke:#e4572e;stroke-width:7;fill:#1f4b99;"/></svg></div></div>

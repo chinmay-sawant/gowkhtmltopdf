@@ -89,7 +89,7 @@
     .p66-grid { display: grid; border: 1px solid #1f4b99; height: 48px; }
     .p66-cell { font-size: 8pt; text-align: center; color: #fff; line-height: 1.1; padding-top: 3px; }
     .p66-box { height: 44px; background: #dbeafe; border: 1px solid #1f4b99; text-align: center; font-size: 8.5pt; padding-top: 12px; }
-    .p66-narrow { width: 118px; font-size: 8.5pt; line-height: 1.25; background: #f1f5f9; border: 1px solid #94a3b8; padding: 4px 6px; hyphens: auto; }
+    .p66-narrow { width: 74px; font-size: 8.5pt; line-height: 1.25; background: #f1f5f9; border: 1px solid #94a3b8; padding: 4px 6px; hyphens: auto; }
   </style>
 </head>
 <body>
@@ -138,14 +138,14 @@
       <tr>
         <td class="idx">329</td>
         <td class="prop"><code>hyphenate-character</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-character: *</code> plus <code>hyphens: auto</code> a long word broken at a line end shows a star instead of a hyphen. In print here no star break appears, and words stay whole with no break at a line end.</td>
-        <td class="effect"><div class="p66-narrow" style="hyphenate-character:*;hyphens:auto;">An extraordinary determination makes the paragraph wrap in a narrow column here.</div></td>
+        <td class="desc">With <code>hyphenate-character: *</code> plus <code>hyphens: auto</code>, a long word broken at a line end shows a star instead of a hyphen. In print the narrow box breaks "extraordinary" in the middle of the word with no star and no hyphen.</td>
+        <td class="effect"><div class="p66-narrow" style="hyphenate-character:*;hyphens:auto;">An extraordinary determination wraps.</div></td>
       </tr>
       <tr>
         <td class="idx">330</td>
         <td class="prop"><code>hyphenate-limit-chars</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-limit-chars: 6 3 auto</code> only words whose fragments meet the length limits may be hyphenated. In print here no hyphenation appears at all, and words stay whole in the narrow text.</td>
-        <td class="effect"><div class="p66-narrow" style="hyphenate-limit-chars:6 3 auto;hyphens:auto;">An extraordinary determination makes the paragraph wrap in a narrow column here.</div></td>
+        <td class="desc">With <code>hyphenate-limit-chars: 6 3 auto</code> only words whose fragments meet the length limits may be hyphenated. In print the narrow box breaks "extraordinary" in the middle of the word with no hyphen, so the limits have nothing to act on.</td>
+        <td class="effect"><div class="p66-narrow" style="hyphenate-limit-chars:6 3 auto;hyphens:auto;">An extraordinary determination wraps.</div></td>
       </tr>
     </tbody>
   </table>

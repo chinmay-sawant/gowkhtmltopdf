@@ -91,7 +91,7 @@
       padding-top: 8px; border-radius: 3px; font-size: 12pt;
     }
     .p102-col {
-      height: 48px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 8px;
+      min-height: 60px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 8px;
       font-size: 8pt; line-height: 1.15; columns: 2; column-gap: 14px; border-radius: 3px; overflow: hidden;
     }
   </style>
@@ -146,35 +146,20 @@
       <tr>
         <td class="idx">508</td>
         <td class="prop"><code>rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>rule: 2px solid #e4572e</code> on a two-column box, a solid orange line should be drawn between the columns in the PDF page. Without the declaration there is no line between the columns. The pair compares the rule box with a plain two-column box.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">rule</span><div class="p102-col" style="rule:2px solid #e4572e;">One two three four five six seven eight nine ten.</div></div>
-            <div><span class="cap">none</span><div class="p102-col">One two three four five six seven eight nine ten.</div></div>
-          </div>
-        </td>
+        <td class="desc">With <code>rule: 2px solid #e4572e</code> on a grid with two rows and two columns, orange lines are drawn in the gaps between the columns and between the rows. In print the right grid shows an orange cross between its four cells and the left grid shows none.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">rule</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">509</td>
         <td class="prop"><code>rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>rule-break: none</code> the line between columns should continue through a place where the columns break across pages, instead of stopping at the break. In print here both boxes look exactly the same, with no difference visible and no page break in the demo at all.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">none</span><div class="p102-col" style="rule-break:none;column-rule:2px solid #1f4b99;">One two three four five six seven eight nine ten.</div></div>
-            <div><span class="cap">default</span><div class="p102-col" style="column-rule:2px solid #1f4b99;">One two three four five six seven eight nine ten.</div></div>
-          </div>
-        </td>
+        <td class="desc">With <code>rule-break: intersection</code> the lines stop where they cross instead of running through each other as <code>none</code> does. In print the left grid's lines cross as one plus sign, and the right grid's lines are cut into four pieces with a gap at the crossing.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-break:none;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">intersection</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-break:intersection;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">510</td>
         <td class="prop"><code>rule-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>rule-color: #e4572e</code> the line between the columns should be orange instead of the default colour. The pair sets the same two-column rule line to orange on the left and to blue on the right, so the colour change can be checked by eye.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">#e4572e</span><div class="p102-col" style="rule-color:#e4572e;column-rule:2px solid #e4572e;">One two three four five six seven eight nine ten.</div></div>
-            <div><span class="cap">#1f4b99</span><div class="p102-col" style="rule-color:#1f4b99;column-rule:2px solid #1f4b99;">One two three four five six seven eight nine ten.</div></div>
-          </div>
-        </td>
+        <td class="desc">With <code>rule-color: #e4572e</code> the lines between the cells turn orange, while without it they keep the blue from the <code>rule</code> shorthand. In print the left grid's lines are blue and the right grid's lines are orange.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #1f4b99;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">#e4572e</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #1f4b99;rule-color:#e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
       </tr>
     </tbody>
   </table>

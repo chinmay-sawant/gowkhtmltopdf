@@ -118,32 +118,32 @@
       <tr>
         <td class="idx">396</td>
         <td class="prop"><code>mask-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask-clip: border-box</code> the mask is clipped to the border box, so fading can run under the border. With <code>padding-box</code> the fade stops inside the border. In print the two bars are identical striped bars with a hard right edge: no fade shows in either box, so the clip area difference cannot be seen.</td>
+        <td class="desc">With <code>mask-clip: border-box</code> the mask also covers the border, so the border fades with the fill. With <code>padding-box</code> the border lies outside the mask and is not painted. In print the border-box bar keeps its dark border and fades on the right, and the padding-box bar shows no border.</td>
         <td class="effect"><div class="pair"><div><span class="cap">border-box</span><div class="m80stripes" style="mask-clip:border-box;mask-image:linear-gradient(90deg,#000 65%,transparent 95%);"></div></div><div><span class="cap">padding-box</span><div class="m80stripes" style="mask-clip:padding-box;mask-image:linear-gradient(90deg,#000 65%,transparent 95%);"></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">397</td>
         <td class="prop"><code>mask-composite</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask-composite: add</code> two mask layers are combined by adding them together, so the masked area is the union of both fades. In print the two bars are identical striped bars with a hard right edge: no combined fade appears in the second box, so the one layer against two layers difference does not show.</td>
+        <td class="desc">With <code>mask-composite: add</code> two mask layers combine into their union, so more of the bar stays visible than with one layer. In print the two-layer bar stays solid further to the right than the one-layer bar and fades only near its top right corner.</td>
         <td class="effect"><div class="pair"><div><span class="cap">one layer</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000 65%,transparent 95%);"></div></div><div><span class="cap">add (2 layers)</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000 60%,transparent),linear-gradient(0deg,#000 60%,transparent);mask-composite:add;"></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">398</td>
         <td class="prop"><code>mask-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask-image: linear-gradient(90deg, #000 65%, transparent 95%)</code> the striped bar fades out to the right through the mask instead of ending at a hard edge. In print there is no fade: the masked bar is identical to the unmasked bar, hard edge and all.</td>
+        <td class="desc">With <code>mask-image: linear-gradient(90deg, #000, transparent 65%)</code> the striped bar is solid on the left and fades to nothing toward the right. In print the masked bar fades away on the right and the plain bar beside it stays solid.</td>
         <td class="effect"><div class="pair"><div><span class="cap">no mask</span><div class="m80stripes"></div></div><div><span class="cap">mask-image</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000 65%,transparent 95%);"></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">399</td>
         <td class="prop"><code>mask-mode</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask-mode: alpha</code> the mask uses the alpha channel of the mask image, while <code>luminance</code> uses its brightness. In print both bars are identical striped bars with no fade: the middle gray does not fade in luminance mode, stays solid in alpha mode, and the mode difference does not show.</td>
+        <td class="desc">With <code>mask-mode: alpha</code> the mask uses the opacity of its image, and with <code>luminance</code> it uses its brightness. The mask here is a black to white gradient with no transparency. In print the alpha bar stays solid and the luminance bar fades in from the left, because black hides the bar and white shows it.</td>
         <td class="effect"><div class="pair"><div><span class="cap">alpha</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000,#666 60%,#fff);mask-mode:alpha;"></div></div><div><span class="cap">luminance</span><div class="m80stripes" style="mask-image:linear-gradient(90deg,#000,#666 60%,#fff);mask-mode:luminance;"></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">400</td>
         <td class="prop"><code>mask-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask-origin: border-box</code> the mask image is positioned from the border box, so the dot pattern starts under the border. With <code>padding-box</code> it starts inside the border. In print both boxes are identical solid blue boxes: no dot mask pattern shows in either box, so the origin difference cannot be seen.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">border-box</span><div class="m80dots" style="mask-image:radial-gradient(circle,#000 3px,transparent 4px);mask-size:14px 14px;mask-origin:border-box;">Origin</div></div><div><span class="cap">padding-box</span><div class="m80dots" style="mask-image:radial-gradient(circle,#000 3px,transparent 4px);mask-size:14px 14px;mask-origin:padding-box;">Origin</div></div></div></td>
+        <td class="desc">With <code>mask-origin</code> the mask dot grid starts at the border edge (border-box) or at the padding edge (padding-box). In print both boxes show a grid of blue dots, and the grid in the padding-box box is shifted inward by the 4px border.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">border-box</span><div class="m80dots" style="mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR42mNgGGjAiEfuPzFqGYnQiFcPE4maMdQwURoGTCTajqGWqi4YeAMYyUk/VPcCI6mpl+KkPPAAACD0BxbSFDlMAAAAAElFTkSuQmCC);mask-size:14px 14px;mask-origin:border-box;">Origin</div></div><div><span class="cap">padding-box</span><div class="m80dots" style="mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR42mNgGGjAiEfuPzFqGYnQiFcPE4maMdQwURoGTCTajqGWqi4YeAMYyUk/VPcCI6mpl+KkPPAAACD0BxbSFDlMAAAAAElFTkSuQmCC);mask-size:14px 14px;mask-origin:padding-box;">Origin</div></div></div></td>
       </tr>
     </tbody>
   </table>

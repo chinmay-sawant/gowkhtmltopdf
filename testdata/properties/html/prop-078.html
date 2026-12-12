@@ -131,7 +131,7 @@
       <tr>
         <td class="idx">388</td>
         <td class="prop"><code>mask</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask: linear-gradient(90deg, #000 60%, transparent)</code> the striped bar fades out on the right instead of ending at a hard edge. In print there is no fade: the masked bar is identical to the unmasked bar, hard edge and all. Mask is unsupported in the PDF catalog, so the mask has no visible effect in this output.</td>
+        <td class="desc">With <code>mask: linear-gradient(90deg, #000 60%, transparent)</code> the striped bar stays solid for the first 60% and then fades out toward the right edge. In print the masked bar fades away on the right and the plain bar beside it stays solid.</td>
         <td class="effect"><div class="pair"><div><span class="cap">no mask</span><div class="m78stripes"></div></div><div><span class="cap">mask</span><div class="m78stripes" style="mask:linear-gradient(90deg,#000 60%,transparent);"></div></div></div></td>
       </tr>
       <tr>

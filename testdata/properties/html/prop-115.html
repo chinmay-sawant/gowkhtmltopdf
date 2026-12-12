@@ -120,8 +120,8 @@
       <tr>
         <td class="idx">572</td>
         <td class="prop"><code>text-decoration-skip-self</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-decoration-skip-self: all</code> the underline on this span is skipped at the edges of its own box, so the line stops short at the padding instead of running corner to corner.</td>
-        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;background:#dbeafe;"><span style="display:inline-block;padding:2px 10px;text-decoration-line: underline; text-decoration-skip-self: all;">Skip self edges</span></div></td>
+        <td class="desc">With <code>text-decoration-skip-self: all</code> the underline is expected to skip the underlined element's own padding, so it does not run under the side padding. In print both samples show the same underline under the word, so the property does not show.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="padding:2px 14px;text-decoration-line:underline;text-decoration-skip-self:none;background:#fff;">Skip self</span></div></div><div><span class="cap">all</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="padding:2px 14px;text-decoration-line:underline;text-decoration-skip-self:all;background:#fff;">Skip self</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">573</td>

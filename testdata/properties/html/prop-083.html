@@ -124,8 +124,8 @@
       <tr>
         <td class="idx">412</td>
         <td class="prop"><code>max-size</code><div class="meta">PDF catalog: implemented (extension) · Blinkless: implemented</div></td>
-        <td class="desc">With <code>max-size: 150px 38px</code> both the width and the height of the box are capped at once, so long text wraps and then clips at 38px tall. The 150px width cap has no visible effect in this narrow pair because each half cell is already narrower than 150px, so only the 38px height cap can show. This is an extension property, so PDF output may treat the two caps as separate max width and max height limits.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">uncapped</span><div class="m83box">Both caps together limit width and height here.</div></div><div><span class="cap">150px 38px</span><div style="height:38px;overflow:hidden;line-height:1.2;"><div class="m83box" style="max-size:150px 38px;line-height:1.2;">Both caps together limit width and height here.</div></div></div></div></td>
+        <td class="desc">With <code>max-size: 150px 38px</code> the box can grow no wider than 150px and no taller than 38px. In print the capped box stops at 38px tall and its last line is cut at the bottom edge, while the uncapped box beside it grows to hold all of its text.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">uncapped</span><div class="m83box">Both caps together limit width and height here.</div></div><div><span class="cap">150px 38px</span><div class="m83box" style="max-size:150px 38px;line-height:1.2;">Both caps together limit width and height here.</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">413</td>

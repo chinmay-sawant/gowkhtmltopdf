@@ -115,22 +115,22 @@
       <tr>
         <td class="idx">286</td>
         <td class="prop"><code>font-optical-sizing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-optical-sizing: none</code> the engine must not pick an optical size variant, so letters keep the regular text design at any size. With auto on the left, a font that has optical sizes would swap to a display design at large sizes. Liberation Sans is a static font, so the two boxes can look the same here.</td>
+        <td class="desc">With <code>font-optical-sizing: auto</code> a variable font with an optical-size axis changes its shapes to suit the text size, and <code>none</code> keeps the default shapes. The demo uses the test font Gowk Var, which has such an axis and draws the letter A as a bar. In print the auto bars are a little taller and spaced wider than the none bars.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">auto</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:15pt;font-optical-sizing: auto;">Optical Ag</div></div>
-            <div><span class="cap">none</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:15pt;font-optical-sizing: none;">Optical Ag</div></div>
+            <div><span class="cap">auto</span><div style="height:56px;background:#eef2f8;text-align:center;line-height:56px;white-space:nowrap;font-family:'Gowk Var';font-size:34px;font-optical-sizing:auto;">AAA</div></div>
+            <div><span class="cap">none</span><div style="height:56px;background:#eef2f8;text-align:center;line-height:56px;white-space:nowrap;font-family:'Gowk Var';font-size:34px;font-optical-sizing:none;">AAA</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">287</td>
         <td class="prop"><code>font-palette</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-palette: normal</code> a colour font uses its default palette. Liberation Sans has no colour palette layers, so this cell carries the declaration on large text and the printed glyphs stay ordinary single colour text, which is the expected PDF result when no palette is present.</td>
+        <td class="desc">With <code>font-palette: dark</code> a colour font draws its glyphs with the font's dark palette instead of its default one. The demo uses the test font Palette Demo, which carries two palettes. In print the default text is black and the dark palette text is orange.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">default</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:15pt;">Palette Ag</div></div>
-            <div><span class="cap">normal palette</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:15pt;font-palette: normal;">Palette Ag</div></div>
+            <div><span class="cap">default</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;white-space:nowrap;font-family:'Palette Demo';font-size:15pt;">Palette Ag</div></div>
+            <div><span class="cap">dark</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;white-space:nowrap;font-family:'Palette Demo';font-size:15pt;font-palette:dark;">Palette Ag</div></div>
           </div>
         </td>
       </tr>
@@ -148,11 +148,11 @@
       <tr>
         <td class="idx">289</td>
         <td class="prop"><code>font-size-adjust</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-size-adjust: 0.52</code> the engine would scale the font so its x-height matches a 0.52 ratio at the given font size, so lower case letters would look a different size next to capitals. In print here both boxes look identical, so the adjustment shows no visible change.</td>
+        <td class="desc">With <code>font-size-adjust: 0.7</code> the font is scaled so its lower case letters take up 0.7 of the font size, which makes them larger. In print the adjusted text is visibly larger than the default text beside it.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">x-height Ag</div></div>
-            <div><span class="cap">adjust 0.52</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-size-adjust: 0.52;">x-height Ag</div></div>
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:12pt;white-space:nowrap;">x-height Ag</div></div>
+            <div><span class="cap">adjust 0.7</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:12pt;white-space:nowrap;font-size-adjust: 0.7;">x-height Ag</div></div>
           </div>
         </td>
       </tr>

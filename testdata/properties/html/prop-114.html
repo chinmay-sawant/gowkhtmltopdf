@@ -138,8 +138,8 @@
       <tr>
         <td class="idx">570</td>
         <td class="prop"><code>text-decoration-skip-box</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-decoration-skip-box: all</code> in a supporting renderer the underline would skip the box border area instead of running across it. In this print the underline shows on the short word itself, and the border-crossing skip is not shown.</td>
-        <td class="effect"><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line: underline; text-decoration-skip-box: all;">Skip</span></div></td>
+        <td class="desc">With <code>text-decoration-skip-box: all</code> the underline is expected to skip over the padding and border of an inline box inside the underlined text. In print the underline stops under the bordered "box" in both samples, so the two look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line:underline;text-decoration-skip-box:none;">Skip <span style="padding:0 10px;border:1px solid #1f4b99;background:#fff;">box</span> end</span></div></div><div><span class="cap">all</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line:underline;text-decoration-skip-box:all;">Skip <span style="padding:0 10px;border:1px solid #1f4b99;background:#fff;">box</span> end</span></div></div></div></td>
       </tr>
     </tbody>
   </table>

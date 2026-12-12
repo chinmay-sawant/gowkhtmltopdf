@@ -149,11 +149,11 @@
       <tr>
         <td class="idx">304</td>
         <td class="prop"><code>font-variation-settings</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-variation-settings: "wght" 700</code> the variable font weight axis is set to 700, which in a variable font makes the strokes bolder without a separate bold face. Liberation Sans in this font set is static, so the right box can look the same as the left here, and the expected PDF effect is bolder text from the axis when a variable font is used.</td>
+        <td class="desc">With <code>font-variation-settings: "wght" 900</code> a variable font draws at weight 900 on its weight axis. The demo uses the test font Gowk Var, which draws the letter A as a bar. In print the right bars are much wider than the default bars on the left.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">default</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:15pt;">Variable Ag</div></div>
-            <div><span class="cap">wght 700</span><div style='height:40px;background:#eef2f8;text-align:center;line-height:40px;font-size:15pt;font-variation-settings: "wght" 700;'>Variable Ag</div></div>
+            <div><span class="cap">default</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;white-space:nowrap;font-family:'Gowk Var';font-size:15pt;">AAA</div></div>
+            <div><span class="cap">wght 900</span><div style="height:40px;background:#eef2f8;text-align:center;line-height:40px;white-space:nowrap;font-family:'Gowk Var';font-size:15pt;font-variation-settings:'wght' 900;">AAA</div></div>
           </div>
         </td>
       </tr>
