@@ -447,7 +447,10 @@ func ParseRegionFragmentValue(value string) (string, bool) {
 // <length [0,inf]> | infinite, following upstream parseFlowTolerance
 // in masonry_tolerance.go. normal and wide keywords store "normal" so
 // an explicit initial value stays visible. A percentage is not a
-// length here. The stored length is the trimmed declared token.
+// length here. The stored length is the trimmed declared token. Bare
+// numbers are pixels: css.ParseLength defaults a unitless value to
+// px, matching upstream ParseLength and the wired masonryToleranceOf
+// resolution in flow_wrap_wire.go.
 func ParseFlowToleranceValue(value string) (string, bool) {
 	trimmed := strings.TrimSpace(value)
 
@@ -465,10 +468,6 @@ func ParseFlowToleranceValue(value string) (string, bool) {
 
 	length, unit, ok := css.ParseLength(trimmed)
 	if !ok || length < 0 || unit == "%" {
-		return "", false
-	}
-
-	if unit == "" && length != 0 {
 		return "", false
 	}
 
@@ -929,15 +928,18 @@ func planNamedFlowBlock(
 	piece := 0
 
 	for steps := 0; ; {
+		// Completion must be checked before the cycle budget: the
+		// final return after placing the last piece is not a step, so
+		// exhausting the last visited region must not read as a cycle.
+		if remain <= namedFlowEpsilon {
+			return dst
+		}
+
 		steps++
 		if steps > usable {
 			plan.Cyclic = true
 			plan.Dropped++
 
-			return dst
-		}
-
-		if remain <= namedFlowEpsilon {
 			return dst
 		}
 

@@ -1846,8 +1846,12 @@ func validBreakCascadeValue(prop, value string) bool {
 
 	switch prop {
 	case "break-before", "page-break-before", "break-after", "page-break-after":
+		// auto is the initial value and must be able to override an
+		// earlier always. avoid-column is valid here too: the apply
+		// handlers treat it as a no-op for pages, but rejecting it at
+		// the gate would let an earlier always win instead.
 		switch val {
-		case pageBreakAlways, fxCol, pageKeyword, floatLeft, floatRight, avoidKeyword, avoidPageValue:
+		case pageBreakAlways, fxCol, pageKeyword, floatLeft, floatRight, avoidKeyword, avoidPageValue, overflowAuto, "avoid-column":
 			return true
 		}
 	case "break-inside", "page-break-inside":

@@ -756,3 +756,101 @@ func TestPrintBorderSideMalformed(t *testing.T) {
 		})
 	}
 }
+
+// TestPrintBorderColorSpacedFunctional pins border color longhands whose
+// functional values carry internal whitespace, such as hsl(160, 68%, 36%).
+// The cascade validation gate tokenizes color values, and a plain
+// whitespace split counts one spaced function as several tokens, drops the
+// declaration, and leaves the shorthand color in place. Fixtures 57 and 58
+// hit this on .kpi-card:nth-of-type border-block-start-color overrides.
+func TestPrintBorderColorSpacedFunctional(t *testing.T) {
+	t.Parallel()
+
+	base := [3]float64{0.176, 0.278, 0.525}  // hsl(222, 50%, 35%)
+	green := [3]float64{0.114, 0.604, 0.443} // hsl(160, 68%, 36%)
+	amber := [3]float64{0.882, 0.573, 0.035} // hsl(38, 92%, 46%)
+	sky := [3]float64{0.043, 0.596, 0.796}   // hsl(196, 90%, 42%)
+
+	t.Run("logical-nth-of-type-overrides", func(t *testing.T) {
+		t.Parallel()
+
+		rules := ".kpi-row{display:flex;flex-flow:row wrap;gap:12px}" +
+			".kpi-card{flex:1 1 22%;min-width:110px;border-block-start:3px solid hsl(222, 50%, 35%)}" +
+			".kpi-card:nth-of-type(2){border-block-start-color:hsl(160, 68%, 36%)}" +
+			".kpi-card:nth-of-type(3){border-block-start-color:hsl(38, 92%, 46%)}" +
+			".kpi-card:nth-of-type(4){border-block-start-color:hsl(196, 90%, 42%)}"
+		body := `<div class="kpi-row">` +
+			`<div class="kpi-card">A</div><div class="kpi-card">B</div>` +
+			`<div class="kpi-card">C</div><div class="kpi-card">D</div></div>`
+
+		ops := printBoxOps(t, rules, body, true)
+
+		var tops []pdf.StrokeSegment
+
+		for _, seg := range ops.Strokes {
+			if math.Abs(seg.Y1-seg.Y2) <= 0.01 {
+				tops = append(tops, seg)
+			}
+		}
+
+		slices.SortFunc(tops, func(a, b pdf.StrokeSegment) int {
+			switch {
+			case a.X1 < b.X1:
+				return -1
+			case a.X1 > b.X1:
+				return 1
+			default:
+				return 0
+			}
+		})
+
+		want := [][3]float64{base, green, amber, sky}
+
+		if len(tops) != len(want) {
+			t.Fatalf("top strokes %v, want %d card top edges", tops, len(want))
+		}
+
+		for idx, seg := range tops {
+			if !borderSideColorNear(seg.Color, want[idx]) {
+				t.Errorf("card %d top color %v, want %v", idx+1, seg.Color, want[idx])
+			}
+		}
+	})
+
+	t.Run("physical-longhand", func(t *testing.T) {
+		t.Parallel()
+
+		got := borderSideOps(t, "border-top:3pt solid #ff0000;border-top-color:hsl(160, 68%, 36%)")
+		div, _ := borderSideBoxes(t, got)
+		borderSideRequire(t, "spaced hsl top-color", got, div, "top", 3, green)
+	})
+
+	t.Run("border-color-group", func(t *testing.T) {
+		t.Parallel()
+
+		got := borderSideOps(t, "border-width:3pt;border-style:solid;border-color:rgb(255, 0, 0) rgb(0, 0, 255)")
+		div, _ := borderSideBoxes(t, got)
+		borderSideRequire(t, "spaced rgb top", got, div, "top", 3, borderRed)
+		borderSideRequire(t, "spaced rgb right", got, div, "right", 3, borderBlue)
+		borderSideRequire(t, "spaced rgb bottom", got, div, "bottom", 3, borderRed)
+	})
+
+	t.Run("logical-pair", func(t *testing.T) {
+		t.Parallel()
+
+		got := borderSideOps(t, "border-width:3pt;border-style:solid;"+
+			"border-block-color:hsl(160, 68%, 36%) hsl(38, 92%, 46%)")
+		div, _ := borderSideBoxes(t, got)
+		borderSideRequire(t, "spaced hsl block-start", got, div, "top", 3, green)
+		borderSideRequire(t, "spaced hsl block-end", got, div, "bottom", 3, amber)
+	})
+
+	t.Run("bogus-spaced-still-rejected", func(t *testing.T) {
+		t.Parallel()
+
+		got := borderSideOps(t, "border-top:3pt solid #ff0000;border-top-color:hsl(160, 68%, 36%);"+
+			"border-top-color:hsl(bogus, 68%, 36%)")
+		div, _ := borderSideBoxes(t, got)
+		borderSideRequire(t, "bogus spaced hsl keeps winner", got, div, "top", 3, green)
+	})
+}

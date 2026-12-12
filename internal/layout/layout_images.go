@@ -474,7 +474,7 @@ func (e *engine) paintReplacedImage(
 		sty, imgData, isJPEG, boxNode.img.w, boxNode.img.h, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH,
 	)
 
-	imgData, isJPEG = applyPaintClipPathMask(
+	imgData, isJPEG = e.applyPaintClipPathMask(
 		sty, imgData, isJPEG, fitX, fitY, fitW, fitH, posX, posY, boxNode.w, boxNode.height,
 	)
 
@@ -512,12 +512,13 @@ func (e *engine) paintReplacedImage(
 
 // applyPaintClipPathMask masks paint bytes with sty's clip-path shape when one
 // parses and the mask succeeds. Unsupported or invalid values and mask
-// failures return the bytes unchanged.
-func applyPaintClipPathMask(
+// failures return the bytes unchanged. A url(#id) reference settles here
+// against the same-document <clipPath> (clip_path_url.go).
+func (e *engine) applyPaintClipPathMask(
 	sty ResolvedStyle, imgData []byte, isJPEG bool,
 	fitX, fitY, fitW, fitH, refX, refY, refW, refH float64,
 ) ([]byte, bool) {
-	clipShape, ok := parseClipPathShape(sty.ClipPath, sty.FontSize)
+	clipShape, ok := e.clipShapeForStyle(sty, refW, refH)
 	if !ok {
 		return imgData, isJPEG
 	}

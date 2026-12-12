@@ -2026,6 +2026,14 @@ func (e *engine) splitTextByFace(cssSheet string, sty *ResolvedStyle) []faceRun 
 		}
 	}
 
+	// font-width / font-stretch scale the painted advance, matching
+	// measureTextFace. The primary-face fast path scales in primaryFaceRun.
+	if scale := fontWidthScale(sty); scale != 1 {
+		for i := range runs {
+			runs[i].w *= scale
+		}
+	}
+
 	return runs
 }
 
@@ -2079,8 +2087,10 @@ func (e *engine) primaryFaceRun(cssSheet string, sty *ResolvedStyle) (faceRun, b
 	return faceRun{
 		text: cssSheet,
 		face: primary,
-		w: width + sty.LetterSpacing*e.scale*float64(runeCount) +
-			sty.WordSpacing*e.scale*float64(spaceCount),
+		// font-width / font-stretch scale the painted advance, matching
+		// measureTextFace, which already applies fontWidthScale.
+		w: (width + sty.LetterSpacing*e.scale*float64(runeCount) +
+			sty.WordSpacing*e.scale*float64(spaceCount)) * fontWidthScale(sty),
 	}, true
 }
 

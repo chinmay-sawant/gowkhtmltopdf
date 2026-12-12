@@ -62,7 +62,7 @@ func (e *engine) appendBackgroundImage(
 	// background_fixed.go for the bounded model). A clip-path shape on
 	// the same element keeps scroll behavior: its mask is baked against
 	// the element box at layout time and cannot follow a page anchor.
-	_, hasClipPathShape := parseClipPathShape(sty.ClipPath, sty.FontSize)
+	_, hasClipPathShape := e.clipShapeForStyle(sty, width, height)
 	pageOriginX, pageOriginY, pageW, pageH, pageStart, pageKnown := fixedPageOrigin(e, posY)
 
 	layerStart := len(dst)
@@ -155,9 +155,10 @@ func (e *engine) appendBackgroundImage(
 	// Clip every layer (including no-repeat / cover overflow) to background-clip.
 	clipOpsSlice(dst[layerStart:], clip)
 
-	// clip-path basic shapes mask the raster layers of this element. Unsupported
-	// or invalid values parse to no shape and leave the ops untouched.
-	if clipShape, ok := parseClipPathShape(sty.ClipPath, sty.FontSize); ok {
+	// clip-path basic shapes and settled url(#id) references mask the raster
+	// layers of this element. Unsupported or invalid values parse to no
+	// shape and leave the ops untouched.
+	if clipShape, ok := e.clipShapeForStyle(sty, width, height); ok {
 		maskClipPathOps(dst[layerStart:], withClipRule(clipShape, sty.ClipRule), posX, posY, width, height)
 	}
 

@@ -14,6 +14,22 @@ import (
 	"strings"
 )
 
+// storedBorderSource normalizes a border-image or mask-border source for
+// storage. Empty, none, and wide keywords (initial, inherit, unset,
+// revert) all mean no source and store as "", so paint falls back to the
+// normal border instead of treating "none" as an active source that
+// replaces it and paints nothing.
+func storedBorderSource(value string) string {
+	trimmed := strings.TrimSpace(value)
+	low := strings.ToLower(trimmed)
+
+	if trimmed == "" || low == cssDisplayNone || tableWideKeyword(low) {
+		return ""
+	}
+
+	return trimmed
+}
+
 // applyBorderImageProps handles border-image and its longhands.
 func applyBorderImageProps(style *ResolvedStyle, prop, value string) bool {
 	if !validBorderImageCascadeValue(prop, value) {
@@ -24,7 +40,7 @@ func applyBorderImageProps(style *ResolvedStyle, prop, value string) bool {
 	case "border-image":
 		parseBorderImageShorthand(style, value)
 	case "border-image-source":
-		style.BorderImageSource = strings.TrimSpace(value)
+		style.BorderImageSource = storedBorderSource(value)
 	case "border-image-slice":
 		style.BorderImageSlice = strings.TrimSpace(value)
 	case "border-image-width":
@@ -188,11 +204,11 @@ func validBorderImageShorthandValue(value string) bool {
 	anySet := false
 
 	if scratch.BorderImageSource != "" {
+		// The shorthand parser stores the extracted url() target, not
+		// the raw url() form, so the longhand source validator would
+		// reject it here. A set source came from that extraction or
+		// from a gradient, so it counts as valid without rechecking.
 		anySet = true
-
-		if !validBorderImageSourceValue(scratch.BorderImageSource) {
-			return false
-		}
 	}
 
 	if scratch.BorderImageSlice != "" {
@@ -1799,7 +1815,7 @@ func applyMaskBorderProps(style *ResolvedStyle, prop, value string) bool {
 
 	if canonical == maskBorderShorthandProperty {
 		if tableWideKeyword(low) {
-			style.MaskBorderSource = initials.source
+			style.MaskBorderSource = storedBorderSource(initials.source)
 			style.MaskBorderSlice = initials.slice
 			style.MaskBorderWidth = initials.width
 			style.MaskBorderOutset = initials.outset
@@ -1814,7 +1830,7 @@ func applyMaskBorderProps(style *ResolvedStyle, prop, value string) bool {
 			return true
 		}
 
-		style.MaskBorderSource = values.source
+		style.MaskBorderSource = storedBorderSource(values.source)
 		style.MaskBorderSlice = values.slice
 		style.MaskBorderWidth = values.width
 		style.MaskBorderOutset = values.outset
@@ -1827,7 +1843,7 @@ func applyMaskBorderProps(style *ResolvedStyle, prop, value string) bool {
 	if tableWideKeyword(low) {
 		switch canonical {
 		case maskBorderSourceProperty:
-			style.MaskBorderSource = initials.source
+			style.MaskBorderSource = storedBorderSource(initials.source)
 		case maskBorderSliceProperty:
 			style.MaskBorderSlice = initials.slice
 		case maskBorderWidthProperty:
@@ -1845,7 +1861,7 @@ func applyMaskBorderProps(style *ResolvedStyle, prop, value string) bool {
 
 	switch canonical {
 	case maskBorderSourceProperty:
-		style.MaskBorderSource = trimmed
+		style.MaskBorderSource = storedBorderSource(trimmed)
 	case maskBorderSliceProperty:
 		style.MaskBorderSlice = trimmed
 	case maskBorderWidthProperty:

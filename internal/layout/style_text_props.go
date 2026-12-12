@@ -304,7 +304,13 @@ func setWhiteSpaceTrim(style *ResolvedStyle, value string) {
 
 func setHyphenateCharacter(style *ResolvedStyle, value string) {
 	val := strings.ToLower(strings.TrimSpace(value))
-	if val == overflowAuto || isQuotedStringValue(val) {
+	// Upstream accepts auto or one token, quoted or bare, and strips
+	// surrounding quotes unconditionally. A quoted string may hold
+	// spaces. Bare tokens count only as a single rune (the unquoted
+	// ~ case); a bare multi-rune ident such as bogus is rejected so
+	// malformed declarations keep the earlier valid character.
+	if val == overflowAuto || isQuotedStringValue(val) ||
+		(len(strings.Fields(val)) == 1 && len([]rune(val)) == 1) {
 		style.HyphenateCharacter = strings.Trim(strings.TrimSpace(value), `"'`)
 	}
 }

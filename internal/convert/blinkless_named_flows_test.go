@@ -173,7 +173,12 @@ func TestPrintNamedFlowParsers(t *testing.T) {
 		{layout.ParseFlowToleranceValue, "infinite", "infinite", true},
 		{layout.ParseFlowToleranceValue, "8px", "8px", true},
 		{layout.ParseFlowToleranceValue, "0", "0", true},
-		{layout.ParseFlowToleranceValue, "8", "", false},
+		// Bare numbers are pixels: upstream css.ParseLength defaults a
+		// unitless value to px and upstream parseFlowTolerance
+		// (masonry_tolerance.go) adds no unitless rejection, and the
+		// wired masonryToleranceOf in flow_wrap_wire.go resolves the
+		// stored token through the same ParseLength. So "8" is 8px.
+		{layout.ParseFlowToleranceValue, "8", "8", true},
 		{layout.ParseFlowToleranceValue, "-1px", "", false},
 		{layout.ParseFlowToleranceValue, "10%", "", false},
 		{layout.ParseWrapBreakValue, "auto", "", true},

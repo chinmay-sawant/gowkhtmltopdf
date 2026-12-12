@@ -1,6 +1,50 @@
 package layout
 
-import "strings"
+// splitTopLevelWhitespace splits on whitespace runs outside any
+// parentheses, so a calc() or var() component containing spaces stays
+// one token. Gap shorthand values use it because their components may
+// be calc expressions such as calc(1.1rem * 0.6).
+func splitTopLevelWhitespace(value string) []string {
+	var parts []string
+
+	depth := 0
+	start := -1
+
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		switch {
+		case c == '(':
+			depth++
+
+			if start < 0 {
+				start = i
+			}
+		case c == ')':
+			if depth > 0 {
+				depth--
+			}
+
+			if start < 0 {
+				start = i
+			}
+		case c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f':
+			if depth == 0 && start >= 0 {
+				parts = append(parts, value[start:i])
+				start = -1
+			}
+		default:
+			if start < 0 {
+				start = i
+			}
+		}
+	}
+
+	if start >= 0 {
+		parts = append(parts, value[start:])
+	}
+
+	return parts
+}
 
 // applyGapProps owns gap, row-gap, column-gap, and the legacy grid-* aliases.
 func applyGapProps(style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext) bool {
@@ -29,7 +73,7 @@ func parseGapComponent(tok string, fsize, viewportW float64) (float64, bool, boo
 }
 
 func applyGapShorthand(style *ResolvedStyle, value string, fsize, viewportW float64) bool {
-	parts := strings.Fields(strings.TrimSpace(value))
+	parts := splitTopLevelWhitespace(value)
 	switch len(parts) {
 	case 1:
 		v, isNormal, ok := parseGapComponent(parts[0], fsize, viewportW)

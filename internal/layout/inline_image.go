@@ -91,7 +91,7 @@ func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, 
 		return
 	}
 
-	if clipShape, ok := parseClipPathShape(sty.ClipPath, sty.FontSize); ok {
+	if clipShape, ok := e.clipShapeForStyle(sty, item.w, item.h); ok {
 		if masked := maskImageWithClipPath(
 			imgData, withClipRule(clipShape, sty.ClipRule), fitX, fitY, fitW, fitH, leftX, top, item.w, item.h,
 		); masked != nil {

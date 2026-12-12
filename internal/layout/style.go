@@ -413,7 +413,9 @@ type ResolvedStyle struct {
 	BackgroundOrigin       string
 	BackgroundAttachment   string
 	// ClipPath is the canonical clip-path value: inset() | circle() | ellipse()
-	// | polygon(). Empty means no clip (none / unsupported / invalid).
+	// | polygon() | url(#id). Empty means no clip (none / unsupported / invalid).
+	// A url(#id) value settles at mask time against a same-document
+	// <clipPath> (clip_path_url.go).
 	ClipPath string
 	// ClipRule is the inherited clip-rule keyword: nonzero (initial)
 	// or evenodd. Applied to polygon clip shapes at mask time.

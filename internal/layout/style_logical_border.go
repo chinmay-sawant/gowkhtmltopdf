@@ -598,14 +598,20 @@ func validBorderStyleTokens(val string, maxTokens int) bool {
 }
 
 func validBorderColorTokens(val string, maxTokens int) bool {
-	tokens := strings.Fields(val)
+	// Functional colors (hsl, rgb, hsla) carry internal whitespace, so
+	// tokenize with the paren-aware splitter the border handlers use
+	// downstream. strings.Fields would count one spaced hsl() value as
+	// three tokens and reject it at the cascade gate.
+	var tokens [4]string
 
-	if len(tokens) == 0 || len(tokens) > maxTokens {
+	count := splitSpaceTokens(val, tokens[:])
+
+	if count == 0 || count > maxTokens || count > len(tokens) {
 		return false
 	}
 
-	for _, tok := range tokens {
-		if _, ok := parseUsedColor(tok, [3]float64{}); !ok {
+	for idx := range count {
+		if _, ok := parseUsedColor(tokens[idx], [3]float64{}); !ok {
 			return false
 		}
 	}

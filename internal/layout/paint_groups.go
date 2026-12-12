@@ -426,8 +426,9 @@ func formatDeprecatedClipRect(edges clipRectEdges) string {
 // cascade picks a winner, so a malformed later declaration cannot erase an
 // earlier valid one (the batch root cause in 96-canonical-blinkless.md).
 // Wired from validCascadeValue in style_cascade.go.
-// clip-path url() references stay accepted: they are valid CSS whose
-// resolver is missing locally, and today they paint unclipped.
+// clip-path url(#id) references with the exact internal form stay accepted
+// and settle at mask time (clip_path_url.go); external or malformed url()
+// values are rejected here so an earlier valid declaration keeps winning.
 func validClipCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -447,8 +448,14 @@ func validClipCascadeValue(prop, value string) bool {
 
 		return ok
 	case "clip-path":
-		if normalized == clipPathNone || strings.HasPrefix(normalized, "url(") {
+		if normalized == clipPathNone {
 			return true
+		}
+
+		if strings.HasPrefix(normalized, "url(") {
+			_, ok := parseClipPathURLRef(value)
+
+			return ok
 		}
 
 		_, ok := parseClipPathShape(normalized, 12)

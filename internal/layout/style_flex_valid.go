@@ -100,7 +100,7 @@ func validFlexBasisToken(val string) bool {
 }
 
 func validFlexGapValue(val string, shorthand bool) bool {
-	tokens := strings.Fields(val)
+	tokens := splitTopLevelWhitespace(val)
 	if len(tokens) == 0 || len(tokens) > 2 {
 		return false
 	}
@@ -225,7 +225,7 @@ func expandFlexDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 }
 
 func expandGapDeclaration(value string) ([]logicalPropDecl, bool) {
-	tokens := strings.Fields(strings.TrimSpace(value))
+	tokens := splitTopLevelWhitespace(value)
 	if len(tokens) == 0 || len(tokens) > 2 {
 		return nil, false
 	}

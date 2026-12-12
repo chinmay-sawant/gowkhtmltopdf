@@ -321,11 +321,15 @@ func TestPrintClipRuleBackground(t *testing.T) {
 func TestPrintClipPathURLReference(t *testing.T) {
 	t.Parallel()
 
-	// clip-path:url(#id) naming an SVG <clipPath> in the same document must
-	// clip the img to the polygon. Today no resolver exists locally (the
-	// HTML clip-path parser accepts url() only to leave paint unchanged),
-	// so this case stays red until the resolver lands; see the family
-	// report. The SVG clipPath polygon is the star scaled to the 40px box.
+	// clip-path:url(#id) naming an SVG <clipPath> in the same document clips
+	// the img to the polygon, resolved by internal/layout/clip_path_url.go.
+	// The polygon carries no clip-rule, so the SVG default applies: nonzero
+	// (break_clip.go bcCollectClips initializes canvas.NonZero; pinned by
+	// TestSVGClipPathRasterRules nonzero star centre painted). The
+	// double-wound pentagram centre therefore stays painted, exactly like
+	// the basic-shape star case above, and the bare corner proves the clip
+	// applied. The earlier hole expectation here contradicted that pinned
+	// nonzero behaviour and is corrected accordingly.
 	src := clipRedDataURI(t)
 	// The svg defs come after the img so their (zero-size) box cannot shift
 	// the sampled pixels; a url(#id) resolver must find the clipPath
@@ -336,8 +340,16 @@ func TestPrintClipPathURLReference(t *testing.T) {
 		`<polygon points="20,4 29.4,33 4.8,15 35.2,15 10.6,33"/></clipPath></defs></svg></body></html>`
 	img := clipRenderImage(t, source)
 
-	if got := clipPixel(t, img, 20, 20); got == clipRedPx {
-		t.Errorf("url(#star) kept star center %v painted, want clipped hole (resolver missing)", got)
+	if got := clipPixel(t, img, 20, 20); got != clipRedPx {
+		t.Errorf("url(#star) star center = %v, want red (nonzero default keeps the double-wound centre)", got)
+	}
+
+	if got := clipPixel(t, img, 1, 1); got == clipRedPx {
+		t.Errorf("url(#star) kept corner %v painted, want clipped bare", got)
+	}
+
+	if got := clipPixel(t, img, 20, 8); got != clipRedPx {
+		t.Errorf("url(#star) top arm (20,8) = %v, want red", got)
 	}
 }
 

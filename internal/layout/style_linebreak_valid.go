@@ -26,7 +26,11 @@ func validLineBreakCascadeValue(prop, value string) bool {
 	case "hyphens":
 		return val == cssDisplayNone || val == "manual" || val == overflowAuto
 	case "hyphenate-character":
-		return val == overflowAuto || isQuotedStringValue(val)
+		// Auto, a quoted string, or one bare single-rune token (the
+		// upstream unquoted ~ case). Two tokens fail, and a bare
+		// multi-rune ident such as bogus is not a character value.
+		return val == overflowAuto || isQuotedStringValue(val) ||
+			(len(strings.Fields(val)) == 1 && len([]rune(val)) == 1)
 	case "hyphenate-limit-chars":
 		return validHyphenateLimitCharsValue(val)
 	case "hyphenate-limit-last":

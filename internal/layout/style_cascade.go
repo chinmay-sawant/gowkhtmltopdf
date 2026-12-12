@@ -470,16 +470,15 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	{[]string{"empty-cells"}, func(dst, src *ResolvedStyle) { dst.EmptyCells = src.EmptyCells }},
 	// Re-added support properties (2026-09-12 demotions): inherited per
 	// plans/0.2.6/catalog/mapping.json. The text-decoration-skip entry also
-	// copies its inherited longhands because the uint64 declared mask caps the
-	// table at 64 entries.
+	// copies its inherited longhands with the parent entry.
 	{[]string{"color-adjust", "print-color-adjust"}, func(dst, src *ResolvedStyle) {
 		dst.ColorAdjust = src.ColorAdjust
 	}},
 	{[]string{"forced-color-adjust"}, func(dst, src *ResolvedStyle) { dst.ForcedColorAdjust = src.ForcedColorAdjust }},
 	{[]string{"color-scheme"}, func(dst, src *ResolvedStyle) { dst.ColorScheme = src.ColorScheme }},
 	{[]string{"dynamic-range-limit"}, func(dst, src *ResolvedStyle) { dst.DynamicRangeLimit = src.DynamicRangeLimit }},
-	// One inherit entry for the CSS Fonts shaping cluster so the uint64
-	// declared mask stays within 64 slots while new feature fields inherit.
+	// One inherit entry for the CSS Fonts shaping cluster: declaring any
+	// name in the group suppresses the group copy.
 	{[]string{
 		"font-language-override", "font-optical-sizing", "font-palette", "font-variation-settings",
 		"font-feature-settings", "font-kerning", "font-size-adjust", "font-stretch", "font-width",
@@ -506,9 +505,9 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		dst.TextDecorationSkipBox = src.TextDecorationSkipBox
 		dst.TextDecorationSkipSpaces = src.TextDecorationSkipSpaces
 	}},
-	// Phase 87.4: one slot left in the uint64 inherit mask, so the new
-	// inherited text-box-edge / spacing / hyphenate-limit / hanging fields
-	// share a single entry (same coalesce pattern as text-decoration-skip).
+	// Phase 87.4: the new inherited text-box-edge / spacing /
+	// hyphenate-limit / hanging fields share a single entry (same coalesce
+	// pattern as text-decoration-skip).
 	{[]string{
 		"text-autospace", "text-box-edge", "text-spacing", "text-spacing-trim",
 		"hanging-punctuation",
@@ -550,17 +549,23 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 // inheritablePropBits maps an inheritable property name to the bit set of its
 // inheritableProps entries. Names can be shared between entries (list-style
 // appears in the type and position entries), so bits are ORed. Built once from
-// the table so inheritProps can fold the element's declarations into one word
+// the table so inheritProps can fold the element's declarations into two words
 // instead of testing every entry against the raw map (about 65 lookups per
-// element before this).
+// element before this). Entries 0-63 live in word 0 and entries 64-127 in
+// word 1: the mask was widened from one uint64 word to [2]uint64 when the
+// table grew past 64 entries, because uint64(1) << i is 0 for i >= 64.
 //
 //nolint:gochecknoglobals // derived from the static inherit table
-var inheritablePropBits = func() map[string]uint64 {
-	bits := make(map[string]uint64, len(inheritableProps))
+var inheritablePropBits = func() map[string][2]uint64 {
+	bits := make(map[string][2]uint64, len(inheritableProps))
 
 	for i, entry := range inheritableProps {
+		word, bit := i>>6, uint64(1)<<uint(i&63)
+
 		for _, name := range entry.names {
-			bits[name] |= uint64(1) << i
+			cur := bits[name]
+			cur[word] |= bit
+			bits[name] = cur
 		}
 	}
 
@@ -568,14 +573,15 @@ var inheritablePropBits = func() map[string]uint64 {
 }()
 
 // declaredInheritableMask folds the raw declarations into one bit per
-// inheritableProps entry. Iterating the raw keys (about 10 per element)
-// replaces the per-entry raw map lookups.
-func declaredInheritableMask(raw map[string]string) uint64 {
-	var mask uint64
+// inheritableProps entry, across the two mask words. Iterating the raw keys
+// (about 10 per element) replaces the per-entry raw map lookups.
+func declaredInheritableMask(raw map[string]string) [2]uint64 {
+	var mask [2]uint64
 
 	for prop := range raw {
-		if bit, ok := inheritablePropBits[prop]; ok {
-			mask |= bit
+		if bits, ok := inheritablePropBits[prop]; ok {
+			mask[0] |= bits[0]
+			mask[1] |= bits[1]
 		}
 	}
 
@@ -584,8 +590,8 @@ func declaredInheritableMask(raw map[string]string) uint64 {
 
 // inheritProps copies inheritable properties from the parent, unless the
 // element declares its own value (present in raw). The declared-set mask is a
-// local word; it deliberately does not grow ResolvedStyle, whose byte size is
-// pinned by the interning and storage tests.
+// local two-word value; it deliberately does not grow ResolvedStyle, whose
+// byte size is pinned by the interning and storage tests.
 func inheritProps(dst *ResolvedStyle, parent *ResolvedStyle, raw map[string]string) {
 	if parent == nil {
 		return
@@ -594,7 +600,7 @@ func inheritProps(dst *ResolvedStyle, parent *ResolvedStyle, raw map[string]stri
 	declared := declaredInheritableMask(raw)
 
 	for i := range inheritableProps {
-		if declared&(uint64(1)<<i) != 0 {
+		if declared[i>>6]&(uint64(1)<<uint(i&63)) != 0 {
 			continue
 		}
 
