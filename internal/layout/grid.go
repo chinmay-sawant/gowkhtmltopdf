@@ -114,6 +114,8 @@ func (e *engine) layoutStandardGrid(
 		e, placed, cols, columnGap, rowGap, contentX, curY, posY, rows, definiteRows || lockRows,
 	)
 
+	rowGap, curY = alignGridRows(sty.AlignContent, rows, rowGap, curY, contentH, !(definiteRows || lockRows))
+
 	rowYs := emitGridBoxes(e, sty, boxNode, pboxes, rows, rowGap, posY, curY)
 	e.paintGridGapRules(sty, pboxes, cols, columnGap, rowGap, contentX, posY, rows, rowYs)
 
@@ -128,6 +130,57 @@ func (e *engine) layoutStandardGrid(
 	e.prependChrome(contentStart, boxNode, sty, boxNode.x, posY, boxNode.w, boxNode.height)
 
 	return boxNode
+}
+
+// alignGridRows spends the free block space of a grid container that has a
+// definite height, following align-content. Auto rows stretch to share the
+// space when align-content is stretch (the initial value); the other keywords
+// move the row group or widen the row gap. It returns the row gap and start
+// offset to place rows with. contentH < 0 means the height is indefinite.
+func alignGridRows(
+	align string, rows []float64, rowGap, startY, contentH float64, autoRows bool,
+) (float64, float64) {
+	count := len(rows)
+	if contentH < 0 || count == 0 {
+		return rowGap, startY
+	}
+
+	total := rowGap * float64(count-1)
+	for _, h := range rows {
+		total += h
+	}
+
+	extra := contentH - total
+	if extra <= 0 {
+		return rowGap, startY
+	}
+
+	n := float64(count)
+
+	switch align {
+	case "", "normal", fxStretch:
+		if autoRows {
+			for idx := range rows {
+				rows[idx] += extra / n
+			}
+		}
+	case fxCenter:
+		startY += extra / two
+	case fxEnd, fxFlexEnd:
+		startY += extra
+	case "space-between":
+		if count > 1 {
+			rowGap += extra / (n - 1)
+		}
+	case "space-around":
+		rowGap += extra / n
+		startY += extra / n / two
+	case "space-evenly":
+		rowGap += extra / (n + 1)
+		startY += extra / (n + 1)
+	}
+
+	return rowGap, startY
 }
 
 func inheritSubgridTracksAndGaps(sty, parentStyle *ResolvedStyle) {

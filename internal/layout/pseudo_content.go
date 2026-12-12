@@ -47,6 +47,18 @@ func (e *engine) pseudoContent(node *html.Node, pseudoEl string) string {
 	best := selectContentDecl(ctx, node, pseudoEl)
 
 	if best == nil {
+		// The user-agent sheet gives <q> generated quotes: q::before is
+		// open-quote and q::after is close-quote, unless an author rule says
+		// otherwise.
+		if node.Name == "q" {
+			value := cssContentOpenQuoteKeyword
+			if pseudoEl == pseudoAfter {
+				value = cssContentCloseQuoteKeyword
+			}
+
+			return evalContentValueWithTable(value, node, e.contentEnvAt(node, pseudoEl), nil)
+		}
+
 		return ""
 	}
 
@@ -972,3 +984,9 @@ func (e *engine) stringSetPseudoText(node *html.Node, pseudo string) string {
 
 	return evalContentValue(best.value, node, nil)
 }
+
+// Keywords of the built-in q::before and q::after rules.
+const (
+	cssContentOpenQuoteKeyword  = "open-quote"
+	cssContentCloseQuoteKeyword = "close-quote"
+)

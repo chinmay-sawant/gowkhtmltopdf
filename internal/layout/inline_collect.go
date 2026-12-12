@@ -340,9 +340,23 @@ func (e *engine) collectPreservingNewlines(node *html.Node, sty ResolvedStyle, o
 	}
 }
 
+// expandTabs replaces each tab with size spaces, the same fixed advance the
+// measurer gives a tab (tabStopAdvance), so painted glyphs line up with the
+// measured width. A tab glyph itself has no advance in the PDF font.
+func expandTabs(line string, size float64) string {
+	width := int(size)
+	if width <= 0 || !strings.Contains(line, "\t") {
+		return line
+	}
+
+	return strings.ReplaceAll(line, "\t", strings.Repeat(" ", width))
+}
+
 func (e *engine) emitWhiteSpaceLine(line string, style *ResolvedStyle, collapse, wrap bool, out *[]inlineItem) {
 	if collapse {
 		line = collapseWS(line)
+	} else if style != nil && !isTabSizeLength(style) {
+		line = expandTabs(line, style.TabSize)
 	}
 
 	if line == "" {

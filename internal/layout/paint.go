@@ -1692,6 +1692,11 @@ func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps 
 
 	chld.SetCharSpacing(paintOp.LetterSpacing)
 
+	wordSpacing := paintOp.textWordSpacing()
+	if wordSpacing != 0 {
+		chld.SetWordSpacing(wordSpacing)
+	}
+
 	fontWidth := paintOp.FontWidthPercent()
 	scaled := fontWidth != percentScaleFactor
 
@@ -1725,6 +1730,10 @@ func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps 
 
 	if fakeBold || hasStroke {
 		chld.TextRenderMode(0)
+	}
+
+	if wordSpacing != 0 {
+		chld.SetWordSpacing(0)
 	}
 
 	chld.EndText()

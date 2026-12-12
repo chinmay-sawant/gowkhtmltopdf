@@ -41,6 +41,9 @@ type opExtra struct {
 	// TextClipX0/TextClipX1 bound a text op that straddles an overflow clip
 	// edge horizontally (canvas points). TextClipSet marks them valid; the
 	// painter wraps the text in a PDF clip so the visible part is cut hard.
+	// TextWordSpacing is the CSS word-spacing in points added after each
+	// space; the painter emits it as the PDF Tw operator.
+	TextWordSpacing        float64
 	TextClipX0, TextClipX1 float64
 	TextClipSet            bool
 	// ImageRendering is the CSS image-rendering keyword carried on an
@@ -534,4 +537,25 @@ func (op Op) textClipX() (float64, float64, bool) {
 	}
 
 	return op.opExtra.TextClipX0, op.opExtra.TextClipX1, true
+}
+
+func (op Op) withWordSpacing(points float64) Op {
+	if points == 0 {
+		return op
+	}
+
+	extra := op.detachedExtraCopy()
+	extra.TextWordSpacing = points
+	op.opExtra = extra
+
+	return op
+}
+
+// textWordSpacing returns the op's word spacing in points, 0 when unset.
+func (op Op) textWordSpacing() float64 {
+	if op.opExtra == nil {
+		return 0
+	}
+
+	return op.opExtra.TextWordSpacing
 }
