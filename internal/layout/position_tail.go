@@ -111,7 +111,7 @@ func bakedBox3DAbsolute(boxNode *box, originX, originY float64) matrix3D {
 // point in absolute coordinates.
 func flattenAbsoluteChain(chain matrix3D, perspAncestor *box, originX, originY float64) Matrix2D {
 	dist, vanishX, vanishY := perspectiveCameraForBox(perspAncestor, chain, originX, originY)
-	proj, _ := chain.flatten3D(vanishX, vanishY, dist)
+	proj, _ := chain.flatten3DAt(originX, originY, vanishX, vanishY, dist)
 
 	return proj
 }

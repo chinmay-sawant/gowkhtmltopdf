@@ -146,9 +146,20 @@ func finite3D(mat matrix3D) bool {
 // dist > 0 applies the perspective divide dist/(dist-z) about the vanishing
 // point; dist <= 0 is orthographic. The divide denominator is clamped so a
 // point on or behind the camera stays finite (bounded singular transforms).
-//
-//nolint:cyclop // flatten3D keeps its decision branches together
 func (mat matrix3D) flatten3D(vanishX, vanishY, dist float64) (Matrix2D, float64) {
+	return mat.flatten3DAt(0, 0, vanishX, vanishY, dist)
+}
+
+// flatten3DAt is flatten3D with the affine fitted at (refX, refY) instead of
+// the page origin. A perspective divide is not linear, so a three-point
+// affine fit is exact only next to its reference point and drifts in
+// proportion to the distance from it. Absolute preserve-3d chains pass the
+// box transform origin so the fit is tight where the box is painted; fitting
+// at (0, 0) scaled and shifted boxes far down the page (a 3D card in a table
+// row landed about 20 percent off its stage).
+//
+//nolint:cyclop // flatten3DAt keeps its decision branches together
+func (mat matrix3D) flatten3DAt(refX, refY, vanishX, vanishY, dist float64) (Matrix2D, float64) {
 	facing := mat[10]
 	if !finite3D(mat) || math.IsNaN(vanishX) || math.IsNaN(vanishY) || math.IsInf(vanishX, 0) || math.IsInf(vanishY, 0) {
 		return IdentityMatrix(), facing
@@ -170,10 +181,15 @@ func (mat matrix3D) flatten3D(vanishX, vanishY, dist float64) (Matrix2D, float64
 		return vanishX + (transX-vanishX)*scale, vanishY + (transY-vanishY)*scale
 	}
 
-	ox, oy := project(0, 0, 0)
-	xx, xy := project(1, 0, 0)
-	yx, yy := project(0, 1, 0)
-	baked := Matrix2D{A: xx - ox, B: xy - oy, C: yx - ox, D: yy - oy, E: ox, F: oy}
+	ox, oy := project(refX, refY, 0)
+	xx, xy := project(refX+1, refY, 0)
+	yx, yy := project(refX, refY+1, 0)
+	scaleX, shearY, shearX, scaleY := xx-ox, xy-oy, yx-ox, yy-oy
+	baked := Matrix2D{
+		A: scaleX, B: shearY, C: shearX, D: scaleY,
+		E: ox - scaleX*refX - shearX*refY,
+		F: oy - shearY*refX - scaleY*refY,
+	}
 
 	for _, val := range [6]float64{baked.A, baked.B, baked.C, baked.D, baked.E, baked.F} {
 		if math.IsNaN(val) || math.IsInf(val, 0) {

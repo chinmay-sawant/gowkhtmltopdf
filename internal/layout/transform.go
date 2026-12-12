@@ -103,9 +103,9 @@ func (m Matrix2D) Apply(x, y float64) (float64, float64) {
 
 // transformOriginSpec stores unresolved transform-origin components.
 // Percentages are 0–100 against the reference box named by Box; lengths are
-// absolute pt. Box is the transform-box keyword: only content-box differs
-// from the border box for CSS layout boxes (fill-box, stroke-box, and
-// view-box without an SVG ancestor all alias the border box).
+// absolute pt. Box is the transform-box keyword. For CSS layout boxes
+// content-box and fill-box both name the content box; border-box, stroke-box
+// and view-box (without an SVG ancestor) name the border box.
 type transformOriginSpec struct {
 	X, Y     float64
 	XPercent bool
@@ -116,6 +116,7 @@ type transformOriginSpec struct {
 const (
 	transformBoxContent = "content-box"
 	transformBoxBorder  = "border-box"
+	transformBoxFill    = "fill-box"
 )
 
 func defaultTransformOrigin() transformOriginSpec {
@@ -146,7 +147,7 @@ func resolveTransformOrigin(spec transformOriginSpec, boxNode *box) (float64, fl
 		return 0, 0
 	}
 
-	if spec.Box == transformBoxContent {
+	if spec.Box == transformBoxContent || spec.Box == transformBoxFill {
 		return resolveContentBoxOrigin(spec, boxNode)
 	}
 
