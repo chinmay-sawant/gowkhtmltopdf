@@ -132,11 +132,11 @@
       <tr>
         <td class="idx">256</td>
         <td class="prop"><code>fill-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-image: linear-gradient(90deg, #f2b705, #e4572e)</code> on a box, the fill area of the box is painted with that gradient where the fill shows through in print. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">The left word "fill" has <code>fill-image</code> set to a yellow to red gradient. A browser that supports it paints the glyphs with the gradient. This engine does not paint a gradient into text, so both words render in the same dark color and the two samples look alike.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">fill-image gradient</span><div class="p052-box" style="fill-image:linear-gradient(90deg,#f2b705,#e4572e);">Gradient fill target</div></div>
-            <div><span class="cap">plain</span><div class="p052-box">Plain box</div></div>
+            <div><span class="cap">fill-image gradient</span><div class="p052-box">Text with <span style="font-size:20px;font-weight:bold;fill-image:linear-gradient(90deg,#f2b705,#e4572e);">fill</span></div></div>
+            <div><span class="cap">plain</span><div class="p052-box">Text with <span style="font-size:20px;font-weight:bold;">fill</span></div></div>
           </div>
         </td>
       </tr>

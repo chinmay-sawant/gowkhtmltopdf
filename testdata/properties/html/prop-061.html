@@ -116,22 +116,22 @@
       <tr>
         <td class="idx">301</td>
         <td class="prop"><code>font-variant-ligatures</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-variant-ligatures: none</code> the fi and fl pairs in official and office would stay as separate letters instead of joining into ligature glyphs. In print here both boxes look identical with no joined ligature visible in either box, so the pair looks the same.</td>
+        <td class="desc">Both boxes use the Gowk Features test font, which fuses f+i and f+l into joined glyphs where the i loses its dot. The left box asks for <code>common-ligatures</code> and shows the fused "fi" in "official" and "office". The right box sets <code>font-variant-ligatures: none</code>, so the f and i stay separate and the i keeps its dot.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-ligatures: normal;">official office</div></div>
-            <div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-ligatures: none;">official office</div></div>
+            <div><span class="cap">common</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:11pt;white-space:nowrap;font-variant-ligatures: common-ligatures;">official office</div></div>
+            <div><span class="cap">none</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:11pt;white-space:nowrap;font-variant-ligatures: none;">official office</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">302</td>
         <td class="prop"><code>font-variant-numeric</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-variant-numeric: slashed-zero</code> the digit 0 would get a slash through it so it is not confused with the letter O, as in 100202. In print here no slash shows on the zeros in the right box and both boxes look identical, so the slashed form does not print.</td>
+        <td class="desc">Both boxes use the Gowk Features test font, which has a slashed zero. The right box sets <code>font-variant-numeric: slashed-zero</code>, so each 0 in "100202" and "O0" gets a diagonal slash. The left box keeps plain zeros. The letter O never gets a slash.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:15pt;">100202 O0</div></div>
-            <div><span class="cap">slashed-zero</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:15pt;font-variant-numeric: slashed-zero;">100202 O0</div></div>
+            <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:15pt;">100202 O0</div></div>
+            <div><span class="cap">slashed-zero</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:15pt;font-variant-numeric: slashed-zero;">100202 O0</div></div>
           </div>
         </td>
       </tr>

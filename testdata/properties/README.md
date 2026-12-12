@@ -122,3 +122,15 @@ Still open, by design:
 - Engine gaps: hard-stop gradients paint flat, mask-border paints nothing, a double border side is dropped, preserve-3d drops its child, the
   logical padding properties and word-spacing are not applied, counter-set runs
   before the increment, and several overflow clips are not applied.
+
+### Fourth round (partial): weak demos
+
+Engine fixes made while repairing demos:
+
+- preserve-3d projection is now fitted at the box transform origin, so a 3D card inside a table row no longer drifts off its stage (rows 23 and 24).
+- `fill-color` colors HTML text (row 255).
+- `transform-box: fill-box` uses the content box for CSS layout boxes (row 599).
+
+Demo changes: rows 6, 8, 9, 10, 28, 166, 255, 256, 269, 276, 277, 285, 292, 297, 299, 301, 302, 309, 311 and 599 were rewritten so the pair can differ in a browser. Rows 285, 297, 299, 301 and 302 use `Gowk Features`, a test font built by `scripts/build_gowk_features_font.py`. Rows 6, 8, 9, 10, 28, 256, 269, 309 and 311 stay engine gaps and their descriptions say the pair looks the same.
+
+Still open from the third review: rows 300, 313, 327, 335, 337, 366, 386, 387, 405, 406, 428, 504 to 506, 523, 527, 543, 549 to 552, 560, 571, 572, 586, 589, 590, 596, 601 and 603. No fourth review pass has run yet.

@@ -127,13 +127,8 @@
       <tr>
         <td class="idx">292</td>
         <td class="prop"><code>font-synthesis-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-synthesis-position: none</code> the engine must not fake a raised or lowered position for super and subscript text. In print here both boxes show H2O and x2 flat on the same line, with the sub and sup letters not raised or lowered in either box, so the pair looks the same.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">default</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">H<sub>2</sub>O x<sup>2</sup></div></div>
-            <div><span class="cap">position none</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">H<sub style="font-synthesis-position: none;">2</sub>O x<sup style="font-synthesis-position: none;">2</sup></div></div>
-          </div>
-        </td>
+        <td class="desc">Both boxes ask for subscript and superscript digits with <code>font-variant-position</code>. The font has no sub or sup glyphs, so the left box fakes them by shrinking and shifting the digit. The right box sets <code>font-synthesis-position: none</code>, which stops the faking, so its digits stay full size on the baseline.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">synthesis auto</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">H<span style="font-variant-position:sub;">2</span>O x<span style="font-variant-position:super;">2</span></div></div><div><span class="cap">position none</span><div style="height:36px;background:#eef2f8;text-align:center;line-height:36px;font-size:13pt;">H<span style="font-variant-position:sub;font-synthesis-position:none;">2</span>O x<span style="font-variant-position:super;font-synthesis-position:none;">2</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">293</td>

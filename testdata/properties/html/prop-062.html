@@ -138,13 +138,8 @@
       <tr>
         <td class="idx">309</td>
         <td class="prop"><code>frame-sizing</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>frame-sizing: content-box</code> the stated 80px width would measure the content only, so padding and border would add on outside and the box would grow wider. In print here both boxes have the same outer width, so the content-box sizing shows no visible difference.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">plain width</span><div style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;background:#dbeafe;text-align:center;font-size:8pt;">Frame</div></div>
-            <div><span class="cap">content-box</span><div style="width:80px;height:36px;padding:8px;border:2px solid #e4572e;background:#fdeee7;text-align:center;font-size:8pt;frame-sizing: content-box;">Frame</div></div>
-          </div>
-        </td>
+        <td class="desc"><code>frame-sizing</code> is a draft property for frames. Both samples are <code>iframe</code> elements with the same width, padding and border, and the right one adds <code>frame-sizing: content-box</code>. This engine ignores the property and draws no frame content, so both frames have the same outer size and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><iframe srcdoc="&lt;p style=&quot;margin:0;background:#dbeafe&quot;&gt;inside&lt;/p&gt;" style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;"></iframe></div><div><span class="cap">content-box</span><iframe srcdoc="&lt;p style=&quot;margin:0;background:#dbeafe&quot;&gt;inside&lt;/p&gt;" style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;frame-sizing:content-box;"></iframe></div></div></td>
       </tr>
       <tr>
         <td class="idx">310</td>

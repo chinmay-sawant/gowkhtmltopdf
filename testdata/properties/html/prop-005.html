@@ -165,7 +165,7 @@
       <tr>
         <td class="idx">24</td>
         <td class="prop"><code>-webkit-transform-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-transform-style: preserve-3d</code> on the wrapper beside it, the inner orange card is expected to keep its own 3D lift. In print the preserve-3d box paints no orange card inside it, while the flat box beside it shows the card. The lost card leaks out as a thin orange sliver over the text of the row above (row 23), which is an engine bug.</td>
+        <td class="desc">With <code>-webkit-transform-style: preserve-3d</code> on the wrapper beside it, the inner orange card is expected to keep its own 3D lift. In print both boxes show the orange card. The card is the same size in both, and it sits a little higher in the preserve-3d box because it keeps its own lift.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">preserve-3d</span><div class="p5-stage"><div style="width:72%;transform:rotateX(16deg);-webkit-transform-style:preserve-3d;transform-style:preserve-3d;"><div class="p5-card">3D</div></div></div></div>

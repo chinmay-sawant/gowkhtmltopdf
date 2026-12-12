@@ -27,3 +27,11 @@ their font fallback stable without relying on system font packages.
 `implemented-audit/` contains Liberation OFL faces for fixtures 60-62. Pin
 them with `--font-path testdata/fonts/implemented-audit`. This includes Sans
 Regular/Bold/Italic, Serif Regular/Bold/Italic/BoldItalic, and Mono Regular.
+
+`implemented-audit/GowkFeatures-Regular.ttf` ("Gowk Features") is a small ASCII
+test font derived from Liberation Sans Regular (SIL OFL 1.1, renamed). It adds
+`liga`, `salt`, `zero`, `fwid` and a Turkish-only `locl` rule so the font
+feature property demos in `testdata/properties` show a visible change. The
+substitute glyphs sit at Private Use Area code points because the engine paints
+shaped glyphs only when they map back to a rune. Rebuild it with
+`python3 scripts/build_gowk_features_font.py` (needs fontTools).

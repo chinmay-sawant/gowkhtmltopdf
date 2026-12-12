@@ -126,11 +126,11 @@
       <tr>
         <td class="idx">297</td>
         <td class="prop"><code>font-variant-alternates</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-variant-alternates: stylistic(1)</code> the engine should use stylistic alternate set 1 from the font for letters such as a and g. Liberation Sans may not provide that set, so the right box can look the same as the left here, and the expected PDF effect is alternate glyphs when a font provides them.</td>
+        <td class="desc">Both boxes use the Gowk Features test font, which has an upside-down alternate for a and g. The right box sets <code>font-variant-alternates: stylistic(1)</code>, so the a and the g in "Stylistic a g" switch to the alternates. The left box keeps the normal letters.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">Stylistic a g</div></div>
-            <div><span class="cap">stylistic 1</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-variant-alternates: stylistic(1);">Stylistic a g</div></div>
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:12pt;white-space:nowrap;">Stylistic a g</div></div>
+            <div><span class="cap">stylistic 1</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:12pt;white-space:nowrap;font-variant-alternates: stylistic(1);">Stylistic a g</div></div>
           </div>
         </td>
       </tr>
@@ -148,11 +148,11 @@
       <tr>
         <td class="idx">299</td>
         <td class="prop"><code>font-variant-east-asian</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-variant-east-asian: full-width</code> digits and Latin letters would be drawn in full width forms about one em wide each, so 123 would stretch wide. In print here both boxes show identical normal width text, so the full-width forms do not show.</td>
+        <td class="desc">Both boxes use the Gowk Features test font, which has em-wide forms for 1, 2, 3, A, B and C. The right box sets <code>font-variant-east-asian: full-width</code>, so those characters spread out to about one em each. The left box keeps the normal narrow digits and letters.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">normal width</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">123 ABC</div></div>
-            <div><span class="cap">full-width</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-variant-east-asian: full-width;">123 ABC</div></div>
+            <div><span class="cap">normal width</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:10pt;white-space:nowrap;">123 ABC</div></div>
+            <div><span class="cap">full-width</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:10pt;white-space:nowrap;font-variant-east-asian: full-width;">123 ABC</div></div>
           </div>
         </td>
       </tr>

@@ -115,22 +115,23 @@
       <tr>
         <td class="idx">276</td>
         <td class="prop"><code>flood-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>flood-color: #e4572e</code> on the SVG flood element, the filter would paint an orange flood layer instead of the default black. In print here both boxes show as identical blue boxes with no orange flood visible, so the pair looks the same.</td>
+        <td class="desc">The left bar is a plain blue rounded rect. The right bar uses a filter holding a single <code>feFlood</code> with <code>flood-color: #e4572e</code>, so the filter region fills with orange-red instead of the blue source.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">plain</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="1" y="2" width="118" height="32" rx="4" fill="#1f4b99"/><text x="60" y="23" fill="#ffffff" text-anchor="middle" font-size="11">Flood box</text></svg></div>
-            <div><span class="cap">flood color</span><svg width="100%" height="38" viewBox="0 0 120 36"><defs><filter id="p56flood" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e" result="flood"/><feComposite in="flood" in2="SourceAlpha" operator="in" result="clip"/><feMerge><feMergeNode in="clip"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="1" y="2" width="118" height="32" rx="4" fill="#1f4b99" filter="url(#p56flood)"/><text x="60" y="23" fill="#ffffff" text-anchor="middle" font-size="11">Flood box</text></svg></div>
+            <div><span class="cap">no filter</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99"/></svg></div>
+            <div><span class="cap">flood-color #e4572e</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56flood" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 1"/></filter></defs><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99" filter="url(#p56flood)"/></svg></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">277</td>
         <td class="prop"><code>flood-opacity</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>flood-opacity: 0.45</code> on the SVG flood element, the orange flood would be translucent so the pale background shows through at about half strength. In print here no orange layer shows and both labelled boxes look the same pale rectangles, so the opacity difference does not print.</td>
+        <td class="desc">Both bars use a single <code>feFlood</code> with <code>flood-color: #e4572e</code>. At <code>flood-opacity: 1</code> the bar is solid orange-red. At <code>0.45</code> it is a pale orange-red that lets the light blue backdrop show through.</td>
         <td class="effect"><div class="pair">
-            <div><span class="cap">opacity 1</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56solid" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 1" result="flood"/><feComposite in="flood" in2="SourceAlpha" operator="in" result="clip"/><feMerge><feMergeNode in="clip"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="1" y="2" width="118" height="32" rx="4" fill="#ffffff" fill-opacity="0" stroke="#334155" stroke-width="2" filter="url(#p56solid)"/><text x="60" y="23" fill="#1a1f24" text-anchor="middle" font-size="11">Flood box</text></svg></div>
-            <div><span class="cap">opacity 0.45</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56half" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 0.45" result="flood"/><feComposite in="flood" in2="SourceAlpha" operator="in" result="clip"/><feMerge><feMergeNode in="clip"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="1" y="2" width="118" height="32" rx="4" fill="#ffffff" fill-opacity="0" stroke="#334155" stroke-width="2" filter="url(#p56half)"/><text x="60" y="23" fill="#1a1f24" text-anchor="middle" font-size="11">Flood box</text></svg></div>
-          </div></td>
+            <div><span class="cap">flood-opacity 1</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56solid" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 1"/></filter></defs><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99" filter="url(#p56solid)"/></svg></div>
+            <div><span class="cap">flood-opacity 0.45</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56half" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 0.45"/></filter></defs><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99" filter="url(#p56half)"/></svg></div>
+          </div>
+        </td>
       </tr>
       <tr>
         <td class="idx">278</td>

@@ -152,13 +152,8 @@
       <tr>
         <td class="idx">28</td>
         <td class="prop"><code>alignment-baseline</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>alignment-baseline: hanging</code> on the small middle word, both boxes read AmidB and look identical in this printed screenshot. The hanging alignment does not show, so the pair looks the same.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">baseline</span><div class="p6-baseline">A<span style="font-size:8.5pt;">mid</span>B</div></div>
-            <div><span class="cap">hanging</span><div class="p6-baseline">A<span style="font-size:8.5pt;alignment-baseline:hanging;">mid</span>B</div></div>
-          </div>
-        </td>
+        <td class="desc">The red line is the text baseline. In the left box the small word "mid" sits on it. In the right box <code>alignment-baseline: hanging</code> on the <code>tspan</code> should hang the word below the line in a browser. This engine ignores the property on SVG text, so both samples read AmidB on the line and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">baseline</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="0.5"/><text x="6" y="20" font-size="14" fill="#1a1f24">A<tspan font-size="10" alignment-baseline="baseline">mid</tspan>B</text></svg></div><div><span class="cap">hanging</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="0.5"/><text x="6" y="20" font-size="14" fill="#1a1f24">A<tspan font-size="10" alignment-baseline="hanging">mid</tspan>B</text></svg></div></div></td>
       </tr>
       <tr>
         <td class="idx">29</td>

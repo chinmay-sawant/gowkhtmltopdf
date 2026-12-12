@@ -159,11 +159,11 @@
       <tr>
         <td class="idx">285</td>
         <td class="prop"><code>font-language-override</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-language-override: "ENG"</code> text shaping uses the English language forms from the font even if the document language differs. In Liberation Sans Latin text this picks the same glyphs as the default on the left, and in PDF text the expected effect is those language specific forms when a font provides them.</td>
+        <td class="desc">Both boxes use the Gowk Features test font, which swaps the letter a for an upside-down a only under the Turkish language tag. The right box sets <code>font-language-override: "TRK"</code>, so every a in "Language" flips. The left box keeps the document language and shows the normal a.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">Language 123</div></div>
-            <div><span class="cap">ENG</span><div style='height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-language-override: "ENG";'>Language 123</div></div>
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:10pt;white-space:nowrap;">Language 123</div></div>
+            <div><span class="cap">TRK</span><div style="height:38px;background:#eef2f8;font-family:'Gowk Features';text-align:center;line-height:38px;font-size:10pt;white-space:nowrap;font-language-override:'TRK';">Language 123</div></div>
           </div>
         </td>
       </tr>

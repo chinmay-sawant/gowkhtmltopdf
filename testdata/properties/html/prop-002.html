@@ -124,8 +124,8 @@
       <tr>
         <td class="idx">6</td>
         <td class="prop"><code>-webkit-mask-box-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-box-image: linear-gradient(90deg, #1f4b99, #f2b705)</code> set beside it, the box paints solid blue in this printed screenshot. No sliced gradient, stripes, or masked edges show. The PDF catalog marks this unsupported.</td>
-        <td class="effect"><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#1f4b99,#f2b705);">MASK</div></td>
+        <td class="desc">The left box is a plain blue box. The right box adds <code>-webkit-mask-box-image</code> with a gradient that fades from opaque to nearly clear, so a browser fades the box out toward the right. This engine parses the declaration but does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div class="p2-maskbox" style="">MASK</div></div><div><span class="cap">fade mask</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">7</td>
@@ -141,35 +141,20 @@
       <tr>
         <td class="idx">8</td>
         <td class="prop"><code>-webkit-mask-box-image-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-box-image-repeat: repeat</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The repeat and stretch difference does not show, so the pair looks the same.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image-repeat:repeat;">MASK</div></div>
-            <div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image-repeat:stretch;">MASK</div></div>
-          </div>
-        </td>
+        <td class="desc">Both boxes use the same fading mask source with a 20% slice. The left box sets <code>-webkit-mask-box-image-repeat: repeat</code> and the right box sets <code>stretch</code>, so a browser tiles the edge slices in one and stretches them in the other. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 20% fill;-webkit-mask-box-image-repeat:repeat;">MASK</div></div><div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 20% fill;-webkit-mask-box-image-repeat:stretch;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">9</td>
         <td class="prop"><code>-webkit-mask-box-image-slice</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-box-image-slice: 40%</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The slice cut difference does not show, so the pair looks the same.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">slice 10%</span><div class="p2-maskbox" style="-webkit-mask-box-image-slice:10%;">MASK</div></div>
-            <div><span class="cap">slice 40%</span><div class="p2-maskbox" style="-webkit-mask-box-image-slice:40%;">MASK</div></div>
-          </div>
-        </td>
+        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-slice: 10% fill</code> and the right box sets <code>40% fill</code>, so a browser cuts the source into different corner and edge pieces. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">slice 10%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:10% fill;">MASK</div></div><div><span class="cap">slice 40%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:40% fill;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">10</td>
         <td class="prop"><code>-webkit-mask-box-image-source</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-box-image-source: linear-gradient(90deg, #e4572e, #f2b705)</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The orange gradient source does not show, and the left box is not black either, so the pair looks the same.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">default source</span><div class="p2-maskbox">MASK</div></div>
-            <div><span class="cap">source gradient</span><div class="p2-maskbox" style="-webkit-mask-box-image-source:linear-gradient(90deg,#e4572e,#f2b705);">MASK</div></div>
-          </div>
-        </td>
+        <td class="desc">The left box has no mask source. The right box sets <code>-webkit-mask-box-image-source</code> to a gradient that fades from opaque to nearly clear, so a browser fades it out toward the right. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no source</span><div class="p2-maskbox" style="">MASK</div></div><div><span class="cap">source gradient</span><div class="p2-maskbox" style="-webkit-mask-box-image-source:linear-gradient(90deg,#000,rgba(0,0,0,0.1));-webkit-mask-box-image-slice:1 fill;">MASK</div></div></div></td>
       </tr>
     </tbody>
   </table>

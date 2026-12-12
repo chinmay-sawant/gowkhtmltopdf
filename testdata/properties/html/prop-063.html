@@ -115,11 +115,11 @@
       <tr>
         <td class="idx">311</td>
         <td class="prop"><code>glyph-orientation-vertical</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>glyph-orientation-vertical: 0deg</code> glyphs in vertical text stay upright instead of rotating sideways. The right strip is vertical writing with upright glyphs, while the left strip uses <code>glyph-orientation-vertical: auto</code> and turns Latin glyphs on their side. In print the right strip stacks the glyphs upright, but they sit too close and the g and the digits overlap each other.</td>
+        <td class="desc">In a browser, <code>glyph-orientation-vertical</code> on SVG text with <code>writing-mode="tb"</code> decides whether Latin letters stay upright (<code>0</code>) or lie on their side (<code>auto</code>). This engine does not lay SVG text out vertically and ignores the property, so both samples draw "Ag12" horizontally and look the same.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">auto</span><div style="writing-mode:vertical-rl;height:48px;font-size:9pt;line-height:14px;background:#eef2f8;padding:2px;glyph-orientation-vertical: auto;">Ag12</div></div>
-            <div><span class="cap">0deg upright</span><div style="writing-mode:vertical-rl;height:48px;font-size:9pt;line-height:14px;background:#eef2f8;padding:2px;glyph-orientation-vertical: 0deg;">Ag12</div></div>
+            <div><span class="cap">auto</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="30" writing-mode="tb" glyph-orientation-vertical="auto" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
+            <div><span class="cap">0deg upright</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="30" writing-mode="tb" glyph-orientation-vertical="0" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
           </div>
         </td>
       </tr>
