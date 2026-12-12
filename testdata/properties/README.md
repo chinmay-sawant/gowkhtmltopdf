@@ -181,3 +181,11 @@ Demos rebuilt so the pair differs in print:
 Descriptions rewritten with a "Print note:" sentence (the demo cannot show a difference in a PDF, or the engine does not apply the property): rows 30, 31, 62 to 64, 134, 158 to 161, 169, 170, 175, 177, 193, 206, 207, 218, 254, 273, 275, 280, 307, 308, 356, 357, 359, 360, 363, 364, 365, 375, 432, 479, 480, 483 to 485, 529, 532, 610, 613, 615 to 619, 625 and 527. Rows 183 and 187 were mislabelled: the inset rule really is shorter, and the text now says so.
 
 Rows 159 to 161, 375, 432 and 610 need a real page edge. The engine did not break boxes inside multi-column boxes in a probe (`break-inside`, `break-before: column` made oversized or unchanged columns), so no in-cell demo was possible. Orphans and widows are parsed but not applied.
+
+### 50-page visual validation pass
+
+All 50 repackaged PNGs (all 625 rows) were inspected side by side against their property names and descriptions, and 34 discrepancies across 19 files were fixed:
+
+- Updated stale descriptions from before radial-gradient and `border-boundary` engine fixes (rows 3, 33, 36, 38, 42, 45 to 52, 91, 99, 258 to 260, 395, 523, 527).
+- Fixed swapped `flow-into` / `flow-from` wording (row 279) and added print notes where print differs from browser output (rows 153, 367).
+- Fixed visual overlap, clipping, and framing defects: `block-ellipsis` right padding (row 55), `bookmark-label` / `font-variant-numeric` / `ruby-merge` description wrapping (rows 62, 302, 505), `box-shadow-inset` caption clearance (row 153), `column-rule-visibility-items` stacked layout and padding (row 189), `mask-border-outset` top clearance (row 391), `object-fit` frame width (row 421), `offset-position` horizontal padding (row 428), `tab-size` sample length (row 554), and `text-wrap-mode` overflow visibility (row 595).

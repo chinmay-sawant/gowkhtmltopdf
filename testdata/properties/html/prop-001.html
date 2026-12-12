@@ -182,7 +182,7 @@
       <tr>
         <td class="idx">3</td>
         <td class="prop"><code>-webkit-background-origin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-background-origin: border-box</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The dot pattern start point does not show, so the origin difference does not show.</td>
+        <td class="desc">With <code>-webkit-background-origin: border-box</code> the blue dot pattern starts from the outer dashed border edge, while <code>padding-box</code> starts it inside the border. In print the dot grid start offset visibly shifts between the two boxes.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">border-box</span><div class="dots" style="-webkit-background-origin:border-box;background-origin:border-box;">Origin</div></div>

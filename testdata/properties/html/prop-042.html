@@ -205,7 +205,7 @@
       <tr>
         <td class="idx">523</td>
         <td class="prop"><code>shape-image-threshold</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both floats take their wrap shape from a gradient that fades from opaque to clear. A browser cuts the shape where the alpha passes <code>shape-image-threshold</code>, so at 0.1 the text hugs most of the float and at 0.9 it slips in close to the left. This engine treats a gradient shape as the full float rectangle and ignores the threshold, so both wraps look the same.</td>
+        <td class="desc">Both floats take their wrap shape from a gradient that fades from opaque to clear. A browser cuts the shape where the alpha passes <code>shape-image-threshold</code>, so at 0.1 the text hugs most of the float and at 0.9 it slips in close to the left. Print note: the engine ignores the gradient shape and threshold here, falling back to the float's circle shape so both wraps look the same.</td>
         <td class="effect"><div class="pair"><div><span class="cap">threshold 0.1</span><div class="p105-wrap"><div class="p105-float" style="shape-outside:linear-gradient(90deg,#000 0,transparent 100%);shape-image-threshold:0.1;"></div>Text wraps around the shape beside it here.</div></div><div><span class="cap">threshold 0.9</span><div class="p105-wrap"><div class="p105-float" style="shape-outside:linear-gradient(90deg,#000 0,transparent 100%);shape-image-threshold:0.9;"></div>Text wraps around the shape beside it here.</div></div></div></td>
       </tr>
       <tr>
@@ -239,7 +239,7 @@
       <tr>
         <td class="idx">527</td>
         <td class="prop"><code>shape-padding</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>shape-padding: 6px</code> is meant to shrink the usable space inside a <code>shape-outside</code> shape by 6px, so text sits further from the curve. Print note: the engine wraps text around the float's plain box and does not follow the circle, so the 6px and 0px boxes look the same. The demo is valid and shows what the engine does today.</td>
+        <td class="desc"><code>shape-padding: 6px</code> is meant to shrink the usable space inside a <code>shape-outside</code> shape by 6px, so text sits further from the curve. Print note: the text follows the circle in both boxes and the engine does not apply shape-padding here, so the 6px and 0px boxes look the same. The demo is valid and shows what the engine does today.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">6px</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);shape-padding:6px;"></div>Text wraps around the round shape beside it here.</div></div>

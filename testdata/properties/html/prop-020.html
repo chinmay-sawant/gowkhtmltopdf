@@ -266,7 +266,7 @@
       <tr>
         <td class="idx">258</td>
         <td class="prop"><code>fill-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-origin: border-box</code> on a box, the fill pattern should be placed from the outer border edge. With <code>fill-origin: padding-box</code> it should be placed from inside the border. In print here both boxes are identical solid dark-blue blocks with no dot pattern at all. The border-box and padding-box boxes look the same, so fill-origin has no visible effect here.</td>
+        <td class="desc">With <code>fill-origin: border-box</code> on a box, the fill pattern should be placed from the outer border edge. With <code>fill-origin: padding-box</code> it should be placed from inside the border. In print both boxes show the blue dot pattern and the start point visibly shifts between border-box and padding-box (driven by <code>background-origin</code> alongside <code>fill-origin</code>).</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">border-box</span><div class="p052-dots" style="fill-origin:border-box;background-origin:border-box;">Origin</div></div>
@@ -277,7 +277,7 @@
       <tr>
         <td class="idx">259</td>
         <td class="prop"><code>fill-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-position: right center</code> on a box, the fill picture should be placed at the right side instead of the left. In print the dot paints as an orange square at the left edge of the left box and at the right edge of the right box, so the position shows.</td>
+        <td class="desc">With <code>fill-position: right center</code> on a box, the fill picture should be placed at the right side instead of the left. In print the orange circle sits at the left edge of the left box and at the right edge of the right box, so the position shows.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">left center</span><div class="p052-blob" style="fill-position:left center;background-position:left center;">Dot</div></div>
@@ -288,7 +288,7 @@
       <tr>
         <td class="idx">260</td>
         <td class="prop"><code>fill-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-repeat: no-repeat</code> on a box, the fill picture should be drawn once and should not tile across the box. With <code>fill-repeat: repeat</code> it should tile everywhere. In print the no-repeat box shows one orange square and the repeat box fills solid orange, so the repeat difference shows.</td>
+        <td class="desc">With <code>fill-repeat: no-repeat</code> on a box, the fill picture should be drawn once and should not tile across the box. With <code>fill-repeat: repeat</code> it should tile everywhere. In print the no-repeat box shows one orange circle and the repeat box tiles a grid of orange circles across the box.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">no-repeat</span><div class="p052-blob" style="fill-repeat:no-repeat;background-repeat:no-repeat;">Once</div></div>
