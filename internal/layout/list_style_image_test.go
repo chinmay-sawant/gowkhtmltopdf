@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,funlen,paralleltest,err113 // list-style-image probes
+//nolint:wsl,funlen,paralleltest,err113 // list-style-image probes
 package layout
 
 import (
@@ -16,7 +16,7 @@ func TestListStyleImage(t *testing.T) {
 	t.Run("paints", testListStyleImagePaints)
 	t.Run("missingFallsBack", testListStyleImageMissingFallsBack)
 	t.Run("noneClears", testListStyleImageNoneClears)
-	t.Run("position", testListStyleImagePosition)
+	t.Run(propPosition, testListStyleImagePosition)
 	t.Run("layout", testListStyleImageLayout)
 }
 

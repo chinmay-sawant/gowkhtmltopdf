@@ -17,6 +17,7 @@ const (
 
 func containTexts(ops *pdf.PageOps) []string {
 	out := make([]string, 0, len(ops.Texts))
+
 	for _, run := range ops.Texts {
 		out = append(out, run.Text)
 	}
@@ -416,6 +417,7 @@ func TestPrintContainerNesting(t *testing.T) {
 	// outer one: outer 300pt wide, inner 100pt wide.
 	rules := ".o{width:300pt;container:outer / inline-size}.i{width:100pt;container:inner / inline-size}" +
 		"p{background:red;height:10pt;margin:0}"
+
 	body := "<div class=o><div class=i><p></p></div></div>"
 
 	for _, testCase := range []struct {

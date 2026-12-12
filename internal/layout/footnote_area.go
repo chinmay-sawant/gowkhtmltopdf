@@ -124,7 +124,9 @@ func footnotePrecedingOp(res *Result, opStart int, mask []bool) int {
 // footnoteAreaPage returns the page a candidate's note collects on:
 // the policy destination page for block-policy group members, else
 // the call page (page of the nearest preceding body op).
-func footnoteAreaPage(res *Result, cand *footnoteAreaCandidate, mask []bool, contentH float64, inBlockGroup bool) (int, bool) {
+func footnoteAreaPage(
+	res *Result, cand *footnoteAreaCandidate, mask []bool, contentH float64, inBlockGroup bool,
+) (int, bool) {
 	if inBlockGroup || cand.opStart <= 0 {
 		return checkedFlowPageOfY(cand.minY, contentH)
 	}
@@ -142,6 +144,8 @@ func footnoteAreaPage(res *Result, cand *footnoteAreaCandidate, mask []bool, con
 // at the page bottom and appends the separator line op. Separator ops
 // append at the end of the display list so existing box op ranges
 // stay valid; paint order inside the reserved strip is unaffected.
+//
+//nolint:gocognit,gocyclo,cyclop,funlen // placeFootnoteAreaPage keeps its nested guards with the steps they protect
 func placeFootnoteAreaPage(res *Result, pageItems []*footnoteAreaCandidate, page int, contentH float64, mask []bool) {
 	totalH := footnoteSepSpace
 
@@ -159,6 +163,7 @@ func placeFootnoteAreaPage(res *Result, pageItems []*footnoteAreaCandidate, page
 
 	pageTop := float64(page) * contentH
 	areaTop := float64(page+1)*contentH - totalH
+
 	if areaTop < pageTop {
 		return
 	}
@@ -267,6 +272,8 @@ func placeFootnoteAreaPage(res *Result, pageItems []*footnoteAreaCandidate, page
 // pages and policy destinations are already settled. Candidates are
 // processed in document order; each page group is recomputed live
 // because an earlier page's reservation shifts later flow down.
+//
+//nolint:gocognit,cyclop,funlen // applyFootnoteAreas keeps its nested guards with the steps they protect
 func applyFootnoteAreas(res *Result, items []footnoteItem, contentH float64) {
 	if res == nil || contentH <= 0 || len(items) == 0 {
 		return
@@ -285,7 +292,7 @@ func applyFootnoteAreas(res *Result, items []footnoteItem, contentH float64) {
 		}
 	}
 
-	var cands []*footnoteAreaCandidate
+	cands := make([]*footnoteAreaCandidate, 0, len(items))
 
 	for idx, item := range items {
 		isBlock := item.display == footnoteDisplayBlock
@@ -299,6 +306,7 @@ func applyFootnoteAreas(res *Result, items []footnoteItem, contentH float64) {
 			lineY := res.Ops[start].Y
 			lineEnd := sameLinePredecessorEnd(res, start, lineY)
 			fitsInline := lineEnd > item.box.x+1e-9 && lineEnd+item.box.w <= res.Width+1e-9
+
 			if fitsInline {
 				continue // compact inline: verified in-flow placement, no area
 			}
@@ -317,7 +325,7 @@ func applyFootnoteAreas(res *Result, items []footnoteItem, contentH float64) {
 
 		cands = append(cands, &footnoteAreaCandidate{
 			item: item, itemIdx: idx, minY: minY,
-			height: maxBottom - minY, opStart: start, opEnd: end,
+			height: maxBottom - minY, opStart: start, opEnd: end, done: false,
 		})
 	}
 

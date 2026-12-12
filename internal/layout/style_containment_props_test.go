@@ -34,21 +34,21 @@ func TestApplyContainmentPropsParsing(t *testing.T) {
 			},
 		},
 		{
-			name: "contain-strict", prop: "contain", value: "strict", wantOK: true,
+			name: "contain-strict", prop: "contain", value: containValueStrict, wantOK: true,
 			check: func(t *testing.T, st ResolvedStyle) {
 				t.Helper()
 
-				if st.Contain != "strict" {
+				if st.Contain != containValueStrict {
 					t.Errorf("Contain = %q, want strict", st.Contain)
 				}
 			},
 		},
 		{
-			name: "contain-content", prop: "contain", value: "content", wantOK: true,
+			name: "contain-content", prop: "contain", value: fieldSizingContent, wantOK: true,
 			check: func(t *testing.T, st ResolvedStyle) {
 				t.Helper()
 
-				if st.Contain != "content" {
+				if st.Contain != fieldSizingContent {
 					t.Errorf("Contain = %q, want content", st.Contain)
 				}
 			},
@@ -215,11 +215,11 @@ func TestApplyContainmentPropsParsing(t *testing.T) {
 			value: "10pt 20pt", wantOK: false,
 		},
 		{
-			name: "content-visibility-visible", prop: "content-visibility", value: "visible", wantOK: true,
+			name: "content-visibility-visible", prop: "content-visibility", value: contentVisibilityVisible, wantOK: true,
 			check: func(t *testing.T, st ResolvedStyle) {
 				t.Helper()
 
-				if st.ContentVisibility != "visible" {
+				if st.ContentVisibility != contentVisibilityVisible {
 					t.Errorf("ContentVisibility = %q, want visible", st.ContentVisibility)
 				}
 			},
@@ -244,7 +244,7 @@ func TestApplyContainmentPropsParsing(t *testing.T) {
 				}
 			},
 		},
-		{name: "content-visibility-invalid-rejected", prop: "content-visibility", value: "collapse", wantOK: false},
+		{name: "content-visibility-invalid-rejected", prop: "content-visibility", value: namedFlowKeywordCollapse, wantOK: false},
 		{name: "unrelated-prop-rejected", prop: "contain-foo", value: "size", wantOK: false},
 	}
 
@@ -273,12 +273,12 @@ func TestApplyContainmentPropsParsing(t *testing.T) {
 func TestContainmentKeywordHelpers(t *testing.T) {
 	t.Parallel()
 
-	strict := ResolvedStyle{Contain: "strict"}
+	strict := ResolvedStyle{Contain: containValueStrict}
 	if !containsSize(strict) || !containsLayout(strict) || !containsPaint(strict) {
 		t.Fatalf("strict must expand to size layout paint style: %+v", strict)
 	}
 
-	content := ResolvedStyle{Contain: "content"}
+	content := ResolvedStyle{Contain: fieldSizingContent}
 	if containsSize(content) || !containsLayout(content) || !containsPaint(content) {
 		t.Fatalf("content must expand to layout paint style: %+v", content)
 	}

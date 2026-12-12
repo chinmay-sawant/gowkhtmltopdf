@@ -85,15 +85,15 @@ func rotateZ3D(deg float64) matrix3D {
 	}
 }
 
-func rotate3DAxis(ax, ay, az, deg float64) matrix3D {
+func rotate3DAxis(axisX, axisY, axisZ, deg float64) matrix3D {
 	rad := deg * math.Pi / degreesInHalfCircle
 	cosV, sinV := math.Cos(rad), math.Sin(rad)
 	oneMinus := 1 - cosV
 
 	return matrix3D{
-		cosV + ax*ax*oneMinus, ax*ay*oneMinus - az*sinV, ax*az*oneMinus + ay*sinV, 0,
-		ay*ax*oneMinus + az*sinV, cosV + ay*ay*oneMinus, ay*az*oneMinus - ax*sinV, 0,
-		az*ax*oneMinus - ay*sinV, az*ay*oneMinus + ax*sinV, cosV + az*az*oneMinus, 0,
+		cosV + axisX*axisX*oneMinus, axisX*axisY*oneMinus - axisZ*sinV, axisX*axisZ*oneMinus + axisY*sinV, 0,
+		axisY*axisX*oneMinus + axisZ*sinV, cosV + axisY*axisY*oneMinus, axisY*axisZ*oneMinus - axisX*sinV, 0,
+		axisZ*axisX*oneMinus - axisY*sinV, axisZ*axisY*oneMinus + axisX*sinV, cosV + axisZ*axisZ*oneMinus, 0,
 		0, 0, 0, 1,
 	}
 }
@@ -146,6 +146,8 @@ func finite3D(mat matrix3D) bool {
 // dist > 0 applies the perspective divide dist/(dist-z) about the vanishing
 // point; dist <= 0 is orthographic. The divide denominator is clamped so a
 // point on or behind the camera stays finite (bounded singular transforms).
+//
+//nolint:cyclop // flatten3D keeps its decision branches together
 func (mat matrix3D) flatten3D(vanishX, vanishY, dist float64) (Matrix2D, float64) {
 	facing := mat[10]
 	if !finite3D(mat) || math.IsNaN(vanishX) || math.IsNaN(vanishY) || math.IsInf(vanishX, 0) || math.IsInf(vanishY, 0) {
@@ -171,7 +173,7 @@ func (mat matrix3D) flatten3D(vanishX, vanishY, dist float64) (Matrix2D, float64
 	ox, oy := project(0, 0, 0)
 	xx, xy := project(1, 0, 0)
 	yx, yy := project(0, 1, 0)
-	baked := Matrix2D{A: xx - ox, B: xy - oy, C: yx - ox, D: yy - oy, E: ox, F: oy} //nolint:exhaustruct // all fields set
+	baked := Matrix2D{A: xx - ox, B: xy - oy, C: yx - ox, D: yy - oy, E: ox, F: oy}
 
 	for _, val := range [6]float64{baked.A, baked.B, baked.C, baked.D, baked.E, baked.F} {
 		if math.IsNaN(val) || math.IsInf(val, 0) {
@@ -194,6 +196,8 @@ func (mat matrix3D) selfPerspectiveDist() float64 {
 
 // parse3DFunc parses one pure-3D transform function (rotateX/Y/Z, rotate3d,
 // translateZ, scaleZ, perspective(), matrix3d).
+//
+//nolint:gocognit,gocyclo,cyclop,funlen // parse3DFunc keeps its nested guards with the steps they protect
 func parse3DFunc(name, args string, fontSize float64) (matrix3D, bool) {
 	parts := splitTransformArgs(args)
 
@@ -248,13 +252,13 @@ func parse3DFunc(name, args string, fontSize float64) (matrix3D, bool) {
 			return matrix3D{}, false
 		}
 
-		pt, _, isPct, ok := parseTransformLength(parts[0], fontSize)
+		lengthPt, _, isPct, ok := parseTransformLength(parts[0], fontSize)
 
 		if !ok || isPct {
 			return matrix3D{}, false
 		}
 
-		return translateZ3D(pt), true
+		return translateZ3D(lengthPt), true
 	case "scalez":
 		if len(parts) != 1 {
 			return matrix3D{}, false
@@ -272,13 +276,13 @@ func parse3DFunc(name, args string, fontSize float64) (matrix3D, bool) {
 			return matrix3D{}, false
 		}
 
-		pt, _, isPct, ok := parseTransformLength(parts[0], fontSize)
+		lengthPt, _, isPct, ok := parseTransformLength(parts[0], fontSize)
 
-		if !ok || isPct || pt <= 0 {
+		if !ok || isPct || lengthPt <= 0 {
 			return matrix3D{}, false
 		}
 
-		return perspective3D(pt), true
+		return perspective3D(lengthPt), true
 	case "matrix3d":
 		if len(parts) != matrix3DArgCount {
 			return matrix3D{}, false
@@ -388,7 +392,7 @@ func IsValidTransformStyleValue(value string) bool {
 // IsValidBackfaceVisibilityValue reports whether value is visible or hidden.
 func IsValidBackfaceVisibilityValue(value string) bool {
 	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "visible", "hidden":
+	case contentVisibilityVisible, "hidden":
 		return true
 	default:
 		return false

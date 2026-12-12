@@ -48,6 +48,8 @@ const (
 	svgMaskModeLuminance  = "luminance"
 	svgMaskModeMatch      = "match-source"
 	svgMaskMaxSide        = 4096
+	svgMaskDefsTag        = "defs"
+	svgMaskLinearRGB      = "linearrgb"
 	svgMaskChannelMax     = 255.0
 	svgMaskOpaqueChannel  = 255
 	luminanceCoefficientR = 0.2126
@@ -164,7 +166,7 @@ func prepareSVGMaskRaster(data []byte, maskID string, width, height int, mode st
 		return svgMaskRasterInput{}, err
 	}
 
-	return svgMaskRasterInput{ //nolint:exhaustruct // fully populated record
+	return svgMaskRasterInput{
 		source:     rasterSource,
 		mode:       effectiveMode,
 		colorSpace: svgMaskColorSpace(mask),
@@ -263,7 +265,7 @@ func readSVGMaskElement(decoder *xml.Decoder, start xml.StartElement, depth int)
 				return nil, err
 			}
 
-			element.children = append(element.children, svgMaskPart{element: child})
+			element.children = append(element.children, svgMaskPart{element: child, token: nil})
 		case xml.EndElement:
 			if item.Name != start.Name {
 				return nil, errSVGMaskBadStructure
@@ -271,7 +273,7 @@ func readSVGMaskElement(decoder *xml.Decoder, start xml.StartElement, depth int)
 
 			return element, nil
 		default:
-			element.children = append(element.children, svgMaskPart{token: token})
+			element.children = append(element.children, svgMaskPart{element: nil, token: token})
 		}
 	}
 }
@@ -319,12 +321,12 @@ func svgMaskRasterSource(root, mask *svgMaskElement, width, height int) ([]byte,
 		}
 
 		switch part.element.start.Name.Local {
-		case "defs", "style":
+		case svgMaskDefsTag, ftailStyleName:
 			rootCopy.children = append(rootCopy.children, part)
 		}
 	}
 
-	rootCopy.children = append(rootCopy.children, svgMaskPart{element: svgMaskGroup(mask)})
+	rootCopy.children = append(rootCopy.children, svgMaskPart{element: svgMaskGroup(mask), token: nil})
 
 	var output bytes.Buffer
 
@@ -410,7 +412,7 @@ func setSVGMaskAttribute(element *xml.StartElement, name, value string) {
 	}
 
 	element.Attr = append(element.Attr, xml.Attr{
-		Name:  xml.Name{Local: name},
+		Name:  xml.Name{Space: "", Local: name},
 		Value: value,
 	})
 }
@@ -434,8 +436,8 @@ func svgMaskMode(mask *svgMaskElement, requested string) (string, error) {
 }
 
 func svgMaskColorSpace(mask *svgMaskElement) string {
-	if strings.EqualFold(strings.TrimSpace(svgMaskProperty(mask, "color-interpolation")), "linearrgb") {
-		return "linearrgb"
+	if strings.EqualFold(strings.TrimSpace(svgMaskProperty(mask, "color-interpolation")), svgMaskLinearRGB) {
+		return svgMaskLinearRGB
 	}
 
 	return "srgb"
@@ -447,7 +449,7 @@ func svgMaskColorSpace(mask *svgMaskElement) string {
 func svgMaskProperty(mask *svgMaskElement, property string) string {
 	value := svgMaskAttribute(mask, property)
 
-	for _, declaration := range strings.Split(svgMaskAttribute(mask, "style"), ";") {
+	for _, declaration := range strings.Split(svgMaskAttribute(mask, ftailStyleName), ";") {
 		name, item, ok := strings.Cut(declaration, ":")
 		if ok && strings.EqualFold(strings.TrimSpace(name), property) {
 			value = strings.TrimSpace(item)
@@ -498,7 +500,7 @@ func svgMaskPixelAlpha(pixel color.NRGBA, mode, colorSpace string) uint8 {
 	green := float64(pixel.G) / svgMaskChannelMax
 	blue := float64(pixel.B) / svgMaskChannelMax
 
-	if colorSpace == "linearrgb" {
+	if colorSpace == svgMaskLinearRGB {
 		red = svgSrgbToLinear(red)
 		green = svgSrgbToLinear(green)
 		blue = svgSrgbToLinear(blue)

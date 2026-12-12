@@ -11,24 +11,25 @@ import "testing"
 // PDF image writer together. SVG bodies are 60x60 unless noted, and
 // probe fractions are of the SVG raster.
 
+// svgFillTailAssertTiledFlips pins the untiled control blue-dominant
+// and the tiled result red-dominant at the probe.
+func svgFillTailAssertTiledFlips(t *testing.T, controlBody, tiledBody, rules string, fracX, fracY float64,
+	what string) {
+	t.Helper()
+
+	control, _ := ftPixel(t, ftPDF(t, "", controlBody), fracX, fracY)
+	if int(control[2]) <= int(control[0]) {
+		t.Fatalf("%s control: got %v, want blue-dominant", what, control)
+	}
+
+	tiled, _ := ftPixel(t, ftPDF(t, rules, tiledBody), fracX, fracY)
+	if int(tiled[0]) <= int(tiled[2]) {
+		t.Errorf("%s tiled: got %v, want red-dominant", what, tiled)
+	}
+}
+
 func TestPrintSVGFillTailFillImageShapes(t *testing.T) {
 	t.Parallel()
-
-	// Untriggered assertion helper for the common pattern: untiled
-	// control is blue-dominant at the probe, tiled is red-dominant.
-	assertTiledFlips := func(t *testing.T, controlBody, tiledBody, rules string, fracX, fracY float64, what string) {
-		t.Helper()
-
-		control, _ := ftPixel(t, ftPDF(t, "", controlBody), fracX, fracY)
-		if int(control[2]) <= int(control[0]) {
-			t.Fatalf("%s control: got %v, want blue-dominant", what, control)
-		}
-
-		tiled, _ := ftPixel(t, ftPDF(t, rules, tiledBody), fracX, fracY)
-		if int(tiled[0]) <= int(tiled[2]) {
-			t.Errorf("%s tiled: got %v, want red-dominant", what, tiled)
-		}
-	}
 
 	t.Run("circle tiling via CSS fill-image", func(t *testing.T) {
 		t.Parallel()
@@ -39,7 +40,7 @@ func TestPrintSVGFillTailFillImageShapes(t *testing.T) {
 
 		// Probe x=47: untiled fraction 45/56 (blue), tile local
 		// fraction 5/20 in the tile starting at x=42 (red).
-		assertTiledFlips(t, controlBody, tiledBody,
+		svgFillTailAssertTiledFlips(t, controlBody, tiledBody,
 			"circle{fill-image:url(#g);fill-size:20px 60px;fill-repeat:repeat}",
 			0.783, 0.5, "circle")
 	})
@@ -49,10 +50,11 @@ func TestPrintSVGFillTailFillImageShapes(t *testing.T) {
 
 		controlBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<ellipse cx="30" cy="30" rx="28" ry="18" fill="url(#g)"/></svg>`
+
 		tiledBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<ellipse cx="30" cy="30" rx="28" ry="18" fill="url(#g)" fill-size="20px 36px" fill-repeat="repeat"/></svg>`
 
-		assertTiledFlips(t, controlBody, tiledBody, "", 0.783, 0.5, "ellipse")
+		svgFillTailAssertTiledFlips(t, controlBody, tiledBody, "", 0.783, 0.5, "ellipse")
 	})
 
 	t.Run("polygon tiling", func(t *testing.T) {
@@ -60,25 +62,36 @@ func TestPrintSVGFillTailFillImageShapes(t *testing.T) {
 
 		controlBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<polygon points="30,4 56,52 4,52" fill="url(#g)"/></svg>`
+
 		tiledBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<polygon points="30,4 56,52 4,52" fill="url(#g)" fill-size="16px 48px" fill-repeat="repeat"/></svg>`
 
 		// Probe (41,37) is inside the triangle. Untiled fraction
 		// 37/52 (blue); tile starting at x=36 gives local 5/16 (red).
-		assertTiledFlips(t, controlBody, tiledBody, "", 0.683, 0.617, "polygon")
+		svgFillTailAssertTiledFlips(t, controlBody, tiledBody, "", 0.683, 0.617, "polygon")
 	})
+
+	svgFillTailCheckShapesTail(t)
+}
+
+// svgFillTailCheckShapesTail pins rounded-rect, stroked-rect and
+// malformed fill-image tiling.
+func svgFillTailCheckShapesTail(t *testing.T) {
+	t.Helper()
 
 	t.Run("rounded rect tiling", func(t *testing.T) {
 		t.Parallel()
 
 		controlBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<rect x="6" y="10" width="48" height="40" rx="10" ry="10" fill="url(#g)"/></svg>`
+
 		tiledBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
-			`<rect x="6" y="10" width="48" height="40" rx="10" ry="10" fill="url(#g)" fill-size="16px 40px" fill-repeat="repeat"/></svg>`
+			`<rect x="6" y="10" width="48" height="40" rx="10" ry="10" fill="url(#g)" fill-size="16px 40px" fill-repeat="rep` +
+			`eat"/></svg>`
 
 		// Probe (44,30): untiled 38/48 (blue), tile from x=38 local
 		// 6/16 red-dominant, away from the rounded corners.
-		assertTiledFlips(t, controlBody, tiledBody, "", 0.733, 0.5, "rounded rect")
+		svgFillTailAssertTiledFlips(t, controlBody, tiledBody, "", 0.733, 0.5, "rounded rect")
 	})
 
 	t.Run("stroked rect tiling keeps the stroke", func(t *testing.T) {
@@ -86,12 +99,14 @@ func TestPrintSVGFillTailFillImageShapes(t *testing.T) {
 
 		controlBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<rect x="10" y="10" width="40" height="40" fill="url(#g)" stroke="#000000" stroke-width="6"/></svg>`
+
 		tiledBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
-			`<rect x="10" y="10" width="40" height="40" fill="url(#g)" stroke="#000000" stroke-width="6" fill-size="20px 40px" fill-repeat="repeat" fill-origin="fill-box"/></svg>`
+			`<rect x="10" y="10" width="40" height="40" fill="url(#g)" stroke="#000000" stroke-width="6" fill-size="20px 40p` +
+			`x" fill-repeat="repeat" fill-origin="fill-box"/></svg>`
 
 		// Probe (37,30): untiled 27/40 (blue), tile from x=30 local
 		// 7/20 (red).
-		assertTiledFlips(t, controlBody, tiledBody, "", 0.617, 0.5, "stroked rect")
+		svgFillTailAssertTiledFlips(t, controlBody, tiledBody, "", 0.617, 0.5, "stroked rect")
 
 		// The left stroke band at (11,30) repainted over the tiles
 		// stays near black.
@@ -101,15 +116,25 @@ func TestPrintSVGFillTailFillImageShapes(t *testing.T) {
 		}
 	})
 
+	svgFillTailCheckShapesMalformed(t)
+}
+
+// svgFillTailCheckShapesMalformed pins malformed and default
+// fill-image cases keeping the authored paint.
+func svgFillTailCheckShapesMalformed(t *testing.T) {
+	t.Helper()
+
 	t.Run("malformed and default cases keep the authored paint", func(t *testing.T) {
 		t.Parallel()
 
 		controlBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<circle cx="30" cy="30" r="28" fill="url(#g)"/></svg>`
+
 		control, _ := ftPixel(t, ftPDF(t, "", controlBody), 0.783, 0.5)
 
 		bogusBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<circle cx="30" cy="30" r="28" fill="url(#g)" fill-size="bogus" fill-repeat="repeat"/></svg>`
+
 		bogus, _ := ftPixel(t, ftPDF(t, "", bogusBody), 0.783, 0.5)
 		if bogus != control {
 			t.Errorf("bogus fill-size: got %v, want control %v", bogus, control)
@@ -117,16 +142,20 @@ func TestPrintSVGFillTailFillImageShapes(t *testing.T) {
 
 		missingBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<circle cx="30" cy="30" r="28" fill="url(#nope)" fill-size="20px 60px" fill-repeat="repeat"/></svg>`
+
 		missingControlBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<circle cx="30" cy="30" r="28" fill="url(#nope)"/></svg>`
+
 		missing, _ := ftPixel(t, ftPDF(t, "", missingBody), 0.5, 0.5)
 		missingControl, _ := ftPixel(t, ftPDF(t, "", missingControlBody), 0.5, 0.5)
+
 		if missing != missingControl {
 			t.Errorf("missing gradient: got %v, want control %v", missing, missingControl)
 		}
 
 		colorBody := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
 			`<circle cx="30" cy="30" r="28" fill="#ff0000" fill-size="20px 60px" fill-repeat="repeat"/></svg>`
+
 		colored, _ := ftPixel(t, ftPDF(t, "", colorBody), 0.5, 0.5)
 		if !ftNear(colored, [3]byte{255, 0, 0}, 10) {
 			t.Errorf("color fill with tiling props: got %v, want red", colored)
@@ -181,8 +210,10 @@ func TestPrintSVGFillTailFillOriginMatchParent(t *testing.T) {
 	noOriginBody := `<svg width="100" height="100" viewBox="0 0 100 100">` + ftGradDefs +
 		`<rect x="20" y="0" width="60" height="100" fill="url(#g)" stroke="#000000" stroke-width="20" ` +
 		`fill-size="20px 100px" fill-repeat="repeat" fill-position="0 0"/></svg>`
+
 	inherited, _ := ftPixel(t, ftPDF(t,
 		"svg{fill-origin:stroke-box}rect{fill-origin:fill-box}", noOriginBody), 0.35, 0.5)
+
 	if int(inherited[2]) <= int(inherited[0]) {
 		t.Errorf("child fill-origin override: got %v, want blue-dominant fill-box", inherited)
 	}
@@ -217,6 +248,7 @@ func TestPrintSVGFillTailPointLightFalloff(t *testing.T) {
 		`<filter id="f"><feDiffuseLighting lighting-color="#ffffff" diffuseConstant="1">` +
 		`<feDistantLight azimuth="45" elevation="60"/></feDiffuseLighting></filter>` +
 		`<rect width="60" height="60" fill="#ffffff" filter="url(#f)"/></svg>`
+
 	dNear, _ := ftPixel(t, ftPDF(t, "", distantBody), 0.2, 0.2)
 	dFar, _ := ftPixel(t, ftPDF(t, "", distantBody), 0.8, 0.8)
 
@@ -274,6 +306,15 @@ func TestPrintSVGFillTailColorInterpolationFilters(t *testing.T) {
 		t.Errorf("default interpolation: got %v, want linear default %v", defPx, linearPx)
 	}
 
+	svgFillTailCheckColorFallback(t, body, srgbPx, linearPx)
+}
+
+// svgFillTailCheckColorFallback pins filter-element fallback,
+// primitive precedence, malformed preservation and the
+// authored-attribute and standalone raster paths.
+func svgFillTailCheckColorFallback(t *testing.T, body string, srgbPx, linearPx [3]byte) {
+	t.Helper()
+
 	// Filter-element fallback, then primitive wins over filter.
 	filterSRGB, _ := ftPixel(t, ftPDF(t, "filter{color-interpolation-filters:sRGB}", body), 0.5, 0.5)
 	if !ftNear(filterSRGB, srgbPx, 6) {
@@ -283,6 +324,7 @@ func TestPrintSVGFillTailColorInterpolationFilters(t *testing.T) {
 	primWins, _ := ftPixel(t, ftPDF(t,
 		"filter{color-interpolation-filters:sRGB}feDiffuseLighting{color-interpolation-filters:linearRGB}",
 		body), 0.5, 0.5)
+
 	if !ftNear(primWins, linearPx, 6) {
 		t.Errorf("primitive over filter: got %v, want linear %v", primWins, linearPx)
 	}
@@ -291,6 +333,7 @@ func TestPrintSVGFillTailColorInterpolationFilters(t *testing.T) {
 	malformed, _ := ftPixel(t, ftPDF(t,
 		"feDiffuseLighting{color-interpolation-filters:linearRGB;color-interpolation-filters:bogus}",
 		body), 0.5, 0.5)
+
 	if !ftNear(malformed, linearPx, 6) {
 		t.Errorf("malformed interpolation: got %v, want linear %v", malformed, linearPx)
 	}
@@ -300,6 +343,7 @@ func TestPrintSVGFillTailColorInterpolationFilters(t *testing.T) {
 		`<filter id="f"><feDiffuseLighting lighting-color="#c0392b" diffuseConstant="1" color-interpolation-filters="sRGB">` +
 		`<feDistantLight azimuth="45" elevation="45"/></feDiffuseLighting></filter>` +
 		`<rect width="60" height="60" fill="#ffffff" filter="url(#f)"/></svg>`
+
 	attrPx, _ := ftPixel(t, ftPDF(t, "", attrBody), 0.5, 0.5)
 	if !ftNear(attrPx, srgbPx, 6) {
 		t.Errorf("authored sRGB attribute: got %v, want sRGB %v", attrPx, srgbPx)
@@ -314,6 +358,7 @@ func TestPrintSVGFillTailColorInterpolationFilters(t *testing.T) {
 		`color-interpolation-filters="sRGB" style="color-interpolation-filters:linearRGB">` +
 		`<feDistantLight azimuth="45" elevation="45"/></feDiffuseLighting></filter>` +
 		`<rect width="60" height="60" fill="#ffffff" filter="url(#f)"/></svg>`
+
 	directPx, _ := ftPNGPixel(t, []byte(styleFirst), 0.5, 0.5)
 	if int(directPx[0]) < int(srgbPx[0])+12 {
 		t.Errorf("style-before-attribute: got %v, want linear well above sRGB %v", directPx, srgbPx)

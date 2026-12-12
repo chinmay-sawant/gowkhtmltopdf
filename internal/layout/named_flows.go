@@ -108,6 +108,7 @@ const (
 	namedFlowKeywordAttrPrefix   = "attr("
 	namedFlowKeywordDefault      = "default"
 	namedFlowMaxCopyIntoEntries  = 8
+	namedFlowMaxFlowIntoTokens   = 2
 	namedFlowEpsilon             = 1e-9
 )
 
@@ -367,15 +368,12 @@ func ParseFlowIntoValue(value string) (string, bool, bool) {
 	var toks [2]string
 
 	count := namedFlowTokens(value, toks[:])
-	if count == 0 || count > 2 {
+	if count == 0 || count > namedFlowMaxFlowIntoTokens {
 		return "", false, false
 	}
 
-	if count == 1 && namedFlowIsWide(toks[0]) {
-		return "", false, true
-	}
-
-	if count == 1 && strings.EqualFold(toks[0], namedFlowKeywordNone) {
+	if count == 1 && (namedFlowIsWide(toks[0]) ||
+		strings.EqualFold(toks[0], namedFlowKeywordNone)) {
 		return "", false, true
 	}
 
@@ -383,20 +381,27 @@ func ParseFlowIntoValue(value string) (string, bool, bool) {
 		return "", false, false
 	}
 
-	element := false
-
-	if count == 2 {
-		switch {
-		case strings.EqualFold(toks[1], namedFlowKeywordElement):
-			element = true
-		case strings.EqualFold(toks[1], namedFlowKeywordContent):
-			element = false
-		default:
-			return "", false, false
-		}
+	element, validKind := namedFlowIntoElement(count, toks[1])
+	if !validKind {
+		return "", false, false
 	}
 
 	return toks[0], element, true
+}
+
+func namedFlowIntoElement(count int, token string) (bool, bool) {
+	if count != namedFlowMaxFlowIntoTokens {
+		return false, true
+	}
+
+	switch {
+	case strings.EqualFold(token, namedFlowKeywordElement):
+		return true, true
+	case strings.EqualFold(token, namedFlowKeywordContent):
+		return false, true
+	default:
+		return false, false
+	}
 }
 
 // ParseFlowFromValue parses the flow-from value none |
@@ -519,6 +524,10 @@ func ParseWrapFlowValue(value string) (string, bool) {
 		return "", true
 	}
 
+	return namedFlowWrapFlowKeyword(trimmed)
+}
+
+func namedFlowWrapFlowKeyword(trimmed string) (string, bool) {
 	switch {
 	case strings.EqualFold(trimmed, namedFlowKeywordBoth):
 		return namedFlowKeywordBoth, true
@@ -565,49 +574,83 @@ func ParseWrapThroughValue(value string) (string, bool) {
 // keywords pass, matching the other family gates. Unknown properties
 // also pass.
 func ValidNamedFlowCascadeValue(prop, value string) bool {
+	if matched, valid := validNamedFlowCascadePrimary(prop, value); matched {
+		return valid
+	}
+
+	if matched, valid := validNamedFlowCascadeSecondary(prop, value); matched {
+		return valid
+	}
+
+	if matched, valid := validNamedFlowCascadeWrap(prop, value); matched {
+		return valid
+	}
+
+	return true
+}
+
+func namedFlowCascadeValid(ok bool, value string) bool {
+	return ok || containsVarFunc(value)
+}
+
+func validNamedFlowCascadePrimary(prop, value string) (bool, bool) {
 	switch prop {
 	case namedFlowBoxSnapProp:
 		_, ok := ParseBoxSnapValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
 	case namedFlowContinueProp:
 		_, ok := ParseContinueValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
 	case namedFlowCopyIntoProp:
 		_, ok := ParseCopyIntoValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
 	case namedFlowFlowFromProp:
 		_, ok := ParseFlowFromValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
+	default:
+		return false, false
+	}
+}
+
+func validNamedFlowCascadeSecondary(prop, value string) (bool, bool) {
+	switch prop {
 	case namedFlowFlowIntoProp:
 		_, _, ok := ParseFlowIntoValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
 	case namedFlowFlowToleranceProp:
 		_, ok := ParseFlowToleranceValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
 	case namedFlowRegionFragmentProp:
 		_, ok := ParseRegionFragmentValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
 	case namedFlowWrapAfterProp, namedFlowWrapBeforeProp, namedFlowWrapInsideProp:
 		_, ok := ParseWrapBreakValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
+	default:
+		return false, false
+	}
+}
+
+func validNamedFlowCascadeWrap(prop, value string) (bool, bool) {
+	switch prop {
 	case namedFlowWrapFlowProp:
 		_, ok := ParseWrapFlowValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
 	case namedFlowWrapThroughProp:
 		_, ok := ParseWrapThroughValue(value)
 
-		return ok || containsVarFunc(value)
+		return true, namedFlowCascadeValid(ok, value)
 	default:
-		return true
+		return false, false
 	}
 }
 
@@ -647,122 +690,117 @@ func applyNamedFlowProps(
 }
 
 func ApplyNamedFlowProps(store *NamedFlowStyle, prop, value string) bool {
+	if applyNamedFlowPropsPrimary(store, prop, value) {
+		return true
+	}
+
+	return applyNamedFlowPropsSecondary(store, prop, value)
+}
+
+func applyNamedFlowPropsPrimary(store *NamedFlowStyle, prop, value string) bool {
 	switch prop {
 	case namedFlowBoxSnapProp:
-		used, ok := ParseBoxSnapValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.BoxSnap = used
-		}
+		return applyStringNamedFlow(
+			store, ParseBoxSnapValue, value,
+			func(target *NamedFlowStyle, used string) { target.BoxSnap = used },
+		)
 	case namedFlowContinueProp:
-		used, ok := ParseContinueValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.Continue = used
-		}
+		return applyStringNamedFlow(
+			store, ParseContinueValue, value,
+			func(target *NamedFlowStyle, used string) { target.Continue = used },
+		)
 	case namedFlowCopyIntoProp:
-		used, ok := ParseCopyIntoValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.CopyInto = used
-		}
+		return applyStringNamedFlow(
+			store, ParseCopyIntoValue, value,
+			func(target *NamedFlowStyle, used string) { target.CopyInto = used },
+		)
 	case namedFlowFlowFromProp:
-		used, ok := ParseFlowFromValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.FlowFrom = used
-		}
+		return applyStringNamedFlow(
+			store, ParseFlowFromValue, value,
+			func(target *NamedFlowStyle, used string) { target.FlowFrom = used },
+		)
 	case namedFlowFlowIntoProp:
-		ident, element, ok := ParseFlowIntoValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.FlowInto = ident
-			store.FlowIntoKind = ""
-
-			if element {
-				store.FlowIntoKind = namedFlowKeywordElement
-			}
-		}
-	case namedFlowFlowToleranceProp:
-		used, ok := ParseFlowToleranceValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.FlowTolerance = used
-		}
-	case namedFlowRegionFragmentProp:
-		used, ok := ParseRegionFragmentValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.RegionFragment = used
-		}
-	case namedFlowWrapAfterProp:
-		used, ok := ParseWrapBreakValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.WrapAfter = used
-		}
-	case namedFlowWrapBeforeProp:
-		used, ok := ParseWrapBreakValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.WrapBefore = used
-		}
-	case namedFlowWrapInsideProp:
-		used, ok := ParseWrapBreakValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.WrapInside = used
-		}
-	case namedFlowWrapFlowProp:
-		used, ok := ParseWrapFlowValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.WrapFlow = used
-		}
-	case namedFlowWrapThroughProp:
-		used, ok := ParseWrapThroughValue(value)
-		if !ok {
-			return true
-		}
-
-		if store != nil {
-			store.WrapThrough = used
-		}
+		return applyFlowIntoNamedFlow(store, value)
 	default:
 		return false
+	}
+}
+
+func applyNamedFlowPropsSecondary(store *NamedFlowStyle, prop, value string) bool {
+	switch prop {
+	case namedFlowFlowToleranceProp:
+		return applyStringNamedFlow(
+			store, ParseFlowToleranceValue, value,
+			func(target *NamedFlowStyle, used string) { target.FlowTolerance = used },
+		)
+	case namedFlowRegionFragmentProp:
+		return applyStringNamedFlow(
+			store, ParseRegionFragmentValue, value,
+			func(target *NamedFlowStyle, used string) { target.RegionFragment = used },
+		)
+	case namedFlowWrapAfterProp:
+		return applyStringNamedFlow(
+			store, ParseWrapBreakValue, value,
+			func(target *NamedFlowStyle, used string) { target.WrapAfter = used },
+		)
+	case namedFlowWrapBeforeProp:
+		return applyStringNamedFlow(
+			store, ParseWrapBreakValue, value,
+			func(target *NamedFlowStyle, used string) { target.WrapBefore = used },
+		)
+	case namedFlowWrapInsideProp:
+		return applyStringNamedFlow(
+			store, ParseWrapBreakValue, value,
+			func(target *NamedFlowStyle, used string) { target.WrapInside = used },
+		)
+	case namedFlowWrapFlowProp:
+		return applyStringNamedFlow(
+			store, ParseWrapFlowValue, value,
+			func(target *NamedFlowStyle, used string) { target.WrapFlow = used },
+		)
+	case namedFlowWrapThroughProp:
+		return applyStringNamedFlow(
+			store, ParseWrapThroughValue, value,
+			func(target *NamedFlowStyle, used string) { target.WrapThrough = used },
+		)
+	default:
+		return false
+	}
+}
+
+func applyStringNamedFlow(
+	store *NamedFlowStyle,
+	parseNamedFlow func(string) (string, bool),
+	value string,
+	assignNamedFlow func(*NamedFlowStyle, string),
+) bool {
+	used, ok := parseNamedFlow(value)
+
+	if !ok {
+		return true
+	}
+
+	if store != nil {
+		assignNamedFlow(store, used)
+	}
+
+	return true
+}
+
+func applyFlowIntoNamedFlow(store *NamedFlowStyle, value string) bool {
+	ident, element, ok := ParseFlowIntoValue(value)
+
+	if !ok {
+		return true
+	}
+
+	if store != nil {
+		store.FlowInto = ident
+		store.FlowIntoKind = ""
+
+		if element {
+			store.FlowIntoKind = namedFlowKeywordElement
+		}
 	}
 
 	return true
@@ -841,7 +879,7 @@ func AppendNamedFlowCopies(dst []NamedFlowCopy, blocks []NamedFlowBlock) []Named
 			continue
 		}
 
-		for idx := 0; idx < count; idx++ {
+		for idx := range count {
 			dst = append(dst, NamedFlowCopy{
 				Block: block.ID, Name: entries[idx][0], Level: entries[idx][1],
 			})
@@ -885,7 +923,7 @@ func PlanNamedFlows(
 		usable = len(scratch)
 	}
 
-	for idx := 0; idx < usable; idx++ {
+	for idx := range usable {
 		if regions[idx].Height > 0 {
 			scratch[idx] = regions[idx].Height
 		} else {
@@ -908,90 +946,141 @@ func planNamedFlowBlock(
 		return dst
 	}
 
-	cur := -1
-
-	for idx := 0; idx < usable; idx++ {
-		if strings.EqualFold(regions[idx].Flow, block.Flow) {
-			cur = idx
-
-			break
-		}
+	walker := namedFlowBlockWalker{
+		dst:     dst,
+		scratch: scratch,
+		regions: regions,
+		usable:  usable,
+		block:   block,
+		plan:    plan,
+		cur:     namedFlowFirstRegion(regions, usable, block.Flow),
+		piece:   0,
+		remain:  block.Height,
+		steps:   0,
+		done:    false,
 	}
 
-	if cur < 0 {
+	if walker.cur < 0 {
 		plan.Dropped++
 
 		return dst
 	}
 
-	remain := block.Height
-	piece := 0
+	for !walker.done {
+		walker.step()
+	}
 
-	for steps := 0; ; {
-		// Completion must be checked before the cycle budget: the
-		// final return after placing the last piece is not a step, so
-		// exhausting the last visited region must not read as a cycle.
-		if remain <= namedFlowEpsilon {
-			return dst
-		}
+	return walker.dst
+}
 
-		steps++
-		if steps > usable {
-			plan.Cyclic = true
-			plan.Dropped++
+type namedFlowBlockWalker struct {
+	dst     []NamedFlowFragment
+	scratch []float64
+	regions []NamedFlowRegion
+	usable  int
+	block   NamedFlowBlock
+	plan    *NamedFlowPlan
+	cur     int
+	piece   int
+	remain  float64
+	steps   int
+	done    bool
+}
 
-			return dst
-		}
-
-		space := scratch[cur]
-		if !(space > 0) {
-			next := namedFlowSuccessor(regions, usable, cur)
-			if next < 0 {
-				plan.Dropped++
-
-				return dst
-			}
-
-			cur = next
-
-			continue
-		}
-
-		movesWhole := strings.EqualFold(regions[cur].Fragment, namedFlowKeywordBreak) &&
-			remain > space+namedFlowEpsilon
-
-		if movesWhole {
-			next := namedFlowSuccessor(regions, usable, cur)
-			if next >= 0 {
-				cur = next
-
-				continue
-			}
-		}
-
-		height := remain
-		if space < height {
-			height = space
-		}
-
-		dst = append(dst, NamedFlowFragment{
-			Block: block.ID, Piece: piece, Region: regions[cur].Name, Height: height,
-		})
-		piece++
-		scratch[cur] -= height
-		remain -= height
-
-		if remain > namedFlowEpsilon {
-			next := namedFlowSuccessor(regions, usable, cur)
-			if next < 0 {
-				plan.Dropped++
-
-				return dst
-			}
-
-			cur = next
+func namedFlowFirstRegion(regions []NamedFlowRegion, usable int, flow string) int {
+	for idx := range usable {
+		if strings.EqualFold(regions[idx].Flow, flow) {
+			return idx
 		}
 	}
+
+	return -1
+}
+
+func (walker *namedFlowBlockWalker) step() {
+	// Completion must be checked before the cycle budget: the
+	// final return after placing the last piece is not a step, so
+	// exhausting the last visited region must not read as a cycle.
+	if walker.remain <= namedFlowEpsilon {
+		walker.done = true
+
+		return
+	}
+
+	walker.steps++
+
+	if walker.steps > walker.usable {
+		walker.plan.Cyclic = true
+		walker.plan.Dropped++
+		walker.done = true
+
+		return
+	}
+
+	space := walker.scratch[walker.cur]
+
+	if !(space > 0) {
+		walker.advanceOrDrop()
+
+		return
+	}
+
+	if walker.moveWholeNext(space) {
+		return
+	}
+
+	walker.placePiece(space)
+
+	if walker.remain > namedFlowEpsilon {
+		walker.advanceOrDrop()
+	}
+}
+
+func (walker *namedFlowBlockWalker) advanceOrDrop() {
+	nextIdx := namedFlowSuccessor(walker.regions, walker.usable, walker.cur)
+
+	if nextIdx < 0 {
+		walker.plan.Dropped++
+		walker.done = true
+
+		return
+	}
+
+	walker.cur = nextIdx
+}
+
+func (walker *namedFlowBlockWalker) moveWholeNext(space float64) bool {
+	movesWhole := strings.EqualFold(walker.regions[walker.cur].Fragment, namedFlowKeywordBreak) &&
+		walker.remain > space+namedFlowEpsilon
+
+	if !movesWhole {
+		return false
+	}
+
+	nextIdx := namedFlowSuccessor(walker.regions, walker.usable, walker.cur)
+
+	if nextIdx < 0 {
+		return false
+	}
+
+	walker.cur = nextIdx
+
+	return true
+}
+
+func (walker *namedFlowBlockWalker) placePiece(space float64) {
+	pieceHeight := walker.remain
+
+	if space < pieceHeight {
+		pieceHeight = space
+	}
+
+	walker.dst = append(walker.dst, NamedFlowFragment{
+		Block: walker.block.ID, Piece: walker.piece, Region: walker.regions[walker.cur].Name, Height: pieceHeight,
+	})
+	walker.piece++
+	walker.scratch[walker.cur] -= pieceHeight
+	walker.remain -= pieceHeight
 }
 
 // namedFlowSuccessor returns the next region index after cur: the
@@ -999,7 +1088,7 @@ func planNamedFlowBlock(
 // with the same flow in slice order, else -1.
 func namedFlowSuccessor(regions []NamedFlowRegion, usable, cur int) int {
 	if regions[cur].Next != "" {
-		for idx := 0; idx < usable; idx++ {
+		for idx := range usable {
 			if strings.EqualFold(regions[idx].Name, regions[cur].Next) {
 				return idx
 			}

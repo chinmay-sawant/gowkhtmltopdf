@@ -7,6 +7,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const backgroundFixedSpacerBody = `<div style="height:210pt"></div><div class="t"></div>`
+
 // Row 100.1.2 background-attachment: fixed. Bounded model implemented in
 // internal/layout/background_fixed.go: the positioning area is the page
 // content box, the layer paints only on pages where the element has a
@@ -24,6 +26,7 @@ func bgFixedOps(t *testing.T, css string, body string) *pdf.PageOps {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:200pt 200pt;margin:0}body{margin:0}` +
 		css + `</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -76,7 +79,7 @@ func fixedTargetRule(t *testing.T, extra string) string {
 func TestPrintBackgroundAttachmentFixedPageTwoOffset(t *testing.T) {
 	t.Parallel()
 
-	body := `<div style="height:210pt"></div><div class="t"></div>`
+	body := backgroundFixedSpacerBody
 	rule := func(attachment string) string {
 		return `.t{margin-left:10pt}` + fixedTargetRule(t, "background-attachment:"+attachment)
 	}
@@ -113,12 +116,13 @@ func TestPrintBackgroundAttachmentFixedPageTwoOffset(t *testing.T) {
 func TestPrintBackgroundAttachmentFixedMalformedKeepsFixed(t *testing.T) {
 	t.Parallel()
 
-	body := `<div style="height:210pt"></div><div class="t"></div>`
+	body := backgroundFixedSpacerBody
 	base := `.t{margin-left:10pt}`
 
 	fixed := bgFixedOps(t, base+fixedTargetRule(t, "background-attachment:fixed"), body)
 	malformed := bgFixedOps(t, base+fixedTargetRule(t,
 		"background-attachment:fixed;background-attachment:bogus"), body)
+
 	scroll := bgFixedOps(t, base+fixedTargetRule(t, "background-attachment:scroll"), body)
 
 	if !slices.Equal(malformed.Images, fixed.Images) {
@@ -148,6 +152,7 @@ func TestPrintBackgroundAttachmentFixedMultiPage(t *testing.T) {
 			`;background-repeat:no-repeat;background-size:20pt 20pt;` +
 			`background-position:50% 50%;background-attachment:` + attachment + `}`
 	}
+
 	body := `<div class="t"></div>`
 
 	fixed := bgFixedOps(t, rule("fixed"), body)
@@ -176,7 +181,7 @@ func TestPrintBackgroundAttachmentFixedMultiPage(t *testing.T) {
 func TestPrintBackgroundAttachmentFixedPercentSize(t *testing.T) {
 	t.Parallel()
 
-	body := `<div style="height:210pt"></div><div class="t"></div>`
+	body := backgroundFixedSpacerBody
 	rule := func(attachment string) string {
 		return `.t{width:80pt;height:40pt;background-image:` + bgLayerURL(t) +
 			`;background-repeat:no-repeat;background-size:50% 50%;` +
@@ -208,6 +213,7 @@ func TestPrintBackgroundAttachmentFixedRepeatPhase(t *testing.T) {
 			`;background-repeat:repeat;background-size:20pt 20pt;` +
 			`background-position:50% 50%;background-attachment:` + attachment + `}`
 	}
+
 	body := `<div class="t"></div>`
 
 	fixed := bgFixedOps(t, rule("fixed"), body)

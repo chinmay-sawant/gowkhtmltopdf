@@ -4,37 +4,40 @@ package layout
 // parentheses, so a calc() or var() component containing spaces stays
 // one token. Gap shorthand values use it because their components may
 // be calc expressions such as calc(1.1rem * 0.6).
+//
+//nolint:cyclop // splitTopLevelWhitespace keeps its decision branches together
 func splitTopLevelWhitespace(value string) []string {
 	var parts []string
 
 	depth := 0
 	start := -1
 
-	for i := 0; i < len(value); i++ {
-		c := value[i]
+	for idx := range len(value) {
+		currByte := value[idx]
+
 		switch {
-		case c == '(':
+		case currByte == '(':
 			depth++
 
 			if start < 0 {
-				start = i
+				start = idx
 			}
-		case c == ')':
+		case currByte == ')':
 			if depth > 0 {
 				depth--
 			}
 
 			if start < 0 {
-				start = i
+				start = idx
 			}
-		case c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f':
+		case currByte == ' ' || currByte == '\t' || currByte == '\n' || currByte == '\r' || currByte == '\f':
 			if depth == 0 && start >= 0 {
-				parts = append(parts, value[start:i])
+				parts = append(parts, value[start:idx])
 				start = -1
 			}
 		default:
 			if start < 0 {
-				start = i
+				start = idx
 			}
 		}
 	}
@@ -49,11 +52,11 @@ func splitTopLevelWhitespace(value string) []string {
 // applyGapProps owns gap, row-gap, column-gap, and the legacy grid-* aliases.
 func applyGapProps(style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext) bool {
 	switch prop {
-	case gapKeyword, "grid-gap":
+	case gapKeyword, gridGapProperty:
 		return applyGapShorthand(style, value, fsize, ctx.viewportW)
-	case "row-gap", "grid-row-gap":
+	case rowGapProperty, gridRowGapProperty:
 		return applyRowGap(style, value, fsize, ctx.viewportW)
-	case "column-gap", "grid-column-gap":
+	case columnGapProperty, gridColumnGapProperty:
 		return applyColumnGap(style, value, fsize, ctx.viewportW)
 	default:
 		return false
@@ -76,18 +79,19 @@ func applyGapShorthand(style *ResolvedStyle, value string, fsize, viewportW floa
 	parts := splitTopLevelWhitespace(value)
 	switch len(parts) {
 	case 1:
-		v, isNormal, ok := parseGapComponent(parts[0], fsize, viewportW)
+		gapVal, isNormal, ok := parseGapComponent(parts[0], fsize, viewportW)
 		if !ok {
 			return true
 		}
 
-		style.Gap = v
-		style.RowGap = v
-		style.ColumnGap = v
+		style.Gap = gapVal
+		style.RowGap = gapVal
+		style.ColumnGap = gapVal
 		style.ColumnGapNormal = isNormal
 	case maxTwoValueArgs:
 		rowV, _, rowOK := parseGapComponent(parts[0], fsize, viewportW)
 		colV, colNormal, colOK := parseGapComponent(parts[1], fsize, viewportW)
+
 		if !rowOK || !colOK {
 			return true
 		}

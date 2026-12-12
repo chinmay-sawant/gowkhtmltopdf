@@ -10,6 +10,10 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	optimizeSpeedKeyword = "optimizespeed"
+)
+
 // Image adjustment support group: image-orientation, image-resolution,
 // object-view-box, object-fit, and object-position. Paint/sizing consumers
 // live in layout_images.go and object_fit.go; raster transforms live in
@@ -58,7 +62,7 @@ func applyImageAdjustProps(
 			style.ImageRendering = imageRenderingAuto
 		case "optimizequality":
 			style.ImageRendering = imageRenderingQuality
-		case "optimizespeed":
+		case optimizeSpeedKeyword:
 			style.ImageRendering = imageRenderingSpeed
 		}
 	case "image-orientation":
@@ -126,7 +130,7 @@ func validImageAdjustCascadeValue(prop, value string) bool {
 		return ok
 	case "image-rendering":
 		switch strings.ToLower(strings.TrimSpace(value)) {
-		case imageRenderingAuto, "optimizequality", "optimizespeed":
+		case imageRenderingAuto, "optimizequality", optimizeSpeedKeyword:
 			return true
 		}
 
@@ -417,7 +421,7 @@ func parseObjectViewBox(raw string) (string, bool) {
 		return canonicalInsetViewBox(args)
 	case "xywh", objectViewBoxRectShape:
 		return canonicalRectViewBox(name, args)
-	case listStyleCircle, "ellipse", "polygon":
+	case listStyleCircle, shapeEllipseKeyword, polygonKeyword:
 		return name + "(" + args + ")", true
 	default:
 		return "", false

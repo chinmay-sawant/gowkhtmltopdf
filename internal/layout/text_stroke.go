@@ -50,8 +50,16 @@ func setTextStrokeWidth(style *ResolvedStyle, value string, fsize float64) {
 // that is neither, or a repeated kind, rejects the whole value. It writes
 // nothing, so the cascade validator and the apply path share one grammar.
 func parseTextStrokeShorthand(value string, fsize float64, current [3]float64) (
-	width float64, haveWidth bool, colorToken string, haveColor bool, ok bool,
+	float64, string, bool, bool,
 ) {
+	var width float64
+
+	var haveWidth bool
+
+	var colorToken string
+
+	var haveColor bool
+
 	for _, token := range splitOutsideParens(value) {
 		if parsed, parsedOK := parseTextStrokeWidth(token, fsize); parsedOK && !haveWidth {
 			width, haveWidth = parsed, true
@@ -65,21 +73,24 @@ func parseTextStrokeShorthand(value string, fsize float64, current [3]float64) (
 			continue
 		}
 
-		return 0, false, "", false, false
+		return 0, "", false, false
 	}
 
 	if !haveWidth && !haveColor {
-		return 0, false, "", false, false
+		return 0, "", false, false
 	}
 
-	return width, haveWidth, colorToken, haveColor, true
+	return width, colorToken, haveColor, true
 }
 
 // validTextStrokeShorthandValue is the cascade-time dry run of
 // parseTextStrokeShorthand, so a malformed later shorthand drops before the
 // cascade picks a winner and the earlier valid winner stays in force.
 func validTextStrokeShorthandValue(value string) bool {
-	_, _, _, _, ok := parseTextStrokeShorthand(value, 16, [3]float64{})
+	width, colorToken, haveColor, ok := parseTextStrokeShorthand(value, containValidateFontSize, [3]float64{})
+	_ = width
+	_ = colorToken
+	_ = haveColor
 
 	return ok
 }
@@ -89,7 +100,7 @@ func validTextStrokeShorthandValue(value string) bool {
 // means the stroke color clears back to currentcolor (the fill). A refused
 // value leaves both longhands untouched.
 func applyTextStrokeShorthand(style *ResolvedStyle, value string, fsize float64) {
-	width, _, colorToken, haveColor, ok := parseTextStrokeShorthand(value, fsize, style.Color)
+	width, colorToken, haveColor, ok := parseTextStrokeShorthand(value, fsize, style.Color)
 	if !ok {
 		return
 	}
@@ -147,17 +158,17 @@ func splitOutsideParens(value string) []string {
 // spacing at the same emit site. The color resolves through
 // resolvedTextStrokeColor in text_stroke_color.go: a stored stroke color
 // wins, and an unset color follows the fill.
-func withTextStroke(op Op, style *ResolvedStyle, scale float64) Op {
+func withTextStroke(paintOp Op, style *ResolvedStyle, scale float64) Op {
 	if style == nil || style.TextStrokeWidth <= 0 {
-		return op
+		return paintOp
 	}
 
-	extra := op.detachedExtraCopy()
+	extra := paintOp.detachedExtraCopy()
 	extra.TextStrokeWidth = style.TextStrokeWidth * scale
-	extra.TextStrokeColor = resolvedTextStrokeColor(style, [3]float64{op.R, op.G, op.B})
-	op.opExtra = extra
+	extra.TextStrokeColor = resolvedTextStrokeColor(style, [3]float64{paintOp.R, paintOp.G, paintOp.B})
+	paintOp.opExtra = extra
 
-	return op
+	return paintOp
 }
 
 // TextStroke returns the glyph outline of a text op: its width in points and

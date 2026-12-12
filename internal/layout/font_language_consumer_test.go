@@ -23,7 +23,7 @@ func TestFontLanguageOverrideReachesOpText(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := map[string]string{"turkish": "TRK", "plain": "", "unset": ""}
+	want := map[string]string{"turkish": "TRK", "plain": "", resetUnset: ""}
 	found := make(map[string]bool, len(want))
 
 	for i := range res.Ops {

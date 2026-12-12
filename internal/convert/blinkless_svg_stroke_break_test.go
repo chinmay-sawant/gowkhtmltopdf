@@ -23,13 +23,16 @@ func strokeBreakPaintedAt(t *testing.T, data []byte, fracX, fracY float64) bool 
 }
 
 const strokeBreakOpenBody = `<svg width="120" height="40" viewBox="0 0 120 40">` +
-	`<polyline id="p" points="8,8 48,8 48,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="2 10"/></svg>`
+	`<polyline id="p" points="8,8 48,8 48,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="2 10"/><` +
+	`/svg>`
 
 const strokeBreakClosedBody = `<svg width="120" height="40" viewBox="0 0 120 40">` +
-	`<polygon id="p" points="8,8 48,8 48,28 8,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="10 2"/></svg>`
+	`<polygon id="p" points="8,8 48,8 48,28 8,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="10 2` +
+	`"/></svg>`
 
 const strokeBreakScaledBody = `<svg width="240" height="80" viewBox="0 0 240 80">` +
-	`<polyline id="p" points="16,16 96,16 96,56" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4 20"/></svg>`
+	`<polyline id="p" points="16,16 96,16 96,56" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4 20"` +
+	`/></svg>`
 
 // TestPrintSVGStrokeDashCornerPaint covers 101.2.6. On the open
 // polyline the top edge is 40 long and the dash [36,38] ends 2 before
@@ -82,7 +85,9 @@ func TestPrintSVGStrokeDashCornerPaint(t *testing.T) {
 	// The same declaration as a presentation attribute (unitless reach
 	// 3) must paint like the CSS 3px case at width 1.
 	attrBody := `<svg width="120" height="40" viewBox="0 0 120 40">` +
-		`<polyline id="p" points="8,8 48,8 48,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="2 10" stroke-dash-corner="3"/></svg>`
+		`<polyline id="p" points="8,8 48,8 48,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="2 10" s` +
+		`troke-dash-corner="3"/></svg>`
+
 	attrCovered := printSVGStrokeCase(t, "#p{}", attrBody)
 
 	if !strokeBreakPaintedAt(t, attrCovered, probes[0][0], probes[0][1]) {

@@ -28,11 +28,14 @@ import (
 // (corner 0), which is where the exact assertions below pin it. A
 // probe with the rect at x=8 y=18 measured the dot bounds at units
 // x[0,6] y[0,6], confirming the local-origin placement.
-var markerSideRectCorners = [4][2]float64{
-	{0.0, 0.0}, {0.92, 0.0}, {0.92, 0.70}, {0.0, 0.70},
+func markerSideRectCorners() [][2]float64 {
+	return [][2]float64{
+		{0.0, 0.0}, {0.92, 0.0}, {0.92, 0.70}, {0.0, 0.70},
+	}
 }
 
-func markerSideCounts(t *testing.T, label string, r svgGeomRaster, pts [][2]float64, pred func(int, int, int) bool) []int {
+func markerSideCounts(t *testing.T, label string, r svgGeomRaster, pts [][2]float64, pred func(int, int,
+	int) bool) []int {
 	t.Helper()
 
 	counts := make([]int, len(pts))
@@ -46,7 +49,7 @@ func markerSideCounts(t *testing.T, label string, r svgGeomRaster, pts [][2]floa
 	return counts
 }
 
-func markerSideRect(t *testing.T, label, rules, inner string) svgGeomRaster {
+func markerSideRect(t *testing.T, _, rules, inner string) svgGeomRaster {
 	t.Helper()
 
 	raster, _ := svgGeomRasterizeRules(t, rules, svgGeomSVG(svgGeomMarkerDefs+inner))
@@ -58,17 +61,80 @@ func markerSideRectShape(style string) string {
 	return `<rect x="0" y="0" width="92" height="42" fill="none" stroke="#000000" stroke-width="2" style="` + style + `"/>`
 }
 
-func TestPrintMarkerSideParentSelf(t *testing.T) {
-	t.Parallel()
+// markerSideParentSelfCase is one parent/self marker row.
+type markerSideParentSelfCase struct {
+	name      string
+	rules     string
+	inner     string
+	wantRed   bool // some corner carries the red dotr marker
+	wantBlue  bool // some corner carries the blue dotb marker
+	wantExact int  // corner index carrying the marker, -1 for exact-zero cases
+}
 
-	cases := []struct {
-		name      string
-		rules     string
-		inner     string
-		wantRed   bool // some corner carries the red dotr marker
-		wantBlue  bool // some corner carries the blue dotb marker
-		wantExact int  // corner index carrying the marker, -1 for exact-zero cases
-	}{
+// markerSideCheckParentSelfCase runs one parent/self case as a subtest.
+func markerSideCheckParentSelfCase(t *testing.T, tc markerSideParentSelfCase) {
+	t.Helper()
+
+	t.Run(tc.name, func(t *testing.T) {
+		t.Parallel()
+
+		raster := markerSideRect(t, tc.name, tc.rules, tc.inner)
+
+		red := markerSideCounts(t, tc.name+" red", raster, markerSideRectCorners(), svgGeomIsRed)
+		blue := markerSideCounts(t, tc.name+" blue", raster, markerSideRectCorners(), svgGeomIsBlue)
+
+		redTotal, blueTotal := 0, 0
+
+		for i := range red {
+			redTotal += red[i]
+			blueTotal += blue[i]
+		}
+
+		if tc.wantRed && redTotal == 0 {
+			t.Errorf("%s: 0 red px at every rect corner, want end marker painted", tc.name)
+		}
+
+		if !tc.wantRed && redTotal != 0 {
+			t.Errorf("%s: %d red px at rect corners %v, want 0", tc.name, redTotal, red)
+		}
+
+		if tc.wantBlue && blueTotal == 0 {
+			t.Errorf("%s: 0 blue px at every rect corner, want own marker painted", tc.name)
+		}
+
+		if !tc.wantBlue && blueTotal != 0 {
+			t.Errorf("%s: %d blue px at rect corners %v, want 0 (parent marker must win or none)", tc.name, blueTotal, blue)
+		}
+
+		markerSideCheckExact(t, tc.name, tc.wantBlue, tc.wantExact, red, blue)
+	})
+}
+
+// markerSideCheckExact pins the exact marker corner counts.
+func markerSideCheckExact(t *testing.T, name string, wantBlue bool, wantExact int, red, blue []int) {
+	t.Helper()
+
+	if wantExact >= 0 {
+		counts := red
+		if wantBlue {
+			counts = blue
+		}
+
+		for i := range counts {
+			if i == wantExact && counts[i] == 0 {
+				t.Errorf("%s: corner %d has 0 marker px, want the end vertex marker", name, i)
+			}
+
+			if i != wantExact && counts[i] != 0 {
+				t.Errorf("%s: corner %d has %d marker px, want only the end vertex", name, i, counts[i])
+			}
+		}
+	}
+}
+
+// markerSideParentSelfCases returns the parent/self table.
+func markerSideParentSelfCases() []markerSideParentSelfCase {
+	return []markerSideParentSelfCase{
 		{
 			name:    "g attribute marker, rect match-parent paints",
 			inner:   `<g marker-end="url(#dotr)">` + markerSideRectShape("marker-side:match-parent") + `</g>`,
@@ -80,13 +146,15 @@ func TestPrintMarkerSideParentSelf(t *testing.T) {
 			wantRed: false, wantBlue: false, wantExact: -1,
 		},
 		{
-			name:    "g attribute marker, rect own blue marker-end, match-parent uses parent red",
-			inner:   `<g marker-end="url(#dotr)">` + markerSideRectShape("marker-side:match-parent;marker-end:url(#dotb)") + `</g>`,
+			name: "g attribute marker, rect own blue marker-end, match-parent uses parent red",
+			inner: `<g marker-end="url(#dotr)">` + markerSideRectShape("marker-side:match-parent;marker-end:url(#dotb)") +
+				`</g>`,
 			wantRed: true, wantBlue: false, wantExact: 0,
 		},
 		{
-			name:    "g attribute marker, rect own blue marker-end, match-self keeps own blue",
-			inner:   `<g marker-end="url(#dotr)">` + markerSideRectShape("marker-side:match-self;marker-end:url(#dotb)") + `</g>`,
+			name: "g attribute marker, rect own blue marker-end, match-self keeps own blue",
+			inner: `<g marker-end="url(#dotr)">` + markerSideRectShape("marker-side:match-self;marker-end:url(#dotb)") +
+				`</g>`,
 			wantRed: false, wantBlue: true, wantExact: 0,
 		},
 		{
@@ -110,58 +178,16 @@ func TestPrintMarkerSideParentSelf(t *testing.T) {
 			name:    "showcase value above drops, no marker paints",
 			inner:   `<g marker-end="url(#dotr)">` + markerSideRectShape("marker-side:above") + `</g>`,
 			wantRed: false, wantBlue: false, wantExact: -1,
-		},
-	}
+		}}
+}
+
+func TestPrintMarkerSideParentSelf(t *testing.T) {
+	t.Parallel()
+
+	cases := markerSideParentSelfCases()
 
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			raster := markerSideRect(t, tc.name, tc.rules, tc.inner)
-
-			red := markerSideCounts(t, tc.name+" red", raster, markerSideRectCorners[:], svgGeomIsRed)
-			blue := markerSideCounts(t, tc.name+" blue", raster, markerSideRectCorners[:], svgGeomIsBlue)
-
-			redTotal, blueTotal := 0, 0
-
-			for i := range red {
-				redTotal += red[i]
-				blueTotal += blue[i]
-			}
-
-			if tc.wantRed && redTotal == 0 {
-				t.Errorf("%s: 0 red px at every rect corner, want end marker painted", tc.name)
-			}
-
-			if !tc.wantRed && redTotal != 0 {
-				t.Errorf("%s: %d red px at rect corners %v, want 0", tc.name, redTotal, red)
-			}
-
-			if tc.wantBlue && blueTotal == 0 {
-				t.Errorf("%s: 0 blue px at every rect corner, want own marker painted", tc.name)
-			}
-
-			if !tc.wantBlue && blueTotal != 0 {
-				t.Errorf("%s: %d blue px at rect corners %v, want 0 (parent marker must win or none)", tc.name, blueTotal, blue)
-			}
-
-			if tc.wantExact >= 0 {
-				counts := red
-				if tc.wantBlue {
-					counts = blue
-				}
-
-				for i := range counts {
-					if i == tc.wantExact && counts[i] == 0 {
-						t.Errorf("%s: corner %d has 0 marker px, want the end vertex marker", tc.name, i)
-					}
-
-					if i != tc.wantExact && counts[i] != 0 {
-						t.Errorf("%s: corner %d has %d marker px, want only the end vertex", tc.name, i, counts[i])
-					}
-				}
-			}
-		})
+		markerSideCheckParentSelfCase(t, tc)
 	}
 
 	// No parent marker at all: match-parent resolves to none.
@@ -171,7 +197,7 @@ func TestPrintMarkerSideParentSelf(t *testing.T) {
 		raster := markerSideRect(t, "match-parent unmarked parent", "",
 			`<g>`+markerSideRectShape("marker-side:match-parent;marker-end:url(#dotr)")+`</g>`)
 
-		red := markerSideCounts(t, "unmarked parent red", raster, markerSideRectCorners[:], svgGeomIsRed)
+		red := markerSideCounts(t, "unmarked parent red", raster, markerSideRectCorners(), svgGeomIsRed)
 
 		for i, c := range red {
 			if c != 0 {
@@ -184,6 +210,43 @@ func TestPrintMarkerSideParentSelf(t *testing.T) {
 // Nested chain: the marked ancestor is two <g> levels up; the immediate
 // parent carries nothing. match-parent on the path must walk to the
 // outer computed marker and paint only the end vertex.
+// markerSideCheckNestedCase runs one nested marker-side chain
+// case as a subtest against its vertex expectations.
+func markerSideCheckNestedCase(
+	t *testing.T, name, inner string, wantRed [3]bool, vertices [][2]float64, vertexNames []string,
+) {
+	t.Helper()
+
+	t.Run(name, func(t *testing.T) {
+		t.Parallel()
+
+		rules := ""
+
+		if name == "outer g stylesheet, path match-parent" {
+			rules = `g{marker-end:url(#dotr)}`
+		}
+
+		raster, _ := svgGeomRasterizeRules(t, rules, svgGeomSVG(svgGeomMarkerDefs+inner))
+
+		red := markerSideCounts(t, name+" red", raster, vertices, svgGeomIsRed)
+		blue := markerSideCounts(t, name+" blue", raster, vertices, svgGeomIsBlue)
+
+		for i := range vertices {
+			if wantRed[i] && red[i] == 0 {
+				t.Errorf("%s at %s: 0 red px, want end marker from the outer g", name, vertexNames[i])
+			}
+
+			if !wantRed[i] && red[i] != 0 {
+				t.Errorf("%s at %s: %d red px, want 0", name, vertexNames[i], red[i])
+			}
+
+			if blue[i] != 0 {
+				t.Errorf("%s at %s: %d blue px, want 0", name, vertexNames[i], blue[i])
+			}
+		}
+	})
+}
+
 func TestPrintMarkerSideNestedChain(t *testing.T) {
 	t.Parallel()
 
@@ -223,33 +286,6 @@ func TestPrintMarkerSideNestedChain(t *testing.T) {
 			wantRed: [3]bool{true, true, true},
 		},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			rules := ""
-
-			if tc.name == "outer g stylesheet, path match-parent" {
-				rules = `g{marker-end:url(#dotr)}`
-			}
-
-			raster, _ := svgGeomRasterizeRules(t, rules, svgGeomSVG(svgGeomMarkerDefs+tc.inner))
-
-			red := markerSideCounts(t, tc.name+" red", raster, vertices, svgGeomIsRed)
-			blue := markerSideCounts(t, tc.name+" blue", raster, vertices, svgGeomIsBlue)
-
-			for i := range vertices {
-				if tc.wantRed[i] && red[i] == 0 {
-					t.Errorf("%s at %s: 0 red px, want end marker from the outer g", tc.name, vertexNames[i])
-				}
-
-				if !tc.wantRed[i] && red[i] != 0 {
-					t.Errorf("%s at %s: %d red px, want 0", tc.name, vertexNames[i], red[i])
-				}
-
-				if blue[i] != 0 {
-					t.Errorf("%s at %s: %d blue px, want 0", tc.name, vertexNames[i], blue[i])
-				}
-			}
-		})
+		markerSideCheckNestedCase(t, tc.name, tc.inner, tc.wantRed, vertices, vertexNames)
 	}
 }

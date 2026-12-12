@@ -53,7 +53,7 @@ func validCaptionSide(text string) bool {
 
 func tableWideKeyword(text string) bool {
 	switch text {
-	case inheritKeyword, cssKeywordInitial, cssKeywordUnset, cssKeywordRevert, "revert-layer":
+	case inheritKeyword, cssKeywordInitial, cssKeywordUnset, cssKeywordRevert, resetRevertLayer:
 		return true
 	default:
 		return false

@@ -42,6 +42,266 @@ const (
 	boxShorthandThreeSides = 3
 )
 
+// Property name constants shared by the cascade property dispatch
+// below. The same spellings are matched in the family validators and
+// appliers, so the literals live in one place in this file.
+const (
+	backdropFilterProperty            = "backdrop-filter"
+	backfaceVisibilityProperty        = "backface-visibility"
+	blockEllipsisProperty             = "block-ellipsis"
+	bookmarkLabelProperty             = "bookmark-label"
+	borderBlockStartRadiusProperty    = "border-block-start-radius"
+	borderBottomRadiusProperty        = "border-bottom-radius"
+	borderBottomRightRadiusProperty   = "border-bottom-right-radius"
+	borderEndEndRadiusProperty        = "border-end-end-radius"
+	borderInlineStartRadiusProperty   = "border-inline-start-radius"
+	borderLeftColorProperty           = "border-left-color"
+	borderLeftRadiusProperty          = "border-left-radius"
+	borderRightWidthProperty          = "border-right-width"
+	borderStartEndRadiusProperty      = "border-start-end-radius"
+	borderTopLeftRadiusProperty       = "border-top-left-radius"
+	borderTopStyleProperty            = "border-top-style"
+	breakBeforeProperty               = "break-before"
+	columnRuleBreakProperty           = "column-rule-break"
+	columnRuleColorProperty           = "column-rule-color"
+	columnRuleVisibilityItemsProperty = "column-rule-visibility-items"
+	columnSpanProperty                = "column-span"
+	columnsProperty                   = "columns"
+	dominantBaselineProperty          = "dominant-baseline"
+	fillPositionProperty              = "fill-position"
+	fillRuleProperty                  = "fill-rule"
+	filterProperty                    = "filter"
+	flexBasisProperty                 = "flex-basis"
+	flexDirectionProperty             = "flex-direction"
+	floatReferenceProperty            = "float-reference"
+	fontFeatureSettingsProperty       = "font-feature-settings"
+	fontProperty                      = "font"
+	fontStretchProperty               = "font-stretch"
+	fontSynthesisPositionProperty     = "font-synthesis-position"
+	fontSynthesisProperty             = "font-synthesis"
+	fontSynthesisWeightProperty       = "font-synthesis-weight"
+	fontVariantEastAsianProperty      = "font-variant-east-asian"
+	fontVariantPositionProperty       = "font-variant-position"
+	fontVariantProperty               = "font-variant"
+	fontWeightLighter                 = "lighter"
+	footnotePolicyProperty            = "footnote-policy"
+	gridGapProperty                   = "grid-gap"
+	hyphenateLimitLastProperty        = "hyphenate-limit-last"
+	hyphenateLimitZoneProperty        = "hyphenate-limit-zone"
+	imageResolutionProperty           = "image-resolution"
+	initialLetterWrapProperty         = "initial-letter-wrap"
+	justifyItemsProperty              = "justify-items"
+	letterSpacingProperty             = "letter-spacing"
+	lineHeightProperty                = "line-height"
+	listStylePositionProperty         = "list-style-position"
+	objectPositionProperty            = "object-position"
+	offsetPositionProperty            = "offset-position"
+	outlineOffsetProperty             = "outline-offset"
+	overflowWrapProperty              = "overflow-wrap"
+	overflowXProperty                 = "overflow-x"
+	pageBreakInsideProperty           = "page-break-inside"
+	paintOrderProperty                = "paint-order"
+	pathLengthProperty                = "path-length"
+	perspectiveOriginProperty         = "perspective-origin"
+	perspectiveProperty               = "perspective"
+	placeItemsProperty                = "place-items"
+	positionAreaProperty              = "position-area"
+	positionTryFallbacksProperty      = "position-try-fallbacks"
+	readingFlowProperty               = "reading-flow"
+	shapeImageThresholdProperty       = "shape-image-threshold"
+	shapePaddingProperty              = "shape-padding"
+	strokeColorProperty               = "stroke-color"
+	strokeDashCornerProperty          = "stroke-dash-corner"
+	strokeDashcornerProperty          = "stroke-dashcorner"
+	strokeMiterlimitProperty          = "stroke-miterlimit"
+	strokeSizeProperty                = "stroke-size"
+	textAlignProperty                 = "text-align"
+	textAnchorProperty                = "text-anchor"
+	textBoxTrimProperty               = "text-box-trim"
+	textCombineUprightProperty        = "text-combine-upright"
+	textDecorationProperty            = "text-decoration"
+	textDecorationSkipProperty        = "text-decoration-skip"
+	textDecorationSkipSelfProperty    = "text-decoration-skip-self"
+	textDecorationStyleProperty       = "text-decoration-style"
+	textJustifyProperty               = "text-justify"
+	textTransformProperty             = "text-transform"
+	textUnderlinePositionProperty     = "text-underline-position"
+	textWrapModeProperty              = "text-wrap-mode"
+	transformBoxProperty              = "transform-box"
+	transformStyleProperty            = "transform-style"
+	verticalAlignProperty             = "vertical-align"
+	webkitFilterProperty              = "-webkit-filter"
+	webkitPerspectiveOriginProperty   = "-webkit-perspective-origin"
+	webkitPerspectiveProperty         = "-webkit-perspective"
+	webkitTransformStyleProperty      = "-webkit-transform-style"
+	whiteSpaceProperty                = "white-space"
+	widowsProperty                    = "widows"
+	alignItemsProperty                = "align-items"
+	alignSelfProperty                 = "align-self"
+	alignmentBaselineProperty         = "alignment-baseline"
+	bookmarkStateProperty             = "bookmark-state"
+	borderBlockEndRadiusProperty      = "border-block-end-radius"
+	borderBottomColorProperty         = "border-bottom-color"
+	borderBottomLeftRadiusProperty    = "border-bottom-left-radius"
+	borderBottomWidthProperty         = "border-bottom-width"
+	borderEndStartRadiusProperty      = "border-end-start-radius"
+	borderInlineEndRadiusProperty     = "border-inline-end-radius"
+	borderRightRadiusProperty         = "border-right-radius"
+	borderRightStyleProperty          = "border-right-style"
+	borderStartStartRadiusProperty    = "border-start-start-radius"
+	borderTopRadiusProperty           = "border-top-radius"
+	borderTopRightRadiusProperty      = "border-top-right-radius"
+	breakAfterProperty                = "break-after"
+	colorInterpolationFiltersProperty = "color-interpolation-filters"
+	columnCountProperty               = "column-count"
+	columnGapProperty                 = "column-gap"
+	columnRuleWidthProperty           = "column-rule-width"
+	columnWrapProperty                = "column-wrap"
+	fillColorProperty                 = "fill-color"
+	fillOriginProperty                = "fill-origin"
+	floatOffsetProperty               = "float-offset"
+	fontKerningProperty               = "font-kerning"
+	fontPaletteProperty               = "font-palette"
+	fontSizeAdjustProperty            = "font-size-adjust"
+	fontSynthesisSmallCapsProperty    = "font-synthesis-small-caps"
+	fontSynthesisStyleProperty        = "font-synthesis-style"
+	fontVariantAlternatesProperty     = "font-variant-alternates"
+	fontVariantLigaturesProperty      = "font-variant-ligatures"
+	fontVariationSettingsProperty     = "font-variation-settings"
+	fontWeightBolder                  = "bolder"
+	fontWidthProperty                 = "font-width"
+	footnoteDisplayProperty           = "footnote-display"
+	hangingPunctuationProperty        = "hanging-punctuation"
+	hyphenateLimitCharsProperty       = "hyphenate-limit-chars"
+	hyphensProperty                   = "hyphens"
+	imageOrientationProperty          = "image-orientation"
+	initialLetterAlignProperty        = "initial-letter-align"
+	lineBreakProperty                 = "line-break"
+	marginBreakProperty               = "margin-break"
+	offsetPathProperty                = "offset-path"
+	orderProperty                     = "order"
+	orphansProperty                   = "orphans"
+	outlineColorProperty              = "outline-color"
+	overflowInlineProperty            = "overflow-inline"
+	placeSelfProperty                 = "place-self"
+	shapeOutsideProperty              = "shape-outside"
+	stringSetProperty                 = "string-set"
+	strokeAlignProperty               = "stroke-align"
+	strokeDashJustifyProperty         = "stroke-dash-justify"
+	strokeImageProperty               = "stroke-image"
+	strokeLinejoinProperty            = "stroke-linejoin"
+	strokePositionProperty            = "stroke-position"
+	textAlignAllProperty              = "text-align-all"
+	textBoxProperty                   = "text-box"
+	textDecorationColorProperty       = "text-decoration-color"
+	textDecorationSkipBoxProperty     = "text-decoration-skip-box"
+	textDecorationSkipSpacesProperty  = "text-decoration-skip-spaces"
+	textDecorationThicknessProperty   = "text-decoration-thickness"
+	textGroupAlignProperty            = "text-group-align"
+	textOrientationProperty           = "text-orientation"
+	textSpacingTrimProperty           = "text-spacing-trim"
+	textUnderlineOffsetProperty       = "text-underline-offset"
+	textWrapProperty                  = "text-wrap"
+	transformProperty                 = "transform"
+	unicodeBidiProperty               = "unicode-bidi"
+	webkitBoxAlignProperty            = "-webkit-box-align"
+	webkitBoxOrdinalGroupProperty     = "-webkit-box-ordinal-group"
+	webkitBoxOrientProperty           = "-webkit-box-orient"
+	webkitBoxPackProperty             = "-webkit-box-pack"
+	whiteSpaceTrimProperty            = "white-space-trim"
+	alignContentProperty              = "align-content"
+	anchorScopeProperty               = "anchor-scope"
+	bookmarkLevelProperty             = "bookmark-level"
+	borderBottomStyleProperty         = "border-bottom-style"
+	borderLeftWidthProperty           = "border-left-width"
+	borderRadiusProperty              = "border-radius"
+	borderTopColorProperty            = "border-top-color"
+	breakInsideProperty               = "break-inside"
+	columnFillProperty                = "column-fill"
+	columnRuleStyleProperty           = "column-rule-style"
+	columnWidthProperty               = "column-width"
+	directionProperty                 = "direction"
+	fillImageProperty                 = "fill-image"
+	fillSizeProperty                  = "fill-size"
+	flexFlowProperty                  = "flex-flow"
+	flexGrowProperty                  = "flex-grow"
+	floatDeferProperty                = "float-defer"
+	fontLanguageOverrideProperty      = "font-language-override"
+	fontOpticalSizingProperty         = "font-optical-sizing"
+	fontVariantCapsProperty           = "font-variant-caps"
+	fontVariantEmojiProperty          = "font-variant-emoji"
+	fontVariantNumericProperty        = "font-variant-numeric"
+	glyphOrientationVerticalProperty  = "glyph-orientation-vertical"
+	hyphenateCharacterProperty        = "hyphenate-character"
+	hyphenateLimitLinesProperty       = "hyphenate-limit-lines"
+	initialLetterProperty             = "initial-letter"
+	justifyContentProperty            = "justify-content"
+	linkParametersProperty            = "link-parameters"
+	listStyleTypeProperty             = "list-style-type"
+	objectFitProperty                 = "object-fit"
+	objectViewBoxProperty             = "object-view-box"
+	offsetAnchorProperty              = "offset-anchor"
+	outlineWidthProperty              = "outline-width"
+	overflowYProperty                 = "overflow-y"
+	pageBreakAfterProperty            = "page-break-after"
+	positionVisibilityProperty        = "position-visibility"
+	readingOrderProperty              = "reading-order"
+	rowGapProperty                    = "row-gap"
+	shapeMarginProperty               = "shape-margin"
+	shapeRenderingProperty            = "shape-rendering"
+	strokeDashadjustProperty          = "stroke-dashadjust"
+	strokeLinecapProperty             = "stroke-linecap"
+	strokeOpacityProperty             = "stroke-opacity"
+	strokeProperty                    = "stroke"
+	strokeRepeatProperty              = "stroke-repeat"
+	textAutospaceProperty             = "text-autospace"
+	textBoxEdgeProperty               = "text-box-edge"
+	textDecorationInsetProperty       = "text-decoration-inset"
+	textDecorationLineProperty        = "text-decoration-line"
+	textIndentProperty                = "text-indent"
+	textSpacingProperty               = "text-spacing"
+	textWrapStyleProperty             = "text-wrap-style"
+	transformOriginProperty           = "transform-origin"
+	whiteSpaceCollapseProperty        = "white-space-collapse"
+	wordSpacingProperty               = "word-spacing"
+	wordWrapProperty                  = "word-wrap"
+	borderLeftStyleProperty           = "border-left-style"
+	borderRightColorProperty          = "border-right-color"
+	borderTopWidthProperty            = "border-top-width"
+	colorInterpolationProperty        = "color-interpolation"
+	columnHeightProperty              = "column-height"
+	columnRuleProperty                = "column-rule"
+	fillRepeatProperty                = "fill-repeat"
+	flexLineCountProperty             = "flex-line-count"
+	flexWrapProperty                  = "flex-wrap"
+	gridColumnGapProperty             = "grid-column-gap"
+	justifySelfProperty               = "justify-self"
+	offsetDistanceProperty            = "offset-distance"
+	outlineProperty                   = "outline"
+	overflowBlockProperty             = "overflow-block"
+	pageBreakBeforeProperty           = "page-break-before"
+	placeContentProperty              = "place-content"
+	positionAnchorProperty            = "position-anchor"
+	positionTryOrderProperty          = "position-try-order"
+	shapeInsideProperty               = "shape-inside"
+	strokeBreakProperty               = "stroke-break"
+	strokeOriginProperty              = "stroke-origin"
+	textAlignLastProperty             = "text-align-last"
+	textFitProperty                   = "text-fit"
+	wordBreakProperty                 = "word-break"
+	writingModeProperty               = "writing-mode"
+	anchorNameProperty                = "anchor-name"
+	fillBreakProperty                 = "fill-break"
+	flexShrinkProperty                = "flex-shrink"
+	gridRowGapProperty                = "grid-row-gap"
+	offsetRotateProperty              = "offset-rotate"
+	outlineStyleProperty              = "outline-style"
+	overflowProperty                  = "overflow"
+	positionTryProperty               = "position-try"
+	strokeAlignmentProperty           = "stroke-alignment"
+	offsetProperty                    = "offset"
+)
+
 // internalCustomPropWriters reports whether raw declares a property whose
 // applier stores engine bookkeeping in CustomProps. An element that declares
 // no --* property inherits the parent's map; when one of these appliers runs,
@@ -53,11 +313,11 @@ func internalCustomPropWriters(raw map[string]string) bool {
 		case textEmphasisProperty, textEmphasisStyleProperty, textEmphasisColorProperty,
 			textEmphasisPositionProperty, textEmphasisSkipProperty,
 			textShadowProperty, tabSizeProperty,
-			"column-rule", "column-rule-width", "column-rule-style", "column-rule-color",
-			"column-rule-break", "column-rule-inset", "column-rule-inset-cap",
-			"column-rule-inset-cap-start", "column-rule-inset-cap-end", "column-rule-inset-start",
-			"column-rule-inset-end", "column-rule-inset-junction", "column-rule-inset-junction-start",
-			"column-rule-inset-junction-end", "column-rule-visibility-items":
+			columnRuleProperty, columnRuleWidthProperty, columnRuleStyleProperty, columnRuleColorProperty,
+			columnRuleBreakProperty, columnRuleInsetProp, columnRuleInsetCapProp,
+			columnRuleInsetCapStartProp, columnRuleInsetCapEndProp, columnRuleInsetStartProp,
+			columnRuleInsetEndProp, columnRuleInsetJunctionProp, columnRuleInsetJunctionStartProp,
+			columnRuleInsetJunctionEndProp, columnRuleVisibilityItemsProperty:
 			return true
 		}
 	}
@@ -87,12 +347,14 @@ func mergeCustomProps(parentProps, raw map[string]string, registered map[string]
 			prop := strings.ReplaceAll(strings.TrimPrefix(key, "__"), "_", "-")
 			if _, declared := raw[prop]; !declared {
 				needsStrip = true
+
 				break
 			}
 		}
 
 		if draftKeyNeedsStrip(key, raw) {
 			needsStrip = true
+
 			break
 		}
 	}
@@ -118,7 +380,9 @@ func mergeCustomProps(parentProps, raw map[string]string, registered map[string]
 	return cloned
 }
 
-func mergeCustomPropsInner(parentProps, raw map[string]string, registered map[string]css.PropertyRule) map[string]string {
+func mergeCustomPropsInner(
+	parentProps, raw map[string]string, registered map[string]css.PropertyRule,
+) map[string]string {
 	declared := declaredCustomProps(raw)
 
 	if len(declared) == 0 && len(registered) == 0 {
@@ -319,52 +583,56 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	{[]string{"font-size"}, func(dst, src *ResolvedStyle) { dst.FontSize = src.FontSize }},
 	{[]string{"font-weight"}, func(dst, src *ResolvedStyle) { dst.FontWeight = src.FontWeight }},
 	{[]string{"font-style"}, func(dst, src *ResolvedStyle) { dst.FontItalic = src.FontItalic }},
-	{[]string{"line-height"}, func(dst, src *ResolvedStyle) {
+	{[]string{lineHeightProperty}, func(dst, src *ResolvedStyle) {
 		dst.LineHeight = src.LineHeight
 		dst.LineHeightUnitless = src.LineHeightUnitless
 	}},
-	{[]string{"text-align"}, func(dst, src *ResolvedStyle) { dst.TextAlign = src.TextAlign }},
-	{[]string{"text-align-last"}, func(dst, src *ResolvedStyle) { dst.TextAlignLast = src.TextAlignLast }},
-	{[]string{"text-transform"}, func(dst, src *ResolvedStyle) { dst.TextTransform = src.TextTransform }},
-	{[]string{"white-space"}, func(dst, src *ResolvedStyle) { dst.WhiteSpace = src.WhiteSpace }},
-	{[]string{"white-space-collapse"}, func(dst, src *ResolvedStyle) { dst.WhiteSpaceCollapse = src.WhiteSpaceCollapse }},
-	{[]string{"white-space-trim"}, func(dst, src *ResolvedStyle) { dst.WhiteSpaceTrim = src.WhiteSpaceTrim }},
-	{[]string{"text-wrap"}, func(dst, src *ResolvedStyle) { dst.TextWrap = src.TextWrap }},
-	{[]string{"text-wrap-mode"}, func(dst, src *ResolvedStyle) { dst.TextWrapMode = src.TextWrapMode }},
-	{[]string{"text-wrap-style"}, func(dst, src *ResolvedStyle) { dst.TextWrapStyle = src.TextWrapStyle }},
+	{[]string{textAlignProperty}, func(dst, src *ResolvedStyle) { dst.TextAlign = src.TextAlign }},
+	{[]string{textAlignLastProperty}, func(dst, src *ResolvedStyle) { dst.TextAlignLast = src.TextAlignLast }},
+	{[]string{textTransformProperty}, func(dst, src *ResolvedStyle) { dst.TextTransform = src.TextTransform }},
+	{[]string{whiteSpaceProperty}, func(dst, src *ResolvedStyle) { dst.WhiteSpace = src.WhiteSpace }},
+	{[]string{whiteSpaceCollapseProperty}, func(dst, src *ResolvedStyle) {
+		dst.WhiteSpaceCollapse = src.WhiteSpaceCollapse
+	}},
+	{[]string{whiteSpaceTrimProperty}, func(dst, src *ResolvedStyle) { dst.WhiteSpaceTrim = src.WhiteSpaceTrim }},
+	{[]string{textWrapProperty}, func(dst, src *ResolvedStyle) { dst.TextWrap = src.TextWrap }},
+	{[]string{textWrapModeProperty}, func(dst, src *ResolvedStyle) { dst.TextWrapMode = src.TextWrapMode }},
+	{[]string{textWrapStyleProperty}, func(dst, src *ResolvedStyle) { dst.TextWrapStyle = src.TextWrapStyle }},
 	{[]string{tabSizeProperty}, func(dst, src *ResolvedStyle) { dst.TabSize = src.TabSize }},
-	{[]string{"hyphens"}, func(dst, src *ResolvedStyle) { dst.Hyphens = src.Hyphens }},
-	{[]string{"hyphenate-character"}, func(dst, src *ResolvedStyle) { dst.HyphenateCharacter = src.HyphenateCharacter }},
-	{[]string{"text-justify"}, func(dst, src *ResolvedStyle) { dst.TextJustify = src.TextJustify }},
-	{[]string{"line-break"}, func(dst, src *ResolvedStyle) { dst.LineBreak = src.LineBreak }},
+	{[]string{hyphensProperty}, func(dst, src *ResolvedStyle) { dst.Hyphens = src.Hyphens }},
+	{[]string{hyphenateCharacterProperty}, func(dst, src *ResolvedStyle) {
+		dst.HyphenateCharacter = src.HyphenateCharacter
+	}},
+	{[]string{textJustifyProperty}, func(dst, src *ResolvedStyle) { dst.TextJustify = src.TextJustify }},
+	{[]string{lineBreakProperty}, func(dst, src *ResolvedStyle) { dst.LineBreak = src.LineBreak }},
 	// overflow-wrap / word-wrap and word-break are inherited (CSS Text).
 	{
-		[]string{"overflow-wrap", "word-wrap"},
+		[]string{overflowWrapProperty, wordWrapProperty},
 		func(dst, src *ResolvedStyle) { dst.OverflowWrap = src.OverflowWrap },
 	},
-	{[]string{"word-break"}, func(dst, src *ResolvedStyle) { dst.WordBreak = src.WordBreak }},
+	{[]string{wordBreakProperty}, func(dst, src *ResolvedStyle) { dst.WordBreak = src.WordBreak }},
 	{[]string{"clip-rule"}, func(dst, src *ResolvedStyle) { dst.ClipRule = src.ClipRule }},
 	{
-		[]string{"vertical-align"},
+		[]string{verticalAlignProperty},
 		func(dst, src *ResolvedStyle) {
 			dst.VerticalAlign = src.VerticalAlign
 			dst.VerticalAlignShift = src.VerticalAlignShift
 		},
 	},
 	{
-		[]string{"dominant-baseline"},
+		[]string{dominantBaselineProperty},
 		func(dst, src *ResolvedStyle) { dst.DominantBaseline = src.DominantBaseline },
 	},
 	{
-		[]string{"text-decoration"},
+		[]string{textDecorationProperty},
 		func(dst, src *ResolvedStyle) { dst.TextDecoration = src.TextDecoration },
 	},
 	{
-		[]string{"letter-spacing"},
+		[]string{letterSpacingProperty},
 		func(dst, src *ResolvedStyle) { dst.LetterSpacing = src.LetterSpacing },
 	},
 	{
-		[]string{"word-spacing"},
+		[]string{wordSpacingProperty},
 		func(dst, src *ResolvedStyle) { dst.WordSpacing = src.WordSpacing },
 	},
 	{
@@ -384,11 +652,11 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	{[]string{"visibility"}, func(dst, src *ResolvedStyle) { dst.Visibility = src.Visibility }},
 	{[]string{propCaptionSide}, func(dst, src *ResolvedStyle) { dst.CaptionSide = src.CaptionSide }},
 	{
-		[]string{"list-style-type", "list-style"},
+		[]string{listStyleTypeProperty, "list-style"},
 		func(dst, src *ResolvedStyle) { dst.ListStyleType = src.ListStyleType },
 	},
 	{
-		[]string{"list-style-position", "list-style"},
+		[]string{listStylePositionProperty, "list-style"},
 		func(dst, src *ResolvedStyle) { dst.ListStylePosition = src.ListStylePosition },
 	},
 	{
@@ -396,7 +664,7 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		func(dst, src *ResolvedStyle) { dst.ListStyleImage = src.ListStyleImage },
 	},
 	{
-		[]string{"quotes"},
+		[]string{cssPropQuotes},
 		func(dst, src *ResolvedStyle) {
 			dst.QuotesRaw = src.QuotesRaw
 			dst.QuotesOpen = src.QuotesOpen
@@ -414,14 +682,14 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 			dst.BorderSpacingV = src.BorderSpacingV
 		},
 	},
-	{[]string{"orphans"}, func(dst, src *ResolvedStyle) { dst.Orphans = src.Orphans }},
-	{[]string{"widows"}, func(dst, src *ResolvedStyle) { dst.Widows = src.Widows }},
+	{[]string{orphansProperty}, func(dst, src *ResolvedStyle) { dst.Orphans = src.Orphans }},
+	{[]string{widowsProperty}, func(dst, src *ResolvedStyle) { dst.Widows = src.Widows }},
 	// CSS page is not inherited at computed-value time, but auto uses the
 	// parent used value. Copying when the property is unspecified matches that.
 	{[]string{pageKeyword}, func(dst, src *ResolvedStyle) { dst.PageName = src.PageName }},
-	{[]string{"writing-mode"}, func(dst, src *ResolvedStyle) { dst.WritingMode = src.WritingMode }},
-	{[]string{"direction"}, func(dst, src *ResolvedStyle) { dst.Direction = src.Direction }},
-	{[]string{"text-indent"}, func(dst, src *ResolvedStyle) { dst.TextIndent = src.TextIndent }},
+	{[]string{writingModeProperty}, func(dst, src *ResolvedStyle) { dst.WritingMode = src.WritingMode }},
+	{[]string{directionProperty}, func(dst, src *ResolvedStyle) { dst.Direction = src.Direction }},
+	{[]string{textIndentProperty}, func(dst, src *ResolvedStyle) { dst.TextIndent = src.TextIndent }},
 	{[]string{"fill"}, func(dst, src *ResolvedStyle) {
 		dst.Fill = src.Fill
 		dst.FillSet = src.FillSet
@@ -431,9 +699,9 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	}},
 	{
 		[]string{
-			"fill-rule", "shape-rendering", "color-interpolation", "color-interpolation-filters",
-			"paint-order", "text-anchor", "fill-break", "fill-origin", "fill-position",
-			"fill-repeat", "fill-size",
+			fillRuleProperty, shapeRenderingProperty, colorInterpolationProperty, colorInterpolationFiltersProperty,
+			paintOrderProperty, textAnchorProperty, fillBreakProperty, fillOriginProperty, fillPositionProperty,
+			fillRepeatProperty, fillSizeProperty,
 		},
 		func(dst, src *ResolvedStyle) {
 			dst.FillRule = src.FillRule
@@ -450,7 +718,7 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 			dst.FillSize = src.FillSize
 		},
 	},
-	{[]string{"stroke"}, func(dst, src *ResolvedStyle) {
+	{[]string{strokeProperty}, func(dst, src *ResolvedStyle) {
 		dst.Stroke = src.Stroke
 		dst.StrokeSet = src.StrokeSet
 		dst.StrokeColorOnly = src.StrokeColorOnly
@@ -459,11 +727,11 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		dst.StrokeWidth = src.StrokeWidth
 		dst.StrokeWidthSet = src.StrokeWidthSet
 	}},
-	{[]string{"stroke-linecap"}, func(dst, src *ResolvedStyle) { dst.StrokeLineCap = src.StrokeLineCap }},
-	{[]string{"stroke-linejoin"}, func(dst, src *ResolvedStyle) { dst.StrokeLineJoin = src.StrokeLineJoin }},
+	{[]string{strokeLinecapProperty}, func(dst, src *ResolvedStyle) { dst.StrokeLineCap = src.StrokeLineCap }},
+	{[]string{strokeLinejoinProperty}, func(dst, src *ResolvedStyle) { dst.StrokeLineJoin = src.StrokeLineJoin }},
 	{[]string{"stroke-dasharray"}, func(dst, src *ResolvedStyle) { dst.StrokeDashArray = src.StrokeDashArray }},
 	{[]string{"stroke-dashoffset"}, func(dst, src *ResolvedStyle) { dst.StrokeDashOffset = src.StrokeDashOffset }},
-	{[]string{"stroke-miterlimit"}, func(dst, src *ResolvedStyle) { dst.StrokeMiterLimit = src.StrokeMiterLimit }},
+	{[]string{strokeMiterlimitProperty}, func(dst, src *ResolvedStyle) { dst.StrokeMiterLimit = src.StrokeMiterLimit }},
 	{[]string{"text-decoration-skip-ink"}, func(dst, src *ResolvedStyle) {
 		dst.TextDecorationSkipInk = src.TextDecorationSkipInk
 	}},
@@ -480,27 +748,29 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	// One inherit entry for the CSS Fonts shaping cluster: declaring any
 	// name in the group suppresses the group copy.
 	{[]string{
-		"font-language-override", "font-optical-sizing", "font-palette", "font-variation-settings",
-		"font-feature-settings", "font-kerning", "font-size-adjust", "font-stretch", "font-width",
-		"font-synthesis", "font-synthesis-weight", "font-synthesis-style",
-		"font-synthesis-small-caps", "font-synthesis-position",
-		"font-variant", "font-variant-caps", "font-variant-ligatures", "font-variant-numeric",
-		"font-variant-position", "font-variant-east-asian", "font-variant-alternates",
-		"font-variant-emoji",
+		fontLanguageOverrideProperty, fontOpticalSizingProperty, fontPaletteProperty, fontVariationSettingsProperty,
+		fontFeatureSettingsProperty, fontKerningProperty, fontSizeAdjustProperty, fontStretchProperty, fontWidthProperty,
+		fontSynthesisProperty, fontSynthesisWeightProperty, fontSynthesisStyleProperty,
+		fontSynthesisSmallCapsProperty, fontSynthesisPositionProperty,
+		fontVariantProperty, fontVariantCapsProperty, fontVariantLigaturesProperty, fontVariantNumericProperty,
+		fontVariantPositionProperty, fontVariantEastAsianProperty, fontVariantAlternatesProperty,
+		fontVariantEmojiProperty,
 	}, copyInheritedFontShapingProps},
-	{[]string{"image-orientation"}, func(dst, src *ResolvedStyle) {
+	{[]string{imageOrientationProperty}, func(dst, src *ResolvedStyle) {
 		dst.ImageOrientation = src.ImageOrientation
 		dst.ImageOrientationAngle = src.ImageOrientationAngle
 	}},
-	{[]string{"image-rendering"}, func(dst, src *ResolvedStyle) {
+	{[]string{imageRenderingProp}, func(dst, src *ResolvedStyle) {
 		dst.ImageRendering = src.ImageRendering
 	}},
-	{[]string{"image-resolution"}, func(dst, src *ResolvedStyle) {
+	{[]string{imageResolutionProperty}, func(dst, src *ResolvedStyle) {
 		dst.ImageResolution = src.ImageResolution
 		dst.ImageResolutionDPI = src.ImageResolutionDPI
 	}},
-	{[]string{"text-combine-upright"}, func(dst, src *ResolvedStyle) { dst.TextCombineUpright = src.TextCombineUpright }},
-	{[]string{"text-decoration-skip"}, func(dst, src *ResolvedStyle) {
+	{[]string{textCombineUprightProperty}, func(dst, src *ResolvedStyle) {
+		dst.TextCombineUpright = src.TextCombineUpright
+	}},
+	{[]string{textDecorationSkipProperty}, func(dst, src *ResolvedStyle) {
 		dst.TextDecorationSkip = src.TextDecorationSkip
 		dst.TextDecorationSkipBox = src.TextDecorationSkipBox
 		dst.TextDecorationSkipSpaces = src.TextDecorationSkipSpaces
@@ -509,9 +779,9 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	// hyphenate-limit / hanging fields share a single entry (same coalesce
 	// pattern as text-decoration-skip).
 	{[]string{
-		"text-autospace", "text-box-edge", "text-spacing", "text-spacing-trim",
-		"hanging-punctuation",
-		"hyphenate-limit-chars", "hyphenate-limit-last", "hyphenate-limit-lines", "hyphenate-limit-zone",
+		textAutospaceProperty, textBoxEdgeProperty, textSpacingProperty, textSpacingTrimProperty,
+		hangingPunctuationProperty,
+		hyphenateLimitCharsProperty, hyphenateLimitLastProperty, hyphenateLimitLinesProperty, hyphenateLimitZoneProperty,
 		"line-padding", "line-fit-edge", "text-rendering", textStrokeColorProperty,
 		textStrokeWidthProp, textStrokeProp,
 	}, func(dst, src *ResolvedStyle) {
@@ -536,12 +806,12 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		dst.TextStrokeWidth = src.TextStrokeWidth
 	}},
 	// initial-letter is not inherited; align/wrap are (CSS Inline 3).
-	{[]string{"initial-letter-align", "initial-letter-wrap"}, func(dst, src *ResolvedStyle) {
+	{[]string{initialLetterAlignProperty, initialLetterWrapProperty}, func(dst, src *ResolvedStyle) {
 		dst.InitialLetterAlign = src.InitialLetterAlign
 		dst.InitialLetterWrap = src.InitialLetterWrap
 	}},
-	{[]string{"text-orientation"}, func(dst, src *ResolvedStyle) { dst.TextOrientation = src.TextOrientation }},
-	{[]string{"glyph-orientation-vertical"}, func(dst, src *ResolvedStyle) {
+	{[]string{textOrientationProperty}, func(dst, src *ResolvedStyle) { dst.TextOrientation = src.TextOrientation }},
+	{[]string{glyphOrientationVerticalProperty}, func(dst, src *ResolvedStyle) {
 		dst.GlyphOrientationVertical = src.GlyphOrientationVertical
 	}},
 }
@@ -554,13 +824,25 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 // element before this). Entries 0-63 live in word 0 and entries 64-127 in
 // word 1: the mask was widened from one uint64 word to [2]uint64 when the
 // table grew past 64 entries, because uint64(1) << i is 0 for i >= 64.
-//
+const (
+	inheritableWordShift   = 6
+	inheritableWordBitMask = 63
+)
+
+func inheritableEntryWord(idx int) int {
+	return idx >> inheritableWordShift
+}
+
+func inheritableEntryBit(idx int) uint64 {
+	return uint64(1) << (idx & inheritableWordBitMask)
+}
+
 //nolint:gochecknoglobals // derived from the static inherit table
 var inheritablePropBits = func() map[string][2]uint64 {
 	bits := make(map[string][2]uint64, len(inheritableProps))
 
 	for i, entry := range inheritableProps {
-		word, bit := i>>6, uint64(1)<<uint(i&63)
+		word, bit := inheritableEntryWord(i), inheritableEntryBit(i)
 
 		for _, name := range entry.names {
 			cur := bits[name]
@@ -600,7 +882,7 @@ func inheritProps(dst *ResolvedStyle, parent *ResolvedStyle, raw map[string]stri
 	declared := declaredInheritableMask(raw)
 
 	for i := range inheritableProps {
-		if declared[i>>6]&(uint64(1)<<uint(i&63)) != 0 {
+		if declared[inheritableEntryWord(i)]&inheritableEntryBit(i) != 0 {
 			continue
 		}
 
@@ -775,29 +1057,33 @@ func cascadeRaw( //nolint:funlen // cascade tiers are deliberately visible in on
 	}
 
 	// UA sheet (lowest priority; specificity 0, order -1)
-	for _, d := range uaRules(node.Name) {
-		applyCascadeWin(wins, nil, d.Prop, d.Value, 0, 0, 0, -1, 0, false)
+	for _, decl := range uaRules(node.Name) {
+		applyCascadeWin(wins, nil, decl.Prop, decl.Value, 0, 0, 0, -1, 0, false)
 	}
 
 	// author sheets in source order (shared matchedRules walk)
 	for _, hit := range hits {
-		for _, d := range hit.rule.Decls {
-			if !supportedDeclaration(d.Value) {
+		for _, decl := range hit.rule.Decls {
+			if !supportedDeclaration(decl.Value) {
 				continue
 			}
 
-			applyCascadeDeclaration(wins, losers, d.Prop, d.Value, hit.a, hit.b, hit.c, hit.rule.Order, hit.rule.Layer, d.Important)
+			applyCascadeDeclaration(
+				wins, losers, decl.Prop, decl.Value, hit.a, hit.b, hit.c, hit.rule.Order, hit.rule.Layer, decl.Important,
+			)
 		}
 	}
 
 	// inline style attribute: outranks all normal declarations and all sheet
 	// important declarations (spec 1<<maxIntShift).
-	for _, d := range inlineDecls {
-		if !supportedDeclaration(d.Value) {
+	for _, decl := range inlineDecls {
+		if !supportedDeclaration(decl.Value) {
 			continue
 		}
 
-		applyCascadeDeclaration(wins, losers, d.Prop, d.Value, inlineStylePriority, 0, 0, inlineStylePriority, 0, d.Important)
+		applyCascadeDeclaration(
+			wins, losers, decl.Prop, decl.Value, inlineStylePriority, 0, 0, inlineStylePriority, 0, decl.Important,
+		)
 	}
 
 	applyRevertLayerRollback(wins, losers)
@@ -855,12 +1141,14 @@ func cascadePseudoRaw(ctx *styleContext, node *html.Node, pseudoElem string) map
 	}
 
 	for _, hit := range pseudoHits {
-		for _, d := range hit.rule.Decls {
-			if !supportedDeclaration(d.Value) {
+		for _, decl := range hit.rule.Decls {
+			if !supportedDeclaration(decl.Value) {
 				continue
 			}
 
-			applyCascadeDeclaration(wins, losers, d.Prop, d.Value, hit.a, hit.b, hit.c, hit.rule.Order, hit.rule.Layer, d.Important)
+			applyCascadeDeclaration(
+				wins, losers, decl.Prop, decl.Value, hit.a, hit.b, hit.c, hit.rule.Order, hit.rule.Layer, decl.Important,
+			)
 		}
 	}
 
@@ -884,21 +1172,21 @@ func cascadeProperty(prop string) string {
 		return printColorAdjust
 	}
 
-	if prop == "-webkit-filter" {
-		return "filter"
+	if prop == webkitFilterProperty {
+		return filterProperty
 	}
 
 	switch prop {
-	case "-webkit-mask", "-webkit-mask-image", "-webkit-mask-clip",
-		"-webkit-mask-composite", "-webkit-mask-origin", "-webkit-mask-position",
-		"-webkit-mask-repeat", "-webkit-mask-size":
+	case webkitMaskProp, webkitMaskImageProp, webkitMaskClipProp,
+		"-webkit-mask-composite", webkitMaskOriginProp, webkitMaskPositionProp,
+		webkitMaskRepeatProp, webkitMaskSizeProp:
 		return strings.TrimPrefix(prop, "-webkit-")
-	case "-webkit-perspective":
-		return "perspective"
-	case "-webkit-perspective-origin":
-		return "perspective-origin"
-	case "-webkit-transform-style":
-		return "transform-style"
+	case webkitPerspectiveProperty:
+		return perspectiveProperty
+	case webkitPerspectiveOriginProperty:
+		return perspectiveOriginProperty
+	case webkitTransformStyleProperty:
+		return transformStyleProperty
 	}
 
 	if canonical, ok := maskBorderCanonicalProperty(prop); ok {
@@ -913,131 +1201,191 @@ func cascadeProperty(prop string) string {
 }
 
 func validCascadeValue(prop, value string) bool {
+	if matched, valid := validCascadePrimary(prop, value); matched {
+		return valid
+	}
+
+	if matched, valid := validCascadeSecondary(prop, value); matched {
+		return valid
+	}
+
+	if matched, valid := validCascadeTertiary(prop, value); matched {
+		return valid
+	}
+
+	if matched, valid := validCascadeQuaternary(prop, value); matched {
+		return valid
+	}
+
+	if matched, valid := validCascadeQuintary(prop, value); matched {
+		return valid
+	}
+
+	if matched, valid := validCascadeFinal(prop, value); matched {
+		return valid
+	}
+
+	return validBackgroundBox(prop, value)
+}
+
+func validGridTrackCascadeValue(value string) bool {
+	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
+		return true
+	}
+
+	return validGridTrackListValue(value)
+}
+
+func validCascadePrimary(prop, value string) (bool, bool) {
 	switch prop {
 	case inlineSizingProperty:
-		return validInlineSizing(value)
+		return true, validInlineSizing(value)
 	case printColorAdjust, legacyColorAdjust, colorSchemeProperty:
-		return validPrintColor(prop, value)
+		return true, validPrintColor(prop, value)
 	case propBorderCollapse, propBorderSpacing, propCaptionSide, "empty-cells", propTableLayout:
-		return validTableValue(prop, value)
+		return true, validTableValue(prop, value)
 	case zoomProperty:
-		return validZoom(value)
+		return true, validZoom(value)
 	case fieldSizingProperty:
-		return validFieldSizing(value)
+		return true, validFieldSizing(value)
 	case "contain", propContainIntrinsicSize, propContainIntrinsicWidth, propContainIntrinsicHeight,
 		propContainIntrinsicBlock, propContainIntrinsicInl, propContentVisibility,
 		propContainerType, propContainerName, containerKeyword:
-		return validContainCascadeValue(prop, value)
+		return true, validContainCascadeValue(prop, value)
 	case propPosition, propZIndex, "top", "right", "bottom", "left", insetKeyword,
 		cssPropInsetBlock, cssPropInsetInline,
 		cssPropInsetBlockStart, cssPropInsetBlockEnd,
 		cssPropInsetInlineStart, cssPropInsetInlineEnd:
-		return validPositionCascadeValue(prop, value)
+		return true, validPositionCascadeValue(prop, value)
 	case "grid-template-columns", "grid-template-rows",
 		"grid-auto-columns", "grid-auto-rows":
-		if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
-			return true
-		}
+		return true, validGridTrackCascadeValue(value)
+	default:
+		return false, false
+	}
+}
 
-		return validGridTrackListValue(value)
-	case "break-before", "page-break-before", "break-after", "page-break-after",
-		"break-inside", "page-break-inside", "margin-break",
+func validCascadeSecondary(prop, value string) (bool, bool) {
+	switch prop {
+	case breakBeforeProperty, pageBreakBeforeProperty, breakAfterProperty, pageBreakAfterProperty,
+		breakInsideProperty, pageBreakInsideProperty, marginBreakProperty,
 		"box-decoration-break", "-webkit-box-decoration-break",
-		"orphans", "widows":
-		return validBreakCascadeValue(prop, value)
-	case "text-box", "text-box-trim", "text-box-edge",
-		"initial-letter", "initial-letter-align", "initial-letter-wrap",
-		"line-height", "line-padding", "line-fit-edge":
-		return validLineGeometryCascadeValue(prop, value)
-	case "overflow", "overflow-x", "overflow-y", "overflow-block", "overflow-inline",
+		orphansProperty, widowsProperty:
+		return true, validBreakCascadeValue(prop, value)
+	case textBoxProperty, textBoxTrimProperty, textBoxEdgeProperty,
+		initialLetterProperty, initialLetterAlignProperty, initialLetterWrapProperty,
+		lineHeightProperty, "line-padding", "line-fit-edge":
+		return true, validLineGeometryCascadeValue(prop, value)
+	case overflowProperty, overflowXProperty, overflowYProperty, overflowBlockProperty, overflowInlineProperty,
 		"overflow-clip-margin", "overflow-clip-margin-block", "overflow-clip-margin-block-end",
 		"overflow-clip-margin-block-start", "overflow-clip-margin-bottom",
 		"overflow-clip-margin-inline", "overflow-clip-margin-inline-end",
 		"overflow-clip-margin-inline-start", "overflow-clip-margin-left",
 		"overflow-clip-margin-right", "overflow-clip-margin-top":
-		return validOverflowCascadeValue(prop, value)
-	case "flex-direction", "flex-wrap", "justify-content", "align-items",
-		"align-content", "align-self", "justify-items", "justify-self",
-		"flex-flow", "place-content", "place-items", "place-self",
-		flexKeyword, "flex-grow", "flex-shrink", "flex-basis", "flex-line-count", "order",
-		gapKeyword, "grid-gap", "row-gap", "column-gap", "grid-row-gap", "grid-column-gap":
-		return validFlexCascadeValue(prop, value)
-	case "counter-reset", "counter-increment", "counter-set",
-		"quotes", "list-style-type", "list-style-position":
-		return validCounterCascadeValue(prop, value)
-	case "font", "font-family", "font-size", "font-size-adjust", "font-style",
-		"font-weight", "font-width", "font-stretch",
-		"font-feature-settings", "font-kerning", "font-language-override",
-		"font-optical-sizing", "font-palette", "font-synthesis",
-		"font-synthesis-position", "font-synthesis-small-caps",
-		"font-synthesis-style", "font-synthesis-weight",
-		"font-variant", "font-variant-alternates", "font-variant-caps",
-		"font-variant-east-asian", "font-variant-emoji", "font-variant-ligatures",
-		"font-variant-numeric", "font-variant-position", "font-variation-settings":
-		return validFontCascadeValue(prop, value)
-	case "block-ellipsis", "hyphens", "hyphenate-character",
-		"hyphenate-limit-chars", "hyphenate-limit-last", "hyphenate-limit-lines",
-		"hyphenate-limit-zone", "line-clamp", "max-lines", "text-overflow",
-		"text-wrap", "text-wrap-mode", "text-wrap-style",
-		"white-space", "white-space-collapse", "white-space-trim",
-		"overflow-wrap", "word-wrap", "word-break", "line-break":
-		return validLineBreakCascadeValue(prop, value)
-	case "text-decoration", "text-decoration-line", "text-decoration-color",
-		"text-decoration-style", "text-decoration-thickness", "text-decoration-inset",
-		"text-decoration-skip", "text-decoration-skip-box", "text-decoration-skip-ink",
-		"text-decoration-skip-self", "text-decoration-skip-spaces",
+		return true, validOverflowCascadeValue(prop, value)
+	case flexDirectionProperty, flexWrapProperty, justifyContentProperty, alignItemsProperty,
+		alignContentProperty, alignSelfProperty, justifyItemsProperty, justifySelfProperty,
+		flexFlowProperty, placeContentProperty, placeItemsProperty, placeSelfProperty,
+		flexKeyword, flexGrowProperty, flexShrinkProperty, flexBasisProperty, flexLineCountProperty, orderProperty,
+		gapKeyword, gridGapProperty, rowGapProperty, columnGapProperty, gridRowGapProperty, gridColumnGapProperty:
+		return true, validFlexCascadeValue(prop, value)
+	case cssPropCounterReset, cssPropCounterIncrement, cssPropCounterSet,
+		cssPropQuotes, listStyleTypeProperty, listStylePositionProperty:
+		return true, validCounterCascadeValue(prop, value)
+	case fontProperty, "font-family", "font-size", fontSizeAdjustProperty, "font-style",
+		"font-weight", fontWidthProperty, fontStretchProperty,
+		fontFeatureSettingsProperty, fontKerningProperty, fontLanguageOverrideProperty,
+		fontOpticalSizingProperty, fontPaletteProperty, fontSynthesisProperty,
+		fontSynthesisPositionProperty, fontSynthesisSmallCapsProperty,
+		fontSynthesisStyleProperty, fontSynthesisWeightProperty,
+		fontVariantProperty, fontVariantAlternatesProperty, fontVariantCapsProperty,
+		fontVariantEastAsianProperty, fontVariantEmojiProperty, fontVariantLigaturesProperty,
+		fontVariantNumericProperty, fontVariantPositionProperty, fontVariationSettingsProperty:
+		return true, validFontCascadeValue(prop, value)
+	case blockEllipsisProperty, hyphensProperty, hyphenateCharacterProperty,
+		hyphenateLimitCharsProperty, hyphenateLimitLastProperty, hyphenateLimitLinesProperty,
+		hyphenateLimitZoneProperty, "line-clamp", "max-lines", "text-overflow",
+		textWrapProperty, textWrapModeProperty, textWrapStyleProperty,
+		whiteSpaceProperty, whiteSpaceCollapseProperty, whiteSpaceTrimProperty,
+		overflowWrapProperty, wordWrapProperty, wordBreakProperty, lineBreakProperty:
+		return true, validLineBreakCascadeValue(prop, value)
+	case textDecorationProperty, textDecorationLineProperty, textDecorationColorProperty,
+		textDecorationStyleProperty, textDecorationThicknessProperty, textDecorationInsetProperty,
+		textDecorationSkipProperty, textDecorationSkipBoxProperty, "text-decoration-skip-ink",
+		textDecorationSkipSelfProperty, textDecorationSkipSpacesProperty,
 		"text-emphasis", "text-emphasis-color", "text-emphasis-position",
 		"text-emphasis-skip", "text-emphasis-style", "text-shadow",
-		"text-underline-offset", "text-underline-position":
-		return validDecorationCascadeValue(prop, value)
+		textUnderlineOffsetProperty, textUnderlinePositionProperty:
+		return true, validDecorationCascadeValue(prop, value)
+	default:
+		return false, false
+	}
+}
+
+func validCascadeTertiary(prop, value string) (bool, bool) {
+	switch prop {
 	case textStrokeColorProperty:
-		return validTextStrokeColorCascadeValue(value)
+		return true, validTextStrokeColorCascadeValue(value)
 	case textStrokeProp, textStrokeWidthProp:
-		return validDecorationCascadeValue(prop, value)
+		return true, validDecorationCascadeValue(prop, value)
 	case textRenderingProperty:
-		return validTextRenderingCascadeValue(value)
-	case "hanging-punctuation", "letter-spacing", "word-spacing", "tab-size",
-		"text-align", "text-align-all", "text-align-last", "text-autospace",
-		"text-group-align", "text-indent", "text-justify",
-		"text-spacing", "text-spacing-trim", "text-transform", "word-space-transform", "text-fit":
-		return validSpacingCascadeValue(prop, value)
-	case "direction", "writing-mode", "vertical-align", "unicode-bidi",
-		"text-orientation", "text-combine-upright", "glyph-orientation-vertical",
-		"dominant-baseline", "alignment-baseline", "baseline-source":
-		return validBaselineCascadeValue(prop, value)
-	case "bookmark-label", "bookmark-level", "bookmark-state",
-		"footnote-display", "footnote-policy", "link-parameters",
-		"reading-flow", "reading-order", "string-set":
-		return validNavCascadeValue(prop, value)
+		return true, validTextRenderingCascadeValue(value)
+	case hangingPunctuationProperty, letterSpacingProperty, wordSpacingProperty, "tab-size",
+		textAlignProperty, textAlignAllProperty, textAlignLastProperty, textAutospaceProperty,
+		textGroupAlignProperty, textIndentProperty, textJustifyProperty,
+		textSpacingProperty, textSpacingTrimProperty, textTransformProperty, "word-space-transform", textFitProperty:
+		return true, validSpacingCascadeValue(prop, value)
+	case directionProperty, writingModeProperty, verticalAlignProperty, unicodeBidiProperty,
+		textOrientationProperty, textCombineUprightProperty, glyphOrientationVerticalProperty,
+		dominantBaselineProperty, alignmentBaselineProperty, "baseline-source":
+		return true, validBaselineCascadeValue(prop, value)
+	case bookmarkLabelProperty, bookmarkLevelProperty, bookmarkStateProperty,
+		footnoteDisplayProperty, footnotePolicyProperty, linkParametersProperty,
+		readingFlowProperty, readingOrderProperty, stringSetProperty:
+		return true, validNavCascadeValue(prop, value)
 	case "box-snap", "continue", "copy-into", "flow-from", "flow-into",
 		"flow-tolerance", "region-fragment", "wrap-after", "wrap-before",
 		"wrap-flow", "wrap-inside", "wrap-through":
-		return ValidNamedFlowCascadeValue(prop, value)
+		return true, ValidNamedFlowCascadeValue(prop, value)
 	case "frame-sizing", "min-intrinsic-sizing",
 		"block-step", "block-step-align", "block-step-insert", "block-step-round", "block-step-size",
 		"line-grid", "line-height-step", "line-snap",
 		"baseline-shift", "marker-side":
-		return validDraftCascadeValue(prop, value)
+		return true, validDraftCascadeValue(prop, value)
+	default:
+		return false, false
+	}
+}
+
+func validCascadeQuaternary(prop, value string) (bool, bool) {
+	switch prop {
 	case "ruby-align", "ruby-merge", "ruby-overhang", "ruby-position",
 		"math-depth", "math-shift", "math-style":
-		return ValidRubyMathCascadeValue(prop, value)
-	case "shape-outside", "shape-margin", "shape-inside", "shape-padding",
-		"shape-image-threshold":
-		return validShapeCascadeValue(prop, value)
-	case "float-offset", "float-reference", "float-defer":
-		return validFloatCascadeValue(prop, value)
+		return true, ValidRubyMathCascadeValue(prop, value)
+	case shapeOutsideProperty, shapeMarginProperty, shapeInsideProperty, shapePaddingProperty,
+		shapeImageThresholdProperty:
+		return true, validShapeCascadeValue(prop, value)
+	case floatOffsetProperty, floatReferenceProperty, floatDeferProperty:
+		return true, validFloatCascadeValue(prop, value)
 	case "float", "clear":
-		return validFloatClearCascadeValue(prop, value)
-	case "opacity", "mix-blend-mode", "isolation", "filter", "-webkit-filter", "backdrop-filter":
-		return validCompositingCascadeValue(prop, value)
-	case "anchor-name", "anchor-scope", "position-anchor", "position-area",
-		"position-try", "position-try-fallbacks", "position-try-order", "position-visibility":
-		return validAnchorCascadeValue(prop, value)
+		return true, validFloatClearCascadeValue(prop, value)
+	case "opacity", "mix-blend-mode", "isolation", filterProperty, webkitFilterProperty, backdropFilterProperty:
+		return true, validCompositingCascadeValue(prop, value)
+	case anchorNameProperty, anchorScopeProperty, positionAnchorProperty, positionAreaProperty,
+		positionTryProperty, positionTryFallbacksProperty, positionTryOrderProperty, positionVisibilityProperty:
+		return true, validAnchorCascadeValue(prop, value)
 	case "border-clip", "border-top-clip", "border-right-clip", "border-bottom-clip",
 		"border-left-clip", "border-block-clip", "border-block-start-clip",
 		"border-block-end-clip", "border-inline-clip", "border-inline-start-clip",
 		"border-inline-end-clip", "border-limit", "border-boundary", "border-shape":
-		return ValidBorderClipCascadeValue(prop, value)
+		return true, ValidBorderClipCascadeValue(prop, value)
+	default:
+		return false, false
+	}
+}
+
+func validCascadeQuintary(prop, value string) (bool, bool) {
+	switch prop {
 	case "corner", "corner-shape",
 		"corner-top", "corner-right", "corner-bottom", "corner-left",
 		"corner-top-left", "corner-top-right", "corner-bottom-right", "corner-bottom-left",
@@ -1049,50 +1397,58 @@ func validCascadeValue(prop, value string) bool {
 		"corner-start-start", "corner-start-end", "corner-end-start", "corner-end-end",
 		"corner-start-start-shape", "corner-start-end-shape",
 		"corner-end-start-shape", "corner-end-end-shape":
-		return ValidCornerShapeCascadeValue(prop, value)
-	case "rotate", "scale", "translate", "transform", "transform-origin", "transform-box",
-		"offset", "offset-path", "offset-distance", "offset-rotate", "offset-anchor", "offset-position",
-		"perspective", "perspective-origin", "backface-visibility", "transform-style":
-		return ValidTransformCascadeValue(prop, value)
+		return true, ValidCornerShapeCascadeValue(prop, value)
+	case "rotate", "scale", "translate", transformProperty, transformOriginProperty, transformBoxProperty,
+		offsetProperty, offsetPathProperty, offsetDistanceProperty, offsetRotateProperty,
+		offsetAnchorProperty, offsetPositionProperty,
+		perspectiveProperty, perspectiveOriginProperty, backfaceVisibilityProperty, transformStyleProperty:
+		return true, ValidTransformCascadeValue(prop, value)
 	case "clip", "clip-path", "clip-rule":
-		return validClipCascadeValue(prop, value)
-	case "fill", "fill-opacity", "fill-color", "fill-image", "fill-rule",
-		"shape-rendering", "color-interpolation", "color-interpolation-filters", "text-anchor",
-		"paint-order", "stop-color", "stop-opacity", "flood-color", "flood-opacity",
-		"lighting-color", "fill-break", "fill-origin", "fill-position", "fill-repeat", "fill-size":
-		return validSVGPaintCascadeValue(prop, value)
+		return true, validClipCascadeValue(prop, value)
+	case "fill", "fill-opacity", fillColorProperty, fillImageProperty, fillRuleProperty,
+		shapeRenderingProperty, colorInterpolationProperty, colorInterpolationFiltersProperty, textAnchorProperty,
+		paintOrderProperty, "stop-color", "stop-opacity", "flood-color", "flood-opacity",
+		"lighting-color", fillBreakProperty, fillOriginProperty, fillPositionProperty, fillRepeatProperty, fillSizeProperty:
+		return true, validSVGPaintCascadeValue(prop, value)
 	case "cx", "cy", "r", "rx", "ry", "x", "y", "d",
 		"marker", "marker-start", "marker-mid", "marker-end",
-		"path-length", "vector-effect":
-		return validSVGGeometryCascadeValue(prop, value)
-	case "stroke", "stroke-align", "stroke-alignment", "stroke-break", "stroke-color",
-		"stroke-dash-corner", "stroke-dash-justify", "stroke-dashadjust", "stroke-dasharray",
-		"stroke-dashcorner", "stroke-dashoffset", "stroke-image", "stroke-linecap",
-		"stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-origin",
-		"stroke-position", "stroke-repeat", "stroke-size", "stroke-width":
-		return validSVGStrokeCascadeValue(prop, value)
+		pathLengthProperty, "vector-effect":
+		return true, validSVGGeometryCascadeValue(prop, value)
+	case strokeProperty, strokeAlignProperty, strokeAlignmentProperty, strokeBreakProperty, strokeColorProperty,
+		strokeDashCornerProperty, strokeDashJustifyProperty, strokeDashadjustProperty, "stroke-dasharray",
+		strokeDashcornerProperty, "stroke-dashoffset", strokeImageProperty, strokeLinecapProperty,
+		strokeLinejoinProperty, strokeMiterlimitProperty, strokeOpacityProperty, strokeOriginProperty,
+		strokePositionProperty, strokeRepeatProperty, strokeSizeProperty, "stroke-width":
+		return true, validSVGStrokeCascadeValue(prop, value)
 	case "mask", "mask-clip", "mask-composite", "mask-image", "mask-mode",
 		"mask-origin", "mask-position", "mask-repeat", "mask-size", "mask-type",
-		"-webkit-mask", "-webkit-mask-clip", "-webkit-mask-composite", "-webkit-mask-image",
-		"-webkit-mask-origin", "-webkit-mask-position", "-webkit-mask-repeat", "-webkit-mask-size":
-		return validMaskCascadeValue(prop, value)
-	case "image-orientation", "image-resolution", "object-view-box",
-		"object-fit", "object-position", "image-rendering":
-		return validImageAdjustCascadeValue(prop, value)
+		webkitMaskProp, webkitMaskClipProp, "-webkit-mask-composite", webkitMaskImageProp,
+		webkitMaskOriginProp, webkitMaskPositionProp, webkitMaskRepeatProp, webkitMaskSizeProp:
+		return true, validMaskCascadeValue(prop, value)
+	default:
+		return false, false
+	}
+}
+
+func validCascadeFinal(prop, value string) (bool, bool) {
+	switch prop {
+	case imageOrientationProperty, imageResolutionProperty, objectViewBoxProperty,
+		objectFitProperty, objectPositionProperty, imageRenderingProp:
+		return true, validImageAdjustCascadeValue(prop, value)
 	case "background-color", "background-image", "background-blend-mode",
 		"background-attachment", "background-position", "background-position-x",
 		"background-position-y", "background-position-block", "background-position-inline",
 		"background-repeat", "background-repeat-x", "background-repeat-y",
 		"background-repeat-block", "background-repeat-inline":
-		return validBackgroundCascadeValue(prop, value)
-	case "column-count", "column-width", "column-height", "column-span",
-		"column-fill", "column-wrap", "columns",
-		"column-rule", "column-rule-width", "column-rule-style", "column-rule-color",
-		"column-rule-break", "column-rule-inset", "column-rule-inset-cap",
-		"column-rule-inset-cap-start", "column-rule-inset-cap-end", "column-rule-inset-start",
-		"column-rule-inset-end", "column-rule-inset-junction", "column-rule-inset-junction-start",
-		"column-rule-inset-junction-end", "column-rule-visibility-items":
-		return validMulticolCascadeValue(prop, value)
+		return true, validBackgroundCascadeValue(prop, value)
+	case columnCountProperty, columnWidthProperty, columnHeightProperty, columnSpanProperty,
+		columnFillProperty, columnWrapProperty, columnsProperty,
+		columnRuleProperty, columnRuleWidthProperty, columnRuleStyleProperty, columnRuleColorProperty,
+		columnRuleBreakProperty, columnRuleInsetProp, columnRuleInsetCapProp,
+		columnRuleInsetCapStartProp, columnRuleInsetCapEndProp, columnRuleInsetStartProp,
+		columnRuleInsetEndProp, columnRuleInsetJunctionProp, columnRuleInsetJunctionStartProp,
+		columnRuleInsetJunctionEndProp, columnRuleVisibilityItemsProperty:
+		return true, validMulticolCascadeValue(prop, value)
 	case "row-rule", "row-rule-width", "row-rule-style", "row-rule-color",
 		"row-rule-break", "row-rule-inset", "row-rule-inset-cap",
 		"row-rule-inset-cap-start", "row-rule-inset-cap-end", "row-rule-inset-start",
@@ -1101,18 +1457,18 @@ func validCascadeValue(prop, value string) bool {
 		"rule", "rule-width", "rule-style", "rule-color", "rule-break",
 		"rule-inset", "rule-inset-cap", "rule-inset-start", "rule-inset-end",
 		"rule-inset-junction", "rule-overlap", "rule-visibility-items":
-		return ValidPrintGapRuleCascadeValue(prop, value)
+		return true, ValidPrintGapRuleCascadeValue(prop, value)
 	case "border-image", "border-image-source", "border-image-slice",
 		"border-image-width", "border-image-outset", "border-image-repeat":
-		return validBorderImageCascadeValue(prop, value)
+		return true, validBorderImageCascadeValue(prop, value)
 	case "mask-border", "mask-border-source", "mask-border-slice",
 		"mask-border-width", "mask-border-outset", "mask-border-repeat", "mask-border-mode":
-		return validMaskBorderCascadeValue(prop, value)
-	case "border", "border-top", "border-right", "border-bottom", "border-left",
+		return true, validMaskBorderCascadeValue(prop, value)
+	case "border", borderTopProperty, borderRightProperty, borderBottomProperty, borderLeftProperty,
 		"border-width", "border-style", "border-color",
-		"border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
-		"border-top-style", "border-right-style", "border-bottom-style", "border-left-style",
-		"border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
+		borderTopWidthProperty, borderRightWidthProperty, borderBottomWidthProperty, borderLeftWidthProperty,
+		borderTopStyleProperty, borderRightStyleProperty, borderBottomStyleProperty, borderLeftStyleProperty,
+		borderTopColorProperty, borderRightColorProperty, borderBottomColorProperty, borderLeftColorProperty,
 		"border-block", "border-block-start", "border-block-end",
 		"border-inline", "border-inline-start", "border-inline-end",
 		"border-block-width", "border-block-start-width", "border-block-end-width",
@@ -1121,18 +1477,18 @@ func validCascadeValue(prop, value string) bool {
 		"border-inline-style", "border-inline-start-style", "border-inline-end-style",
 		"border-block-color", "border-block-start-color", "border-block-end-color",
 		"border-inline-color", "border-inline-start-color", "border-inline-end-color",
-		"border-radius", "border-top-left-radius", "border-top-right-radius",
-		"border-bottom-right-radius", "border-bottom-left-radius",
-		"border-left-radius", "border-right-radius",
-		"border-top-radius", "border-bottom-radius",
-		"border-block-start-radius", "border-block-end-radius",
-		"border-inline-start-radius", "border-inline-end-radius",
-		"border-start-start-radius", "border-start-end-radius",
-		"border-end-start-radius", "border-end-end-radius",
-		"outline", "outline-width", "outline-style", "outline-color", "outline-offset":
-		return validBorderCascadeValue(prop, value)
+		borderRadiusProperty, borderTopLeftRadiusProperty, borderTopRightRadiusProperty,
+		borderBottomRightRadiusProperty, borderBottomLeftRadiusProperty,
+		borderLeftRadiusProperty, borderRightRadiusProperty,
+		borderTopRadiusProperty, borderBottomRadiusProperty,
+		borderBlockStartRadiusProperty, borderBlockEndRadiusProperty,
+		borderInlineStartRadiusProperty, borderInlineEndRadiusProperty,
+		borderStartStartRadiusProperty, borderStartEndRadiusProperty,
+		borderEndStartRadiusProperty, borderEndEndRadiusProperty,
+		outlineProperty, outlineWidthProperty, outlineStyleProperty, outlineColorProperty, outlineOffsetProperty:
+		return true, validBorderCascadeValue(prop, value)
 	default:
-		return validBackgroundBox(prop, value)
+		return false, false
 	}
 }
 
@@ -1180,16 +1536,51 @@ func applyCascadeDeclaration(
 // expansion returns false for a prop it does not own or a value it cannot
 // read, so the raw key keeps the post-cascade fallback path.
 func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
-	if width, height := sizeAxes(prop); width != "" {
-		widthValue, heightValue, ok := sizePair(prop, value)
-		if !ok {
-			// An invalid pair must leave both earlier axes intact.
-			return nil, true
-		}
-
-		return []logicalPropDecl{{width, widthValue}, {height, heightValue}}, true
+	if expanded, ok := expandSizePairDeclaration(prop, value); ok {
+		return expanded, true
 	}
 
+	if expanded, ok := expandPrimaryShorthandDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
+	if expanded, ok := expandSecondaryShorthandDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
+	if expanded, ok := expandColumnRuleInsetDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
+	if expanded, ok := expandPrintGapShorthandDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
+	if expanded, ok := expandTextStrokeDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
+	return expandLogicalBoxDeclaration(prop, value)
+}
+
+func expandSizePairDeclaration(prop, value string) ([]logicalPropDecl, bool) {
+	width, height := sizeAxes(prop)
+
+	if width == "" {
+		return nil, false
+	}
+
+	widthValue, heightValue, ok := sizePair(prop, value)
+
+	if !ok {
+		// An invalid pair must leave both earlier axes intact.
+		return nil, true
+	}
+
+	return []logicalPropDecl{{width, widthValue}, {height, heightValue}}, true
+}
+
+func expandPrimaryShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 	if expanded, ok := expandContainDeclaration(prop, value); ok {
 		return expanded, true
 	}
@@ -1198,10 +1589,10 @@ func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 		return expanded, true
 	}
 
-	if expanded, ok := expandListStyleDeclaration(prop, value); ok {
-		return expanded, true
-	}
+	return expandListStyleDeclaration(prop, value)
+}
 
+func expandSecondaryShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 	if expanded, ok := expandBackgroundDeclaration(prop, value); ok {
 		return expanded, true
 	}
@@ -1214,29 +1605,23 @@ func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 		return expanded, true
 	}
 
-	if expanded, ok := expandColumnsDeclaration(prop, value); ok {
-		return expanded, true
+	return expandColumnsDeclaration(prop, value)
+}
+
+func expandPrintGapShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
+	gapDecls, ok := ExpandPrintGapRuleDeclaration(prop, value)
+
+	if !ok {
+		return nil, false
 	}
 
-	if expanded, ok := expandColumnRuleInsetDeclaration(prop, value); ok {
-		return expanded, true
+	mapped := make([]logicalPropDecl, 0, len(gapDecls))
+
+	for _, decl := range gapDecls {
+		mapped = append(mapped, logicalPropDecl{prop: decl.Prop, val: decl.Val})
 	}
 
-	if gapDecls, ok := ExpandPrintGapRuleDeclaration(prop, value); ok {
-		mapped := make([]logicalPropDecl, 0, len(gapDecls))
-
-		for _, decl := range gapDecls {
-			mapped = append(mapped, logicalPropDecl{prop: decl.Prop, val: decl.Val})
-		}
-
-		return mapped, true
-	}
-
-	if expanded, ok := expandTextStrokeDeclaration(prop, value); ok {
-		return expanded, true
-	}
-
-	return expandLogicalBoxDeclaration(prop, value)
+	return mapped, true
 }
 
 // boxShorthandLonghands returns the four physical longhand names for a box
@@ -1251,13 +1636,13 @@ func boxShorthandLonghands(prop string) [4]string {
 	case paddingProperty:
 		return [4]string{"padding-top", "padding-right", "padding-bottom", "padding-left"}
 	case borderProperty:
-		return [4]string{"border-top", "border-right", "border-bottom", "border-left"}
+		return [4]string{borderTopProperty, borderRightProperty, borderBottomProperty, borderLeftProperty}
 	case borderWidthKeyword:
-		return [4]string{"border-top-width", "border-right-width", "border-bottom-width", "border-left-width"}
+		return [4]string{borderTopWidthProperty, borderRightWidthProperty, borderBottomWidthProperty, borderLeftWidthProperty}
 	case borderStyleKeyword:
-		return [4]string{"border-top-style", "border-right-style", "border-bottom-style", "border-left-style"}
+		return [4]string{borderTopStyleProperty, borderRightStyleProperty, borderBottomStyleProperty, borderLeftStyleProperty}
 	case borderColorKeyword:
-		return [4]string{"border-top-color", "border-right-color", "border-bottom-color", "border-left-color"}
+		return [4]string{borderTopColorProperty, borderRightColorProperty, borderBottomColorProperty, borderLeftColorProperty}
 	default:
 		return [4]string{}
 	}
@@ -1284,7 +1669,7 @@ func expandListStyleDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 
 	for _, tok := range strings.Fields(value) {
 		if typ := parseListStyleType(tok); typ != "" {
-			out = append(out, logicalPropDecl{prop: "list-style-type", val: typ})
+			out = append(out, logicalPropDecl{prop: listStyleTypeProperty, val: typ})
 
 			break
 		}
@@ -1292,7 +1677,7 @@ func expandListStyleDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 
 	for _, tok := range strings.Fields(value) {
 		if pos := parseListStylePosition(tok); pos != "" {
-			out = append(out, logicalPropDecl{prop: "list-style-position", val: pos})
+			out = append(out, logicalPropDecl{prop: listStylePositionProperty, val: pos})
 
 			break
 		}
@@ -1360,7 +1745,7 @@ func hasBackgroundImage(value string) bool {
 // expansion cannot read (var() references, system fonts) keep the raw key
 // and fall back to parseFontShorthand after resolveRawVars.
 func expandFontDeclaration(prop, value string) ([]logicalPropDecl, bool) {
-	if prop != "font" {
+	if prop != fontProperty {
 		return nil, false
 	}
 
@@ -1411,7 +1796,7 @@ func expandFontSizeToken(out []logicalPropDecl, parts []string, idx int) []logic
 	out = append(out, logicalPropDecl{prop: "font-size", val: size})
 
 	if line != "" {
-		out = append(out, logicalPropDecl{prop: "line-height", val: line})
+		out = append(out, logicalPropDecl{prop: lineHeightProperty, val: line})
 	}
 
 	return appendFontFamilyTail(out, parts, idx)
@@ -1425,7 +1810,7 @@ func fontPrefixDecl(lower string) (logicalPropDecl, bool) {
 	switch lower {
 	case cssFontStyleItalic, cssFontStyleOblique:
 		return logicalPropDecl{prop: "font-style", val: lower}, true
-	case cssFontWeightBold, "bolder", "lighter":
+	case cssFontWeightBold, fontWeightBolder, fontWeightLighter:
 		return logicalPropDecl{prop: "font-weight", val: lower}, true
 	case contentNormal, fontVariantCapsSmall, "condensed", "expanded",
 		"semi-condensed", "semi-expanded", "ultra-condensed", "ultra-expanded":
@@ -1577,53 +1962,53 @@ func expandLogicalBorder(prop, value string) ([]logicalPropDecl, bool) {
 
 	switch prop {
 	case cssPropBorderBlock:
-		return []logicalPropDecl{{"border-top", value}, {"border-bottom", value}}, true
+		return []logicalPropDecl{{borderTopProperty, value}, {borderBottomProperty, value}}, true
 	case cssPropBorderInline:
-		return []logicalPropDecl{{"border-left", value}, {"border-right", value}}, true
+		return []logicalPropDecl{{borderLeftProperty, value}, {borderRightProperty, value}}, true
 	case cssPropBorderBlockStart:
-		return []logicalPropDecl{{"border-top", value}}, true
+		return []logicalPropDecl{{borderTopProperty, value}}, true
 	case cssPropBorderBlockEnd:
-		return []logicalPropDecl{{"border-bottom", value}}, true
+		return []logicalPropDecl{{borderBottomProperty, value}}, true
 	case cssPropBorderInlineStart:
-		return []logicalPropDecl{{"border-left", value}}, true
+		return []logicalPropDecl{{borderLeftProperty, value}}, true
 	case cssPropBorderInlineEnd:
-		return []logicalPropDecl{{"border-right", value}}, true
+		return []logicalPropDecl{{borderRightProperty, value}}, true
 	case cssPropBorderBlockColor:
-		return []logicalPropDecl{{"border-top-color", value}, {"border-bottom-color", value}}, true
+		return []logicalPropDecl{{borderTopColorProperty, value}, {borderBottomColorProperty, value}}, true
 	case cssPropBorderInlineColor:
-		return []logicalPropDecl{{"border-left-color", value}, {"border-right-color", value}}, true
+		return []logicalPropDecl{{borderLeftColorProperty, value}, {borderRightColorProperty, value}}, true
 	case cssPropBorderBlockStartColor:
-		return []logicalPropDecl{{"border-top-color", value}}, true
+		return []logicalPropDecl{{borderTopColorProperty, value}}, true
 	case cssPropBorderBlockEndColor:
-		return []logicalPropDecl{{"border-bottom-color", value}}, true
+		return []logicalPropDecl{{borderBottomColorProperty, value}}, true
 	case cssPropBorderInlineStartColor:
-		return []logicalPropDecl{{"border-left-color", value}}, true
+		return []logicalPropDecl{{borderLeftColorProperty, value}}, true
 	case cssPropBorderInlineEndColor:
-		return []logicalPropDecl{{"border-right-color", value}}, true
+		return []logicalPropDecl{{borderRightColorProperty, value}}, true
 	case cssPropBorderBlockStyle:
-		return []logicalPropDecl{{"border-top-style", value}, {"border-bottom-style", value}}, true
+		return []logicalPropDecl{{borderTopStyleProperty, value}, {borderBottomStyleProperty, value}}, true
 	case cssPropBorderInlineStyle:
-		return []logicalPropDecl{{"border-left-style", value}, {"border-right-style", value}}, true
+		return []logicalPropDecl{{borderLeftStyleProperty, value}, {borderRightStyleProperty, value}}, true
 	case cssPropBorderBlockStartStyle:
-		return []logicalPropDecl{{"border-top-style", value}}, true
+		return []logicalPropDecl{{borderTopStyleProperty, value}}, true
 	case cssPropBorderBlockEndStyle:
-		return []logicalPropDecl{{"border-bottom-style", value}}, true
+		return []logicalPropDecl{{borderBottomStyleProperty, value}}, true
 	case cssPropBorderInlineStartStyle:
-		return []logicalPropDecl{{"border-left-style", value}}, true
+		return []logicalPropDecl{{borderLeftStyleProperty, value}}, true
 	case cssPropBorderInlineEndStyle:
-		return []logicalPropDecl{{"border-right-style", value}}, true
+		return []logicalPropDecl{{borderRightStyleProperty, value}}, true
 	case cssPropBorderBlockWidth:
-		return []logicalPropDecl{{"border-top-width", value}, {"border-bottom-width", value}}, true
+		return []logicalPropDecl{{borderTopWidthProperty, value}, {borderBottomWidthProperty, value}}, true
 	case cssPropBorderInlineWidth:
-		return []logicalPropDecl{{"border-left-width", value}, {"border-right-width", value}}, true
+		return []logicalPropDecl{{borderLeftWidthProperty, value}, {borderRightWidthProperty, value}}, true
 	case cssPropBorderBlockStartWidth:
-		return []logicalPropDecl{{"border-top-width", value}}, true
+		return []logicalPropDecl{{borderTopWidthProperty, value}}, true
 	case cssPropBorderBlockEndWidth:
-		return []logicalPropDecl{{"border-bottom-width", value}}, true
+		return []logicalPropDecl{{borderBottomWidthProperty, value}}, true
 	case cssPropBorderInlineStartWidth:
-		return []logicalPropDecl{{"border-left-width", value}}, true
+		return []logicalPropDecl{{borderLeftWidthProperty, value}}, true
 	case cssPropBorderInlineEndWidth:
-		return []logicalPropDecl{{"border-right-width", value}}, true
+		return []logicalPropDecl{{borderRightWidthProperty, value}}, true
 	default:
 		return nil, false
 	}
@@ -1768,7 +2153,7 @@ func applyFontProps(style *ResolvedStyle, raw map[string]string, parentSize floa
 	applyFontWeightValue(style, raw)
 	applyFontStyleValue(style, raw)
 
-	if val, found := raw["font"]; found {
+	if val, found := raw[fontProperty]; found {
 		parseFontShorthand(style, val, remBase)
 	}
 }
@@ -1827,9 +2212,9 @@ func resolveFontWeight(current int, val string) int {
 		return fontWeightNormalValue
 	case cssFontWeightBold:
 		return fontWeightBoldValue
-	case "bolder":
+	case fontWeightBolder:
 		return current + fontWeightStep
-	case "lighter":
+	case fontWeightLighter:
 		return current - fontWeightStep
 	default:
 		if n, ok := css.ParseNumber(val); ok && n >= 100 && n <= 900 {
@@ -1844,11 +2229,11 @@ func resolveFontWeight(current int, val string) int {
 // longhand (e.g. margin-bottom) always overrides its shorthand (margin).
 // Package-level to avoid per-node slice/array rebuilds.
 var restShorthandProps = [...]string{ //nolint:gochecknoglobals // static apply order
-	"display", "writing-mode", "direction", marginProperty, paddingProperty, borderProperty, borderTopProperty,
+	"display", writingModeProperty, directionProperty, marginProperty, paddingProperty, borderProperty, borderTopProperty,
 	borderRightProperty, borderBottomProperty, borderLeftProperty,
 	gapKeyword, flexKeyword, containerKeyword,
 	cssPropMarginInline, cssPropMarginBlock, cssPropPaddingInline, cssPropPaddingBlock,
-	insetKeyword, cssPropInsetBlock, cssPropInsetInline, "column-rule",
+	insetKeyword, cssPropInsetBlock, cssPropInsetInline, columnRuleProperty,
 	cssPropBorderBlock, cssPropBorderInline, cssPropBorderBlockStart, cssPropBorderBlockEnd,
 	cssPropBorderInlineStart, cssPropBorderInlineEnd, cssPropBorderBlockWidth, cssPropBorderBlockStyle,
 	cssPropBorderBlockColor, cssPropBorderInlineWidth, cssPropBorderInlineStyle, cssPropBorderInlineColor,
@@ -1998,81 +2383,143 @@ var styleGroups = [...]styleGroupFn{ //nolint:gochecknoglobals // static dispatc
 	applyDraftProps,
 }
 
-//nolint:cyclop,goconst,funlen // vendor prefix lookup map
 func normalizeVendorPrefix(prop string) string {
 	if !strings.HasPrefix(prop, "-webkit-") {
 		return prop
 	}
 
+	if webkitTrimPrefixProperty(prop) {
+		return strings.TrimPrefix(prop, "-webkit-")
+	}
+
+	if target, ok := webkitBorderPrefixTarget(prop); ok {
+		return target
+	}
+
+	if target, ok := webkitTransformPrefixTarget(prop); ok {
+		return target
+	}
+
+	if target, ok := webkitFlexPrefixTarget(prop); ok {
+		return target
+	}
+
+	if target, ok := webkitAlignPrefixTarget(prop); ok {
+		return target
+	}
+
+	if target, ok := webkitMiscPrefixTarget(prop); ok {
+		return target
+	}
+
+	return prop
+}
+
+func webkitTrimPrefixProperty(prop string) bool {
 	switch prop {
 	case "-webkit-box-sizing", "-webkit-background-clip", "-webkit-background-origin", "-webkit-background-size",
-		"-webkit-mask", "-webkit-mask-image", "-webkit-mask-clip",
-		"-webkit-mask-origin", "-webkit-mask-position", "-webkit-mask-repeat", "-webkit-mask-size":
-		return strings.TrimPrefix(prop, "-webkit-")
-	case "-webkit-border-radius":
-		return "border-radius"
-	case "-webkit-border-top-left-radius":
-		return "border-top-left-radius"
-	case "-webkit-border-top-right-radius":
-		return "border-top-right-radius"
-	case "-webkit-border-bottom-left-radius":
-		return "border-bottom-left-radius"
-	case "-webkit-border-bottom-right-radius":
-		return "border-bottom-right-radius"
-	case "-webkit-transform":
-		return "transform"
-	case "-webkit-transform-origin":
-		return "transform-origin"
-	case "-webkit-backface-visibility":
-		return "backface-visibility"
-	case "-webkit-perspective":
-		return "perspective"
-	case "-webkit-perspective-origin":
-		return "perspective-origin"
-	case "-webkit-transform-style":
-		return "transform-style"
-	case "-webkit-flex":
-		return "flex"
-	case "-webkit-flex-basis":
-		return "flex-basis"
-	case "-webkit-flex-direction":
-		return "flex-direction"
-	case "-webkit-flex-flow":
-		return "flex-flow"
-	case "-webkit-flex-grow":
-		return "flex-grow"
-	case "-webkit-flex-shrink":
-		return "flex-shrink"
-	case "-webkit-flex-wrap":
-		return "flex-wrap"
-	case "-webkit-justify-content":
-		return "justify-content"
-	case "-webkit-align-content":
-		return "align-content"
-	case "-webkit-align-items":
-		return "align-items"
-	case "-webkit-align-self":
-		return "align-self"
-	case "-webkit-order":
-		return "order"
-	case "-webkit-box-shadow":
-		return "box-shadow"
-	case "-webkit-filter":
-		return "filter"
-	case "-webkit-box-align":
-		return "align-items"
-	case "-webkit-box-flex":
-		return "flex-grow"
-	case "-webkit-box-ordinal-group":
-		return "order"
-	case "-webkit-box-orient":
-		return "flex-direction"
-	case "-webkit-box-pack":
-		return "justify-content"
-	case "-webkit-text-fill-color":
-		return "color"
+		webkitMaskProp, webkitMaskImageProp, webkitMaskClipProp,
+		webkitMaskOriginProp, webkitMaskPositionProp, webkitMaskRepeatProp, webkitMaskSizeProp:
+		return true
 	default:
-		return prop
+		return false
+	}
+}
+
+func webkitBorderPrefixTarget(prop string) (string, bool) {
+	switch prop {
+	case "-webkit-border-radius":
+		return borderRadiusProperty, true
+	case "-webkit-border-top-left-radius":
+		return borderTopLeftRadiusProperty, true
+	case "-webkit-border-top-right-radius":
+		return borderTopRightRadiusProperty, true
+	case "-webkit-border-bottom-left-radius":
+		return borderBottomLeftRadiusProperty, true
+	case "-webkit-border-bottom-right-radius":
+		return borderBottomRightRadiusProperty, true
+	default:
+		return "", false
+	}
+}
+
+func webkitTransformPrefixTarget(prop string) (string, bool) {
+	switch prop {
+	case "-webkit-transform":
+		return transformProperty, true
+	case "-webkit-transform-origin":
+		return transformOriginProperty, true
+	case "-webkit-backface-visibility":
+		return backfaceVisibilityProperty, true
+	case webkitPerspectiveProperty:
+		return perspectiveProperty, true
+	case webkitPerspectiveOriginProperty:
+		return perspectiveOriginProperty, true
+	default:
+		return "", false
+	}
+}
+
+func webkitFlexPrefixTarget(prop string) (string, bool) {
+	switch prop {
+	case "-webkit-flex":
+		return flexKeyword, true
+	case "-webkit-flex-basis":
+		return flexBasisProperty, true
+	case "-webkit-flex-direction":
+		return flexDirectionProperty, true
+	case "-webkit-flex-flow":
+		return flexFlowProperty, true
+	case "-webkit-flex-grow":
+		return flexGrowProperty, true
+	case "-webkit-flex-shrink":
+		return flexShrinkProperty, true
+	case "-webkit-flex-wrap":
+		return flexWrapProperty, true
+	default:
+		return "", false
+	}
+}
+
+func webkitAlignPrefixTarget(prop string) (string, bool) {
+	switch prop {
+	case "-webkit-justify-content":
+		return justifyContentProperty, true
+	case "-webkit-align-content":
+		return alignContentProperty, true
+	case "-webkit-align-items":
+		return alignItemsProperty, true
+	case "-webkit-align-self":
+		return alignSelfProperty, true
+	case "-webkit-order":
+		return orderProperty, true
+	case webkitBoxAlignProperty:
+		return alignItemsProperty, true
+	default:
+		return "", false
+	}
+}
+
+func webkitMiscPrefixTarget(prop string) (string, bool) {
+	switch prop {
+	case webkitTransformStyleProperty:
+		return transformStyleProperty, true
+	case "-webkit-box-shadow":
+		return "box-shadow", true
+	case webkitFilterProperty:
+		return filterProperty, true
+	case "-webkit-box-flex":
+		return flexGrowProperty, true
+	case webkitBoxOrdinalGroupProperty:
+		return orderProperty, true
+	case webkitBoxOrientProperty:
+		return flexDirectionProperty, true
+	case webkitBoxPackProperty:
+		return justifyContentProperty, true
+	case "-webkit-text-fill-color":
+		return "color", true
+	default:
+		return "", false
 	}
 }
 
@@ -2142,7 +2589,7 @@ func remapWebkitValue(prop, value string) string {
 	trimmed := strings.TrimSpace(value)
 	low := strings.ToLower(trimmed)
 	switch prop {
-	case "-webkit-box-align":
+	case webkitBoxAlignProperty:
 		switch low {
 		case "start":
 			return flexStartKeyword
@@ -2157,7 +2604,7 @@ func remapWebkitValue(prop, value string) string {
 		default:
 			return low
 		}
-	case "-webkit-box-pack":
+	case webkitBoxPackProperty:
 		switch low {
 		case "start":
 			return flexStartKeyword
@@ -2170,7 +2617,7 @@ func remapWebkitValue(prop, value string) string {
 		default:
 			return low
 		}
-	case "-webkit-box-orient":
+	case webkitBoxOrientProperty:
 		switch low {
 		case "horizontal":
 			return fxRow
@@ -2183,7 +2630,7 @@ func remapWebkitValue(prop, value string) string {
 		default:
 			return low
 		}
-	case "-webkit-box-ordinal-group":
+	case webkitBoxOrdinalGroupProperty:
 		if n, err := strconv.Atoi(trimmed); err == nil {
 			if n > 0 {
 				n--

@@ -8,6 +8,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 )
 
+const namedFlowStory = "story"
+
 // Phase 102.7 named flows and wrapping (rows 102.7.1 to 102.7.12).
 // Upstream Blinkless at 12057074894d has real consumers for flow-from,
 // flow-into, region-fragment (named_flow.go), wrap-before, wrap-after
@@ -30,7 +32,7 @@ func namedFlowNumberedBlocks(heights ...float64) []layout.NamedFlowBlock {
 	for idx, height := range heights {
 		blocks = append(blocks, layout.NamedFlowBlock{
 			ID:     string(rune('1' + idx)),
-			Flow:   "story",
+			Flow:   namedFlowStory,
 			Height: height,
 		})
 	}
@@ -73,7 +75,7 @@ func TestPrintNamedFlowValidatorsAll12(t *testing.T) {
 			"title content,", "a content, b content, c content, d content, " +
 				"e content, f content, g content, h content, i content",
 		}},
-		{"flow-from", "story", []string{"2bad", "story element", "", "none story", "default"}},
+		{"flow-from", namedFlowStory, []string{"2bad", "story element", "", "none story", "default"}},
 		{"flow-into", "story element", []string{"story bogus", "story element content", "default", "none element", ""}},
 		{"flow-tolerance", "8px", []string{"-8px", "8%", "8px 9px", "wide", ""}},
 		{"region-fragment", "break", []string{"split", "auto break", ""}},
@@ -112,16 +114,18 @@ func TestPrintNamedFlowValidatorsAll12(t *testing.T) {
 	}
 }
 
-func TestPrintNamedFlowParsers(t *testing.T) {
-	t.Parallel()
+// namedFlowParseCase is one parser table row.
+type namedFlowParseCase struct {
+	parse func(string) (string, bool)
+	value string
+	want  string
+	ok    bool
+}
 
-	if ident, element, ok := layout.ParseFlowIntoValue("story element"); !ok || ident != "story" || !element {
-		t.Errorf("ParseFlowIntoValue(story element) = %q/%v/%v, want story/true/true", ident, element, ok)
-	}
-
-	if ident, element, ok := layout.ParseFlowIntoValue("Story CONTENT"); !ok || ident != "Story" || element {
-		t.Errorf("ParseFlowIntoValue(Story CONTENT) = %q/%v/%v, want Story/false/true", ident, element, ok)
-	}
+// namedFlowCheckParseIntoLoops pins the reset and rejected
+// ParseFlowIntoValue inputs.
+func namedFlowCheckParseIntoLoops(t *testing.T) {
+	t.Helper()
 
 	for _, value := range []string{"none", "initial"} {
 		if ident, element, ok := layout.ParseFlowIntoValue(value); !ok || ident != "" || element {
@@ -134,6 +138,11 @@ func TestPrintNamedFlowParsers(t *testing.T) {
 			t.Errorf("ParseFlowIntoValue(%q) accepted, want rejected", value)
 		}
 	}
+}
+
+// namedFlowCheckParseFrom pins the ParseFlowFromValue cases.
+func namedFlowCheckParseFrom(t *testing.T) {
+	t.Helper()
 
 	if ident, ok := layout.ParseFlowFromValue(" region-a "); !ok || ident != "region-a" {
 		t.Errorf("ParseFlowFromValue(region-a) = %q/%v, want region-a/true", ident, ok)
@@ -148,13 +157,36 @@ func TestPrintNamedFlowParsers(t *testing.T) {
 	if _, ok := layout.ParseFlowFromValue("a b"); ok {
 		t.Error("ParseFlowFromValue with two idents accepted, want rejected")
 	}
+}
 
-	for _, tc := range []struct {
-		parse func(string) (string, bool)
-		value string
-		want  string
-		ok    bool
-	}{
+// namedFlowCheckParseTable pins one generic parser table.
+func namedFlowCheckParseTable(t *testing.T, cases []namedFlowParseCase) {
+	t.Helper()
+
+	for _, tc := range cases {
+		got, ok := tc.parse(tc.value)
+		if ok != tc.ok || (ok && got != tc.want) {
+			t.Errorf("parse(%q) = %q/%v, want %q/%v", tc.value, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
+func TestPrintNamedFlowParsers(t *testing.T) {
+	t.Parallel()
+
+	if ident, element, ok := layout.ParseFlowIntoValue("story element"); !ok || ident != namedFlowStory || !element {
+		t.Errorf("ParseFlowIntoValue(story element) = %q/%v/%v, want story/true/true", ident, element, ok)
+	}
+
+	if ident, element, ok := layout.ParseFlowIntoValue("Story CONTENT"); !ok || ident != "Story" || element {
+		t.Errorf("ParseFlowIntoValue(Story CONTENT) = %q/%v/%v, want Story/false/true", ident, element, ok)
+	}
+
+	namedFlowCheckParseIntoLoops(t)
+
+	namedFlowCheckParseFrom(t)
+
+	cases := []namedFlowParseCase{
 		{layout.ParseRegionFragmentValue, "auto", "", true},
 		{layout.ParseRegionFragmentValue, "BREAK", "break", true},
 		{layout.ParseRegionFragmentValue, "bogus", "", false},
@@ -192,39 +224,39 @@ func TestPrintNamedFlowParsers(t *testing.T) {
 		{layout.ParseWrapThroughValue, "wrap", "", true},
 		{layout.ParseWrapThroughValue, "none", "none", true},
 		{layout.ParseWrapThroughValue, "both", "", false},
-	} {
-		got, ok := tc.parse(tc.value)
-		if ok != tc.ok || (ok && got != tc.want) {
-			t.Errorf("parse(%q) = %q/%v, want %q/%v", tc.value, got, ok, tc.want, tc.ok)
-		}
 	}
+
+	namedFlowCheckParseTable(t, cases)
 }
 
-// Apply dispatch into the string store: valid values store, malformed
-// values preserve the earlier winner, wide keywords reset, unknown
-// names report not owned and a nil store validates without panicking.
-func TestPrintNamedFlowApplyPreservesMalformed(t *testing.T) {
-	t.Parallel()
+// namedFlowApplyStep is one apply-preserves-malformed row.
+type namedFlowApplyStep struct {
+	prop  string
+	value string
+	check func(*layout.NamedFlowStyle) bool
+	desc  string
+}
 
-	store := layout.NamedFlowStyle{}
+// namedFlowApplySteps returns the apply-preserves table.
+// namedFlowApplySteps returns the full apply-preserves table.
+func namedFlowApplySteps() []namedFlowApplyStep {
+	return append(namedFlowApplyStepsA(), namedFlowApplyStepsB()...)
+}
 
-	steps := []struct {
-		prop  string
-		value string
-		check func(*layout.NamedFlowStyle) bool
-		desc  string
-	}{
+// namedFlowApplyStepsA returns the first apply-preserves rows.
+func namedFlowApplyStepsA1() []namedFlowApplyStep {
+	return []namedFlowApplyStep{
 		{"flow-into", "story element", func(s *layout.NamedFlowStyle) bool {
-			return s.FlowInto == "story" && s.FlowIntoKind == "element"
+			return namedFlowIntoIs(s, namedFlowStory, "element")
 		}, "flow-into element stored"},
 		{"flow-into", "story bogus", func(s *layout.NamedFlowStyle) bool {
-			return s.FlowInto == "story" && s.FlowIntoKind == "element"
+			return namedFlowIntoIs(s, namedFlowStory, "element")
 		}, "malformed flow-into preserves element"},
-		{"flow-from", "story", func(s *layout.NamedFlowStyle) bool {
-			return s.FlowFrom == "story"
+		{"flow-from", namedFlowStory, func(s *layout.NamedFlowStyle) bool {
+			return s.FlowFrom == namedFlowStory
 		}, "flow-from stored"},
 		{"flow-from", "2bad!", func(s *layout.NamedFlowStyle) bool {
-			return s.FlowFrom == "story"
+			return s.FlowFrom == namedFlowStory
 		}, "malformed flow-from preserved"},
 		{"box-snap", "center", func(s *layout.NamedFlowStyle) bool {
 			return s.BoxSnap == "center"
@@ -232,6 +264,17 @@ func TestPrintNamedFlowApplyPreservesMalformed(t *testing.T) {
 		{"box-snap", "middle", func(s *layout.NamedFlowStyle) bool {
 			return s.BoxSnap == "center"
 		}, "malformed box-snap preserved"},
+	}
+}
+
+// namedFlowApplyStepsA returns the first apply-preserves rows.
+func namedFlowApplyStepsA() []namedFlowApplyStep {
+	return append(namedFlowApplyStepsA1(), namedFlowApplyStepsA2()...)
+}
+
+// namedFlowApplyStepsA2 returns the continue/copy-into rows.
+func namedFlowApplyStepsA2() []namedFlowApplyStep {
+	return []namedFlowApplyStep{
 		{"continue", "discard", func(s *layout.NamedFlowStyle) bool {
 			return s.Continue == "discard"
 		}, "continue stored"},
@@ -277,6 +320,12 @@ func TestPrintNamedFlowApplyPreservesMalformed(t *testing.T) {
 		{"wrap-inside", "often", func(s *layout.NamedFlowStyle) bool {
 			return s.WrapInside == "avoid"
 		}, "malformed wrap-inside preserved"},
+	}
+}
+
+// namedFlowApplyStepsB returns the remaining rows.
+func namedFlowApplyStepsB() []namedFlowApplyStep {
+	return []namedFlowApplyStep{
 		{"wrap-flow", "both", func(s *layout.NamedFlowStyle) bool {
 			return s.WrapFlow == "both"
 		}, "wrap-flow stored"},
@@ -290,12 +339,29 @@ func TestPrintNamedFlowApplyPreservesMalformed(t *testing.T) {
 			return s.WrapThrough == "none"
 		}, "malformed wrap-through preserved"},
 		{"flow-into", "other content", func(s *layout.NamedFlowStyle) bool {
-			return s.FlowInto == "other" && s.FlowIntoKind == ""
+			return namedFlowIntoIs(s, "other", "")
 		}, "flow-into content clears element kind"},
 		{"flow-into", "none", func(s *layout.NamedFlowStyle) bool {
-			return s.FlowInto == "" && s.FlowIntoKind == ""
+			return namedFlowIntoIs(s, "", "")
 		}, "flow-into none resets"},
 	}
+}
+
+// Apply dispatch into the string store: valid values store, malformed
+// values preserve the earlier winner, wide keywords reset, unknown
+// names report not owned and a nil store validates without panicking.
+// namedFlowIntoIs reports whether the store holds the given
+// flow-into name and kind.
+func namedFlowIntoIs(s *layout.NamedFlowStyle, wantInto, wantKind string) bool {
+	return s.FlowInto == wantInto && s.FlowIntoKind == wantKind
+}
+
+func TestPrintNamedFlowApplyPreservesMalformed(t *testing.T) {
+	t.Parallel()
+
+	store := layout.NamedFlowStyle{}
+
+	steps := namedFlowApplySteps()
 
 	for _, step := range steps {
 		if !layout.ApplyNamedFlowProps(&store, step.prop, step.value) {
@@ -311,7 +377,7 @@ func TestPrintNamedFlowApplyPreservesMalformed(t *testing.T) {
 		t.Error("unknown property reported owned")
 	}
 
-	if !layout.ApplyNamedFlowProps(nil, "flow-from", "story") {
+	if !layout.ApplyNamedFlowProps(nil, "flow-from", namedFlowStory) {
 		t.Error("nil store should still validate an owned property")
 	}
 
@@ -327,9 +393,10 @@ func TestPrintNamedFlowTwoRegionsFragmentOrder(t *testing.T) {
 	t.Parallel()
 
 	regions := []layout.NamedFlowRegion{
-		{Name: "R1", Flow: "story", Height: 50},
-		{Name: "R2", Flow: "story", Height: 100},
+		{Name: "R1", Flow: namedFlowStory, Height: 50},
+		{Name: "R2", Flow: namedFlowStory, Height: 100},
 	}
+
 	blocks := namedFlowNumberedBlocks(30, 30, 30, 30, 30)
 	scratch := make([]float64, len(regions))
 
@@ -356,9 +423,10 @@ func TestPrintNamedFlowRegionFragmentBreak(t *testing.T) {
 	t.Parallel()
 
 	regions := []layout.NamedFlowRegion{
-		{Name: "R1", Flow: "story", Height: 50, Fragment: "break"},
-		{Name: "R2", Flow: "story", Height: 100},
+		{Name: "R1", Flow: namedFlowStory, Height: 50, Fragment: "break"},
+		{Name: "R2", Flow: namedFlowStory, Height: 100},
 	}
+
 	blocks := namedFlowNumberedBlocks(30, 30, 30, 30, 30)
 	scratch := make([]float64, len(regions))
 
@@ -384,15 +452,17 @@ func TestPrintNamedFlowOverflowTerminates(t *testing.T) {
 	t.Parallel()
 
 	regions := []layout.NamedFlowRegion{
-		{Name: "R1", Flow: "story", Height: 40},
-		{Name: "R2", Flow: "story", Height: 40},
+		{Name: "R1", Flow: namedFlowStory, Height: 40},
+		{Name: "R2", Flow: namedFlowStory, Height: 40},
 	}
+
 	blocks := namedFlowNumberedBlocks(30, 30, 30, 1000, 30)
 	blocks = append(blocks,
-		layout.NamedFlowBlock{ID: "z1", Flow: "story", Height: 0},
-		layout.NamedFlowBlock{ID: "z2", Flow: "story", Height: -5},
-		layout.NamedFlowBlock{ID: "z3", Flow: "story", Height: math.NaN()},
+		layout.NamedFlowBlock{ID: "z1", Flow: namedFlowStory, Height: 0},
+		layout.NamedFlowBlock{ID: "z2", Flow: namedFlowStory, Height: -5},
+		layout.NamedFlowBlock{ID: "z3", Flow: namedFlowStory, Height: math.NaN()},
 	)
+
 	scratch := make([]float64, len(regions))
 
 	got, plan := layout.PlanNamedFlows(nil, scratch, blocks, regions)
@@ -427,9 +497,10 @@ func TestPrintNamedFlowCycleRecovery(t *testing.T) {
 	t.Parallel()
 
 	regions := []layout.NamedFlowRegion{
-		{Name: "A", Flow: "story", Height: 10, Next: "B"},
-		{Name: "B", Flow: "story", Height: 10, Next: "A"},
+		{Name: "A", Flow: namedFlowStory, Height: 10, Next: "B"},
+		{Name: "B", Flow: namedFlowStory, Height: 10, Next: "A"},
 	}
+
 	blocks := namedFlowNumberedBlocks(100, 5)
 	scratch := make([]float64, len(regions))
 
@@ -445,8 +516,9 @@ func TestPrintNamedFlowCycleRecovery(t *testing.T) {
 	}
 
 	selfRegions := []layout.NamedFlowRegion{
-		{Name: "S", Flow: "story", Height: 10, Next: "S"},
+		{Name: "S", Flow: namedFlowStory, Height: 10, Next: "S"},
 	}
+
 	selfScratch := make([]float64, len(selfRegions))
 
 	selfGot, selfPlan := layout.PlanNamedFlows(
@@ -468,12 +540,12 @@ func TestPrintNamedFlowDeliberateCopies(t *testing.T) {
 	t.Parallel()
 
 	blocks := []layout.NamedFlowBlock{
-		{ID: "1", Flow: "story", Height: 10},
-		{ID: "2", Flow: "story", Height: 10, CopyInto: "title content"},
-		{ID: "3", Flow: "story", Height: 10, CopyInto: "id attr(data-x), chap element"},
-		{ID: "4", Flow: "story", Height: 10, CopyInto: "none"},
-		{ID: "5", Flow: "story", Height: 10, CopyInto: "title boguslevel"},
-		{ID: "6", Flow: "story", Height: 10, CopyInto: "initial"},
+		{ID: "1", Flow: namedFlowStory, Height: 10},
+		{ID: "2", Flow: namedFlowStory, Height: 10, CopyInto: "title content"},
+		{ID: "3", Flow: namedFlowStory, Height: 10, CopyInto: "id attr(data-x), chap element"},
+		{ID: "4", Flow: namedFlowStory, Height: 10, CopyInto: "none"},
+		{ID: "5", Flow: namedFlowStory, Height: 10, CopyInto: "title boguslevel"},
+		{ID: "6", Flow: namedFlowStory, Height: 10, CopyInto: "initial"},
 	}
 
 	copies := layout.AppendNamedFlowCopies(nil, blocks)
@@ -493,7 +565,7 @@ func TestPrintNamedFlowDeliberateCopies(t *testing.T) {
 		}
 	}
 
-	regions := []layout.NamedFlowRegion{{Name: "R1", Flow: "story", Height: 100}}
+	regions := []layout.NamedFlowRegion{{Name: "R1", Flow: namedFlowStory, Height: 100}}
 	scratch := make([]float64, len(regions))
 
 	got, plan := layout.PlanNamedFlows(nil, scratch, blocks, regions)
@@ -524,6 +596,7 @@ func TestPrintNamedFlowPDFControls(t *testing.T) {
 
 	body := `<div class="src"><p>Alpha</p><p>Bravo</p><p>Charlie</p><p>Delta</p><p>Echo</p></div>` +
 		`<div class="reg">RegionOne</div><div class="reg">RegionTwo</div>`
+
 	control := lineBreakSemanticText(t, "p{margin:0}.reg{height:40pt}", body)
 	declared := lineBreakSemanticText(t,
 		"p{margin:0}.reg{height:40pt;flow-from:story;region-fragment:break;"+

@@ -76,10 +76,12 @@ func TestPrintBaselineShiftConsumer(t *testing.T) {
 	// A block container's own declaration does not move its direct text:
 	// baseline-shift applies to inline-level boxes and does not inherit.
 	const rules = "p{font-size:10pt;line-height:14pt}"
+
 	const body = `<p>base</p>`
 
 	control := baselineRun(t, printBoxOps(t, rules, body, false), "base")
 	changed := baselineRun(t, printBoxOps(t, "p{font-size:10pt;line-height:14pt;baseline-shift:3pt}", body, false), "base")
+
 	if math.Abs(changed.Y-control.Y) > 0.01 || math.Abs(changed.X-control.X) > 0.01 {
 		t.Errorf("block baseline-shift moved direct text: control (%v,%v) changed (%v,%v)",
 			control.X, control.Y, changed.X, changed.Y)
@@ -95,7 +97,7 @@ func TestPrintMarkerSideNoHTMLPlacement(t *testing.T) {
 
 	const body = countersMarkerBody
 
-	control, ok := countersMarkerRun(countersOps(t, `ul{padding-left:24pt;margin:0}`, body), "A")
+	control, ok := countersMarkerRun(countersOps(t, `ul{padding-left:24pt;margin:0}`, body))
 	if !ok {
 		t.Fatal("control marker missing")
 	}
@@ -106,7 +108,7 @@ func TestPrintMarkerSideNoHTMLPlacement(t *testing.T) {
 		`ul{padding-left:24pt;margin:0}li{marker-side:above}`,
 		`ul{padding-left:24pt;margin:0}li{marker-side:bogus}`,
 	} {
-		changed, ok := countersMarkerRun(countersOps(t, rules, body), "A")
+		changed, ok := countersMarkerRun(countersOps(t, rules, body))
 		if !ok {
 			t.Fatalf("%s: marker missing", rules)
 		}
@@ -129,6 +131,7 @@ func TestPrintTextStrokeShorthandSourceOrder(t *testing.T) {
 	// shorthand 4px width (3pt) and red color win.
 	_, content := textStrokeSpan(t, "-webkit-text-stroke-width:1px;-webkit-text-stroke:4px red")
 	color, width, ok := textStrokePaint(content)
+
 	if !ok || math.Abs(width-3) > 0.01 || color != [3]float64{1, 0, 0} {
 		t.Fatalf("shorthand after longhand: color=%v width=%v ok=%v, want red width 3", color, width, ok)
 	}
@@ -137,14 +140,25 @@ func TestPrintTextStrokeShorthandSourceOrder(t *testing.T) {
 	// longhand 1px (0.75pt) wins the width, the shorthand color stays.
 	_, content = textStrokeSpan(t, "-webkit-text-stroke:4px red;-webkit-text-stroke-width:1px")
 	color, width, ok = textStrokePaint(content)
+
 	if !ok || math.Abs(width-0.75) > 0.01 || color != [3]float64{1, 0, 0} {
 		t.Fatalf("longhand after shorthand: color=%v width=%v ok=%v, want red width 0.75", color, width, ok)
 	}
 
+	textStrokeCheckSourceOrderReset(t)
+}
+
+// textStrokeCheckSourceOrderReset pins the shorthand color
+// reset, the color longhand override, the malformed shorthand,
+// and the render-mode card check.
+func textStrokeCheckSourceOrderReset(t *testing.T) {
+	t.Helper()
+
 	// A shorthand with no color token resets an earlier color longhand
 	// to the fill (black here).
-	_, content = textStrokeSpan(t, "-webkit-text-stroke-color:blue;-webkit-text-stroke:2pt")
-	color, width, ok = textStrokePaint(content)
+	_, content := textStrokeSpan(t, "-webkit-text-stroke-color:blue;-webkit-text-stroke:2pt")
+	color, width, ok := textStrokePaint(content)
+
 	if !ok || math.Abs(width-2) > 0.01 || color != [3]float64{0, 0, 0} {
 		t.Fatalf("shorthand reset of color: color=%v width=%v ok=%v, want black width 2", color, width, ok)
 	}
@@ -152,14 +166,24 @@ func TestPrintTextStrokeShorthandSourceOrder(t *testing.T) {
 	// A color longhand after the shorthand replaces only the color.
 	_, content = textStrokeSpan(t, "-webkit-text-stroke:2pt red;-webkit-text-stroke-color:blue")
 	color, width, ok = textStrokePaint(content)
+
 	if !ok || math.Abs(width-2) > 0.01 || color != [3]float64{0, 0, 1} {
 		t.Fatalf("color longhand after shorthand: color=%v width=%v ok=%v, want blue width 2", color, width, ok)
 	}
 
+	textStrokeCheckSourceOrderMalformedCard(t)
+}
+
+// textStrokeCheckSourceOrderMalformedCard pins the malformed
+// shorthand keeping the width and the render-mode card check.
+func textStrokeCheckSourceOrderMalformedCard(t *testing.T) {
+	t.Helper()
+
 	// A malformed shorthand after a valid width longhand keeps the
 	// width and paints no stroke color of its own.
-	_, content = textStrokeSpan(t, "-webkit-text-stroke-width:2pt;-webkit-text-stroke:2pt bogus")
-	color, width, ok = textStrokePaint(content)
+	_, content := textStrokeSpan(t, "-webkit-text-stroke-width:2pt;-webkit-text-stroke:2pt bogus")
+	color, width, ok := textStrokePaint(content)
+
 	if !ok || math.Abs(width-2) > 0.01 || color != [3]float64{0, 0, 0} {
 		t.Fatalf("malformed shorthand: color=%v width=%v ok=%v, want black width 2", color, width, ok)
 	}

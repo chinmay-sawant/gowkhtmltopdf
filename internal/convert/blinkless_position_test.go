@@ -43,6 +43,7 @@ func posOps(t *testing.T, rules, body string, pages int) *pdf.PageOps {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + posRules + posRedBox +
 		rules + `</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -337,6 +338,7 @@ func TestPrintPositionAbsolute(t *testing.T) {
 	// With no offsets the box keeps its static position (below #p).
 	staticOps := posOps(t, "#cb #p{height:30pt}#cb #r{position:absolute}",
 		`<div id="cb"><div id="p"></div><div id="r"></div></div>`, 1)
+
 	if len(staticOps.Fills) != 1 || !samePosFill(staticOps.Fills[0], posPlace{15, 55}.rect()) {
 		t.Errorf("static position: %v", staticOps.Fills)
 	}
@@ -358,6 +360,7 @@ func TestPrintPositionContainingBlock(t *testing.T) {
 	// The box is the CB of its own absolute child.
 	own := posOps(t, "#cb #w{position:relative;margin:10pt;padding:6pt;width:100pt;height:50pt}#cb #r{"+decl+"}",
 		`<div id="cb"><div id="w"><div id="r"></div></div></div>`, 1)
+
 	if len(own.Fills) != 1 || !samePosFill(own.Fills[0], posPlace{29, 38}.rect()) {
 		t.Errorf("own relative parent: %v", own.Fills)
 	}
@@ -493,6 +496,7 @@ func TestPrintPositionStackingLevels(t *testing.T) {
 	// z-index does nothing on a static box: both orders match source order.
 	static := posOps(t, rules+"#cb #r{z-index:1}#cb #g{margin-top:-20pt}",
 		`<div id="cb"><div id="r"></div><div id="g"></div></div>`, 1)
+
 	if got := posFillColors(static.Fills); got != "rg" {
 		t.Errorf("static z-index changed order: %q", got)
 	}
@@ -500,6 +504,7 @@ func TestPrintPositionStackingLevels(t *testing.T) {
 	// A positioned box paints above a later in-flow box even at z-index auto.
 	plain := posOps(t, rules+"#cb #g{margin-top:-20pt}",
 		`<div id="cb"><div id="r"></div><div id="g"></div></div>`, 1)
+
 	rel := posOps(t, rules+"#cb #r{position:relative}#cb #g{margin-top:-20pt}",
 		`<div id="cb"><div id="r"></div><div id="g"></div></div>`, 1)
 
@@ -525,6 +530,7 @@ func TestPrintPositionStackingLevels(t *testing.T) {
 
 	order := func(ops *pdf.PageOps) string {
 		var out strings.Builder
+
 		for _, run := range ops.Texts {
 			out.WriteString(run.Text)
 		}
@@ -693,6 +699,7 @@ func TestPrintPositionPercentRelative(t *testing.T) {
 	// height ignores top and bottom, but left still resolves against the width.
 	auto := posOps(t, "#cb{height:auto}#cb #r{position:relative;top:10%;bottom:20%;left:10%}",
 		`<div id="cb"><div id="r"></div></div>`, 1)
+
 	if len(auto.Fills) != 1 || !samePosFill(auto.Fills[0], posPlace{35, 25}.rect()) {
 		t.Errorf("relative with auto height parent: %v, want %+v", auto.Fills, posPlace{35, 25}.rect())
 	}
@@ -783,12 +790,14 @@ func TestPrintPositionPercentInitialBlock(t *testing.T) {
 	// 10% is 84.189pt down and bottom:10% leaves 84.189pt above the page bottom.
 	icb := posOps(t, "#cb{position:static}#cb #r{"+posAbs+"top:10%;left:10%}",
 		`<div id="cb"><div id="r"></div></div>`, 1)
+
 	if len(icb.Fills) != 1 || !samePosFill(icb.Fills[0], posPlace{posFixedLeft, posFixedTop}.rect()) {
 		t.Errorf("initial containing block top and left: %v", icb.Fills)
 	}
 
 	icbBottom := posOps(t, "#cb{position:static}#cb #r{"+posAbs+"bottom:10%;left:9pt}",
 		`<div id="cb"><div id="r"></div></div>`, 1)
+
 	if len(icbBottom.Fills) != 1 ||
 		!samePosFill(icbBottom.Fills[0], posPlace{9, posPageH - posBoxH - posFixedTop}.rect()) {
 		t.Errorf("initial containing block bottom: %v", icbBottom.Fills)
@@ -849,6 +858,14 @@ func TestPrintPositionInlineRelative(t *testing.T) {
 		t.Errorf("tail text moved: %+v vs control %+v", moved.Texts[1], control.Texts[1])
 	}
 
+	posCheckInlineImage(t)
+	posCheckInlineBlock(t)
+}
+
+// posCheckInlineImage pins the relative inline image box.
+func posCheckInlineImage(t *testing.T) {
+	t.Helper()
+
 	// Inline image inside #cb: static position x 15, top 25, so the
 	// relative offsets land at x 24, top 32.
 	logo, err := os.ReadFile("../../testdata/golden/logo.png")
@@ -865,12 +882,20 @@ func TestPrintPositionInlineRelative(t *testing.T) {
 		math.Abs(imgOps.Images[0].Y-wantImg.Y) > 0.01 {
 		t.Errorf("inline relative image: %v, want %+v", imgOps.Images, wantImg)
 	}
+}
+
+// posCheckInlineBlock pins the relative inline-block fill and
+// the following line staying put.
+func posCheckInlineBlock(t *testing.T) {
+	t.Helper()
 
 	// Inline-block: fill moves 9pt right and 7pt down from its line spot
 	// at the content origin, the following line does not move.
 	ibControl := printBoxOps(t, ".ib{display:inline-block;width:30pt;height:20pt;background:red}",
 		`<div><div class="ib"></div></div><aside>next</aside>`, true)
-	ibMoved := printBoxOps(t, ".ib{display:inline-block;width:30pt;height:20pt;background:red;position:relative;left:9pt;top:7pt}",
+
+	ibMoved := printBoxOps(t, ".ib{display:inline-block;width:30pt;height:20pt;background:red;position:relative;left:9"+
+		"pt;top:7pt}",
 		`<div><div class="ib"></div></div><aside>next</aside>`, true)
 
 	if len(ibControl.Fills) != 1 || len(ibMoved.Fills) != 1 {

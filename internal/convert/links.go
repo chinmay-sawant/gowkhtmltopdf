@@ -189,6 +189,7 @@ func attachLinkStructElem(doc *pdf.Document, page *pdf.Page, elem *pdf.StructEle
 	}
 
 	var docElem *pdf.StructElem
+
 	if len(root.Children) > 0 {
 		docElem = root.Children[0]
 	} else {
@@ -212,8 +213,9 @@ func attachLinkStructElem(doc *pdf.Document, page *pdf.Page, elem *pdf.StructEle
 // anchors that have a paint box (text runs), and convert resolves them to
 // GoTo destinations via element id / heading locations.
 //
-//nolint:gocognit,cyclop,funlen,lll,wsl,nestif // forward/back link passes over entry locations
-func applyTOCLinks(ctx context.Context, doc *pdf.Document, tocs []*objectState, bodies []*objectState, tocTotal int, headings []*outline.Heading, warn func(format string, args ...any)) error {
+//nolint:gocognit,cyclop,funlen,nestif // forward/back link passes over entry locations
+func applyTOCLinks(ctx context.Context, doc *pdf.Document, tocs []*objectState, bodies []*objectState, tocTotal int,
+	headings []*outline.Heading, warn func(format string, args ...any)) error {
 	if len(tocs) == 0 {
 		return nil
 	}
@@ -227,6 +229,7 @@ func applyTOCLinks(ctx context.Context, doc *pdf.Document, tocs []*objectState, 
 	}
 
 	var headingMap map[*outline.Heading]*pdf.StructElem
+
 	if doc != nil && doc.IsUA() {
 		headingMap = headingStructIdentity(doc, bodies, tocTotal)
 	}
@@ -267,6 +270,7 @@ func applyTOCLinks(ctx context.Context, doc *pdf.Document, tocs []*objectState, 
 				destX, destY := headingDest(hVal, bodies)
 				annotRef := srcPage.AddLinkDest(trVal.geom.pdfRect(eloc), doc.PageAt(tocTotal+docPage), destX, destY)
 				attachLinkStructElem(doc, srcPage, nil, annotRef)
+
 				if annotRef != 0 && headingMap != nil {
 					if targetElem := headingMap[hVal]; targetElem != nil {
 						srcPage.SetLinkDestStruct(targetElem)
@@ -285,6 +289,7 @@ func applyTOCLinks(ctx context.Context, doc *pdf.Document, tocs []*objectState, 
 						hLoc := layout.ElementLocation{ //nolint:exhaustruct // intentional zero-value fields
 							Page: locPage, X: hVal.X, Y: hVal.Y, W: hVal.W, H: hVal.H,
 						}
+
 						annotRef := page.AddLinkDest(stVal.geom.pdfRect(hLoc), doc.PageAt(destPage), destX, destY)
 						attachLinkStructElem(doc, page, nil, annotRef)
 					} else if warn != nil {

@@ -8,6 +8,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const offsetPathRotateY60 = "transform:rotateY(60deg)"
+
 // Phase 102.2 path placement and depth. PDF cases reuse the planar harness
 // from blinkless_transform_props_test.go: the label border box sits at flow
 // (8,8)..(48,28) under a parent translate(20,10), so mapFn works in flow
@@ -28,11 +30,11 @@ func pathDepthRotateY60(t *testing.T) func(x, y float64) (float64, float64) {
 func TestPrintPathDepthRotateYForeshortens(t *testing.T) {
 	t.Parallel()
 
-	planarCheck(t, planarBase, "transform:rotateY(60deg)", pathDepthRotateY60(t), false)
+	planarCheck(t, planarBase, offsetPathRotateY60, pathDepthRotateY60(t), false)
 	planarCheck(t, planarBase, "transform:rotateX(60deg)", func(x, y float64) (float64, float64) {
 		return x, 18 + math.Cos(math.Pi/3)*(y-18)
 	}, false)
-	planarCheck(t, planarBase, "transform:rotate3d(0, 0, 1, 90deg)", planarRot90Center, false)
+	planarCheck(t, planarBase, "transform:rotate3d(0, 0, 1, 90deg)", planarRot90Center(), false)
 	planarCheck(t, planarBase, "-webkit-transform:rotateY(60deg)", pathDepthRotateY60(t), false)
 }
 
@@ -41,9 +43,9 @@ func TestPrintPathDepthRotateYForeshortens(t *testing.T) {
 func TestPrintPathDepthMatrix3DFunctions(t *testing.T) {
 	t.Parallel()
 
-	planarCheck(t, planarBase, "transform:matrix3d(0,1,0,0,-1,0,0,0,0,0,1,0,0,0,0,1)", planarRot90Center, false)
+	planarCheck(t, planarBase, "transform:matrix3d(0,1,0,0,-1,0,0,0,0,0,1,0,0,0,0,1)", planarRot90Center(), false)
 	planarCheck(t, planarBase, "transform:translate3d(15pt,5pt,30pt)", planarTranslateBy(15, 5), false)
-	planarCheck(t, planarBase, "transform:scale3d(2,2,5)", planarScaleAbout(2, 2), false)
+	planarCheck(t, planarBase, "transform:scale3d(2,2,5)", planarScaleAbout(2), false)
 }
 
 // perspective(600pt) translateZ(300pt): the plane sits halfway to the camera,
@@ -51,7 +53,7 @@ func TestPrintPathDepthMatrix3DFunctions(t *testing.T) {
 func TestPrintPathDepthPerspectiveTranslateZDoubles(t *testing.T) {
 	t.Parallel()
 
-	planarCheck(t, planarBase, "transform:perspective(600pt) translateZ(300pt)", planarScaleAbout(2, 2), false)
+	planarCheck(t, planarBase, "transform:perspective(600pt) translateZ(300pt)", planarScaleAbout(2), false)
 }
 
 // perspective() composed with rotateY(45deg): expected corners come from the
@@ -61,6 +63,25 @@ func TestPrintPathDepthPerspectiveRotateYCorners(t *testing.T) {
 	t.Parallel()
 
 	planarCheck(t, planarBase, "transform:perspective(600pt) rotateY(45deg)", pathDepthPerspectiveMap(600, 45), false)
+}
+
+// pathDepthMatMul returns the row-major 4x4 matrix product a*b.
+func pathDepthMatMul(a, b [16]float64) [16]float64 {
+	var mat [16]float64
+
+	for row := range 4 {
+		for col := range 4 {
+			sum := 0.0
+
+			for k := range 4 {
+				sum += a[row*4+k] * b[k*4+col]
+			}
+
+			mat[row*4+col] = sum
+		}
+	}
+
+	return mat
 }
 
 func pathDepthPerspectiveMap(distPt, deg float64) func(x, y float64) (float64, float64) {
@@ -74,6 +95,7 @@ func pathDepthPerspectiveMap(distPt, deg float64) func(x, y float64) (float64, f
 		0, 0, 1, 0,
 		0, 0, -1 / distPt, 1,
 	}
+
 	rotY := [16]float64{
 		cosV, 0, sinV, 0,
 		0, 1, 0, 0,
@@ -81,18 +103,7 @@ func pathDepthPerspectiveMap(distPt, deg float64) func(x, y float64) (float64, f
 		0, 0, 0, 1,
 	}
 
-	var mat [16]float64
-
-	for row := range 4 {
-		for col := range 4 {
-			sum := 0.0
-			for k := range 4 {
-				sum += persp[row*4+k] * rotY[k*4+col]
-			}
-
-			mat[row*4+col] = sum
-		}
-	}
+	mat := pathDepthMatMul(persp, rotY)
 
 	camera := 0.0
 	if mat[14] < -1e-12 {
@@ -105,6 +116,7 @@ func pathDepthPerspectiveMap(distPt, deg float64) func(x, y float64) (float64, f
 		tz := mat[8]*px + mat[9]*py
 
 		scale := 1.0
+
 		if camera > 0 {
 			denom := camera - tz
 			if denom <= camera*1e-6 {
@@ -139,8 +151,11 @@ func ancestorPerspRun(t *testing.T, parentDecl, lblDecl string) (*pdf.PageOps, [
 	rules := "#parent{width:200pt;height:100pt;padding:8pt;transform:translate(20pt,10pt);" + parentDecl + "}" +
 		"#lbl{display:block;background:red;font-size:10pt;width:40pt;height:20pt;" + lblDecl + "}" +
 		"#sib{display:block;width:10pt;height:20pt;background:blue}"
+
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
-		`</style></head><body><div id="parent"><div id="lbl"><a href="https://example.test/planar">LINK</a></div><div id="sib"></div></div></body></html>`
+		`</style></head><body><div id="parent"><div id="lbl"><a href="https://example.test/planar">LINK</a></div><div id=` +
+		`"sib"></div></div></body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -164,7 +179,9 @@ func ancestorPerspRun(t *testing.T, parentDecl, lblDecl string) (*pdf.PageOps, [
 // coordinates, dist the ancestor perspective distance in pt. Corners come
 // from the spec projection of the unit square about vanish-relative origin,
 // flattened to an affine, then baked about the label center (28,18).
-func ancestorPerspectiveMap(vanishX, vanishY, distPt, deg float64) func(x, y float64) (float64, float64) {
+func ancestorPerspectiveMap(vanishX, vanishY float64) func(x, y float64) (float64, float64) {
+	const distPt, deg = 500.0, 60.0
+
 	rad := deg * math.Pi / 180
 	cosV, sinV := math.Cos(rad), math.Sin(rad)
 
@@ -174,6 +191,7 @@ func ancestorPerspectiveMap(vanishX, vanishY, distPt, deg float64) func(x, y flo
 		tx, ty, tz := cosV*px, py, -sinV*px
 
 		scale := 1.0
+
 		if distPt > 0 {
 			denom := distPt - tz
 			if denom <= distPt*1e-6 {
@@ -206,7 +224,7 @@ func ancestorPerspectiveMap(vanishX, vanishY, distPt, deg float64) func(x, y flo
 func TestPrintPathDepthAncestorPerspectiveProperty(t *testing.T) {
 	t.Parallel()
 
-	lbl := "transform:rotateY(60deg)"
+	lbl := offsetPathRotateY60
 	red := [3]float64{1, 0, 0}
 	blue := [3]float64{0, 0, 1}
 
@@ -214,7 +232,9 @@ func TestPrintPathDepthAncestorPerspectiveProperty(t *testing.T) {
 	// (rotateY only) is the comparison the camera cases must differ from.
 	baseOps, baseData := ancestorPerspRun(t, "", "")
 	baseFill := planarFill(t, baseOps, red)
-	baseCanvas := planarBox{baseFill.X, planarPageH - baseFill.Y - baseFill.H, baseFill.X + baseFill.W, planarPageH - baseFill.Y}
+	baseCanvas := planarBox{baseFill.X, planarPageH - baseFill.Y - baseFill.H, baseFill.X + baseFill.W,
+		planarPageH - baseFill.Y}
+
 	flowBox := baseCanvas.shifted(-20, -10)
 	baseLink := planarLinkBox(t, baseData)
 
@@ -236,8 +256,8 @@ func TestPrintPathDepthAncestorPerspectiveProperty(t *testing.T) {
 		parentDecl string
 		mapFn      func(x, y float64) (float64, float64)
 	}{
-		{"center-origin", "perspective:500pt;", ancestorPerspectiveMap(108, 58, 500, 60)},
-		{"top-left-origin", "perspective:500pt;perspective-origin:0 0;", ancestorPerspectiveMap(0, 0, 500, 60)},
+		{"center-origin", "perspective:500pt;", ancestorPerspectiveMap(108, 58)},
+		{"top-left-origin", "perspective:500pt;perspective-origin:0 0;", ancestorPerspectiveMap(0, 0)},
 	}
 
 	var prevFill *pdf.FillRect
@@ -259,20 +279,31 @@ func TestPrintPathDepthAncestorPerspectiveProperty(t *testing.T) {
 			t.Errorf("%s: link rect %+v, want %+v", tc.name, link, wantLink)
 		}
 
-		if !samePlanarFill(sib, ctlSib, 0.1) {
-			t.Errorf("%s: sibling moved to %+v, control %+v", tc.name, sib, ctlSib)
-		}
-
-		if samePlanarFill(fill, ctlFill, 0.1) {
-			t.Errorf("%s: fill unchanged from orthographic control %+v", tc.name, ctlFill)
-		}
-
-		if prevFill != nil && samePlanarFill(fill, *prevFill, 0.1) {
-			t.Errorf("%s: fill matches previous origin case %+v, want a distinct projection", tc.name, *prevFill)
-		}
+		pathDepthCheckAncestorUnchanged(t, tc.name, fill, sib, ctlFill, ctlSib, prevFill)
 
 		f := fill
 		prevFill = &f
+	}
+}
+
+// pathDepthCheckAncestorUnchanged pins the sibling place and that
+// each ancestor-perspective case differs from the orthographic
+// control and from the previous origin case.
+func pathDepthCheckAncestorUnchanged(
+	t *testing.T, name string, fill, sib, ctlFill, ctlSib pdf.FillRect, prevFill *pdf.FillRect,
+) {
+	t.Helper()
+
+	if !samePlanarFill(sib, ctlSib, 0.1) {
+		t.Errorf("%s: sibling moved to %+v, control %+v", name, sib, ctlSib)
+	}
+
+	if samePlanarFill(fill, ctlFill, 0.1) {
+		t.Errorf("%s: fill unchanged from orthographic control %+v", name, ctlFill)
+	}
+
+	if prevFill != nil && samePlanarFill(fill, *prevFill, 0.1) {
+		t.Errorf("%s: fill matches previous origin case %+v, want a distinct projection", name, *prevFill)
 	}
 }
 
@@ -375,6 +406,7 @@ func TestPrintPathDepthOffsetResolveBentHalfway(t *testing.T) {
 	local, ok := layout.ResolveOffsetMatrix(
 		"", "path('M 0 0 L 100 0 L 100 100')", "75%", "auto", "", "",
 		12, 0, 0, 300, 300, 0, 0, 40, 20, 20, 10)
+
 	if !ok {
 		t.Fatal("bent path did not resolve")
 	}
@@ -412,6 +444,7 @@ func TestPrintPathDepthOffsetRotateModes(t *testing.T) {
 		local, ok := layout.ResolveOffsetMatrix(
 			"", "path('M 0 0 L 0 100')", "7.5pt", tc.rotate, "left top", "",
 			12, 0, 0, 300, 300, 0, 0, 40, 20, 0, 0)
+
 		if !ok {
 			t.Fatalf("%s: did not resolve", tc.rotate)
 		}
@@ -437,6 +470,7 @@ func TestPrintPathDepthOffsetAnchorPositionShorthand(t *testing.T) {
 	local, ok := layout.ResolveOffsetMatrix(
 		"", "path('M 20 10 L 100 10')", "0px", "0deg", "left top", "",
 		12, 0, 0, 300, 300, 5, 5, 40, 20, 25, 15)
+
 	if !ok {
 		t.Fatal("anchor case did not resolve")
 	}
@@ -451,6 +485,7 @@ func TestPrintPathDepthOffsetAnchorPositionShorthand(t *testing.T) {
 	local, ok = layout.ResolveOffsetMatrix(
 		"", "ray(90deg)", "30px", "0deg", "left top", "20px 10px",
 		12, 0, 0, 300, 300, 0, 0, 40, 20, 0, 0)
+
 	if !ok {
 		t.Fatal("ray case did not resolve")
 	}
@@ -463,6 +498,7 @@ func TestPrintPathDepthOffsetAnchorPositionShorthand(t *testing.T) {
 	local, ok = layout.ResolveOffsetMatrix(
 		"path('M 0 0 L 100 0') 50% / left top", "", "", "", "", "",
 		12, 0, 0, 300, 300, 0, 0, 40, 20, 0, 0)
+
 	if !ok {
 		t.Fatal("shorthand case did not resolve")
 	}

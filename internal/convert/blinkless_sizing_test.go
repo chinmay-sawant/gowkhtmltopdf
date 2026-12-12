@@ -196,6 +196,22 @@ func TestPrintAllRevert(t *testing.T) {
 // called from applyRawToUsed in style.go). Exact revert-layer rollback
 // landed in batch 7 (bounded loser retention in cascade_contexts.go);
 // the exact-rollback subtest below runs unskipped.
+// allInheritCheckRevert pins all:revert rolling an author margin
+// back to the p UA margin (1em), not to the initial 0.
+func allInheritCheckRevert(t *testing.T) {
+	t.Helper()
+
+	// revert after an author margin declaration rolls back to the p UA
+	// margin (1em), not to the initial 0.
+	uaControl := printBoxOps(t, "p{background:red;height:10pt}", "<p></p>", true)
+	reverted := printBoxOps(t, "p{margin:20pt;background:red;height:10pt;all:revert;background:red;height:10pt}",
+		"<p></p>", true)
+
+	if len(uaControl.Fills) != 1 || len(reverted.Fills) != 1 || reverted.Fills[0].Y != uaControl.Fills[0].Y {
+		t.Errorf("revert UA margin after author margin: reverted %v, control %v", reverted.Fills, uaControl.Fills)
+	}
+}
+
 func TestPrintAllInherit(t *testing.T) {
 	t.Parallel()
 
@@ -226,20 +242,14 @@ func TestPrintAllInherit(t *testing.T) {
 		t.Errorf("all:inherit fills %v, want a red child fill", ops.Fills)
 	}
 
-	// revert after an author margin declaration rolls back to the p UA
-	// margin (1em), not to the initial 0.
-	uaControl := printBoxOps(t, "p{background:red;height:10pt}", "<p></p>", true)
-	reverted := printBoxOps(t, "p{margin:20pt;background:red;height:10pt;all:revert;background:red;height:10pt}", "<p></p>", true)
-
-	if len(uaControl.Fills) != 1 || len(reverted.Fills) != 1 || reverted.Fills[0].Y != uaControl.Fills[0].Y {
-		t.Errorf("revert UA margin after author margin: reverted %v, control %v", reverted.Fills, uaControl.Fills)
-	}
+	allInheritCheckRevert(t)
 
 	t.Run("revert-layer exact rollback", func(t *testing.T) {
+		t.Parallel()
+
 		// Batch 7: bounded loser retention in cascadeRaw
 		// (internal/layout/cascade_contexts.go) retains the lower-layer
 		// loser when all:revert-layer wins, so rollback is exact.
-
 		// revert-layer rolls back to the previous layer's value.
 		layered := printBoxOps(t,
 			"body{color:red}@layer a{span{color:lime}}@layer b{span{color:blue;all:revert-layer}}",
@@ -266,10 +276,14 @@ func TestPrintSizingZoomDescendants(t *testing.T) {
 		// Child fill plus its text run. Only the child paints a fill.
 		{"descendant scales by ancestor", ".p{zoom:2}.c{background:red;width:40pt;height:20pt}", zoomBox{0, 80, 40, 0, 24}},
 		{"nested zooms multiply", ".p{zoom:2}.c{background:red;zoom:2;width:40pt;height:20pt}", zoomBox{0, 160, 80, 0, 48}},
-		{"inherit copies parent factor", ".p{zoom:2}.c{background:red;zoom:inherit;width:40pt;height:20pt}", zoomBox{0, 160, 80, 0, 48}},
-		{"initial resets to ancestor only", ".p{zoom:2}.c{background:red;zoom:initial;width:40pt;height:20pt}", zoomBox{0, 80, 40, 0, 24}},
-		{"percent width unscaled height scaled", ".p{zoom:2}.c{background:red;width:50%;height:20pt}", zoomBox{0, 297.64, 40, 0, 24}},
-		{"malformed descendant keeps ancestor", ".p{zoom:2}.c{background:red;zoom:bogus;width:40pt;height:20pt}", zoomBox{0, 80, 40, 0, 24}},
+		{"inherit copies parent factor", ".p{zoom:2}.c{background:red;zoom:inherit;width:40pt;height:20pt}", zoomBox{0, 160,
+			80, 0, 48}},
+		{"initial resets to ancestor only", ".p{zoom:2}.c{background:red;zoom:initial;width:40pt;height:20pt}", zoomBox{0,
+			80, 40, 0, 24}},
+		{"percent width unscaled height scaled", ".p{zoom:2}.c{background:red;width:50%;height:20pt}", zoomBox{0, 297.64,
+			40, 0, 24}},
+		{"malformed descendant keeps ancestor", ".p{zoom:2}.c{background:red;zoom:bogus;width:40pt;height:20pt}", zoomBox{0,
+			80, 40, 0, 24}},
 	} {
 		ops := printBoxOps(t, testCase.rules, `<div class="p"><div class="c">t</div></div>`, true)
 		if len(ops.Fills) != 1 || len(ops.Texts) != 1 {

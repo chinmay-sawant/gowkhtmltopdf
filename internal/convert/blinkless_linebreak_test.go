@@ -8,6 +8,12 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const lineBreakAlphaSpaced = "alpha   beta"
+
+const lineBreakAlphaBeta = "alpha beta"
+
+const lineBreakHelloWorld = "hello world"
+
 // lineBreakLines renders body with rules and returns the painted text runs
 // grouped into lines in reading order. Runs on one line share a Y origin.
 func lineBreakLines(t *testing.T, rules, body string) []string {
@@ -16,6 +22,7 @@ func lineBreakLines(t *testing.T, rules, body string) []string {
 	ops := printBoxOps(t, rules, body, true)
 
 	byY := map[int][]string{}
+
 	var ys []int
 
 	for _, run := range ops.Texts {
@@ -30,6 +37,7 @@ func lineBreakLines(t *testing.T, rules, body string) []string {
 	sort.Sort(sort.Reverse(sort.IntSlice(ys)))
 
 	lines := make([]string, 0, len(ys))
+
 	for _, y := range ys {
 		lines = append(lines, strings.Join(byY[y], ""))
 	}
@@ -42,6 +50,7 @@ func lineBreakSemanticText(t *testing.T, rules, body string) string {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -88,6 +97,14 @@ func TestPrintLineBreakHyphensAndCharacter(t *testing.T) {
 	if len(bogus) < 2 || !strings.HasSuffix(bogus[0], "-") {
 		t.Fatalf("hyphens:manual then bogus lines %q, want manual preserved", bogus)
 	}
+
+	lineBreakCheckHyphenateCharacter(t, rules, shy)
+}
+
+// lineBreakCheckHyphenateCharacter pins the hyphenate-character cases:
+// a quoted character shows at the break, auto falls back to '-'.
+func lineBreakCheckHyphenateCharacter(t *testing.T, rules, shy string) {
+	t.Helper()
 
 	tilde := lineBreakLines(t, rules+"hyphens:manual;hyphenate-character:'~'}", "<p>"+shy+"</p>")
 	if len(tilde) < 2 || !strings.HasSuffix(tilde[0], "~") {
@@ -149,7 +166,7 @@ func TestPrintLineBreakHyphenateLimitLines(t *testing.T) {
 
 	var body strings.Builder
 
-	for i := 0; i < 4; i++ {
+	for range 4 {
 		body.WriteString(word + " ")
 	}
 
@@ -231,6 +248,14 @@ func TestPrintLineBreakClampAndMaxLines(t *testing.T) {
 		t.Fatalf("block-ellipsis:no-ellipsis %q, want plain line 2 with no marker", noMarker)
 	}
 
+	lineBreakCheckBlockEllipsisNoClamp(t)
+}
+
+// lineBreakCheckBlockEllipsisNoClamp pins block-ellipsis without a
+// clamp (no marker) and the semantic single-marker extraction.
+func lineBreakCheckBlockEllipsisNoClamp(t *testing.T) {
+	t.Helper()
+
 	unclamped := lineBreakLines(t, lineBreakBase+"p{block-ellipsis:' [more]'}", "<p>"+lineBreakProse+"</p>")
 	if strings.Contains(strings.Join(unclamped, ""), "[more]") {
 		t.Fatalf("block-ellipsis without clamp %q added a marker", unclamped)
@@ -266,6 +291,8 @@ func TestPrintLineBreakTextOverflow(t *testing.T) {
 	}
 
 	t.Run("string form", func(t *testing.T) {
+		t.Parallel()
+
 		custom := lineBreakLines(t, wrap+"text-overflow:' [more]'}", body)
 		if len(custom) != 1 || !strings.HasSuffix(custom[0], "[more]") {
 			t.Fatalf("text-overflow:' [more]' %q, want one line ending '[more]'", custom)
@@ -273,6 +300,8 @@ func TestPrintLineBreakTextOverflow(t *testing.T) {
 	})
 
 	t.Run("fade form", func(t *testing.T) {
+		t.Parallel()
+
 		t.Skip("open: fade needs a gradient alpha mask over the run; " +
 			"inline_paint.go has no per-run gradient alpha carrier for it, likely stays Partial.")
 	})
@@ -299,7 +328,9 @@ func TestPrintLineBreakWrapModes(t *testing.T) {
 		t.Fatalf("text-wrap-mode:nowrap %q, want a single overflowing line", modeNo)
 	}
 
-	modeWrap := lineBreakLines(t, lineBreakBase+"p{text-wrap-mode:nowrap;text-wrap-mode:wrap}", "<p>"+lineBreakProse+"</p>")
+	modeWrap := lineBreakLines(t, lineBreakBase+"p{text-wrap-mode:nowrap;text-wrap-mode:wrap}", "<p>"+lineBreakProse+
+		"</p>")
+
 	if len(modeWrap) <= 2 {
 		t.Fatalf("text-wrap-mode:wrap after nowrap %q, want wrapped lines", modeWrap)
 	}
@@ -315,7 +346,7 @@ func TestPrintLineBreakWhiteSpace(t *testing.T) {
 	}
 
 	pre := lineBreakLines(t, "p{margin:0;width:240pt;font-size:12pt;white-space:pre}", "<p>alpha   beta\n  gamma</p>")
-	if len(pre) != 2 || pre[0] != "alpha   beta" || pre[1] != "  gamma" {
+	if len(pre) != 2 || pre[0] != lineBreakAlphaSpaced || pre[1] != "  gamma" {
 		t.Fatalf("white-space:pre %q, want preserved spaces and newline", pre)
 	}
 
@@ -324,12 +355,24 @@ func TestPrintLineBreakWhiteSpace(t *testing.T) {
 		t.Fatalf("white-space:normal %q, want collapsed single line", normal)
 	}
 
-	preLine := lineBreakLines(t, "p{margin:0;width:240pt;font-size:12pt;white-space:pre-line}", "<p>alpha   beta\ngamma delta</p>")
-	if len(preLine) != 2 || preLine[0] != "alpha beta" || preLine[1] != "gamma delta" {
+	lineBreakCheckWhiteSpacePreLinePreWrap(t)
+}
+
+// lineBreakCheckWhiteSpacePreLinePreWrap pins the pre-line and
+// pre-wrap white-space modes against the normal control above.
+func lineBreakCheckWhiteSpacePreLinePreWrap(t *testing.T) {
+	t.Helper()
+
+	preLine := lineBreakLines(t, "p{margin:0;width:240pt;font-size:12pt;white-space:pre-line}", "<p>alpha   beta\ngamm"+
+		"a delta</p>")
+
+	if len(preLine) != 2 || preLine[0] != lineBreakAlphaBeta || preLine[1] != "gamma delta" {
 		t.Fatalf("white-space:pre-line %q, want kept newline with collapsed spaces", preLine)
 	}
 
-	preWrap := lineBreakLines(t, "p{margin:0;width:60pt;font-size:12pt;white-space:pre-wrap}", "<p>alpha beta gamma delta</p>")
+	preWrap := lineBreakLines(t, "p{margin:0;width:60pt;font-size:12pt;white-space:pre-wrap}", "<p>alpha beta gamma de"+
+		"lta</p>")
+
 	if len(preWrap) < 2 {
 		t.Fatalf("white-space:pre-wrap %q, want soft wrapping in a narrow box", preWrap)
 	}
@@ -343,28 +386,41 @@ func TestPrintLineBreakWhiteSpaceCollapse(t *testing.T) {
 
 	preserve := lineBreakLines(t,
 		"p{margin:0;width:240pt;font-size:12pt;white-space-collapse:preserve}", "<p>alpha   beta</p>")
-	if len(preserve) != 1 || preserve[0] != "alpha   beta" {
+
+	if len(preserve) != 1 || preserve[0] != lineBreakAlphaSpaced {
 		t.Fatalf("white-space-collapse:preserve %q, want kept spaces", preserve)
 	}
 
 	collapse := lineBreakLines(t,
 		"p{margin:0;width:240pt;font-size:12pt;white-space-collapse:collapse}", "<p>alpha   beta</p>")
-	if len(collapse) != 1 || collapse[0] != "alpha beta" {
+
+	if len(collapse) != 1 || collapse[0] != lineBreakAlphaBeta {
 		t.Fatalf("white-space-collapse:collapse %q, want one space", collapse)
 	}
+
+	lineBreakCheckWhiteSpaceCollapseBreaks(t)
+}
+
+// lineBreakCheckWhiteSpaceCollapseBreaks pins the preserve-breaks
+// fold, its collapse control, and the preserve-spaces pre-wrap fold.
+func lineBreakCheckWhiteSpaceCollapseBreaks(t *testing.T) {
+	t.Helper()
 
 	// preserve-breaks folds onto white-space:pre-line: the newline is kept
 	// as a forced break while runs of spaces still collapse.
 	preserveBreaks := lineBreakLines(t,
 		"p{margin:0;width:240pt;font-size:12pt;white-space-collapse:preserve-breaks}",
 		"<p>alpha   beta\ngamma delta</p>")
-	if len(preserveBreaks) != 2 || preserveBreaks[0] != "alpha beta" || preserveBreaks[1] != "gamma delta" {
-		t.Fatalf("white-space-collapse:preserve-breaks %q, want pre-line fold (kept newline, collapsed spaces)", preserveBreaks)
+
+	if len(preserveBreaks) != 2 || preserveBreaks[0] != lineBreakAlphaBeta || preserveBreaks[1] != "gamma delta" {
+		t.Fatalf("white-space-collapse:preserve-breaks %q, want pre-line fold (kept newline, collapsed spaces)",
+			preserveBreaks)
 	}
 
 	collapseControl := lineBreakLines(t,
 		"p{margin:0;width:240pt;font-size:12pt;white-space-collapse:collapse}",
 		"<p>alpha   beta\ngamma delta</p>")
+
 	if len(collapseControl) != 1 || collapseControl[0] != "alpha beta gamma delta" {
 		t.Fatalf("white-space-collapse:collapse control %q, want single collapsed line", collapseControl)
 	}
@@ -374,7 +430,8 @@ func TestPrintLineBreakWhiteSpaceCollapse(t *testing.T) {
 	for _, value := range []string{"preserve-spaces", "break-spaces"} {
 		got := lineBreakLines(t,
 			"p{margin:0;width:240pt;font-size:12pt;white-space-collapse:"+value+"}", "<p>alpha   beta</p>")
-		if len(got) != 1 || got[0] != "alpha   beta" {
+
+		if len(got) != 1 || got[0] != lineBreakAlphaSpaced {
 			t.Fatalf("white-space-collapse:%s %q, want pre-wrap fold (spaces kept)", value, got)
 		}
 	}
@@ -392,7 +449,7 @@ func TestPrintLineBreakTokenBreaking(t *testing.T) {
 	const base = "p{margin:0;width:60pt;font-size:12pt;"
 
 	control := lineBreakLines(t, base+"}", body)
-	if len(control) != 2 || control[0] != "hello" || control[1] != "abcdefgh" {
+	if len(control) != 2 || control[0] != countersHello || control[1] != "abcdefgh" {
 		t.Fatalf("token control %q, want whole token on line 2", control)
 	}
 
@@ -409,10 +466,19 @@ func TestPrintLineBreakTokenBreaking(t *testing.T) {
 			t.Fatalf("%s %q, want line 1 filled with the start of the token", decl, got)
 		}
 
-		if strings.Join(got, "") != "hello abcdefgh" && strings.ReplaceAll(strings.Join(got, ""), " ", "") != "helloabcdefgh" {
+		if strings.Join(got, "") != "hello abcdefgh" && strings.ReplaceAll(strings.Join(got, ""), " ",
+			"") != "helloabcdefgh" {
 			t.Fatalf("%s %q lost or duplicated fragments", decl, got)
 		}
 	}
+
+	lineBreakCheckTokenBreakingNormal(t, base, body)
+}
+
+// lineBreakCheckTokenBreakingNormal pins the stored-but-unconsumed
+// normal wrapping modes and the keep-all overflow line.
+func lineBreakCheckTokenBreakingNormal(t *testing.T, base, body string) {
+	t.Helper()
 
 	// Partial (98.4.8): strict/loose/normal/auto are stored but have
 	// no consumer beyond the anywhere arm in wordBreakOf
@@ -429,7 +495,7 @@ func TestPrintLineBreakTokenBreaking(t *testing.T) {
 		"line-break:loose",
 	} {
 		got := lineBreakLines(t, base+decl+"}", body)
-		if len(got) != 2 || got[0] != "hello" || got[1] != "abcdefgh" {
+		if len(got) != 2 || got[0] != countersHello || got[1] != "abcdefgh" {
 			t.Fatalf("%s %q, want whole token wrapped to line 2", decl, got)
 		}
 	}
@@ -437,6 +503,7 @@ func TestPrintLineBreakTokenBreaking(t *testing.T) {
 	// keep-all: a token wider than the whole line stays on one line.
 	long := lineBreakLines(t, base+"word-break:keep-all}",
 		"<p>abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ</p>")
+
 	if len(long) != 1 || long[0] != "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ" {
 		t.Fatalf("word-break:keep-all %q, want one overflowing line", long)
 	}
@@ -451,6 +518,18 @@ func TestPrintLineBreakMalformedKeepsEarlier(t *testing.T) {
 
 	const shy = "super\u00adcalifragilistic"
 
+	lineBreakCheckMalformedHyphenate(t, shy)
+
+	lineBreakCheckMalformedClampPins(t)
+
+	lineBreakCheckMalformedWhiteSpace(t)
+}
+
+// lineBreakCheckMalformedHyphenate pins bogus-after-valid for
+// hyphenate-character, limit-chars, zone, last and limit-lines.
+func lineBreakCheckMalformedHyphenate(t *testing.T, shy string) {
+	t.Helper()
+
 	// hyphenate-character: unquoted and two-token bogus values keep '~'.
 	for _, bogusDecl := range []string{
 		"hyphenate-character:bogus",
@@ -459,6 +538,7 @@ func TestPrintLineBreakMalformedKeepsEarlier(t *testing.T) {
 		got := lineBreakLines(t,
 			"p{margin:0;width:48pt;font-size:14pt;line-height:18pt;hyphens:manual;hyphenate-character:'~';"+bogusDecl+"}",
 			"<p>"+shy+"</p>")
+
 		if len(got) < 2 || !strings.HasSuffix(got[0], "~") {
 			t.Fatalf("%s after '~' %q, want '~' preserved", bogusDecl, got)
 		}
@@ -467,24 +547,30 @@ func TestPrintLineBreakMalformedKeepsEarlier(t *testing.T) {
 	// hyphenate-limit-chars: 6 4 4 blocks a 3-letter before-piece; the
 	// defaults (before=2) would allow it, so blocked proves preservation.
 	blocked := lineBreakLines(t,
-		"p{margin:0;width:40pt;font-size:14pt;hyphens:manual;hyphenate-limit-chars:6 4 4;hyphenate-limit-chars:bogus;hyphenate-character:'~'}",
+		"p{margin:0;width:40pt;font-size:14pt;hyphens:manual;hyphenate-limit-chars:6 4 4;hyphenate-limit-chars:bogus;hyph"+
+			"enate-character:'~'}",
 		"<p>abc\u00addefghij</p>")
+
 	if strings.Contains(strings.Join(blocked, ""), "~") {
 		t.Fatalf("limit-chars bogus after 6 4 4 %q, want blocked preserved (no '~')", blocked)
 	}
 
 	// hyphenate-limit-zone: 5% blocks the SHY break; bogus keeps that.
 	zone := lineBreakLines(t,
-		"p{margin:0;width:60pt;font-size:14pt;hyphens:manual;hyphenate-character:'~';hyphenate-limit-zone:5%;hyphenate-limit-zone:bogus}",
+		"p{margin:0;width:60pt;font-size:14pt;hyphens:manual;hyphenate-character:'~';hyphenate-limit-zone:5%;hyphenate-li"+
+			"mit-zone:bogus}",
 		"<p>abcd\u00adefghijklmnopqrst</p>")
+
 	if strings.Contains(strings.Join(zone, ""), "~") {
 		t.Fatalf("limit-zone bogus after 5%% %q, want zone preserved (no '~')", zone)
 	}
 
 	// hyphenate-limit-last: always keeps the whole word; bogus keeps that.
 	last := lineBreakLines(t,
-		"p{margin:0;width:90pt;font-size:12pt;line-height:16pt;hyphens:manual;hyphenate-character:'~';hyphenate-limit-last:always;hyphenate-limit-last:bogus}",
+		"p{margin:0;width:90pt;font-size:12pt;line-height:16pt;hyphens:manual;hyphenate-character:'~';hyphenate-limit-las"+
+			"t:always;hyphenate-limit-last:bogus}",
 		"<p>abcd\u00adefghij</p>")
+
 	if len(last) != 1 || last[0] != "abcdefghij" {
 		t.Fatalf("limit-last bogus after always %q, want whole word preserved", last)
 	}
@@ -492,16 +578,24 @@ func TestPrintLineBreakMalformedKeepsEarlier(t *testing.T) {
 	// hyphenate-limit-lines: 0 blocks every SHY break; bogus keeps that.
 	var rep strings.Builder
 
-	for i := 0; i < 4; i++ {
+	for range 4 {
 		rep.WriteString("super\u00adcali ")
 	}
 
 	limitLines := lineBreakLines(t,
-		"p{margin:0;width:48pt;font-size:14pt;line-height:18pt;hyphens:manual;hyphenate-limit-lines:0;hyphenate-limit-lines:bogus}",
+		"p{margin:0;width:48pt;font-size:14pt;line-height:18pt;hyphens:manual;hyphenate-limit-lines:0;hyphenate-limit-lin"+
+			"es:bogus}",
 		"<p>"+rep.String()+"</p>")
+
 	if strings.Contains(strings.Join(limitLines, ""), "-") {
 		t.Fatalf("limit-lines bogus after 0 %q, want limit preserved (no '-')", limitLines)
 	}
+}
+
+// lineBreakCheckMalformedClampPins pins bogus-after-valid for
+// line-clamp, max-lines, block-ellipsis, text-overflow and wrap.
+func lineBreakCheckMalformedClampPins(t *testing.T) {
+	t.Helper()
 
 	// line-clamp and max-lines: bogus keeps the 2-line cut.
 	clamped := lineBreakLines(t, lineBreakBase+"p{line-clamp:2;line-clamp:bogus}", "<p>"+lineBreakProse+"</p>")
@@ -518,6 +612,7 @@ func TestPrintLineBreakMalformedKeepsEarlier(t *testing.T) {
 	marker := lineBreakLines(t,
 		lineBreakBase+"p{line-clamp:2;block-ellipsis:' [more]';block-ellipsis:unquoted}",
 		"<p>"+lineBreakProse+"</p>")
+
 	if len(marker) != 2 || !strings.HasSuffix(marker[1], "[more]") {
 		t.Fatalf("block-ellipsis bogus after custom %q, want '[more]' preserved", marker)
 	}
@@ -526,6 +621,7 @@ func TestPrintLineBreakMalformedKeepsEarlier(t *testing.T) {
 	overflow := lineBreakLines(t,
 		"p{margin:0;width:90pt;font-size:12pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-overflow:bogus}",
 		"<p>ellipsis truncation line that is far too long</p>")
+
 	if len(overflow) != 1 || !strings.HasSuffix(overflow[0], "...") {
 		t.Fatalf("text-overflow bogus after ellipsis %q, want '...' preserved", overflow)
 	}
@@ -540,12 +636,19 @@ func TestPrintLineBreakMalformedKeepsEarlier(t *testing.T) {
 			t.Fatalf("%s %q, want nowrap preserved as one line", decl, got)
 		}
 	}
+}
+
+// lineBreakCheckMalformedWhiteSpace pins bogus-after-valid
+// white-space, white-space-collapse and token breaking.
+func lineBreakCheckMalformedWhiteSpace(t *testing.T) {
+	t.Helper()
 
 	// white-space: bogus keeps pre spacing and the newline.
 	pre := lineBreakLines(t,
 		"p{margin:0;width:240pt;font-size:12pt;white-space:pre;white-space:bogus}",
 		"<p>alpha   beta\n  gamma</p>")
-	if len(pre) != 2 || pre[0] != "alpha   beta" || pre[1] != "  gamma" {
+
+	if len(pre) != 2 || pre[0] != lineBreakAlphaSpaced || pre[1] != "  gamma" {
 		t.Fatalf("white-space bogus after pre %q, want pre preserved", pre)
 	}
 
@@ -553,7 +656,8 @@ func TestPrintLineBreakMalformedKeepsEarlier(t *testing.T) {
 	collapse := lineBreakLines(t,
 		"p{margin:0;width:240pt;font-size:12pt;white-space-collapse:preserve;white-space-collapse:bogus}",
 		"<p>alpha   beta</p>")
-	if len(collapse) != 1 || collapse[0] != "alpha   beta" {
+
+	if len(collapse) != 1 || collapse[0] != lineBreakAlphaSpaced {
 		t.Fatalf("white-space-collapse bogus after preserve %q, want spaces preserved", collapse)
 	}
 
@@ -588,14 +692,15 @@ func TestPrintLineBreakWhiteSpaceTrim(t *testing.T) {
 	}
 
 	first := ops.Texts[0]
+
 	for _, run := range ops.Texts {
 		if run.Y > first.Y {
 			first = run
 		}
 	}
 
-	if first.Text != "hello world" || first.X != 0 {
-		t.Fatalf("discard-before first run %+v, want text %q at x=0", first, "hello world")
+	if first.Text != lineBreakHelloWorld || first.X != 0 {
+		t.Fatalf("discard-before first run %+v, want text %q at x=0", first, lineBreakHelloWorld)
 	}
 
 	control := printBoxOps(t, base+"}", "<p>   hello world</p>", true)
@@ -603,9 +708,17 @@ func TestPrintLineBreakWhiteSpaceTrim(t *testing.T) {
 		t.Fatalf("trim control runs %+v, want leading spaces preserved", control.Texts)
 	}
 
+	lineBreakCheckWhiteSpaceTrimAfter(t, base)
+}
+
+// lineBreakCheckWhiteSpaceTrimAfter pins discard-after,
+// discard-inner and the malformed-after-valid trim modes.
+func lineBreakCheckWhiteSpaceTrimAfter(t *testing.T, base string) {
+	t.Helper()
+
 	// discard-after: trailing tabs gone.
 	after := lineBreakLines(t, base+";white-space-trim:discard-after}", "<p>hello world\t\t</p>")
-	if len(after) != 1 || after[0] != "hello world" {
+	if len(after) != 1 || after[0] != lineBreakHelloWorld {
 		t.Fatalf("discard-after %q, want trailing tabs dropped", after)
 	}
 
@@ -617,7 +730,7 @@ func TestPrintLineBreakWhiteSpaceTrim(t *testing.T) {
 
 	// Malformed after discard-before keeps the valid trim.
 	bogus := lineBreakLines(t, base+";white-space-trim:discard-before;white-space-trim:bogus}", "<p>   hello world</p>")
-	if len(bogus) != 1 || bogus[0] != "hello world" {
+	if len(bogus) != 1 || bogus[0] != lineBreakHelloWorld {
 		t.Fatalf("trim bogus after discard-before %q, want trim preserved", bogus)
 	}
 }

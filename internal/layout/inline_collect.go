@@ -9,6 +9,10 @@ import (
 )
 
 const (
+	iframeElementName = "iframe"
+)
+
+const (
 	inlineMeasureWidth     = 1 << 30
 	defaultLineHeightRatio = 1.2
 )
@@ -202,8 +206,6 @@ func (e *engine) collectInlineNode(node *html.Node, out *[]inlineItem) {
 }
 
 // collectInlineText flattens one text node under its white-space mode.
-//
-//nolint:cyclop // whitespace, writing-mode, and inline decoration are one collection pass
 func (e *engine) collectInlineText(node *html.Node, sty ResolvedStyle, out *[]inlineItem) {
 	if sty.Display == cssDisplayNone {
 		return
@@ -260,6 +262,8 @@ func isVerticalWritingMode(mode string) bool {
 // display value is inline; that box already owns its padding, background, and
 // border. Painting inline chrome for its text would emit a second rounded
 // frame and inflate the item's measured size.
+//
+//nolint:cyclop // inlineChromeApplies keeps its decision branches together
 func (e *engine) inlineChromeApplies(node *html.Node) bool {
 	parent := node.Parent
 	if parent == nil || parent.Type != html.ElementNode {
@@ -558,6 +562,8 @@ func (e *engine) collectInlineElement(node *html.Node, sty ResolvedStyle, out *[
 }
 
 // collectInlineElementInner is the unwrapped element collection.
+//
+//nolint:cyclop,funlen // collectInlineElementInner keeps its decision branches together
 func (e *engine) collectInlineElementInner(node *html.Node, sty ResolvedStyle, out *[]inlineItem) {
 	if sty.Display == cssDisplayNone {
 		return
@@ -587,7 +593,7 @@ func (e *engine) collectInlineElementInner(node *html.Node, sty ResolvedStyle, o
 		return
 	}
 
-	if node.Name == "iframe" {
+	if node.Name == iframeElementName {
 		e.collectInlineBlockItem(node, sty, out)
 
 		return
@@ -606,7 +612,7 @@ func (e *engine) collectInlineElementInner(node *html.Node, sty ResolvedStyle, o
 		return
 	}
 
-	if node.Name == "ruby" {
+	if node.Name == rubyElementName {
 		e.collectRubyElement(node, sty, out)
 
 		return
@@ -636,14 +642,14 @@ func (e *engine) collectInlineElementInner(node *html.Node, sty ResolvedStyle, o
 // to relDX/relDY of items[start:] (see relativeInsetDelta). Static and
 // other positions stamp nothing, so the common path stays free.
 func (e *engine) stampInlineRelative(items []inlineItem, start int, sty ResolvedStyle) {
-	dx, dy := e.relativeInsetDelta(sty, e.inlineCBW, e.containingBlockHeight())
-	if dx == 0 && dy == 0 {
+	deltaX, deltaY := e.relativeInsetDelta(sty, e.inlineCBW, e.containingBlockHeight())
+	if deltaX == 0 && deltaY == 0 {
 		return
 	}
 
 	for i := start; i < len(items); i++ {
-		items[i].relDX += dx
-		items[i].relDY += dy
+		items[i].relDX += deltaX
+		items[i].relDY += deltaY
 	}
 }
 
@@ -1267,13 +1273,13 @@ func sameInlineStyle(acc, boxN *ResolvedStyle) bool {
 		acc.VerticalAlignShift == boxN.VerticalAlignShift
 }
 
-func lineHeightOf(st *ResolvedStyle) float64 {
-	height := defaultLineHeightRatio * st.FontSize
-	if st.LineHeight > 0 {
-		height = st.LineHeight
+func lineHeightOf(style *ResolvedStyle) float64 {
+	height := defaultLineHeightRatio * style.FontSize
+	if style.LineHeight > 0 {
+		height = style.LineHeight
 	}
 
-	return draftLineHeightStepped(st, height)
+	return draftLineHeightStepped(style, height)
 }
 
 func borderPaint(side border) float64 {

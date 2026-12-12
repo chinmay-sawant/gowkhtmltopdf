@@ -107,10 +107,10 @@ const lineGeomDropBody = "he rest of this paragraph wraps beside the drop cap ac
 	"several lines so geometry can be checked. More words fill a second and third line " +
 	"beside the letter box so wrap keywords can diverge in the printed page."
 
-func lineGeomDropOps(t *testing.T, dropDecl, pDecl string) *pdf.PageOps {
+func lineGeomDropOps(t *testing.T, dropDecl string) *pdf.PageOps {
 	t.Helper()
 
-	rules := "p{margin:0;font-size:12pt;line-height:16pt;width:220pt;" + pDecl + "}" +
+	rules := "p{margin:0;font-size:12pt;line-height:16pt;width:220pt;" + "}" +
 		".drop{font-weight:700;" + dropDecl + "}"
 
 	return printBoxOps(t, rules, "<p><span class=\"drop\">T</span>"+lineGeomDropBody+"</p>", false)
@@ -137,10 +137,10 @@ func lineGeomLaterLine(ops *pdf.PageOps, firstY float64) (pdf.TextRun, bool) {
 func TestPrintLineGeometryInitialLetter(t *testing.T) {
 	t.Parallel()
 
-	control := lineGeomExactRun(t, lineGeomDropOps(t, "", ""), "T")
+	control := lineGeomExactRun(t, lineGeomDropOps(t, ""), "T")
 	lineGeomApprox(t, "control letter size", control.Size, 12, 0.01)
 
-	droppedOps := lineGeomDropOps(t, "initial-letter:3", "")
+	droppedOps := lineGeomDropOps(t, "initial-letter:3")
 	dropped := lineGeomExactRun(t, droppedOps, "T")
 
 	if dropped.Size < 30 || dropped.Size < 2.5*control.Size {
@@ -148,7 +148,7 @@ func TestPrintLineGeometryInitialLetter(t *testing.T) {
 			dropped.Size, 2.5*control.Size, control.Size)
 	}
 
-	normal := lineGeomExactRun(t, lineGeomDropOps(t, "initial-letter:3;initial-letter:normal", ""), "T")
+	normal := lineGeomExactRun(t, lineGeomDropOps(t, "initial-letter:3;initial-letter:normal"), "T")
 	lineGeomApprox(t, "normal resets to control", normal.Size, control.Size, 0.01)
 
 	// A second, larger text size: initial-letter:2 at 20pt/26pt still scales
@@ -157,6 +157,7 @@ func TestPrintLineGeometryInitialLetter(t *testing.T) {
 		"p{margin:0;font-size:20pt;line-height:26pt;width:300pt}"+
 			".drop{font-weight:700;initial-letter:2}",
 		"<p><span class=\"drop\">T</span>"+lineGeomDropBody+"</p>", false)
+
 	big := lineGeomExactRun(t, bigOps, "T")
 
 	if big.Size < 50 {
@@ -170,14 +171,14 @@ func TestPrintLineGeometryInitialLetterWrap(t *testing.T) {
 	t.Parallel()
 
 	type wrapCase struct {
-		letterX, firstX, laterX    float64
-		firstExcluded, laterExcl   bool
+		letterX, firstX, laterX  float64
+		firstExcluded, laterExcl bool
 	}
 
 	measure := func(wrap string) wrapCase {
 		t.Helper()
 
-		ops := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:"+wrap, "")
+		ops := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:"+wrap)
 		letter := lineGeomExactRun(t, ops, "T")
 		first := lineGeomRun(t, ops, "he rest")
 
@@ -211,9 +212,9 @@ func TestPrintLineGeometryInitialLetterWrap(t *testing.T) {
 
 	// Clear space after the initial on line one is the letter advance:
 	// wrap-all body X minus wrap-none body X, well over 15pt at this size.
-	clear := measure("all").firstX - none.firstX
-	if clear < 15 {
-		t.Errorf("clear space after initial = %.2fpt, want > 15pt", clear)
+	clearSpace := measure("all").firstX - none.firstX
+	if clearSpace < 15 {
+		t.Errorf("clear space after initial = %.2fpt, want > 15pt", clearSpace)
 	}
 }
 
@@ -226,7 +227,7 @@ func TestPrintLineGeometryInitialLetterAlign(t *testing.T) {
 	letterY := func(decl string) float64 {
 		t.Helper()
 
-		ops := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:none;"+decl, "")
+		ops := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:none;"+decl)
 
 		return lineGeomExactRun(t, ops, "T").Y
 	}
@@ -270,7 +271,7 @@ func lineGeomTrimOps(t *testing.T, pDecl string) *pdf.PageOps {
 func TestPrintLineGeometryTextBoxTrim(t *testing.T) {
 	t.Parallel()
 
-	measure := func(decl string) (hgY, nextY float64) {
+	measure := func(decl string) (float64, float64) {
 		t.Helper()
 
 		ops := lineGeomTrimOps(t, decl)
@@ -315,7 +316,7 @@ func TestPrintLineGeometryTextBoxTrim(t *testing.T) {
 func TestPrintLineGeometryTextBoxEdge(t *testing.T) {
 	t.Parallel()
 
-	measure := func(decl string) (hgY, nextY float64) {
+	measure := func(decl string) (float64, float64) {
 		t.Helper()
 
 		ops := lineGeomTrimOps(t, decl)
@@ -364,7 +365,8 @@ func TestPrintLineGeometryTextBoxEdge(t *testing.T) {
 	lineGeomApprox(t, "inherited edge next", lineGeomExactRun(t, inheritOps, "next").Y, capAlphaNext, 0.05)
 
 	overrideOps := printBoxOps(t,
-		"div{text-box-edge:cap alphabetic}p{margin:0;font-size:20pt;line-height:40pt;text-box-trim:trim-both;text-box-edge:auto}"+
+		"div{text-box-edge:cap alphabetic}p{margin:0;font-size:20pt;line-height:40pt;text-box-trim:trim-both;text-box-edg"+
+			"e:auto}"+
 			"aside{margin:0;font-size:12pt;line-height:16pt}",
 		"<div><p>Hg</p></div><aside>next</aside>", false)
 	lineGeomApprox(t, "child edge override Hg", lineGeomExactRun(t, overrideOps, "Hg").Y, autoHg, 0.05)
@@ -425,35 +427,39 @@ func TestPrintLineGeometryMalformedPreservesWinners(t *testing.T) {
 	// line-height: 24pt step preserved through a bogus redeclaration.
 	lhOps := printBoxOps(t, "p{margin:0;font-size:12pt;width:300pt;line-height:24pt;line-height:bogus}",
 		"<p>one<br>two</p>", false)
+
 	step := lineGeomExactRun(t, lhOps, "one").Y - lineGeomExactRun(t, lhOps, "two").Y
 	lineGeomApprox(t, "line-height malformed keeps 24pt", step, 24, 0.05)
 
 	// initial-letter size and wrap and align.
-	sized := lineGeomExactRun(t, lineGeomDropOps(t, "initial-letter:3;initial-letter:bogus", ""), "T")
+	sized := lineGeomExactRun(t, lineGeomDropOps(t, "initial-letter:3;initial-letter:bogus"), "T")
 	if sized.Size < 30 {
 		t.Errorf("initial-letter malformed kept size %.2f, want >= 30", sized.Size)
 	}
 
-	wrapOps := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:all;initial-letter-wrap:bogus", "")
+	wrapOps := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:all;initial-letter-wrap:bogus")
 	if body := lineGeomRun(t, wrapOps, "he rest"); body.X <= lineGeomExactRun(t, wrapOps, "T").X+2 {
 		t.Errorf("initial-letter-wrap malformed lost the all exclusion: %v", body)
 	}
 
 	alignOps := lineGeomDropOps(t,
-		"initial-letter:3;initial-letter-wrap:none;initial-letter-align:hanging;initial-letter-align:bogus", "")
-	hangOps := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:none;initial-letter-align:hanging", "")
+		"initial-letter:3;initial-letter-wrap:none;initial-letter-align:hanging;initial-letter-align:bogus")
+
+	hangOps := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:none;initial-letter-align:hanging")
 	lineGeomApprox(t, "initial-letter-align malformed keeps hanging",
 		lineGeomExactRun(t, alignOps, "T").Y, lineGeomExactRun(t, hangOps, "T").Y, 0.01)
 
 	// text-box-trim and text-box-edge.
 	both := lineGeomTrimOps(t, "text-box-trim:trim-both")
 	badTrim := lineGeomTrimOps(t, "text-box-trim:trim-both;text-box-trim:bogus")
+
 	if !slices.Equal(badTrim.Texts, both.Texts) {
 		t.Errorf("text-box-trim malformed changed geometry: %v vs %v", badTrim.Texts, both.Texts)
 	}
 
 	edge := lineGeomTrimOps(t, "text-box-trim:trim-both;text-box-edge:cap alphabetic")
 	badEdge := lineGeomTrimOps(t, "text-box-trim:trim-both;text-box-edge:cap alphabetic;text-box-edge:bogus")
+
 	if !slices.Equal(badEdge.Texts, edge.Texts) {
 		t.Errorf("text-box-edge malformed changed geometry: %v vs %v", badEdge.Texts, edge.Texts)
 	}
@@ -476,6 +482,7 @@ func TestPrintLineGeometryMalformedPreservesWinners(t *testing.T) {
 	// (shorthand and longhand must compete in source order).
 	control := lineGeomTrimOps(t, "")
 	reset := lineGeomTrimOps(t, "text-box-trim:trim-both;text-box:normal")
+
 	if !slices.Equal(reset.Texts, control.Texts) {
 		t.Errorf("text-box:normal texts %v != control %v", reset.Texts, control.Texts)
 	}
@@ -585,7 +592,7 @@ func TestPrintLineGeometryLineFitEdge(t *testing.T) {
 		return printBoxOps(t, rules, body, true)
 	}
 
-	measure := func(ops *pdf.PageOps) (step, firstY, nextY float64) {
+	measure := func(ops *pdf.PageOps) (float64, float64, float64) {
 		t.Helper()
 
 		first := lineGeomExactRun(t, ops, "Hg")
@@ -619,11 +626,20 @@ func TestPrintLineGeometryLineFitEdge(t *testing.T) {
 	bogusStep, _, _ := measure(bogusOps)
 	lineGeomApprox(t, "bogus alone is leading step", bogusStep, 60, 0.05)
 
+	lineGeomCheckLineFitInherit(t, body, measure)
+}
+
+// lineGeomCheckLineFitInherit pins inherited text fit with a
+// leading child override.
+func lineGeomCheckLineFitInherit(t *testing.T, body string, measure func(*pdf.PageOps) (float64, float64, float64)) {
+	t.Helper()
+
 	// Inherited through the p from a text div; a leading span overrides it.
 	inheritOps := printBoxOps(t,
 		"div{line-fit-edge:text}p{margin:0;font-size:12pt;line-height:40pt}"+
 			"span.r{background:red;padding:10pt 0}aside{margin:0;font-size:12pt;line-height:16pt}",
 		"<div>"+body+"</div>", true)
+
 	inheritStep, _, _ := measure(inheritOps)
 	lineGeomApprox(t, "inherited text step", inheritStep, 40, 0.05)
 
@@ -631,6 +647,7 @@ func TestPrintLineGeometryLineFitEdge(t *testing.T) {
 		"div{line-fit-edge:text}p{margin:0;font-size:12pt;line-height:40pt}"+
 			"span.r{background:red;padding:10pt 0;line-fit-edge:leading}aside{margin:0;font-size:12pt;line-height:16pt}",
 		"<div>"+body+"</div>", true)
+
 	overrideStep, _, _ := measure(overrideOps)
 	lineGeomApprox(t, "child leading override step", overrideStep, 60, 0.05)
 }

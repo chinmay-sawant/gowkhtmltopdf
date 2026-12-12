@@ -380,6 +380,8 @@ func (e *engine) paintWidgetControl(
 // they keep the width resolveBlockWidth already clamped. Unlike the
 // fixed default, the size attribute does not participate, matching the
 // textarea rows handling in textareaAutoContentBottom.
+//
+//nolint:cyclop // applyFieldSizingInputWidth keeps its decision branches together
 func (e *engine) applyFieldSizingInputWidth(node *html.Node, style ResolvedStyle, boxNode *box) {
 	if node == nil || boxNode == nil || !isTextInput(node) {
 		return

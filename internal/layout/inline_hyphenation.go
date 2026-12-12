@@ -7,6 +7,14 @@ import (
 )
 
 const (
+	minHyphenRunCount = 2
+)
+
+const (
+	noEllipsisKeyword = "no-ellipsis"
+)
+
+const (
 	hyphenationManual      = "manual"
 	defaultHyphenateWord   = 5
 	defaultHyphenateBefore = 2
@@ -179,9 +187,9 @@ func applyBlockEllipsisMarker(item *inlineItem) {
 	}
 
 	switch marker := item.style.CustomProps[blockEllipsisCustomKey]; marker {
-	case "", "ellipsis":
+	case "", textOverflowEllipsis:
 		// Default U+2026 already appended by the clamp path.
-	case "no-ellipsis":
+	case noEllipsisKeyword:
 		item.text = strings.TrimSuffix(item.text, "…")
 	default:
 		item.text = strings.TrimSuffix(item.text, "…") + blockEllipsisString(marker)
@@ -191,13 +199,13 @@ func applyBlockEllipsisMarker(item *inlineItem) {
 // blockEllipsisString removes the quotes and backslash escapes of one
 // quoted block-ellipsis string (upstream fragUnquote).
 func blockEllipsisString(text string) string {
-	if len(text) < 2 {
+	if len(text) < minHyphenRunCount {
 		return text
 	}
 
 	var out strings.Builder
 
-	out.Grow(len(text) - 2)
+	out.Grow(len(text) - minHyphenRunCount)
 
 	for i := 1; i < len(text)-1; i++ {
 		if text[i] == '\\' && i+1 < len(text)-1 {
@@ -386,7 +394,7 @@ func textOverflowCustomMarker(style *ResolvedStyle) (string, bool) {
 }
 
 func isQuotedTextOverflow(text string) bool {
-	return len(text) >= 2 && (text[0] == '"' || text[0] == '\'')
+	return len(text) >= minHyphenRunCount && (text[0] == '"' || text[0] == '\'')
 }
 
 // applyTextOverflowMarker truncates the last text item of a line with
@@ -394,6 +402,8 @@ func isQuotedTextOverflow(text string) bool {
 // mirrors applyEllipsis in inline_paint.go (budget is avail minus the
 // marker width) but runs at emit time with the line width, and only
 // for the string form. Reports whether it truncated.
+//
+//nolint:cyclop // applyTextOverflowMarker keeps its decision branches together
 func (e *engine) applyTextOverflowMarker(line []inlineItem, availW float64) bool {
 	if len(line) == 0 || availW <= 0 {
 		return false
@@ -420,6 +430,7 @@ func (e *engine) applyTextOverflowMarker(line []inlineItem, availW float64) bool
 
 	othersW := totalW - (last.marginL + last.w + last.marginR)
 	availForLast := availW - othersW - last.marginL - last.marginR
+
 	if availForLast <= 0 {
 		return false
 	}

@@ -111,7 +111,8 @@ func rasterizeCanvas(data []byte, maxSide int) (pngBytes []byte, w, h int, err e
 	data = EmulateSVGClipPaths(data)
 	data = EmulateSVGTextOutlines(data)
 	data = emulateSVGPaint101(data)
-	data = EmulateSVGFillTiles(EmulateSVGFillTilesTail(EmulateSVGFilters(EmulateSVGPointLightFalloff(EmulateSVGFilterInterpStyleFirst(data)))))
+	data = EmulateSVGFillTiles(EmulateSVGFillTilesTail(EmulateSVGFilters(
+		EmulateSVGPointLightFalloff(EmulateSVGFilterInterpStyleFirst(data)))))
 	data = EmulateSVGStrokeDashCorner(data)
 	data = emulateStrokeAlign(data)
 	data = EmulateSVGStrokeImageTiles(data)
@@ -310,7 +311,7 @@ func bytesContainsFold(data, needle []byte) bool {
 	return false
 }
 
-func parseLen(raw string, def float64) float64 {
+func parseLen(raw string, def float64) float64 { //nolint:unparam // shared helper; every caller passes 0 as def
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return def
@@ -352,9 +353,40 @@ func splitNums(s string) []float64 {
 // evenodd rewrite, present.go paint-order split, canvas svg.go parseDefs.
 
 const (
-	maxEmulateTags101 = 100000
-	linearSteps101    = 16
-	zeroDash101       = "0 100000"
+	maxEmulateTags101             = 100000
+	linearSteps101                = 16
+	zeroDash101                   = "0 100000"
+	emulateAttrCapacity101        = 8
+	emulateSubPathCapacity101     = 2
+	emulatePairCount101           = 2
+	emulatePathGrowSlack101       = 16
+	emulatePaintOrderGrow101      = 48
+	emulateStopBytes101           = 48
+	emulateOpaque101              = 255
+	emulateHexExpand101           = 17
+	emulateHexDigitOffset101      = 10
+	emulateHexPairBase101         = 16
+	emulateHexShortRGB101         = 3
+	emulateHexShortRGBA101        = 4
+	emulateHexLongRGB101          = 6
+	emulateHexLongRGBA101         = 8
+	emulateRGBComponentCount101   = 3
+	emulateRGBAComponentCount101  = 4
+	emulatePercentDiv101          = 100
+	emulateSRGBLinearThreshold101 = 0.04045
+	emulateSRGBLinearDivisor101   = 12.92
+	emulateSRGBEncodeOffset101    = 0.055
+	emulateSRGBEncodeScale101     = 1.055
+	emulateSRGBEncodeExponent101  = 2.4
+	emulateSRGBDecodeExponent101  = 0.41666
+	emulateSRGBDecodeThreshold101 = 0.0031308
+	emulateStopEpsilon101         = 1e-9
+	emulateAlphaNearOne101        = 0.999
+	emulateFillAttr101            = "fill"
+	emulateStrokeAttr101          = "stroke"
+	emulateLineTag101             = "line"
+	emulatePolylineTag101         = "polyline"
+	emulatePathTag101             = "path"
 )
 
 func svgPaint101MayRewrite(data []byte) bool {
@@ -436,74 +468,95 @@ func emulateParseTag101(data []byte, start, end int) (string, []emulateAttr, boo
 	return rawName, attrs, selfClose, false
 }
 
+func emulateSkipTagSpaces101(data []byte, pos, end int, includeSlash bool) int {
+	for pos < end {
+		ch := data[pos]
+		isSpace := ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r'
+
+		if isSpace || (includeSlash && ch == '/') {
+			pos++
+
+			continue
+		}
+
+		break
+	}
+
+	return pos
+}
+
+func emulateReadAttr101(data []byte, pos, end int) (emulateAttr, int, bool) {
+	emptyAttr := emulateAttr{name: "", value: ""}
+
+	nameStart := pos
+
+	for pos < end && emulateIsNameChar101(data[pos]) {
+		pos++
+	}
+
+	if pos <= nameStart {
+		return emptyAttr, pos + 1, false
+	}
+
+	name := string(data[nameStart:pos])
+
+	pos = emulateSkipTagSpaces101(data, pos, end, false)
+
+	if pos >= end || data[pos] != '=' {
+		return emptyAttr, pos + 1, false
+	}
+
+	pos++
+
+	pos = emulateSkipTagSpaces101(data, pos, end, false)
+
+	if pos >= end || !emulateIsQuote101(data[pos]) {
+		return emptyAttr, pos + 1, false
+	}
+
+	value, nextPos := emulateReadAttrValue101(data, pos, end)
+
+	return emulateAttr{name: name, value: value}, nextPos, true
+}
+
+func emulateIsQuote101(ch byte) bool {
+	return ch == '"' || ch == '\''
+}
+
+func emulateReadAttrValue101(data []byte, pos, end int) (string, int) {
+	quote := data[pos]
+	pos++
+	valStart := pos
+
+	for pos < end && data[pos] != quote {
+		pos++
+	}
+
+	value := string(data[valStart:pos])
+
+	if pos < end {
+		pos++
+	}
+
+	return value, pos
+}
+
 func emulateParseAttrs101(data []byte, pos, end int) []emulateAttr {
-	attrs := make([]emulateAttr, 0, 8)
+	attrs := make([]emulateAttr, 0, emulateAttrCapacity101)
 
 	for pos < end {
-		for pos < end {
-			ch := data[pos]
-			if ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r' && ch != '/' {
-				break
-			}
-
-			pos++
-		}
+		pos = emulateSkipTagSpaces101(data, pos, end, true)
 
 		if pos >= end {
 			break
 		}
 
-		nameStart := pos
+		attr, nextPos, attrOK := emulateReadAttr101(data, pos, end)
+		pos = nextPos
 
-		for pos < end && emulateIsNameChar101(data[pos]) {
-			pos++
+		if attrOK {
+			attrs = append(attrs, attr)
 		}
-
-		if pos <= nameStart {
-			pos++
-
-			continue
-		}
-
-		name := string(data[nameStart:pos])
-
-		for pos < end && (data[pos] == ' ' || data[pos] == '\t' || data[pos] == '\n' || data[pos] == '\r') {
-			pos++
-		}
-
-		if pos >= end || data[pos] != '=' {
-			pos++
-
-			continue
-		}
-
-		pos++
-
-		for pos < end && (data[pos] == ' ' || data[pos] == '\t' || data[pos] == '\n' || data[pos] == '\r') {
-			pos++
-		}
-
-		if pos >= end || (data[pos] != '"' && data[pos] != '\'') {
-			pos++
-
-			continue
-		}
-
-		quote := data[pos]
-		pos++
-		valStart := pos
-
-		for pos < end && data[pos] != quote {
-			pos++
-		}
-
-		value := string(data[valStart:pos])
-
-		if pos < end {
-			pos++
-		}
-
-		attrs = append(attrs, emulateAttr{name: name, value: value})
 	}
 
 	return attrs
@@ -624,9 +677,9 @@ func isLinearRGB101(value string) bool {
 // linearGradient arrives as lineargradient and canvas misses it.
 func canonicalTag101(rawName string) string {
 	switch strings.ToLower(rawName) {
-	case "lineargradient":
+	case ftLinearGradientLower:
 		return "linearGradient"
-	case "radialgradient":
+	case ftRadialGradientLower:
 		return "radialGradient"
 	default:
 		return rawName
@@ -673,7 +726,7 @@ func emulateCrispAttr101(tagName, lower string) bool {
 		return inList("cx", "cy", "r")
 	case "ellipse":
 		return inList("cx", "cy", "rx", "ry")
-	case "line":
+	case emulateLineTag101:
 		return inList("x1", "y1", "x2", "y2")
 	default:
 		return false
@@ -711,14 +764,19 @@ func emulateEvenOddPathD101(d string) (string, bool) {
 	return emulateEvenOddSettle101(d)
 }
 
-func emulateEvenOddSettle101(d string) (fixed string, ok bool) {
+func emulateEvenOddSettle101(d string) (string, bool) {
+	return emulateEvenOddSettleInner101(d)
+}
+
+//nolint:nonamedreturns // defer-recover must override the result values
+func emulateEvenOddSettleInner101(pathData string) (fixed string, ok bool) {
 	defer func() {
 		if recover() != nil {
 			fixed, ok = "", false
 		}
 	}()
 
-	path, err := canvas.ParseSVGPath(d)
+	path, err := canvas.ParseSVGPath(pathData)
 	if err != nil || path == nil || path.Empty() {
 		return "", false
 	}
@@ -729,7 +787,7 @@ func emulateEvenOddSettle101(d string) (fixed string, ok bool) {
 	}
 
 	out := settled.ToSVG()
-	if out == "" || out == d {
+	if out == "" || out == pathData {
 		return "", false
 	}
 
@@ -742,7 +800,7 @@ func emulateStraightSubs101(d string) ([][]canvas.Point, bool) {
 		return nil, false
 	}
 
-	subs := make([][]canvas.Point, 0, 2)
+	subs := make([][]canvas.Point, 0, emulateSubPathCapacity101)
 	scan := path.Scanner()
 
 	for scan.Scan() {
@@ -774,7 +832,7 @@ func emulateSignedArea101(sub []canvas.Point) float64 {
 		area += sub[idx].X*sub[idx+1].Y - sub[idx+1].X*sub[idx].Y
 	}
 
-	return area / 2
+	return area / ftTwoF
 }
 
 func emulateBBox101(sub []canvas.Point) (float64, float64, float64, float64) {
@@ -799,16 +857,16 @@ func emulateWriteSub101(out *strings.Builder, sub []canvas.Point) {
 		end--
 	}
 
-	for idx := 0; idx < end; idx++ {
+	for idx := range end {
 		point := sub[idx]
-		x := strconv.FormatFloat(point.X, 'f', -1, 64)
-		y := strconv.FormatFloat(point.Y, 'f', -1, 64)
+		pointX := strconv.FormatFloat(point.X, 'f', -1, 64)
+		pointY := strconv.FormatFloat(point.Y, 'f', -1, 64)
 
 		switch {
 		case idx == 0:
-			out.WriteString("M" + x + " " + y)
+			out.WriteString("M" + pointX + " " + pointY)
 		default:
-			out.WriteString(" L" + x + " " + y)
+			out.WriteString(" L" + pointX + " " + pointY)
 		}
 	}
 
@@ -817,9 +875,50 @@ func emulateWriteSub101(out *strings.Builder, sub []canvas.Point) {
 	}
 }
 
-func emulateEvenOddNestedStraight101(d string) (string, bool, bool) {
-	subs, ok := emulateStraightSubs101(d)
-	if !ok || len(subs) != 2 {
+func emulateBBoxContains101(outerSub, innerSub []canvas.Point) bool {
+	ominX, ominY, omaxX, omaxY := emulateBBox101(outerSub)
+	iminX, iminY, imaxX, imaxY := emulateBBox101(innerSub)
+
+	const epsilon = 1e-9
+
+	return ominX <= iminX+epsilon && ominY <= iminY+epsilon &&
+		imaxX <= omaxX+epsilon && imaxY <= omaxY+epsilon
+}
+
+func emulateReverseSub101(body []canvas.Point, closed bool) []canvas.Point {
+	reversed := make([]canvas.Point, 0, len(body)+1)
+	reversed = append(reversed, body[0])
+
+	for idx := len(body) - 1; idx >= 1; idx-- {
+		reversed = append(reversed, body[idx])
+	}
+
+	if closed {
+		reversed = append(reversed, body[0])
+	}
+
+	return reversed
+}
+
+func emulateWriteSubs101(pathData string, subs [][]canvas.Point) string {
+	var out strings.Builder
+
+	out.Grow(len(pathData) + emulatePathGrowSlack101)
+
+	for idx, sub := range subs {
+		if idx > 0 {
+			out.WriteByte(' ')
+		}
+
+		emulateWriteSub101(&out, sub)
+	}
+
+	return out.String()
+}
+
+func emulateEvenOddNestedStraight101(pathData string) (string, bool, bool) {
+	subs, subsOK := emulateStraightSubs101(pathData)
+	if !subsOK || len(subs) != emulatePairCount101 {
 		return "", false, false
 	}
 
@@ -831,14 +930,7 @@ func emulateEvenOddNestedStraight101(d string) (string, bool, bool) {
 		outer, inner = 1, 0
 	}
 
-	ominX, ominY, omaxX, omaxY := emulateBBox101(subs[outer])
-	iminX, iminY, imaxX, imaxY := emulateBBox101(subs[inner])
-
-	const epsilon = 1e-9
-
-	contains := ominX <= iminX+epsilon && ominY <= iminY+epsilon &&
-		imaxX <= omaxX+epsilon && imaxY <= omaxY+epsilon
-	if !contains {
+	if !emulateBBoxContains101(subs[outer], subs[inner]) {
 		return "", false, false
 	}
 
@@ -860,36 +952,13 @@ func emulateEvenOddNestedStraight101(d string) (string, bool, bool) {
 		body = innerSub[:len(innerSub)-1]
 	}
 
-	if len(body) < 2 {
+	if len(body) < emulatePairCount101 {
 		return "", false, false
 	}
 
-	reversed := make([]canvas.Point, 0, len(body)+1)
-	reversed = append(reversed, body[0])
+	subs[inner] = emulateReverseSub101(body, closed)
 
-	for idx := len(body) - 1; idx >= 1; idx-- {
-		reversed = append(reversed, body[idx])
-	}
-
-	if closed {
-		reversed = append(reversed, body[0])
-	}
-
-	subs[inner] = reversed
-
-	var out strings.Builder
-
-	out.Grow(len(d) + 16)
-
-	for idx, sub := range subs {
-		if idx > 0 {
-			out.WriteByte(' ')
-		}
-
-		emulateWriteSub101(&out, sub)
-	}
-
-	return out.String(), true, false
+	return emulateWriteSubs101(pathData, subs), true, false
 }
 
 func emulateEffectivePaintOrder101(raw string) [3]string {
@@ -908,13 +977,13 @@ func emulateEffectivePaintOrder101(raw string) [3]string {
 	}
 
 	for _, tok := range strings.Fields(strings.ToLower(raw)) {
-		if (tok == "fill" || tok == "stroke" || tok == "markers") && !contains(order[:count], tok) {
+		if (tok == emulateFillAttr101 || tok == emulateStrokeAttr101 || tok == "markers") && !contains(order[:count], tok) {
 			order[count] = tok
 			count++
 		}
 	}
 
-	for _, tok := range [3]string{"fill", "stroke", "markers"} {
+	for _, tok := range [3]string{emulateFillAttr101, emulateStrokeAttr101, "markers"} {
 		if !contains(order[:count], tok) {
 			order[count] = tok
 			count++
@@ -956,6 +1025,7 @@ func emulateEmitCopy101(rawName string, attrs []emulateAttr, set map[string]stri
 		}
 
 		written[low] = true
+
 		out.WriteString(" " + attr.name + "=\"" + value + "\"")
 	}
 
@@ -974,65 +1044,100 @@ func emulateEmitCopy101(rawName string, attrs []emulateAttr, set map[string]stri
 // requested order, as in upstream present.go emulateSplitPaintOrder. It
 // only fires when the effective order differs from the default
 // fill/stroke/markers and the shape has a visible fill and stroke.
-func emulatePaintOrderSplit101(rawName, lower string, attrs []emulateAttr, selfClose bool) (string, bool) {
-	if !selfClose {
-		return "", false
-	}
-
+func emulateIsPaintOrderShape101(lower string) bool {
 	switch lower {
-	case "path", "rect", "circle", "ellipse", "line", "polyline", "polygon":
+	case emulatePathTag101, ftailRectTag, ftailCircleTag, ftailEllipseTag,
+		emulateLineTag101, emulatePolylineTag101, ftailPolygonTag:
+		return true
 	default:
-		return "", false
+		return false
+	}
+}
+
+func emulatePaintOrderPaintsVisible101(attrs []emulateAttr) bool {
+	fillValue, _ := emulateAttrOrStyle101(attrs, emulateFillAttr101)
+	strokeValue, strokeOK := emulateAttrOrStyle101(attrs, emulateStrokeAttr101)
+
+	if !strokeOK {
+		return false
 	}
 
-	raw, ok := emulateAttrOrStyle101(attrs, "paint-order")
-	if !ok {
-		return "", false
+	if strokeValue == "" {
+		return false
 	}
 
-	fill, _ := emulateAttrOrStyle101(attrs, "fill")
-	stroke, strokeOK := emulateAttrOrStyle101(attrs, "stroke")
-
-	if strings.EqualFold(strings.TrimSpace(fill), "none") || !strokeOK ||
-		stroke == "" || strings.EqualFold(strings.TrimSpace(stroke), "none") {
-		return "", false
+	if strings.EqualFold(strings.TrimSpace(fillValue), "none") {
+		return false
 	}
 
-	order := emulateEffectivePaintOrder101(raw)
-	if order == [3]string{"fill", "stroke", "markers"} {
-		return "", false
+	if strings.EqualFold(strings.TrimSpace(strokeValue), "none") {
+		return false
 	}
 
-	hasMarkers := false
+	return true
+}
 
+func emulateHasPaintOrderMarkers101(attrs []emulateAttr) bool {
 	for _, key := range []string{"marker-start", "marker-mid", "marker-end"} {
-		if _, ok := emulateAttrOrStyle101(attrs, key); ok {
-			hasMarkers = true
+		if _, hasMarker := emulateAttrOrStyle101(attrs, key); hasMarker {
+			return true
 		}
 	}
 
-	baseDrop := []string{"paint-order", "id", "marker-start", "marker-mid", "marker-end"}
+	return false
+}
 
+func emulateWritePaintOrderCopies101(rawName string, attrs []emulateAttr,
+	order [3]string, hasMarkers bool, baseDrop []string) string {
 	var out strings.Builder
 
-	out.Grow(len(attrs) * 48)
+	out.Grow(len(attrs) * emulatePaintOrderGrow101)
 
 	for _, part := range order {
 		switch part {
-		case "fill":
-			out.WriteString(emulateEmitCopy101(rawName, attrs, map[string]string{"stroke": "none"}, baseDrop...))
-		case "stroke":
-			out.WriteString(emulateEmitCopy101(rawName, attrs, map[string]string{"fill": "none"}, baseDrop...))
+		case emulateFillAttr101:
+			out.WriteString(emulateEmitCopy101(rawName, attrs, map[string]string{emulateStrokeAttr101: "none"}, baseDrop...))
+		case emulateStrokeAttr101:
+			out.WriteString(emulateEmitCopy101(rawName, attrs, map[string]string{emulateFillAttr101: "none"}, baseDrop...))
 		case "markers":
 			if hasMarkers {
 				out.WriteString(emulateEmitCopy101(rawName, attrs, map[string]string{
-					"fill": "none", "stroke-dasharray": zeroDash101,
+					emulateFillAttr101: "none", "stroke-dasharray": zeroDash101,
 				}, "paint-order", "id"))
 			}
 		}
 	}
 
-	return out.String(), true
+	return out.String()
+}
+
+func emulatePaintOrderSplit101(rawName, lower string, attrs []emulateAttr, selfClose bool) (string, bool) {
+	if !selfClose {
+		return "", false
+	}
+
+	if !emulateIsPaintOrderShape101(lower) {
+		return "", false
+	}
+
+	raw, orderOK := emulateAttrOrStyle101(attrs, "paint-order")
+	if !orderOK {
+		return "", false
+	}
+
+	if !emulatePaintOrderPaintsVisible101(attrs) {
+		return "", false
+	}
+
+	order := emulateEffectivePaintOrder101(raw)
+	if order == [3]string{emulateFillAttr101, emulateStrokeAttr101, "markers"} {
+		return "", false
+	}
+
+	hasMarkers := emulateHasPaintOrderMarkers101(attrs)
+	baseDrop := []string{"paint-order", "id", "marker-start", "marker-mid", "marker-end"}
+
+	return emulateWritePaintOrderCopies101(rawName, attrs, order, hasMarkers, baseDrop), true
 }
 
 // Gradient stops for linearRGB expansion and stop style injection. The
@@ -1068,7 +1173,7 @@ func parseNumber101(raw string) float64 {
 			return 0
 		}
 
-		return num / 100
+		return num / emulatePercentDiv101
 	}
 
 	num, err := strconv.ParseFloat(raw, 64)
@@ -1097,7 +1202,7 @@ var namedColors101 = map[string][4]uint8{ //nolint:gochecknoglobals // fixed CSS
 func parseColor101(raw string) (uint8, uint8, uint8, uint8, bool) {
 	value := strings.TrimSpace(raw)
 	if value == "" {
-		return 0, 0, 0, 255, true
+		return 0, 0, 0, emulateOpaque101, true
 	}
 
 	lower := strings.ToLower(value)
@@ -1107,110 +1212,148 @@ func parseColor101(raw string) (uint8, uint8, uint8, uint8, bool) {
 	}
 
 	if strings.HasPrefix(lower, "#") {
-		hexPart := lower[1:]
-
-		digit := func(ch byte) (uint8, bool) {
-			switch {
-			case ch >= '0' && ch <= '9':
-				return ch - '0', true
-			case ch >= 'a' && ch <= 'f':
-				return ch - 'a' + 10, true
-			default:
-				return 0, false
-			}
-		}
-
-		pair := func(at int) (uint8, bool) {
-			hi, ok1 := digit(hexPart[at])
-			lo, ok2 := digit(hexPart[at+1])
-
-			return hi*16 + lo, ok1 && ok2
-		}
-
-		switch len(hexPart) {
-		case 3:
-			r, ok1 := digit(hexPart[0])
-			g, ok2 := digit(hexPart[1])
-			b, ok3 := digit(hexPart[2])
-			if ok1 && ok2 && ok3 {
-				return r * 17, g * 17, b * 17, 255, true
-			}
-		case 4:
-			r, ok1 := digit(hexPart[0])
-			g, ok2 := digit(hexPart[1])
-			b, ok3 := digit(hexPart[2])
-			a, ok4 := digit(hexPart[3])
-
-			if ok1 && ok2 && ok3 && ok4 {
-				return r * 17, g * 17, b * 17, a * 17, true
-			}
-		case 6:
-			r, ok1 := pair(0)
-			g, ok2 := pair(2)
-			b, ok3 := pair(4)
-
-			if ok1 && ok2 && ok3 {
-				return r, g, b, 255, true
-			}
-		case 8:
-			r, ok1 := pair(0)
-			g, ok2 := pair(2)
-			b, ok3 := pair(4)
-			a, ok4 := pair(6)
-
-			if ok1 && ok2 && ok3 && ok4 {
-				return r, g, b, a, true
-			}
+		hexRed, hexGreen, hexBlue, hexAlpha, hexOK := parseHexColor101(lower[1:])
+		if hexOK {
+			return hexRed, hexGreen, hexBlue, hexAlpha, true
 		}
 
 		return 0, 0, 0, 0, false
 	}
 
-	for _, fn := range []string{"rgb(", "rgba("} {
-		if strings.HasPrefix(lower, fn) && strings.HasSuffix(lower, ")") {
-			parts := strings.Split(lower[len(fn):len(lower)-1], ",")
-			need := 3
-			if fn == "rgba(" {
-				need = 4
+	for _, fnName := range []string{"rgb(", "rgba("} {
+		compRed, compGreen, compBlue, compAlpha, compOK, matched := parseRGBFunction101(lower, fnName)
+		if matched {
+			if compOK {
+				return compRed, compGreen, compBlue, compAlpha, true
 			}
 
-			if len(parts) != need {
-				return 0, 0, 0, 0, false
-			}
-
-			comps := make([]uint8, 0, 3)
-
-			for idx := 0; idx < 3; idx++ {
-				part := strings.TrimSpace(parts[idx])
-
-				if strings.HasSuffix(part, "%") {
-					num, err := strconv.ParseFloat(part[:len(part)-1], 64)
-					if err != nil {
-						return 0, 0, 0, 0, false
-					}
-
-					comps = append(comps, uint8(math.Round(num*255/100)))
-				} else {
-					num, err := strconv.ParseFloat(part, 64)
-					if err != nil {
-						return 0, 0, 0, 0, false
-					}
-
-					comps = append(comps, uint8(math.Round(num)))
-				}
-			}
-
-			alpha := uint8(255)
-
-			if need == 4 {
-				alpha = uint8(math.Round(parseNumber101(parts[3]) * 255))
-			}
-
-			return comps[0], comps[1], comps[2], alpha, true
+			return 0, 0, 0, 0, false
 		}
 	}
 
 	return 0, 0, 0, 0, false
+}
+
+func hexDigitValue101(ch byte) (uint8, bool) {
+	switch {
+	case ch >= '0' && ch <= '9':
+		return ch - '0', true
+	case ch >= 'a' && ch <= 'f':
+		return ch - 'a' + emulateHexDigitOffset101, true
+	default:
+		return 0, false
+	}
+}
+
+func hexPairValue101(hexPart string, at int) (uint8, bool) {
+	hiDigit, hiOK := hexDigitValue101(hexPart[at])
+	loDigit, loOK := hexDigitValue101(hexPart[at+1])
+
+	return hiDigit*emulateHexPairBase101 + loDigit, hiOK && loOK
+}
+
+func parseShortHexColor101(hexPart string) (uint8, uint8, uint8, uint8, bool) {
+	values := make([]uint8, 0, len(hexPart))
+
+	for idx := range len(hexPart) {
+		digitValue, digitOK := hexDigitValue101(hexPart[idx])
+		if !digitOK {
+			return 0, 0, 0, 0, false
+		}
+
+		values = append(values, digitValue*emulateHexExpand101)
+	}
+
+	alphaValue := uint8(emulateOpaque101)
+	if len(values) == emulateHexShortRGBA101 {
+		alphaValue = values[emulateRGBComponentCount101]
+	}
+
+	return values[0], values[1], values[2], alphaValue, true
+}
+
+func parseLongHexColor101(hexPart string) (uint8, uint8, uint8, uint8, bool) {
+	values := make([]uint8, 0, len(hexPart)/emulatePairCount101)
+
+	for at := 0; at < len(hexPart); at += emulatePairCount101 {
+		pairValue, pairOK := hexPairValue101(hexPart, at)
+		if !pairOK {
+			return 0, 0, 0, 0, false
+		}
+
+		values = append(values, pairValue)
+	}
+
+	alphaValue := uint8(emulateOpaque101)
+	if len(values) == emulateHexLongRGBA101 {
+		alphaValue = values[emulateRGBComponentCount101]
+	}
+
+	return values[0], values[1], values[2], alphaValue, true
+}
+
+func parseHexColor101(hexPart string) (uint8, uint8, uint8, uint8, bool) {
+	switch len(hexPart) {
+	case emulateHexShortRGB101, emulateHexShortRGBA101:
+		return parseShortHexColor101(hexPart)
+	case emulateHexLongRGB101, emulateHexLongRGBA101:
+		return parseLongHexColor101(hexPart)
+	default:
+		return 0, 0, 0, 0, false
+	}
+}
+
+func parseRGBComponent101(part string) (uint8, bool) {
+	if strings.HasSuffix(part, "%") {
+		num, err := strconv.ParseFloat(part[:len(part)-1], 64)
+		if err != nil {
+			return 0, false
+		}
+
+		return uint8(math.Round(num * emulateOpaque101 / emulatePercentDiv101)), true
+	}
+
+	num, err := strconv.ParseFloat(part, 64)
+	if err != nil {
+		return 0, false
+	}
+
+	return uint8(math.Round(num)), true
+}
+
+func parseRGBFunction101(lower, fnName string) (uint8, uint8, uint8, uint8, bool, bool) {
+	if !strings.HasPrefix(lower, fnName) || !strings.HasSuffix(lower, ")") {
+		return 0, 0, 0, 0, false, false
+	}
+
+	parts := strings.Split(lower[len(fnName):len(lower)-1], ",")
+
+	neededParts := emulateRGBComponentCount101
+	if fnName == "rgba(" {
+		neededParts = emulateRGBAComponentCount101
+	}
+
+	if len(parts) != neededParts {
+		return 0, 0, 0, 0, false, true
+	}
+
+	components := make([]uint8, 0, emulateRGBComponentCount101)
+
+	for idx := range emulateRGBComponentCount101 {
+		componentValue, componentOK := parseRGBComponent101(strings.TrimSpace(parts[idx]))
+		if !componentOK {
+			return 0, 0, 0, 0, false, true
+		}
+
+		components = append(components, componentValue)
+	}
+
+	alphaValue := uint8(emulateOpaque101)
+	if neededParts == emulateRGBAComponentCount101 {
+		alphaValue = uint8(math.Round(parseNumber101(parts[emulateRGBComponentCount101]) * emulateOpaque101))
+	}
+
+	return components[0], components[1], components[2], alphaValue, true, true
 }
 
 func parseStop101(attrs []emulateAttr) gradStop101 {
@@ -1221,12 +1364,13 @@ func parseStop101(attrs []emulateAttr) gradStop101 {
 	}
 
 	colorRaw, colorOK := emulateAttrOrStyle101(attrs, "stop-color")
-	r, g, b, a, parsed := parseColor101(colorRaw)
+	redChannel, greenChannel, blueChannel, alphaChannel, parsed := parseColor101(colorRaw)
+
 	if !colorOK {
-		r, g, b, a, parsed = 0, 0, 0, 255, true
+		redChannel, greenChannel, blueChannel, alphaChannel, parsed = 0, 0, 0, emulateOpaque101, true
 	}
 
-	alpha := float64(a) / 255
+	alpha := float64(alphaChannel) / emulateOpaque101
 
 	if raw, ok := emulateAttrOrStyle101(attrs, "stop-opacity"); ok {
 		alpha *= parseNumber101(raw)
@@ -1238,7 +1382,7 @@ func parseStop101(attrs []emulateAttr) gradStop101 {
 		alpha = 1
 	}
 
-	return gradStop101{offset: offset, r: r, g: g, b: b, alpha: alpha, bad: !parsed}
+	return gradStop101{offset: offset, r: redChannel, g: greenChannel, b: blueChannel, alpha: alpha, bad: !parsed}
 }
 
 func normalizeStops101(stops []gradStop101) []gradStop101 {
@@ -1259,8 +1403,52 @@ func normalizeStops101(stops []gradStop101) []gradStop101 {
 	return out
 }
 
+func collectGradientClose101(current *gradDef101, lower string, depth int,
+	grads map[string]*gradDef101) (int, *gradDef101) {
+	if current == nil || lower != current.lower {
+		return depth, current
+	}
+
+	depth--
+
+	if depth != 0 {
+		return depth, current
+	}
+
+	current.stops = normalizeStops101(current.stops)
+
+	if current.id != "" {
+		grads[current.id] = current
+	}
+
+	return depth, nil
+}
+
+func collectGradientStart101(current *gradDef101, depth int, lower, rawName string,
+	attrs []emulateAttr, selfClose bool, grads map[string]*gradDef101) (int, *gradDef101) {
+	gradID, _ := emulateGetAttr101(attrs, "id")
+
+	switch {
+	case current != nil:
+		if !selfClose {
+			depth++
+		}
+
+		return depth, current
+	case selfClose:
+		if gradID != "" {
+			grads[gradID] = &gradDef101{id: gradID, rawTag: canonicalTag101(rawName), lower: lower, attrs: attrs, stops: nil}
+		}
+
+		return depth, current
+	default:
+		return 1, &gradDef101{id: gradID, rawTag: canonicalTag101(rawName), lower: lower, attrs: attrs, stops: nil}
+	}
+}
+
 func collectGradients101(data []byte) map[string]*gradDef101 {
 	grads := map[string]*gradDef101{}
+
 	var current *gradDef101
 
 	depth := 0
@@ -1280,8 +1468,8 @@ func collectGradients101(data []byte) map[string]*gradDef101 {
 
 		start := pos + rel
 
-		end, ok := emulateTagEnd101(data, start)
-		if !ok {
+		end, tagOK := emulateTagEnd101(data, start)
+		if !tagOK {
 			break
 		}
 
@@ -1290,33 +1478,10 @@ func collectGradients101(data []byte) map[string]*gradDef101 {
 
 		switch {
 		case isClose:
-			if current != nil && lower == current.lower {
-				depth--
-				if depth == 0 {
-					current.stops = normalizeStops101(current.stops)
-					if current.id != "" {
-						grads[current.id] = current
-					}
-
-					current = nil
-				}
-			}
-		case lower == "lineargradient" || lower == "radialgradient":
-			id, _ := emulateGetAttr101(attrs, "id")
-
-			if current != nil {
-				if !selfClose {
-					depth++
-				}
-			} else if selfClose {
-				if id != "" {
-					grads[id] = &gradDef101{id: id, rawTag: canonicalTag101(rawName), lower: lower, attrs: attrs}
-				}
-			} else {
-				current = &gradDef101{id: id, rawTag: canonicalTag101(rawName), lower: lower, attrs: attrs}
-				depth = 1
-			}
-		case lower == "stop" && current != nil:
+			depth, current = collectGradientClose101(current, lower, depth, grads)
+		case lower == ftLinearGradientLower || lower == ftRadialGradientLower:
+			depth, current = collectGradientStart101(current, depth, lower, rawName, attrs, selfClose, grads)
+		case lower == ftStopTagLower && current != nil:
 			current.stops = append(current.stops, parseStop101(attrs))
 		}
 
@@ -1326,63 +1491,64 @@ func collectGradients101(data []byte) map[string]*gradDef101 {
 	return grads
 }
 
-func srgbToLinear101(c float64) float64 {
-	if c <= 0.04045 {
-		return c / 12.92
+func srgbToLinear101(value float64) float64 {
+	if value <= emulateSRGBLinearThreshold101 {
+		return value / emulateSRGBLinearDivisor101
 	}
 
-	return math.Pow((c+0.055)/1.055, 2.4)
+	return math.Pow((value+emulateSRGBEncodeOffset101)/emulateSRGBEncodeScale101, emulateSRGBEncodeExponent101)
 }
 
-func linearToSRGB101(c float64) float64 {
+func linearToSRGB101(value float64) float64 {
 	switch {
-	case c <= 0:
+	case value <= 0:
 		return 0
-	case c < 0.0031308:
-		return 12.92 * c
-	case c < 1:
-		return 1.055*math.Pow(c, 0.41666) - 0.055
+	case value < emulateSRGBDecodeThreshold101:
+		return emulateSRGBLinearDivisor101 * value
+	case value < 1:
+		return emulateSRGBEncodeScale101*math.Pow(value, emulateSRGBDecodeExponent101) - emulateSRGBEncodeOffset101
 	default:
 		return 1
 	}
 }
 
-func clampByte101(v float64) uint8 {
-	if v < 0 {
+func clampByte101(value float64) uint8 {
+	if value < 0 {
 		return 0
 	}
 
-	if v > 255 {
-		return 255
+	if value > emulateOpaque101 {
+		return emulateOpaque101
 	}
 
-	return uint8(math.Round(v))
+	return uint8(math.Round(value))
 }
 
-func lerpStopLinear101(a, b gradStop101, t float64) gradStop101 {
-	offset := a.offset + (b.offset-a.offset)*t
-	alpha := a.alpha + (b.alpha-a.alpha)*t
+func lerpStopLinear101(firstStop, secondStop gradStop101, interpFactor float64) gradStop101 {
+	offset := firstStop.offset + (secondStop.offset-firstStop.offset)*interpFactor
+	alpha := firstStop.alpha + (secondStop.alpha-firstStop.alpha)*interpFactor
 
-	lerpChannel := func(ca, cb uint8) uint8 {
-		pa := srgbToLinear101(float64(ca)/255) * a.alpha
-		pb := srgbToLinear101(float64(cb)/255) * b.alpha
-		premult := pa + (pb-pa)*t
+	lerpChannel := func(firstChannel, secondChannel uint8) uint8 {
+		firstPremult := srgbToLinear101(float64(firstChannel)/emulateOpaque101) * firstStop.alpha
+		secondPremult := srgbToLinear101(float64(secondChannel)/emulateOpaque101) * secondStop.alpha
+		premult := firstPremult + (secondPremult-firstPremult)*interpFactor
 
 		straight := 0.0
 
-		if alpha > 1e-9 {
+		if alpha > emulateStopEpsilon101 {
 			straight = premult / alpha
 		}
 
-		return clampByte101(linearToSRGB101(straight) * 255)
+		return clampByte101(linearToSRGB101(straight) * emulateOpaque101)
 	}
 
 	return gradStop101{
 		offset: offset,
-		r:      lerpChannel(a.r, b.r),
-		g:      lerpChannel(a.g, b.g),
-		b:      lerpChannel(a.b, b.b),
+		r:      lerpChannel(firstStop.r, secondStop.r),
+		g:      lerpChannel(firstStop.g, secondStop.g),
+		b:      lerpChannel(firstStop.b, secondStop.b),
 		alpha:  alpha,
+		bad:    false,
 	}
 }
 
@@ -1404,7 +1570,7 @@ func writeStop101(out *strings.Builder, stop gradStop101) {
 
 	out.WriteByte('"')
 
-	if stop.alpha < 0.999 {
+	if stop.alpha < emulateAlphaNearOne101 {
 		out.WriteString(` stop-opacity="`)
 		out.WriteString(strconv.FormatFloat(stop.alpha, 'f', -1, 64))
 		out.WriteByte('"')
@@ -1414,7 +1580,7 @@ func writeStop101(out *strings.Builder, stop gradStop101) {
 }
 
 func expandStopsLinear101(stops []gradStop101) (string, bool) {
-	if len(stops) < 2 {
+	if len(stops) < emulatePairCount101 {
 		return "", false
 	}
 
@@ -1426,20 +1592,20 @@ func expandStopsLinear101(stops []gradStop101) (string, bool) {
 
 	var out strings.Builder
 
-	out.Grow(len(stops) * linearSteps101 * 48)
+	out.Grow(len(stops) * linearSteps101 * emulateStopBytes101)
 	writeStop101(&out, exactStop101(stops[0]))
 
 	for idx := 0; idx+1 < len(stops); idx++ {
-		a, b := stops[idx], stops[idx+1]
-		if b.offset <= a.offset {
+		firstStop, secondStop := stops[idx], stops[idx+1]
+		if secondStop.offset <= firstStop.offset {
 			continue
 		}
 
 		for step := 1; step < linearSteps101; step++ {
-			writeStop101(&out, lerpStopLinear101(a, b, float64(step)/linearSteps101))
+			writeStop101(&out, lerpStopLinear101(firstStop, secondStop, float64(step)/linearSteps101))
 		}
 
-		writeStop101(&out, exactStop101(b))
+		writeStop101(&out, exactStop101(secondStop))
 	}
 
 	return out.String(), true
@@ -1454,13 +1620,13 @@ func gradientCloneID101(id string) (string, bool) {
 }
 
 func linearGradientClone101(grad *gradDef101) (string, string, bool) {
-	cloneID, ok := gradientCloneID101(grad.id)
-	if !ok {
+	cloneID, cloneIDOK := gradientCloneID101(grad.id)
+	if !cloneIDOK {
 		return "", "", false
 	}
 
-	expanded, ok := expandStopsLinear101(grad.stops)
-	if !ok {
+	expanded, expandOK := expandStopsLinear101(grad.stops)
+	if !expandOK {
 		return "", "", false
 	}
 
@@ -1543,20 +1709,347 @@ func emulatePolygonPath101(points string) (string, bool) {
 		return "", false
 	}
 
-	var d strings.Builder
+	var pathBuilder strings.Builder
 
-	d.Grow(len(points) + 16)
-	d.WriteString("M" + strconv.FormatFloat(nums[0], 'f', -1, 64) + " " +
+	pathBuilder.Grow(len(points) + emulatePathGrowSlack101)
+	pathBuilder.WriteString("M" + strconv.FormatFloat(nums[0], 'f', -1, 64) + " " +
 		strconv.FormatFloat(nums[1], 'f', -1, 64))
 
 	for idx := 2; idx+1 < len(nums); idx += 2 {
-		d.WriteString("L" + strconv.FormatFloat(nums[idx], 'f', -1, 64) + " " +
+		pathBuilder.WriteString("L" + strconv.FormatFloat(nums[idx], 'f', -1, 64) + " " +
 			strconv.FormatFloat(nums[idx+1], 'f', -1, 64))
 	}
 
-	d.WriteString("Z")
+	pathBuilder.WriteString("Z")
 
-	return emulateEvenOddSettle101(d.String())
+	return emulateEvenOddSettle101(pathBuilder.String())
+}
+
+type emulatePaint101State struct {
+	data        []byte
+	out         bytes.Buffer
+	grads       map[string]*gradDef101
+	inserted    map[string]bool
+	changed     bool
+	flush       int
+	defsDepth   int
+	pendingWrap string
+}
+
+type emulatePaint101Tag struct {
+	rawName    string
+	lower      string
+	outName    string
+	attrs      []emulateAttr
+	attrs2     []emulateAttr
+	selfClose  bool
+	isGradient bool
+	defsBefore int
+	modified   bool
+	prefix     string
+}
+
+func (state *emulatePaint101State) prepareGradients101() {
+	if bytesContainsFold(state.data, []byte("color-interpolation")) ||
+		bytesContainsFold(state.data, []byte("linearrgb")) {
+		state.grads = collectGradients101(state.data)
+		state.inserted = make(map[string]bool, len(state.grads))
+	}
+}
+
+func (state *emulatePaint101State) markChanged(tagStart int, replacement string) {
+	if !state.changed {
+		state.out.Grow(len(state.data) + len(state.data)/4 + ftBufferGrowSlack)
+	}
+
+	state.out.Write(state.data[state.flush:tagStart])
+	state.out.WriteString(replacement)
+
+	state.changed = true
+}
+
+func (state *emulatePaint101State) handleCloseTag101(tagStart, tagEnd int, rawName, lower string) {
+	if lower == "defs" && state.defsDepth > 0 {
+		state.defsDepth--
+	}
+
+	if state.pendingWrap != "" && lower == state.pendingWrap {
+		state.markChanged(tagStart, "</"+canonicalTag101(rawName)+"></defs>")
+
+		state.flush = tagEnd + 1
+		state.pendingWrap = ""
+
+		return
+	}
+
+	if lower == ftLinearGradientLower || lower == ftRadialGradientLower {
+		canonClose := "</" + canonicalTag101(rawName) + ">"
+
+		if canonClose != string(state.data[tagStart:tagEnd+1]) {
+			state.markChanged(tagStart, canonClose)
+
+			state.flush = tagEnd + 1
+		}
+	}
+}
+
+func emulateShouldRebuildLinear101(state *emulatePaint101State, tag *emulatePaint101Tag) bool {
+	return tag.isGradient && !tag.selfClose && state.grads != nil && emulateInterpLinear101(tag.attrs)
+}
+
+func emulateWrapGradientText101(text string, defsBefore int) string {
+	if defsBefore != 0 {
+		return text
+	}
+
+	return "<defs>" + text + "</defs>"
+}
+
+func (state *emulatePaint101State) rebuildLinearGradientTag101(tag *emulatePaint101Tag,
+	tagEnd int) (string, int, bool) {
+	if !emulateShouldRebuildLinear101(state, tag) {
+		return "", 0, false
+	}
+
+	gradID, hasID := emulateGetAttr101(tag.attrs, "id")
+	if !hasID {
+		return "", 0, false
+	}
+
+	grad, gradFound := state.grads[gradID]
+	if !gradFound {
+		return "", 0, false
+	}
+
+	expanded, expandOK := expandStopsLinear101(grad.stops)
+	if !expandOK {
+		return "", 0, false
+	}
+
+	closeEnd, foundClose := emulateFindGradientClose101(state.data, tagEnd+1, tag.lower)
+	if !foundClose {
+		return "", 0, false
+	}
+
+	elementText := emulateEmitTag101(canonicalTag101(tag.rawName), tag.attrs, false) + expanded +
+		"</" + canonicalTag101(tag.rawName) + ">"
+
+	return emulateWrapGradientText101(elementText, tag.defsBefore), closeEnd, true
+}
+
+func emulateApplyStopStyle101(tag *emulatePaint101Tag) {
+	if tag.lower != ftStopTagLower {
+		return
+	}
+
+	styleText, hasStyle := emulateGetAttr101(tag.attrs, ftailStyleName)
+	if !hasStyle {
+		return
+	}
+
+	for _, prop := range []string{"stop-color", "stop-opacity"} {
+		value := emulateStyleProp101(styleText, prop)
+		if value == "" {
+			continue
+		}
+
+		if currentValue, currentOK := emulateGetAttr101(tag.attrs2, prop); !currentOK || currentValue != value {
+			tag.attrs2 = emulateSetAttr101(tag.attrs2, prop, value)
+			tag.modified = true
+		}
+	}
+}
+
+func emulateApplyCrispSnap101(tag *emulatePaint101Tag) {
+	if !emulateCrisp101(tag.attrs) {
+		return
+	}
+
+	for _, attr := range tag.attrs {
+		attrLower := strings.ToLower(attr.name)
+
+		if emulateCrispAttr101(tag.lower, attrLower) {
+			if snappedValue, snapOK := emulateSnapPixel101(attr.value); snapOK {
+				tag.attrs2 = emulateSetAttr101(tag.attrs2, attr.name, snappedValue)
+				tag.modified = true
+			}
+		}
+	}
+}
+
+func emulateApplyEvenOddPath101(tag *emulatePaint101Tag) {
+	if tag.lower != emulatePathTag101 {
+		return
+	}
+
+	if !emulateEvenOdd101(tag.attrs) {
+		return
+	}
+
+	pathData, hasPath := emulateGetAttr101(tag.attrs, "d")
+	if !hasPath {
+		return
+	}
+
+	fixedPath, fixedOK := emulateEvenOddPathD101(pathData)
+	if !fixedOK {
+		return
+	}
+
+	tag.attrs2 = emulateSetAttr101(tag.attrs2, "d", fixedPath)
+	tag.modified = true
+}
+
+func emulateApplyEvenOddPolygon101(tag *emulatePaint101Tag) {
+	if tag.lower != ftailPolygonTag || !tag.selfClose {
+		return
+	}
+
+	if !emulateEvenOdd101(tag.attrs) {
+		return
+	}
+
+	pointsValue, hasPoints := emulateGetAttr101(tag.attrs, "points")
+	if !hasPoints {
+		return
+	}
+
+	settledPath, settledOK := emulatePolygonPath101(pointsValue)
+	if !settledOK {
+		return
+	}
+
+	tag.outName = emulatePathTag101
+	tag.attrs2 = emulateDropAttr101(tag.attrs2, "points", "fill-rule")
+	tag.attrs2 = emulateSetAttr101(tag.attrs2, "d", settledPath)
+	tag.modified = true
+}
+
+func (state *emulatePaint101State) applyLinearRGBClones101(tag *emulatePaint101Tag) {
+	if state.grads == nil {
+		return
+	}
+
+	if !emulateInterpLinear101(tag.attrs) {
+		return
+	}
+
+	for _, paintAttr := range []string{emulateFillAttr101, emulateStrokeAttr101} {
+		paintValue, paintOK := emulateGetAttr101(tag.attrs2, paintAttr)
+		if !paintOK {
+			continue
+		}
+
+		refID, isRef := parseURLRef101(paintValue)
+		if !isRef {
+			continue
+		}
+
+		grad, gradFound := state.grads[refID]
+		if !gradFound {
+			continue
+		}
+
+		cloneID, cloneText, cloneOK := linearGradientClone101(grad)
+		if !cloneOK {
+			continue
+		}
+
+		if !state.inserted[cloneID] {
+			tag.prefix += cloneText
+			state.inserted[cloneID] = true
+		}
+
+		tag.attrs2 = emulateSetAttr101(tag.attrs2, paintAttr, "url(#"+cloneID+")")
+		tag.modified = true
+	}
+}
+
+func emulateGradientWrapFlags101(isGradient, selfClose bool, defsBefore int) (bool, bool) {
+	wrapSelf := isGradient && selfClose && defsBefore == 0
+	wrapOpen := isGradient && !selfClose && defsBefore == 0
+
+	return wrapSelf, wrapOpen
+}
+
+func emulateTagReplacementNeeded101(tag *emulatePaint101Tag, splitOK, wrapSelf, wrapOpen bool) bool {
+	return splitOK || tag.modified || wrapSelf || wrapOpen || tag.prefix != ""
+}
+
+func emulateAssembleTagReplacement101(tag *emulatePaint101Tag, splitText string,
+	splitOK, wrapSelf, wrapOpen bool) string {
+	replacement := tag.prefix
+
+	if wrapSelf || wrapOpen {
+		replacement += "<defs>"
+	}
+
+	if splitOK {
+		replacement += splitText
+	} else {
+		replacement += emulateEmitTag101(tag.outName, tag.attrs2, tag.selfClose)
+	}
+
+	if wrapSelf {
+		replacement += "</defs>"
+	}
+
+	return replacement
+}
+
+func (state *emulatePaint101State) processOpenTag101(tagStart, tagEnd int, rawName string,
+	attrs []emulateAttr, selfClose bool) int {
+	lower := strings.ToLower(rawName)
+	outName := canonicalTag101(rawName)
+
+	tag := &emulatePaint101Tag{
+		rawName:    rawName,
+		lower:      lower,
+		outName:    outName,
+		attrs:      attrs,
+		attrs2:     attrs,
+		selfClose:  selfClose,
+		isGradient: lower == ftLinearGradientLower || lower == ftRadialGradientLower,
+		defsBefore: state.defsDepth,
+		modified:   outName != rawName,
+		prefix:     "",
+	}
+
+	// A gradient carrying linearRGB itself: rebuild the whole element
+	// with expanded stops so canvas lerps dense sRGB steps that match
+	// linear-light interpolation at the authored stops.
+	if replacementText, closeEnd, rebuilt := state.rebuildLinearGradientTag101(tag, tagEnd); rebuilt {
+		state.markChanged(tagStart, replacementText)
+
+		state.flush = closeEnd + 1
+
+		return state.flush
+	}
+
+	emulateApplyStopStyle101(tag)
+	emulateApplyCrispSnap101(tag)
+	emulateApplyEvenOddPath101(tag)
+	emulateApplyEvenOddPolygon101(tag)
+	state.applyLinearRGBClones101(tag)
+
+	splitText, splitOK := emulatePaintOrderSplit101(tag.outName, strings.ToLower(tag.outName), tag.attrs2, tag.selfClose)
+	wrapSelf, wrapOpen := emulateGradientWrapFlags101(tag.isGradient, tag.selfClose, tag.defsBefore)
+
+	if emulateTagReplacementNeeded101(tag, splitOK, wrapSelf, wrapOpen) {
+		state.markChanged(tagStart, emulateAssembleTagReplacement101(tag, splitText, splitOK, wrapSelf, wrapOpen))
+
+		state.flush = tagEnd + 1
+	}
+
+	if tag.lower == "defs" && !tag.selfClose {
+		state.defsDepth++
+	}
+
+	if tag.isGradient && !tag.selfClose && tag.defsBefore == 0 {
+		state.pendingWrap = tag.lower
+	}
+
+	return tagEnd + 1
 }
 
 // emulateSVGPaint101 applies the subset A rewrites in one tag scan.
@@ -1565,54 +2058,26 @@ func emulateSVGPaint101(data []byte) []byte {
 		return data
 	}
 
-	var grads map[string]*gradDef101
+	var state emulatePaint101State
 
-	var inserted map[string]bool
+	state.data = data
+	state.prepareGradients101()
 
-	if bytesContainsFold(data, []byte("color-interpolation")) ||
-		bytesContainsFold(data, []byte("linearrgb")) {
-		grads = collectGradients101(data)
-		inserted = make(map[string]bool, len(grads))
-	}
-
-	var out bytes.Buffer
-
-	changed := false
-	flush := 0
-	pos := 0
-	tags := 0
-	defsDepth := 0
-	pendingWrap := ""
-	markChanged := func(tagStart int, replacement string) {
-		if !changed {
-			out.Grow(len(data) + len(data)/4 + 64)
-		}
-
-		out.Write(data[flush:tagStart])
-		out.WriteString(replacement)
-		changed = true
-	}
+	pos, tags := 0, 0
 
 	for pos < len(data) {
 		tags++
+
 		if tags > maxEmulateTags101 {
 			break
 		}
 
-		rel := bytes.IndexByte(data[pos:], '<')
-		if rel < 0 {
-			break
-		}
-
-		start := pos + rel
-
-		end, ok := emulateTagEnd101(data, start)
-		if !ok {
+		start, end, tagFound := toFindNextEmulateTag(data, pos)
+		if !tagFound {
 			break
 		}
 
 		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-		lower := strings.ToLower(rawName)
 
 		if rawName == "" {
 			pos = end + 1
@@ -1620,190 +2085,23 @@ func emulateSVGPaint101(data []byte) []byte {
 			continue
 		}
 
+		lower := strings.ToLower(rawName)
+
 		if isClose {
-			if lower == "defs" && defsDepth > 0 {
-				defsDepth--
-			}
-
-			if pendingWrap != "" && lower == pendingWrap {
-				markChanged(start, "</"+canonicalTag101(rawName)+"></defs>")
-				flush = end + 1
-				pendingWrap = ""
-			} else if lower == "lineargradient" || lower == "radialgradient" {
-				canonClose := "</" + canonicalTag101(rawName) + ">"
-
-				if canonClose != string(data[start:end+1]) {
-					markChanged(start, canonClose)
-					flush = end + 1
-				}
-			}
-
+			state.handleCloseTag101(start, end, rawName, lower)
 			pos = end + 1
 
 			continue
 		}
 
-		isGradient := lower == "lineargradient" || lower == "radialgradient"
-		defsBefore := defsDepth
-
-		// A gradient carrying linearRGB itself: rebuild the whole element
-		// with expanded stops so canvas lerps dense sRGB steps that match
-		// linear-light interpolation at the authored stops.
-		if isGradient && !selfClose && grads != nil && emulateInterpLinear101(attrs) {
-			if id, hasID := emulateGetAttr101(attrs, "id"); hasID {
-				if grad, found := grads[id]; found {
-					if expanded, okExpand := expandStopsLinear101(grad.stops); okExpand {
-						if closeEnd, foundClose := emulateFindGradientClose101(data, end+1, lower); foundClose {
-							replacement := ""
-
-							if defsBefore == 0 {
-								replacement += "<defs>"
-							}
-
-							replacement += emulateEmitTag101(canonicalTag101(rawName), attrs, false)
-							replacement += expanded
-							replacement += "</" + canonicalTag101(rawName) + ">"
-
-							if defsBefore == 0 {
-								replacement += "</defs>"
-							}
-
-							markChanged(start, replacement)
-							flush = closeEnd + 1
-							pos = flush
-
-							continue
-						}
-					}
-				}
-			}
-		}
-
-		attrs2 := attrs
-		outName := canonicalTag101(rawName)
-		modified := outName != rawName
-
-		if lower == "stop" {
-			if style, okStyle := emulateGetAttr101(attrs, "style"); okStyle {
-				for _, prop := range []string{"stop-color", "stop-opacity"} {
-					if value := emulateStyleProp101(style, prop); value != "" {
-						if current, okCur := emulateGetAttr101(attrs2, prop); !okCur || current != value {
-							attrs2 = emulateSetAttr101(attrs2, prop, value)
-							modified = true
-						}
-					}
-				}
-			}
-		}
-
-		if emulateCrisp101(attrs) {
-			for _, attr := range attrs {
-				attrLower := strings.ToLower(attr.name)
-
-				if emulateCrispAttr101(lower, attrLower) {
-					if snapped, snappedOK := emulateSnapPixel101(attr.value); snappedOK {
-						attrs2 = emulateSetAttr101(attrs2, attr.name, snapped)
-						modified = true
-					}
-				}
-			}
-		}
-
-		if emulateEvenOdd101(attrs) && lower == "path" {
-			if dValue, okD := emulateGetAttr101(attrs, "d"); okD {
-				if fixed, okFixed := emulateEvenOddPathD101(dValue); okFixed {
-					attrs2 = emulateSetAttr101(attrs2, "d", fixed)
-					modified = true
-				}
-			}
-		}
-
-		if emulateEvenOdd101(attrs) && lower == "polygon" && selfClose {
-			if points, okPoints := emulateGetAttr101(attrs, "points"); okPoints {
-				if settled, okSettled := emulatePolygonPath101(points); okSettled {
-					outName = "path"
-					attrs2 = emulateDropAttr101(attrs2, "points", "fill-rule")
-					attrs2 = emulateSetAttr101(attrs2, "d", settled)
-					modified = true
-				}
-			}
-		}
-
-		prefix := ""
-
-		if grads != nil && emulateInterpLinear101(attrs) {
-			for _, paintAttr := range []string{"fill", "stroke"} {
-				paintValue, okPaint := emulateGetAttr101(attrs2, paintAttr)
-				if !okPaint {
-					continue
-				}
-
-				refID, isRef := parseURLRef101(paintValue)
-				if !isRef {
-					continue
-				}
-
-				grad, found := grads[refID]
-				if !found {
-					continue
-				}
-
-				cloneID, cloneText, okClone := linearGradientClone101(grad)
-				if !okClone {
-					continue
-				}
-
-				if !inserted[cloneID] {
-					prefix += cloneText
-					inserted[cloneID] = true
-				}
-
-				attrs2 = emulateSetAttr101(attrs2, paintAttr, "url(#"+cloneID+")")
-				modified = true
-			}
-		}
-
-		splitText, splitOK := emulatePaintOrderSplit101(outName, strings.ToLower(outName), attrs2, selfClose)
-		wrapSelf := isGradient && selfClose && defsBefore == 0
-		wrapOpen := isGradient && !selfClose && defsBefore == 0
-
-		if splitOK || modified || wrapSelf || wrapOpen || prefix != "" {
-			replacement := prefix
-
-			if wrapSelf || wrapOpen {
-				replacement += "<defs>"
-			}
-
-			if splitOK {
-				replacement += splitText
-			} else {
-				replacement += emulateEmitTag101(outName, attrs2, selfClose)
-			}
-
-			if wrapSelf {
-				replacement += "</defs>"
-			}
-
-			markChanged(start, replacement)
-			flush = end + 1
-		}
-
-		if lower == "defs" && !selfClose {
-			defsDepth++
-		}
-
-		if isGradient && !selfClose && defsBefore == 0 {
-			pendingWrap = lower
-		}
-
-		pos = end + 1
+		pos = state.processOpenTag101(start, end, rawName, attrs, selfClose)
 	}
 
-	if !changed {
+	if !state.changed {
 		return data
 	}
 
-	out.Write(data[flush:])
+	state.out.Write(data[state.flush:])
 
-	return out.Bytes()
+	return state.out.Bytes()
 }

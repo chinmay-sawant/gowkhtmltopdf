@@ -22,6 +22,7 @@ func readingUAPDF(t *testing.T, rules, body string) []byte {
 	source := `<!DOCTYPE html><html lang="en"><head><title>Reading Order</title><style>` +
 		`@page{size:120pt 100pt;margin:0}body{margin:0;font-size:10pt;line-height:10pt}p{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 	req.Global.UseCompression = false
@@ -90,49 +91,13 @@ func readingCollectMCIDs(ref string, bodies map[string]string, seen map[string]b
 	rest := strings.TrimSpace(body[kIdx+len("/K "):])
 
 	if strings.HasPrefix(rest, "[") {
-		inner := rest[1:]
-		if end := strings.Index(inner, "]"); end >= 0 {
-			inner = inner[:end]
-		}
-
-		for len(inner) > 0 {
-			inner = strings.TrimSpace(inner)
-			if inner == "" {
-				break
-			}
-
-			switch {
-			case strings.HasPrefix(inner, "<<"):
-				end := strings.Index(inner, ">>")
-				if end < 0 {
-					return
-				}
-
-				if mcid := readingMCIDInDictRE.FindStringSubmatch(inner[:end]); mcid != nil {
-					n, _ := strconv.Atoi(mcid[1])
-					*out = append(*out, n)
-				}
-
-				inner = inner[end+2:]
-			case readingRefTokenRE.MatchString(inner):
-				loc := readingRefTokenRE.FindStringSubmatchIndex(inner)
-				readingCollectMCIDs(string(inner[loc[2]:loc[3]]), bodies, seen, out)
-				inner = inner[loc[1]:]
-			case readingMCIDTokenRE.MatchString(inner):
-				loc := readingMCIDTokenRE.FindStringSubmatchIndex(inner)
-				n, _ := strconv.Atoi(inner[loc[2]:loc[3]])
-				*out = append(*out, n)
-				inner = inner[loc[1]:]
-			default:
-				return
-			}
-		}
+		readingCollectMCIDsInList(rest, bodies, seen, out)
 
 		return
 	}
 
 	if loc := readingRefTokenRE.FindStringSubmatchIndex(rest); loc != nil {
-		readingCollectMCIDs(string(rest[loc[2]:loc[3]]), bodies, seen, out)
+		readingCollectMCIDs(rest[loc[2]:loc[3]], bodies, seen, out)
 
 		return
 	}
@@ -140,6 +105,56 @@ func readingCollectMCIDs(ref string, bodies map[string]string, seen map[string]b
 	if loc := readingMCIDTokenRE.FindStringSubmatchIndex(rest); loc != nil {
 		n, _ := strconv.Atoi(rest[loc[2]:loc[3]])
 		*out = append(*out, n)
+	}
+}
+
+// readingAppendDictMCID appends the MCID found in a <<...>> dict
+// slice inner[:end] to out, when present.
+func readingAppendDictMCID(inner string, end int, out *[]int) {
+	if mcid := readingMCIDInDictRE.FindStringSubmatch(inner[:end]); mcid != nil {
+		n, _ := strconv.Atoi(mcid[1])
+		*out = append(*out, n)
+	}
+}
+
+// readingCollectMCIDsInList walks a bracketed /K list: dict entries
+// contribute their MCID, ref tokens recurse, bare integers add.
+func readingCollectMCIDsInList(rest string, bodies map[string]string, seen map[string]bool, out *[]int) {
+	inner := rest[1:]
+	if end := strings.Index(inner, "]"); end >= 0 {
+		inner = inner[:end]
+	}
+
+	for len(inner) > 0 {
+		inner = strings.TrimSpace(inner)
+		if inner == "" {
+			break
+		}
+
+		switch {
+		case strings.HasPrefix(inner, "<<"):
+			end := strings.Index(inner, ">>")
+			if end < 0 {
+				return
+			}
+
+			readingAppendDictMCID(inner, end, out)
+
+			inner = inner[end+2:]
+		case readingRefTokenRE.MatchString(inner):
+			loc := readingRefTokenRE.FindStringSubmatchIndex(inner)
+			readingCollectMCIDs(inner[loc[2]:loc[3]], bodies, seen, out)
+
+			inner = inner[loc[1]:]
+		case readingMCIDTokenRE.MatchString(inner):
+			loc := readingMCIDTokenRE.FindStringSubmatchIndex(inner)
+			n, _ := strconv.Atoi(inner[loc[2]:loc[3]])
+			*out = append(*out, n)
+
+			inner = inner[loc[1]:]
+		default:
+			return
+		}
 	}
 }
 
@@ -228,17 +243,20 @@ func readingWantReadingOrder(t *testing.T, label string, data []byte, tokens, wa
 	}
 
 	mcidOf := make(map[string]int, len(painted))
+
 	for idx, token := range painted {
 		mcidOf[token] = idx
 	}
 
 	want := make([]int, 0, len(wantReading))
+
 	for _, token := range wantReading {
 		want = append(want, mcidOf[token])
 	}
 
 	if !readingEqualInts(got, want) {
-		t.Fatalf("%s: structure MCID order = %v, want %v for reading order %v (painted %v)", label, got, want, wantReading, painted)
+		t.Fatalf("%s: structure MCID order = %v, want %v for reading order %v (painted %v)", label, got, want, wantReading,
+			painted)
 	}
 }
 
@@ -252,47 +270,56 @@ func readingKidRefs(body string) []string {
 	}
 
 	rest := strings.TrimSpace(body[kIdx+len("/K "):])
+
 	var refs []string
 
 	if strings.HasPrefix(rest, "[") {
-		inner := rest[1:]
-		if end := strings.Index(inner, "]"); end >= 0 {
-			inner = inner[:end]
-		}
-
-		for len(inner) > 0 {
-			inner = strings.TrimSpace(inner)
-			if inner == "" {
-				break
-			}
-
-			switch {
-			case strings.HasPrefix(inner, "<<"):
-				end := strings.Index(inner, ">>")
-				if end < 0 {
-					return refs
-				}
-
-				inner = inner[end+2:]
-			case readingRefTokenRE.MatchString(inner):
-				loc := readingRefTokenRE.FindStringSubmatchIndex(inner)
-				refs = append(refs, string(inner[loc[2]:loc[3]]))
-				inner = inner[loc[1]:]
-			default:
-				loc := readingMCIDTokenRE.FindStringSubmatchIndex(inner)
-				if loc == nil {
-					return refs
-				}
-
-				inner = inner[loc[1]:]
-			}
-		}
-
-		return refs
+		return readingKidRefsInList(rest)
 	}
 
 	if loc := readingRefTokenRE.FindStringSubmatchIndex(rest); loc != nil {
-		refs = append(refs, string(rest[loc[2]:loc[3]]))
+		refs = append(refs, rest[loc[2]:loc[3]])
+	}
+
+	return refs
+}
+
+// readingKidRefsInList collects the refs from a bracketed /K list:
+// dictionary entries are skipped, ref tokens collected in order.
+func readingKidRefsInList(rest string) []string {
+	var refs []string
+
+	inner := rest[1:]
+	if end := strings.Index(inner, "]"); end >= 0 {
+		inner = inner[:end]
+	}
+
+	for len(inner) > 0 {
+		inner = strings.TrimSpace(inner)
+		if inner == "" {
+			break
+		}
+
+		switch {
+		case strings.HasPrefix(inner, "<<"):
+			end := strings.Index(inner, ">>")
+			if end < 0 {
+				return refs
+			}
+
+			inner = inner[end+2:]
+		case readingRefTokenRE.MatchString(inner):
+			loc := readingRefTokenRE.FindStringSubmatchIndex(inner)
+			refs = append(refs, inner[loc[2]:loc[3]])
+			inner = inner[loc[1]:]
+		default:
+			loc := readingMCIDTokenRE.FindStringSubmatchIndex(inner)
+			if loc == nil {
+				return refs
+			}
+
+			inner = inner[loc[1]:]
+		}
 	}
 
 	return refs
@@ -305,6 +332,7 @@ func readingParagraphGroups(data []byte) [][]int {
 	bodies := readingObjectBodies(data)
 
 	docRef := ""
+
 	for ref, body := range bodies {
 		if strings.Contains(body, "/S /Document") {
 			docRef = ref
@@ -337,6 +365,7 @@ func readingParagraphGroups(data []byte) [][]int {
 			var out []int
 
 			readingCollectMCIDs(ref, bodies, map[string]bool{}, &out)
+
 			groups = append(groups, out)
 
 			return
@@ -398,6 +427,7 @@ func readingSemanticOrder(t *testing.T, data []byte, tokens []string) []string {
 	}
 
 	full := text.String()
+
 	ordered := append([]string(nil), tokens...)
 	sort.SliceStable(ordered, func(i, j int) bool {
 		return strings.Index(full, ordered[i]) < strings.Index(full, ordered[j])
@@ -434,15 +464,18 @@ func readingWantReadingOrderRel(t *testing.T, label string, control, variant []b
 	t.Logf("%s: controlGroups=%v variantGroups=%v wantReading=%v", label, controlGroups, variantGroups, wantReading)
 
 	if len(controlGroups) != len(tokens) || len(variantGroups) != len(tokens) {
-		t.Fatalf("%s: controlGroups=%v variantGroups=%v, want one P group per token %v", label, controlGroups, variantGroups, tokens)
+		t.Fatalf("%s: controlGroups=%v variantGroups=%v, want one P group per token %v", label, controlGroups,
+			variantGroups, tokens)
 	}
 
 	tokenGroups := make(map[string][]int, len(tokens))
+
 	for idx, token := range tokens {
 		tokenGroups[token] = controlGroups[idx]
 	}
 
 	want := make([][]int, 0, len(wantReading))
+
 	for _, token := range wantReading {
 		want = append(want, tokenGroups[token])
 	}
@@ -459,6 +492,7 @@ func TestPrintReadingOrderValues(t *testing.T) {
 	t.Parallel()
 
 	tokens := []string{"AAAPara", "BBBPara"}
+
 	const body = `<div class="c"><p>AAAPara</p><p class="b">BBBPara</p></div>`
 
 	t.Run("default-control", func(t *testing.T) {
@@ -511,6 +545,7 @@ func TestPrintReadingOrderFlow(t *testing.T) {
 	t.Parallel()
 
 	tokens := []string{"AAAPara", "BBBPara"}
+
 	const twoParas = `<div class="c"><p>AAAPara</p><p>BBBPara</p></div>`
 
 	t.Run("flex-visual-row-reverse", func(t *testing.T) {
@@ -524,7 +559,8 @@ func TestPrintReadingOrderFlow(t *testing.T) {
 		readingWantReadingOrderRel(t, "flex-visual", control,
 			readingUAPDF(t, container+`.c{reading-flow:flex-visual}`, twoParas), tokens, []string{"BBBPara", "AAAPara"})
 		readingWantReadingOrderRel(t, "flex-visual malformed keeps earlier", control,
-			readingUAPDF(t, container+`.c{reading-flow:flex-visual;reading-flow:reverse}`, twoParas), tokens, []string{"BBBPara", "AAAPara"})
+			readingUAPDF(t, container+`.c{reading-flow:flex-visual;reading-flow:reverse}`, twoParas), tokens,
+			[]string{"BBBPara", "AAAPara"})
 	})
 
 	t.Run("flex-flow-column-reverse", func(t *testing.T) {
@@ -538,6 +574,14 @@ func TestPrintReadingOrderFlow(t *testing.T) {
 			readingUAPDF(t, container+`.c{reading-flow:flex-flow}`, twoParas), tokens, []string{"BBBPara", "AAAPara"})
 	})
 
+	readingCheckOrderGrid(t, twoParas, tokens)
+}
+
+// readingCheckOrderGrid pins grid row/column and grid-order
+// reading orders against source-order controls.
+func readingCheckOrderGrid(t *testing.T, twoParas string, tokens []string) {
+	t.Helper()
+
 	t.Run("grid-rows-and-columns", func(t *testing.T) {
 		t.Parallel()
 
@@ -545,7 +589,9 @@ func TestPrintReadingOrderFlow(t *testing.T) {
 		// (2,1) (1,2) (1,1) (2,2): row-major CCC BBB AAA DDD,
 		// column-major CCC AAA BBB DDD.
 		four := []string{"AAAPara", "BBBPara", "CCCPara", "DDDPara"}
-		body := `<div class="c"><p class="i1">AAAPara</p><p class="i2">BBBPara</p><p class="i3">CCCPara</p><p class="i4">DDDPara</p></div>`
+		body := `<div class="c"><p class="i1">AAAPara</p><p class="i2">BBBPara</p><p class="i3">CCCPara</p><p class="i4">` +
+			`DDDPara</p></div>`
+
 		container := `.c{display:grid;grid-template-columns:30pt 30pt;grid-template-rows:10pt 10pt}` +
 			`.i1{grid-row:2;grid-column:1}.i2{grid-row:1;grid-column:2}` +
 			`.i3{grid-row:1;grid-column:1}.i4{grid-row:2;grid-column:2}`
@@ -557,6 +603,7 @@ func TestPrintReadingOrderFlow(t *testing.T) {
 		// ascending MCID order for the token mapping to hold.
 		controlGroups := readingParagraphGroups(control)
 		flat := []int{}
+
 		for _, group := range controlGroups {
 			flat = append(flat, group...)
 		}
@@ -583,6 +630,7 @@ func TestPrintReadingOrderFlow(t *testing.T) {
 		control := readingUAPDF(t, container+`.c{reading-flow:source-order}`, twoParas)
 
 		flatOrder := []int{}
+
 		for _, group := range readingParagraphGroups(control) {
 			flatOrder = append(flatOrder, group...)
 		}
@@ -592,6 +640,7 @@ func TestPrintReadingOrderFlow(t *testing.T) {
 				t.Fatalf("grid-order source control P groups = %v, want ascending MCIDs", readingParagraphGroups(control))
 			}
 		}
+
 		readingWantReadingOrderRel(t, "grid-order pulled first", control,
 			readingUAPDF(t, container+`.c{reading-flow:grid-order}.c p:last-child{order:-1}`, twoParas),
 			tokens, []string{"BBBPara", "AAAPara"})
@@ -606,6 +655,7 @@ func readingMarginPDF(t *testing.T, pageRules, rules, body string) []byte {
 	source := `<!DOCTYPE html><html lang="en"><head><title>Reading Margin</title><style>` +
 		`@page{size:120pt 100pt;margin:18pt` + pageRules + `}body{margin:0;font-size:10pt;line-height:10pt}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 	req.Global.UseCompression = false
@@ -621,6 +671,7 @@ func TestPrintReadingOrderRunningHeader(t *testing.T) {
 	t.Parallel()
 
 	const body = `<h1 class="a">BodyHead</h1><p>BodyText</p>`
+
 	const rules = `h1{margin:0}`
 
 	quoted := readingMarginPDF(t, `@top-center{content:"RUNHDR"}`, rules, body)
@@ -630,6 +681,7 @@ func TestPrintReadingOrderRunningHeader(t *testing.T) {
 
 	viaString := readingMarginPDF(t, `@top-center{content:string(chapter)}`,
 		rules+`.a{string-set:chapter "RUNHDR"}`, body)
+
 	if !bytes.Contains(viaString, []byte("RUNHDR")) {
 		t.Skipf("string-set running header open: @top-center content:string(chapter) did not paint RUNHDR; " +
 			"quotedPageBoxContent in internal/css/page_margin.go drops function content before convert sees it, " +

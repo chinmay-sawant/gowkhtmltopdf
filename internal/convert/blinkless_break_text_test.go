@@ -60,6 +60,30 @@ func btDecode(t *testing.T, raw []byte) btImage {
 	return out
 }
 
+// btProbePixel returns the rgb contribution of one pixel when it
+// passes the mask threshold and is not near-white, else ok=false.
+func btProbePixel(im btImage, px, py, minMask int) ([3]float64, bool) {
+	off := (py*im.width + px) * 3
+	if off+3 > len(im.rgb) {
+		return [3]float64{}, false
+	}
+
+	mask := 255
+	if im.mask != nil {
+		mask = int(im.mask[py*im.width+px])
+	}
+
+	r := im.rgb[off]
+	g := im.rgb[off+1]
+	b := im.rgb[off+2]
+
+	if mask >= minMask && !(r > 250 && g > 250 && b > 250) {
+		return [3]float64{float64(r), float64(g), float64(b)}, true
+	}
+
+	return [3]float64{}, false
+}
+
 func (im btImage) probe(x0, x1, y0, y1 float64) ([3]float64, int) {
 	px0 := int(x0 * float64(im.width))
 	px1 := int(x1 * float64(im.width))
@@ -81,24 +105,10 @@ func (im btImage) probe(x0, x1, y0, y1 float64) ([3]float64, int) {
 
 		for py := py0; py < py1 && py < im.height; py++ {
 			for px := px0; px < px1 && px < im.width; px++ {
-				off := (py*im.width + px) * 3
-				if off+3 > len(im.rgb) {
-					continue
-				}
-
-				mask := 255
-				if im.mask != nil {
-					mask = int(im.mask[py*im.width+px])
-				}
-
-				r := im.rgb[off]
-				g := im.rgb[off+1]
-				b := im.rgb[off+2]
-
-				if mask >= minMask && !(r > 250 && g > 250 && b > 250) {
-					sum[0] += float64(r)
-					sum[1] += float64(g)
-					sum[2] += float64(b)
+				if add, ok := btProbePixel(im, px, py, minMask); ok {
+					sum[0] += add[0]
+					sum[1] += add[1]
+					sum[2] += add[2]
 					count++
 				}
 			}
@@ -124,11 +134,13 @@ func btFillBody(extra, family string) string {
 
 // btFillBands are (x0, x1, y0, y1) viewBox fractions for the top and
 // bottom ink bands of the two lines (baselines 34 and 62 of 100).
-var btFillBands = map[string][4]float64{
-	"line1 top":    {0.06, 0.40, 0.19, 0.24},
-	"line1 bottom": {0.06, 0.40, 0.29, 0.33},
-	"line2 top":    {0.06, 0.40, 0.47, 0.52},
-	"line2 bottom": {0.06, 0.40, 0.57, 0.61},
+func btFillBands() map[string][4]float64 {
+	return map[string][4]float64{
+		"line1 top":    {0.06, 0.40, 0.19, 0.24},
+		"line1 bottom": {0.06, 0.40, 0.29, 0.33},
+		"line2 top":    {0.06, 0.40, 0.47, 0.52},
+		"line2 bottom": {0.06, 0.40, 0.57, 0.61},
+	}
 }
 
 func btFillProbes(t *testing.T, name, extra, family string) map[string][3]float64 {
@@ -138,7 +150,7 @@ func btFillProbes(t *testing.T, name, extra, family string) map[string][3]float6
 
 	out := map[string][3]float64{}
 
-	for band, rect := range btFillBands {
+	for band, rect := range btFillBands() {
 		avg, count := img.probe(rect[0], rect[1], rect[2], rect[3])
 
 		if count == 0 {
@@ -203,7 +215,8 @@ const btStrokeDefs = `<defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="0">
 
 func btStrokeBody(extra string) string {
 	return `<svg width="240" height="110" viewBox="0 0 240 110">` + btStrokeDefs +
-		`<text x="10" y="36" font-size="22" font-family="sans-serif" fill="none" stroke="url(#sg)" stroke-width="2.5" ` + extra + `>` +
+		`<text x="10" y="36" font-size="22" font-family="sans-serif" fill="none" stroke="url(#sg)" stroke-width="2.5" ` +
+		extra + `>` +
 		`<tspan x="10">AAAAAAAA</tspan><tspan x="55" dy="30">AA</tspan></text></svg>`
 }
 
@@ -216,31 +229,10 @@ func btStrokeBody(extra string) string {
 func TestPrintSVGTextStrokeBreakModes(t *testing.T) {
 	t.Parallel()
 
-	probe := func(name, extra string) [3]float64 {
-		t.Helper()
-
-		img := btDecode(t, svgPaintPDF(t, "", btStrokeBody(extra)))
-
-		avg, count := img.probe(55.0/240, 66.0/240, 52.0/110, 65.0/110)
-		if count == 0 {
-			t.Fatalf("%s: no stroke ink at line 2 left edge", name)
-		}
-
-		t.Logf("%s line2 left: avg RGB=(%.0f,%.0f,%.0f) over %d ink pixels", name, avg[0], avg[1], avg[2], count)
-
-		// Line 1 left edge is the ramp start under every mode.
-		first, firstCount := img.probe(10.0/240, 19.0/240, 22.0/110, 35.0/110)
-		if firstCount == 0 || !(first[0] > first[2]+60) {
-			t.Errorf("%s line1 left: got %v over %d pixels, want red dominant", name, first, firstCount)
-		}
-
-		return avg
-	}
-
-	clone := probe("clone", `style="stroke-break:clone"`)
-	bbox := probe("bounding-box", `style="stroke-break:bounding-box"`)
-	slice := probe("slice", `style="stroke-break:slice"`)
-	control := probe("control", "")
+	clone := btProbeStrokeBreak(t, "clone", `style="stroke-break:clone"`)
+	bbox := btProbeStrokeBreak(t, "bounding-box", `style="stroke-break:bounding-box"`)
+	slice := btProbeStrokeBreak(t, "slice", `style="stroke-break:slice"`)
+	control := btProbeStrokeBreak(t, "control", "")
 
 	if !(clone[0] > clone[2]+80) {
 		t.Errorf("clone line2 left: got %v, want red dominant (full ramp per fragment)", clone)
@@ -258,9 +250,40 @@ func TestPrintSVGTextStrokeBreakModes(t *testing.T) {
 		t.Errorf("line2 left blue order slice>bounding-box>clone broken: slice=%v bbox=%v clone=%v", slice, bbox, clone)
 	}
 
+	btCheckStrokeControl(t, control, bbox)
+}
+
+// btProbeStrokeBreak samples the line-2 left-edge stroke ink for one
+// stroke-break mode body and pins the line-1 ramp start.
+func btProbeStrokeBreak(t *testing.T, name, extra string) [3]float64 {
+	t.Helper()
+
+	img := btDecode(t, svgPaintPDF(t, "", btStrokeBody(extra)))
+
+	avg, count := img.probe(55.0/240, 66.0/240, 52.0/110, 65.0/110)
+	if count == 0 {
+		t.Fatalf("%s: no stroke ink at line 2 left edge", name)
+	}
+
+	t.Logf("%s line2 left: avg RGB=(%.0f,%.0f,%.0f) over %d ink pixels", name, avg[0], avg[1], avg[2], count)
+
+	// Line 1 left edge is the ramp start under every mode.
+	first, firstCount := img.probe(10.0/240, 19.0/240, 22.0/110, 35.0/110)
+	if firstCount == 0 || !(first[0] > first[2]+60) {
+		t.Errorf("%s line1 left: got %v over %d pixels, want red dominant", name, first, firstCount)
+	}
+
+	return avg
+}
+
+// btCheckStrokeControl pins the no-property control to the
+// bounding-box union mapping, channel for channel.
+func btCheckStrokeControl(t *testing.T, control, bbox [3]float64) {
+	t.Helper()
+
 	// The no-property control paints with the union mapping, matching
 	// bounding-box channel for channel.
-	for ch := 0; ch < 3; ch++ {
+	for ch := range 3 {
 		if diff := control[ch] - bbox[ch]; diff > 6 || diff < -6 {
 			t.Errorf("control line2 left channel %d: got %v, want union mapping at bounding-box %v", ch, control, bbox)
 
@@ -277,7 +300,7 @@ func TestPrintSVGTextOutlineMissingFamily(t *testing.T) {
 
 	img := btDecode(t, svgPaintPDF(t, "", btFillBody(`style="fill-break:slice"`, "NoSuchFontXYZ123")))
 
-	for band, rect := range btFillBands {
+	for band, rect := range btFillBands() {
 		if _, count := img.probe(rect[0], rect[1], rect[2], rect[3]); count != 0 {
 			t.Errorf("missing family %s: got %d ink pixels, want untouched text (no ink)", band, count)
 		}

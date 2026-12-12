@@ -58,6 +58,7 @@ func (p hfParms) substitute(src string) string {
 
 	var out strings.Builder
 	out.Grow(len(src))
+
 	for i := 0; i < len(src); {
 		open := strings.IndexByte(src[i:], '[')
 		if open < 0 {
@@ -67,6 +68,7 @@ func (p hfParms) substitute(src string) string {
 		}
 		open += i
 		out.WriteString(src[i:open])
+
 		closeIdx := strings.IndexByte(src[open:], ']')
 		if closeIdx < 0 {
 			out.WriteString(src[open:])
@@ -74,9 +76,11 @@ func (p hfParms) substitute(src string) string {
 			break
 		}
 		closeIdx += open
+
 		tok := src[open : closeIdx+1]
 		name := tok[1 : len(tok)-1]
 		isToken := len(name) > 0
+
 		for _, ch := range name {
 			if ch < 'a' || ch > 'z' {
 				isToken = false
@@ -84,8 +88,10 @@ func (p hfParms) substitute(src string) string {
 				break
 			}
 		}
+
 		if !isToken {
 			out.WriteString(tok)
+
 			i = closeIdx + 1
 
 			continue
@@ -116,6 +122,7 @@ func (p hfParms) substitute(src string) string {
 		default:
 			out.WriteString(tok)
 		}
+
 		i = closeIdx + 1
 	}
 
@@ -132,13 +139,16 @@ func knownIn(source string) bool {
 			return false
 		}
 		open += offset
+
 		closeIdx := strings.IndexByte(source[open:], ']')
 		if closeIdx < 0 {
 			return false
 		}
 		closeIdx += open
+
 		name := source[open+1 : closeIdx]
 		isToken := len(name) > 0
+
 		for _, ch := range name {
 			if ch < 'a' || ch > 'z' {
 				isToken = false
@@ -146,9 +156,11 @@ func knownIn(source string) bool {
 				break
 			}
 		}
+
 		if isToken && isKnownPlaceholder(name) {
 			return true
 		}
+
 		offset = closeIdx + 1
 	}
 
@@ -157,12 +169,13 @@ func knownIn(source string) bool {
 
 // measureHF returns the width of s in points at size with the embedded font.
 func measureHF(font *pdf.Font, s string, size float64) float64 {
-	var w float64
+	var width float64
+
 	for _, r := range s {
-		w += font.AdvanceInPoints(r, size)
+		width += font.AdvanceInPoints(r, size)
 	}
 
-	return w
+	return width
 }
 
 // headerHasContent reports whether a header/footer setting draws anything.
@@ -277,6 +290,7 @@ func drawTextHF(page *pdf.Page, hfVal settings.HeaderFooter, geom hfGeom, parms 
 		cur.TextShow(text)
 		cur.EndText()
 	}
+
 	if left != "" {
 		draw(left, geom.marginLeft)
 	}
@@ -407,6 +421,7 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 
 		return r.Body, nil
 	}
+
 	lst := &htmlHFLayout{ //nolint:exhaustruct // intentional zero-value fields
 		raw:       raw,
 		perPage:   perPage,
@@ -428,6 +443,7 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 		Width: lst.width, Height: lst.height, Font: font, Registry: lst.registry,
 		Sheets: sheets, Media: media, Images: imagesFn,
 	})
+
 	if err != nil {
 		return nil, nil, fmt.Errorf("header/footer html: layout: %w", err)
 	}
@@ -479,6 +495,7 @@ func (r *hfDrawResult) Err() error {
 	}
 
 	errs := make([]error, 0, len(r.warnings))
+
 	for _, warning := range r.warnings {
 		errs = append(errs, fmt.Errorf("object %d page %d %s: %w",
 			warning.object, warning.page+1, warning.band, warning.err))
@@ -531,6 +548,7 @@ func drawHTMLHF(ctx context.Context, page *pdf.Page, hfL *htmlHFLayout, hfVal se
 			Width: hfL.width, Height: hfL.height, Font: hfL.font, Registry: hfL.registry,
 			Sheets: hfL.sheets, Media: media, Images: hfL.imagesFn,
 		})
+
 		if err != nil {
 			return fmt.Errorf("header/footer html: layout: %w", err)
 		}
@@ -792,6 +810,7 @@ func drawHeadersFootersResult(ctx context.Context, loader hfLoader, doc *pdf.Doc
 			webpage:  own.st.obj.Page,
 			replaces: own.st.repl,
 		}
+
 		if !own.st.isTOC {
 			parms.section, parms.subsection = outline.SectionOfBy(headings, pVal-tocTotal, outline.DocumentPage)
 		}
@@ -810,6 +829,7 @@ func drawHeadersFootersResult(ctx context.Context, loader hfLoader, doc *pdf.Doc
 			useExt:   own.st.obj.ExternalLinks,
 			resolve:  req.Global.ResolveRelativeLinks,
 		}
+
 		draw := func(hfVal settings.HeaderFooter, isHeader bool) {
 			if !headerHasContent(hfVal) {
 				return

@@ -41,6 +41,14 @@ func borderImageCaseURL(t *testing.T) string {
 		{{B: 255, A: 255}, {R: 255, B: 255, A: 255}, {R: 128, B: 255, A: 255}},
 	}
 
+	return borderImageCaseURLFromRegions(t, regions)
+}
+
+// borderImageCaseURLFromRegions encodes a 3x3-region 12x12 PNG as a
+// CSS url(...) data URI.
+func borderImageCaseURLFromRegions(t *testing.T, regions [3][3]color.RGBA) string {
+	t.Helper()
+
 	img := image.NewRGBA(image.Rect(0, 0, 12, 12))
 
 	for y := range 12 {
@@ -50,6 +58,7 @@ func borderImageCaseURL(t *testing.T) string {
 	}
 
 	var buf bytes.Buffer
+
 	if err := png.Encode(&buf, img); err != nil {
 		t.Fatal(err)
 	}
@@ -78,6 +87,7 @@ func borderImageCasePDF(t *testing.T, rules string) []byte {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body><div></div></body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -90,6 +100,7 @@ func borderImageCaseOps(t *testing.T, rules string) (*pdf.PageOps, []byte) {
 
 	raw := borderImageCasePDF(t, rules)
 	ops, err := pdf.ParsePageOps(raw)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,6 +183,7 @@ func borderImageCasePayloads(t *testing.T, raw []byte) []borderImageCasePayload 
 
 		start := search + idx
 		dictEnd := bytes.Index(raw[start:], []byte(">>"))
+
 		if dictEnd < 0 {
 			t.Fatal("image dict without end")
 		}
@@ -298,6 +310,7 @@ func TestPrintBorderImageCaseSource(t *testing.T) {
 	})
 
 	colors := borderImageCaseCornerColors(t, raw)
+
 	for _, corner := range [][3]byte{{255, 0, 0}, {255, 255, 0}, {0, 0, 255}, {128, 0, 255}} {
 		if !colors[corner] {
 			t.Errorf("corner color %v missing from payloads %v", corner, colors)
@@ -336,6 +349,7 @@ func TestPrintBorderImageCaseSource(t *testing.T) {
 
 		decl := "border-image-source:linear-gradient(#c0392b,#2980b9);" +
 			"border-image-slice:4;border-image-width:12pt;border-image-repeat:stretch;"
+
 		ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
 
 		borderImageCaseAssertImages(t, ops.Images,
@@ -370,6 +384,7 @@ func TestPrintBorderImageCaseSlice(t *testing.T) {
 			decl := "border-image-source:" + borderImageCaseURL(t) +
 				";border-image-slice:" + testCase.slice +
 				";border-image-width:12pt;border-image-repeat:stretch;"
+
 			ops, raw := borderImageCaseOps(t, borderImageCaseRules(decl))
 
 			// Destination geometry is the control frame; only the source
@@ -385,12 +400,14 @@ func TestPrintBorderImageCaseSlice(t *testing.T) {
 
 		decl := "border-image-source:" + borderImageCaseURL(t) +
 			";border-image-slice:4 fill;border-image-width:12pt;border-image-repeat:stretch;"
+
 		ops, raw := borderImageCaseOps(t, borderImageCaseRules(decl))
 		pageH := ops.MediaBoxes[0][3]
 
 		want := borderImageCaseStretchWant(pageH, 12, 0)
 		center := borderImageCaseCell(pageH, 12, 12,
 			borderImageCaseBoxW-24, borderImageCaseBoxH-24)
+
 		want = slices.Insert(want, 4, center)
 
 		borderImageCaseAssertImages(t, ops.Images, want)
@@ -424,6 +441,7 @@ func TestPrintBorderImageCaseWidth(t *testing.T) {
 			decl := "border-image-source:" + borderImageCaseURL(t) +
 				";border-image-slice:4;border-image-width:" + testCase.width +
 				";border-image-repeat:stretch;"
+
 			ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
 
 			borderImageCaseAssertImages(t, ops.Images,
@@ -436,6 +454,7 @@ func TestPrintBorderImageCaseWidth(t *testing.T) {
 
 		decl := "border-image-source:" + borderImageCaseURL(t) +
 			";border-image-slice:4;border-image-repeat:stretch;"
+
 		ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
 
 		borderImageCaseAssertImages(t, ops.Images,
@@ -465,6 +484,7 @@ func TestPrintBorderImageCaseOutset(t *testing.T) {
 			decl := "border-image-source:" + borderImageCaseURL(t) +
 				";border-image-slice:4;border-image-width:12pt;border-image-outset:" + testCase.outset +
 				";border-image-repeat:stretch;"
+
 			ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
 
 			borderImageCaseAssertImages(t, ops.Images,
@@ -476,7 +496,9 @@ func TestPrintBorderImageCaseOutset(t *testing.T) {
 // borderImageCaseRepeatWant builds the tiled frame in paint order for a
 // 12pt thickness: corners stay single cells, each edge repeats its 4x4
 // middle slice at aspect-kept 12pt tiles, clipping the trailing partial.
-func borderImageCaseRepeatWant(pageH, boxW, thick float64) []pdf.ImageBox {
+func borderImageCaseRepeatWant(pageH, boxW float64) []pdf.ImageBox {
+	const thick = 12.0
+
 	innerW := boxW - 2*thick
 	innerH := borderImageCaseBoxH - 2*thick
 	tile := thick // 4x4 slice at 12pt across keeps a 12pt step along the edge
@@ -518,7 +540,7 @@ func borderImageCaseRoundWant(pageH, boxW, boxH, thick float64) []pdf.ImageBox {
 	vCount := int(math.Round(innerH / thick))
 	hStep, vStep := innerW/float64(hCount), innerH/float64(vCount)
 
-	var want []pdf.ImageBox
+	want := make([]pdf.ImageBox, 0, 4+2*hCount+2*vCount)
 
 	want = append(want, borderImageCaseCell(pageH, 0, 0, thick, thick))
 
@@ -563,7 +585,7 @@ func borderImageCaseSpaceWant(pageH, boxW, boxH, thick float64) []pdf.ImageBox {
 		vGap = (innerH - float64(vCount)*thick) / float64(vCount-1)
 	}
 
-	var want []pdf.ImageBox
+	want := make([]pdf.ImageBox, 0, 4+2*hCount+2*vCount)
 
 	want = append(want, borderImageCaseCell(pageH, 0, 0, thick, thick))
 
@@ -592,73 +614,48 @@ func borderImageCaseSpaceWant(pageH, boxW, boxH, thick float64) []pdf.ImageBox {
 	return want
 }
 
-func TestPrintBorderImageCaseRepeat(t *testing.T) {
-	t.Parallel()
+// borderImageCaseCheckRepeatMode pins one repeat mode on the
+// divisible box against the stretch frame corners.
+func borderImageCaseCheckRepeatMode(t *testing.T, repeat string, pageH float64) {
+	t.Helper()
 
-	stretch, _ := borderImageCaseOps(t, borderImageCaseRules(borderImageCaseLonghands(t, "")))
-	pageH := stretch.MediaBoxes[0][3]
-	borderImageCaseAssertImages(t, stretch.Images, borderImageCaseStretchWant(pageH, 12, 0))
+	t.Run(repeat, func(t *testing.T) {
+		t.Parallel()
 
-	for _, repeat := range []string{"repeat", "round", "space"} {
-		t.Run(repeat, func(t *testing.T) {
-			t.Parallel()
+		decl := "border-image-source:" + borderImageCaseURL(t) +
+			";border-image-slice:4;border-image-width:12pt;border-image-repeat:" + repeat + ";"
 
-			decl := "border-image-source:" + borderImageCaseURL(t) +
-				";border-image-slice:4;border-image-width:12pt;border-image-repeat:" + repeat + ";"
-			ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
+		ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
 
-			// On this divisible box (spans 108x84, natural tile 12pt) all
-			// three modes paint the same 36 tiles: 4 corners plus 9+9
-			// horizontal and 7+7 vertical tiles. The non-dividing cases
-			// below separate round rescaling from space distribution.
-			borderImageCaseAssertImages(t, ops.Images,
-				borderImageCaseRepeatWant(pageH, borderImageCaseBoxW, 12))
+		// On this divisible box (spans 108x84, natural tile 12pt) all
+		// three modes paint the same 36 tiles: 4 corners plus 9+9
+		// horizontal and 7+7 vertical tiles. The non-dividing cases
+		// below separate round rescaling from space distribution.
+		borderImageCaseAssertImages(t, ops.Images,
+			borderImageCaseRepeatWant(pageH, borderImageCaseBoxW))
 
-			// Corners are byte-identical boxes to the stretch frame.
-			for _, cornerIdx := range []int{0, 2, 5, 7} {
-				want := borderImageCaseStretchWant(pageH, 12, 0)[cornerIdx]
-				found := false
+		// Corners are byte-identical boxes to the stretch frame.
+		for _, cornerIdx := range []int{0, 2, 5, 7} {
+			want := borderImageCaseStretchWant(pageH, 12, 0)[cornerIdx]
+			found := false
 
-				for _, got := range ops.Images {
-					if math.Abs(got.X-want.X) <= 0.01 && math.Abs(got.Y-want.Y) <= 0.01 &&
-						math.Abs(got.W-want.W) <= 0.01 && math.Abs(got.H-want.H) <= 0.01 {
-						found = true
-					}
-				}
-
-				if !found {
-					t.Errorf("%s: stretch corner %d %+v missing under %s", repeat, cornerIdx, want, repeat)
+			for _, got := range ops.Images {
+				if math.Abs(got.X-want.X) <= 0.01 && math.Abs(got.Y-want.Y) <= 0.01 &&
+					math.Abs(got.W-want.W) <= 0.01 && math.Abs(got.H-want.H) <= 0.01 {
+					found = true
 				}
 			}
-		})
-	}
 
-	// Non-dividing spans separate the modes (126x114 box, spans 102x90,
-	// natural tile 12pt): round rescales to 9x8 tiles, space fits 8x7
-	// whole tiles with even gaps, repeat clips a trailing partial.
-	for _, testCase := range []struct {
-		name  string
-		repeat string
-		want  func(pageH float64) []pdf.ImageBox
-	}{
-		{"round-rescales", "round", func(pageH float64) []pdf.ImageBox {
-			return borderImageCaseRoundWant(pageH, 126, 114, 12)
-		}},
-		{"space-distributes", "space", func(pageH float64) []pdf.ImageBox {
-			return borderImageCaseSpaceWant(pageH, 126, 114, 12)
-		}},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
+			if !found {
+				t.Errorf("%s: stretch corner %d %+v missing under %s", repeat, cornerIdx, want, repeat)
+			}
+		}
+	})
+}
 
-			rules := "div{box-sizing:border-box;width:126pt;height:114pt;border:12pt solid #000;" +
-				"border-image-source:" + borderImageCaseURL(t) +
-				";border-image-slice:4;border-image-width:12pt;border-image-repeat:" + testCase.repeat + ";}"
-			ops, _ := borderImageCaseOps(t, rules)
-
-			borderImageCaseAssertImages(t, ops.Images, testCase.want(pageH))
-		})
-	}
+// borderImageCaseCheckTwoValueRoundSpace pins round-space axes.
+func borderImageCaseCheckTwoValueRoundSpace(t *testing.T, pageH float64) {
+	t.Helper()
 
 	t.Run("two-value-round-space-mixes-axes", func(t *testing.T) {
 		t.Parallel()
@@ -666,6 +663,7 @@ func TestPrintBorderImageCaseRepeat(t *testing.T) {
 		rules := "div{box-sizing:border-box;width:126pt;height:114pt;border:12pt solid #000;" +
 			"border-image-source:" + borderImageCaseURL(t) +
 			";border-image-slice:4;border-image-width:12pt;border-image-repeat:round space;}"
+
 		ops, _ := borderImageCaseOps(t, rules)
 
 		// Horizontal round: 9 tiles of 102/9pt. Vertical space: 7 whole
@@ -689,6 +687,11 @@ func TestPrintBorderImageCaseRepeat(t *testing.T) {
 			t.Fatalf("first left tile = %+v, want %+v", got, firstLeft)
 		}
 	})
+}
+
+// borderImageCaseCheckStretchRound pins stretch-round axes.
+func borderImageCaseCheckStretchRound(t *testing.T, pageH float64) {
+	t.Helper()
 
 	t.Run("two-value-stretch-round-keeps-horizontal-stretch", func(t *testing.T) {
 		t.Parallel()
@@ -696,6 +699,7 @@ func TestPrintBorderImageCaseRepeat(t *testing.T) {
 		rules := "div{box-sizing:border-box;width:126pt;height:114pt;border:12pt solid #000;" +
 			"border-image-source:" + borderImageCaseURL(t) +
 			";border-image-slice:4;border-image-width:12pt;border-image-repeat:stretch round;}"
+
 		ops, _ := borderImageCaseOps(t, rules)
 
 		// Top/bottom stretch as single 102pt cells; left/right round
@@ -711,6 +715,58 @@ func TestPrintBorderImageCaseRepeat(t *testing.T) {
 			t.Fatalf("stretched top edge = %+v, want %+v", got, topEdge)
 		}
 	})
+}
+
+func TestPrintBorderImageCaseRepeat(t *testing.T) {
+	t.Parallel()
+
+	stretch, _ := borderImageCaseOps(t, borderImageCaseRules(borderImageCaseLonghands(t, "")))
+	pageH := stretch.MediaBoxes[0][3]
+	borderImageCaseAssertImages(t, stretch.Images, borderImageCaseStretchWant(pageH, 12, 0))
+
+	for _, repeat := range []string{"repeat", "round", "space"} {
+		borderImageCaseCheckRepeatMode(t, repeat, pageH)
+	}
+
+	// Non-dividing spans separate the modes (126x114 box, spans 102x90,
+	// natural tile 12pt): round rescales to 9x8 tiles, space fits 8x7
+	// whole tiles with even gaps, repeat clips a trailing partial.
+	for _, testCase := range []struct {
+		name   string
+		repeat string
+		want   func(pageH float64) []pdf.ImageBox
+	}{
+		{"round-rescales", "round", func(pageH float64) []pdf.ImageBox {
+			return borderImageCaseRoundWant(pageH, 126, 114, 12)
+		}},
+		{"space-distributes", "space", func(pageH float64) []pdf.ImageBox {
+			return borderImageCaseSpaceWant(pageH, 126, 114, 12)
+		}},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			rules := "div{box-sizing:border-box;width:126pt;height:114pt;border:12pt solid #000;" +
+				"border-image-source:" + borderImageCaseURL(t) +
+				";border-image-slice:4;border-image-width:12pt;border-image-repeat:" + testCase.repeat + ";}"
+
+			ops, _ := borderImageCaseOps(t, rules)
+
+			borderImageCaseAssertImages(t, ops.Images, testCase.want(pageH))
+		})
+	}
+
+	borderImageCaseCheckTwoValueRoundSpace(t, pageH)
+
+	borderImageCaseCheckStretchRound(t, pageH)
+
+	borderImageCaseCheckRepeatClips(t, pageH)
+}
+
+// borderImageCaseCheckRepeatClips pins the clipped partial
+// tile payloads under repeat.
+func borderImageCaseCheckRepeatClips(t *testing.T, pageH float64) {
+	t.Helper()
 
 	t.Run("repeat-clips-partial-tile", func(t *testing.T) {
 		t.Parallel()
@@ -718,11 +774,12 @@ func TestPrintBorderImageCaseRepeat(t *testing.T) {
 		rules := "div{box-sizing:border-box;width:126pt;height:108pt;border:12pt solid #000;" +
 			"border-image-source:" + borderImageCaseURL(t) +
 			";border-image-slice:4;border-image-width:12pt;border-image-repeat:repeat;}"
+
 		ops, raw := borderImageCaseOps(t, rules)
 
 		// Horizontal span is 102pt: eight full 12pt tiles plus a 6pt
 		// trailing tile clipped to the leading 2px of the 4px slice.
-		borderImageCaseAssertImages(t, ops.Images, borderImageCaseRepeatWant(pageH, 126, 12))
+		borderImageCaseAssertImages(t, ops.Images, borderImageCaseRepeatWant(pageH, 126))
 
 		clipped := 0
 
@@ -787,6 +844,14 @@ func TestPrintBorderImageCaseShorthand(t *testing.T) {
 			t.Fatalf("last shorthand cell = %+v, want at %+v", got, last)
 		}
 	})
+
+	borderImageCaseCheckShorthandTail(t, pageH)
+}
+
+// borderImageCaseCheckShorthandTail pins the gradient-source and
+// none shorthand cases.
+func borderImageCaseCheckShorthandTail(t *testing.T, pageH float64) {
+	t.Helper()
 
 	t.Run("shorthand-gradient-source", func(t *testing.T) {
 		t.Parallel()
@@ -871,16 +936,25 @@ func TestPrintBorderImageCaseMalformed(t *testing.T) {
 		})
 	}
 
+	borderImageCaseCheckMalformedTail(t)
+}
+
+// borderImageCaseCheckMalformedTail pins repeat-bogus and
+// shorthand-bogus preservation.
+func borderImageCaseCheckMalformedTail(t *testing.T) {
+	t.Helper()
+
 	t.Run("repeat-bogus", func(t *testing.T) {
 		t.Parallel()
 
 		decl := "border-image-source:" + borderImageCaseURL(t) +
 			";border-image-slice:4;border-image-width:12pt;" +
 			"border-image-repeat:repeat;border-image-repeat:bogus;"
+
 		ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
 
 		borderImageCaseAssertImages(t, ops.Images,
-			borderImageCaseRepeatWant(ops.MediaBoxes[0][3], borderImageCaseBoxW, 12))
+			borderImageCaseRepeatWant(ops.MediaBoxes[0][3], borderImageCaseBoxW))
 	})
 
 	t.Run("shorthand-bogus", func(t *testing.T) {
@@ -888,6 +962,7 @@ func TestPrintBorderImageCaseMalformed(t *testing.T) {
 
 		decl := "border-image:" + borderImageCaseURL(t) + " 4 / 12pt / 0 stretch;" +
 			"border-image:bogus bogus;"
+
 		ops, _ := borderImageCaseOps(t, borderImageCaseRules(decl))
 
 		borderImageCaseAssertImages(t, ops.Images,

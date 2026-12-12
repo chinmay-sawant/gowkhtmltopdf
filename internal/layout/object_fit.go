@@ -128,19 +128,6 @@ func objectFitCroppedPaint(
 	return cropped, false, src.Dx(), src.Dy(), vx0, vy0, vx1 - vx0, vy1 - vy0
 }
 
-// applyObjectFitToPaint adjusts a content-box paint rect for object-fit /
-// object-position given the image's CSS-px intrinsic size already scaled to pt.
-func applyObjectFitToPaint(
-	sty ResolvedStyle, boxX, boxY, boxW, boxH, intrinsicW, intrinsicH float64,
-) (float64, float64, float64, float64) {
-	fitX, fitY, fitW, fitH, _ := objectFitPaintRect(
-		sty.ObjectFit, sty.ObjectPositionX, sty.ObjectPositionY,
-		boxX, boxY, boxW, boxH, intrinsicW, intrinsicH,
-	)
-
-	return fitX, fitY, fitW, fitH
-}
-
 func objectFitScale(boxW, boxH, intrinsicW, intrinsicH float64, cover bool) (float64, float64) {
 	if intrinsicW <= 0 || intrinsicH <= 0 || boxW <= 0 || boxH <= 0 {
 		return boxW, boxH

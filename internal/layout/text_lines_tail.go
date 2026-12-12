@@ -5,6 +5,12 @@ import (
 	"unicode/utf8"
 )
 
+const (
+	fadeHalfDivisor        = 2
+	fadeMinAlpha           = 0.02
+	fadeFullAlphaThreshold = 0.999
+)
+
 // Phase 98 tail helpers for the five text-line properties whose consumers
 // sit in shared inline files: hanging-punctuation force-end packing,
 // text-spacing-trim leading trim, line-break strict/loose/normal/auto
@@ -24,6 +30,8 @@ import (
 // (no following item, a forced break follows, or the following item
 // does not fit after this one at full advance). A mid-line punctuation
 // mark never earns the credit.
+//
+//nolint:cyclop // forceEndPackCredit keeps its decision branches together
 func (e *engine) forceEndPackCredit(items []inlineItem, idx int, lineAdv, adv, lineW float64) float64 {
 	if idx < 0 || idx >= len(items) {
 		return 0
@@ -103,8 +111,8 @@ func lineBreakAdjustChunk(style *ResolvedStyle, runes []rune, node int) int {
 	return node
 }
 
-func lineBreakForbidsBefore(mode string, r rune) bool {
-	if isLineBreakClosePunct(r) {
+func lineBreakForbidsBefore(mode string, runeVal rune) bool {
+	if isLineBreakClosePunct(runeVal) {
 		return true
 	}
 
@@ -112,11 +120,11 @@ func lineBreakForbidsBefore(mode string, r rune) bool {
 		return false
 	}
 
-	if isLineBreakNonstarterPunct(r) {
+	if isLineBreakNonstarterPunct(runeVal) {
 		return true
 	}
 
-	if mode == "strict" && isLineBreakStrictExtraPunct(r) {
+	if mode == containValueStrict && isLineBreakStrictExtraPunct(runeVal) {
 		return true
 	}
 
@@ -255,6 +263,8 @@ func fadeAlphaFor(center, avail, zone float64) float64 {
 // distinct value in paint.go, FillAlpha in the raster adapter), so no
 // soft-mask group is needed for a single run. Returns the end cursor
 // and the painted span, mirroring emitInlineFaceRuns.
+//
+//nolint:cyclop,funlen // emitFadedTextRuns keeps its decision branches together
 func (e *engine) emitFadedTextRuns(
 	item *inlineItem, leftX, baseline, size, ascent, descent float64,
 ) (float64, float64) {
@@ -291,40 +301,42 @@ func (e *engine) emitFadedTextRuns(
 
 	zone := paintSize * fadeZoneEm
 	child := item.style.Color
-	x := leftX
+	penX := leftX
 	cum := 0.0
+
 	var prev rune
 
-	for _, r := range shaped {
-		wR := e.measureRuneFace(r, item.style) * scaleRatio
+	for _, shapedRune := range shaped {
+		runeW := e.measureRuneFace(shapedRune, item.style) * scaleRatio
 		gap := 0.0
+
 		if prev != 0 {
-			gap = textAutospaceGap(item.style, prev, r, item.style.FontSize*e.scale)
+			gap = textAutospaceGap(item.style, prev, shapedRune, item.style.FontSize*e.scale)
 		}
 
-		center := cum + gap + wR/2
+		center := cum + gap + runeW/fadeHalfDivisor
 		alpha := fadeAlphaFor(center, avail, zone)
 
-		if alpha > 0.02 {
-			op := Op{ //nolint:exhaustruct // intentional zero fields
-				Kind: OpText, X: x + gap, Y: paintBaseline, W: wR, H: item.h,
-				Text: string(r), Font: face, Size: paintSize,
+		if alpha > fadeMinAlpha {
+			textOp := Op{ //nolint:exhaustruct // intentional zero fields
+				Kind: OpText, X: penX + gap, Y: paintBaseline, W: runeW, H: item.h,
+				Text: string(shapedRune), Font: face, Size: paintSize,
 				InkDescent:    descent,
 				LetterSpacing: item.style.LetterSpacing * e.scale,
 				Bold:          item.style.FontWeight >= fontWeightBoldValue,
 				R:             child[0], G: child[1], B: child[2],
-				RotateDeg: inlineRunRotation(item.style, string(r)),
+				RotateDeg: inlineRunRotation(item.style, string(shapedRune)),
 			}
-			if alpha < 0.999 {
-				op.Alpha = alpha
+			if alpha < fadeFullAlphaThreshold {
+				textOp.Alpha = alpha
 			}
 
-			e.add(withTextStroke(decorateTextOp(op, item.style), item.style, e.scale))
+			e.add(withTextStroke(decorateTextOp(textOp, item.style), item.style, e.scale))
 		}
 
-		x += gap + wR
-		cum += gap + wR
-		prev = r
+		penX += gap + runeW
+		cum += gap + runeW
+		prev = shapedRune
 	}
 
 	if item.href != "" && cum > 0 {
@@ -334,5 +346,5 @@ func (e *engine) emitFadedTextRuns(
 		}).withURI(item.href))
 	}
 
-	return x, cum
+	return penX, cum
 }

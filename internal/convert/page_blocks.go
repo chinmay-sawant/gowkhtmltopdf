@@ -78,6 +78,7 @@ func paintIndependentResult(
 
 	for _, heading := range collectObjectHeadings(section, res, *render.obj, styles) {
 		heading.Page += pageOffset
+
 		state.headings = append(state.headings, heading)
 	}
 
@@ -116,11 +117,13 @@ func appendBlockNavigation(dst *bodyNavigation, src bodyNavigation, pageOffset i
 	for id, loc := range src.ids {
 		loc.Page += pageOffset
 		loc.Y += yOffset
+
 		dst.ids[id] = loc
 	}
 
 	for _, link := range src.links {
 		link.loc.Y += yOffset
+
 		dst.links = append(dst.links, link)
 	}
 }

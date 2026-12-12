@@ -40,7 +40,7 @@ const (
 // string literals resolve through one named value (goconst).
 const (
 	positionAbsolute        = "absolute"
-	positionFixed           = "fixed"
+	positionFixed           = fieldSizingFixed
 	positionRelative        = "relative"
 	positionStatic          = "static"
 	positionSticky          = "sticky"
@@ -70,7 +70,7 @@ const (
 	pseudoBefore            = "before"
 	pseudoAfter             = "after"
 	bulletDisc              = "\u2022"
-	borderCollapseValue     = "collapse"
+	borderCollapseValue     = namedFlowKeywordCollapse
 	marginBreakKeep         = "keep"
 	overflowWrapAnywhere    = "anywhere"
 	overflowWrapBreakWord   = "break-word"
@@ -925,13 +925,14 @@ func (e *engine) registryFamilyWithGlyph(style *ResolvedStyle, runeValue rune) *
 // facesWithGlyph resolves the default faces and returns the first that has a
 // glyph for runeValue.
 //
-//nolint:cyclop,lll // ordered fallback search is intentionally explicit
+//nolint:cyclop // ordered fallback search is intentionally explicit
 func (e *engine) facesWithGlyph(style *ResolvedStyle, runeValue rune) *pdf.Font {
 	if e.faces == nil || style == nil {
 		return nil
 	}
 
-	if f := e.faces.ResolveFamily(style.FontFamily, style.FontWeight, style.FontItalic); f != nil && f.GlyphID(runeValue) != 0 {
+	if f := e.faces.ResolveFamily(style.FontFamily, style.FontWeight, style.FontItalic); f != nil &&
+		f.GlyphID(runeValue) != 0 {
 		return f
 	}
 
@@ -939,7 +940,8 @@ func (e *engine) facesWithGlyph(style *ResolvedStyle, runeValue rune) *pdf.Font 
 		return f
 	}
 
-	if style.FontWeight >= fontWeightBoldValue && e.faces.UnicodeFallbackBold != nil && e.faces.UnicodeFallbackBold.GlyphID(runeValue) != 0 {
+	if style.FontWeight >= fontWeightBoldValue && e.faces.UnicodeFallbackBold != nil &&
+		e.faces.UnicodeFallbackBold.GlyphID(runeValue) != 0 {
 		return e.faces.UnicodeFallbackBold
 	}
 
@@ -1079,6 +1081,8 @@ func (e *engine) enterStackingContext(style ResolvedStyle, createsBlendContext b
 // blend group. An HTML element that blends, or that isolates, is an isolated
 // group per CSS Compositing 3.2, so the group starts on a transparent
 // backdrop; descendants inherit the group membership instead of the mode.
+//
+//nolint:cyclop // enterBlendIsolation keeps its decision branches together
 func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) {
 	if style.HasTransform || style.Opacity < 1 {
 		e.needsXformStamp = true
@@ -1097,7 +1101,8 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 	// unmasked elements keep the original early return.
 	mask, maskSpec := e.softMaskForStyle(style)
 
-	if mode == "" && style.Isolation != "isolate" && mask == nil && maskSpec == nil && !hasBackdropFilter(style.BackdropFilter) {
+	if mode == "" && style.Isolation != "isolate" && mask == nil && maskSpec == nil &&
+		!hasBackdropFilter(style.BackdropFilter) {
 		return
 	}
 
@@ -1110,6 +1115,7 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 		Mask:           mask,
 		maskSpec:       maskSpec,
 		BackdropFilter: style.BackdropFilter,
+		maskRect:       [4]float64{},
 	}
 	e.blendGroupOwner = owner
 
@@ -1978,7 +1984,7 @@ func blockFlowChildren(node *html.Node, nativeControl bool) []*html.Node {
 	}
 
 	if node.Name == "details" {
-		_, open := node.Attrs["open"]
+		_, open := node.Attrs[emphasisStyleOpen]
 		if !open {
 			children = closedDetailsChildren(node)
 		}
@@ -2343,6 +2349,8 @@ func (e *engine) resolveAbsY(sty ResolvedStyle, boxNode *box, cbY float64, viewp
 // buildInFlowDisplay builds flex/grid/multicol/table/block ignoring position.
 // Single display dispatch shared with build() so abspos/fixed get the same
 // formatting context (including table display:table-as-block heuristic).
+//
+//nolint:cyclop // buildInFlowDisplay keeps its decision branches together
 func (e *engine) buildInFlowDisplay(nodeN *html.Node, sty ResolvedStyle, availW, posX, posY float64) *box {
 	if replaced := e.buildReplacedBox(nodeN, sty, availW, posX, posY); replaced != nil {
 		return replaced

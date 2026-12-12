@@ -433,7 +433,8 @@ func (e *engine) flowOneChild(
 	case e.isInlineChild(node):
 		run, next := collectInlineRun(children, idx, e)
 		idx = next
-		curY, prevBottom = e.layoutInlineRun(parent, sty, run, contentW, contentX, posY, curY, floats, prevBottom, !seenContent)
+		curY, prevBottom = e.layoutInlineRun(parent, sty, run, contentW, contentX,
+			posY, curY, floats, prevBottom, !seenContent)
 		seenContent = true
 	case node.Type == html.ElementNode:
 		var cblock *box
@@ -446,6 +447,7 @@ func (e *engine) flowOneChild(
 			parentTrim, isFirst, isLast,
 		)
 		attachFlowBox(parent, cblock, e)
+
 		seenContent = true
 
 		idx++
@@ -621,6 +623,8 @@ func (e *engine) stampContainmentClip(boxNode *box, sty ResolvedStyle) {
 // parentTrim/isFirst/isLast implement margin-trim lite for horizontal-tb:
 // block-start => top of first, block-end => bottom of last,
 // inline-start => left of first, inline-end => right of last.
+//
+//nolint:cyclop,funlen // layoutBlockChild keeps its decision branches together
 func (e *engine) layoutBlockChild(
 	node *html.Node, floats *floatState, contentW, contentX, posY, curY, prevBottom float64,
 	parentTrim string, isFirst, isLast bool,
@@ -677,6 +681,7 @@ func (e *engine) layoutBlockChild(
 	// (flow_wrap_wire.go).
 	bypass := e.beginWrapThroughBypass(floats, e.stylePtr(node))
 	cblock := e.build(node, boxW, boxX, posY+curY)
+
 	endWrapThroughBypass(floats, bypass)
 
 	if cblock == nil {
@@ -701,6 +706,7 @@ func (e *engine) layoutBlockChild(
 		e.scalePt(borderLayoutWidth(&cstate, cstate.BorderBottom))
 	before, after, growth, inside, stepped := e.blockStepPlan(
 		&cstate, cblock.height, cblock.height+e.scalePt(cstate.MarginTop)+margB, chrome)
+	//nolint:nestif // the nested guard belongs with the block it protects
 	if stepped {
 		if inside {
 			cblock.height += growth

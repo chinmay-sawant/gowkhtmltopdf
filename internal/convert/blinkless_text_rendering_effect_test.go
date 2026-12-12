@@ -4,6 +4,8 @@ import (
 	"math"
 	"strings"
 	"testing"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
 // Phase 98.7.17 text-rendering shaping effect (past upstream storage).
@@ -51,8 +53,8 @@ func TestPrintTextRenderingLegibilityAndSpeedAdvance(t *testing.T) {
 	kernOff := fontFeatureShapedAdvance(t, face, "VA", textRenderingSpeedSettings, "", 72)
 	perRuneVA := fontFeaturePerRune(face, "VA", 72)
 
-	ligFFI := fontFeatureShapedAdvance(t, face, "ffi", textRenderingLegibilitySettings, "", 72)
-	noLigFFI := fontFeatureShapedAdvance(t, face, "ffi", textRenderingSpeedSettings, "", 72)
+	ligFFI := fontFeatureShapedAdvance(t, face, fontVariantFFIText, textRenderingLegibilitySettings, "", 72)
+	noLigFFI := fontFeatureShapedAdvance(t, face, fontVariantFFIText, textRenderingSpeedSettings, "", 72)
 
 	ligOffice := fontFeatureShapedAdvance(t, face, "office", textRenderingLegibilitySettings, "", 72)
 	noLigOffice := fontFeatureShapedAdvance(t, face, "office", textRenderingSpeedSettings, "", 72)
@@ -76,19 +78,66 @@ func TestPrintTextRenderingLegibilityAndSpeedAdvance(t *testing.T) {
 		t.Fatalf("VA kern off = %v, want per-rune sum %v", kernOff, perRuneVA)
 	}
 
-	cases := []struct {
-		name string
-		decl string
-		text string
-		want float64
-	}{
+	cases := []textRenderingAdvanceCase{
 		{"legibility VA", "text-rendering:optimizeLegibility", "VA", kernOn},
 		{"speed VA", "text-rendering:optimizeSpeed", "VA", kernOff},
-		{"legibility ffi", "text-rendering:optimizeLegibility", "ffi", ligFFI},
-		{"speed ffi", "text-rendering:optimizeSpeed", "ffi", noLigFFI},
+		{"legibility ffi", "text-rendering:optimizeLegibility", fontVariantFFIText, ligFFI},
+		{"speed ffi", "text-rendering:optimizeSpeed", fontVariantFFIText, noLigFFI},
 		{"legibility office", "text-rendering:optimizeLegibility", "office", ligOffice},
 		{"speed office", "text-rendering:optimizeSpeed", "office", noLigOffice},
 	}
+
+	textRenderingCheckAdvanceCases(t, cases)
+}
+
+// textRenderingAdvanceCase is one advance-check row.
+type textRenderingAdvanceCase struct {
+	name string
+	decl string
+	text string
+	want float64
+}
+
+// textRenderingCheckAdvanceCases pins marker advances and the
+// ffi glyph-form checks per case.
+// textRenderingCheckAdvanceLegibilityFFI pins the legibility
+// ffi glyph form checks for one case.
+func textRenderingCheckAdvanceLegibilityFFI(t *testing.T, ops *pdf.PageOps, sem, content string) {
+	t.Helper()
+
+	if got := ops.Texts[0].Text; got != "\xfb\x03" {
+		t.Errorf("legibility ffi first run = %q, want FB03 Type0 bytes", got)
+	}
+
+	if !strings.Contains(content, "<FB03>") {
+		t.Errorf("legibility ffi stream must paint <FB03>:\n%s", content)
+	}
+
+	if sem != "\xfb\x03Z" {
+		t.Errorf("legibility ffi semantic = %q, want FB03 codepoint + Z (extraction wall, as in batch 6)", sem)
+	}
+}
+
+// textRenderingCheckAdvanceSpeedFFI pins the speed ffi
+// plain-text checks for one case.
+func textRenderingCheckAdvanceSpeedFFI(t *testing.T, ops *pdf.PageOps, sem, content string) {
+	t.Helper()
+
+	if got := fontFeatureRun(t, ops, fontVariantFFIText); got.Text != fontVariantFFIText {
+		t.Errorf("speed ffi run = %+v, want ffi", got)
+	}
+
+	if sem != "ffiZ" {
+		t.Errorf("speed ffi semantic = %q, want ffiZ", sem)
+	}
+
+	if !strings.Contains(content, "(ffi) Tj") {
+		t.Errorf("speed ffi stream must paint (ffi) Tj:\n%s", content)
+	}
+}
+
+func textRenderingCheckAdvanceCases(t *testing.T, cases []textRenderingAdvanceCase) {
+	t.Helper()
 
 	for _, tc := range cases {
 		ops, sem, content := fontFeatureRender(t, "p{"+fontVariant72+tc.decl+"}", "<p>"+tc.text+"<span>Z</span></p>", nil)
@@ -96,32 +145,12 @@ func TestPrintTextRenderingLegibilityAndSpeedAdvance(t *testing.T) {
 			t.Errorf("%s marker X = %v, want shaped advance %v", tc.name, got, tc.want)
 		}
 
-		if tc.text == "ffi" && strings.HasPrefix(tc.decl, "text-rendering:optimizeLegibility") {
-			if got := ops.Texts[0].Text; got != "\xfb\x03" {
-				t.Errorf("legibility ffi first run = %q, want FB03 Type0 bytes", got)
-			}
-
-			if !strings.Contains(content, "<FB03>") {
-				t.Errorf("legibility ffi stream must paint <FB03>:\n%s", content)
-			}
-
-			if sem != "\xfb\x03Z" {
-				t.Errorf("legibility ffi semantic = %q, want FB03 codepoint + Z (extraction wall, as in batch 6)", sem)
-			}
+		if tc.text == fontVariantFFIText && strings.HasPrefix(tc.decl, "text-rendering:optimizeLegibility") {
+			textRenderingCheckAdvanceLegibilityFFI(t, ops, sem, content)
 		}
 
-		if tc.text == "ffi" && strings.HasPrefix(tc.decl, "text-rendering:optimizeSpeed") {
-			if got := fontFeatureRun(t, ops, "ffi"); got.Text != "ffi" {
-				t.Errorf("speed ffi run = %+v, want ffi", got)
-			}
-
-			if sem != "ffiZ" {
-				t.Errorf("speed ffi semantic = %q, want ffiZ", sem)
-			}
-
-			if !strings.Contains(content, "(ffi) Tj") {
-				t.Errorf("speed ffi stream must paint (ffi) Tj:\n%s", content)
-			}
+		if tc.text == fontVariantFFIText && strings.HasPrefix(tc.decl, "text-rendering:optimizeSpeed") {
+			textRenderingCheckAdvanceSpeedFFI(t, ops, sem, content)
 		}
 	}
 }
@@ -133,7 +162,7 @@ func TestPrintTextRenderingAutoGeometricControl(t *testing.T) {
 	t.Parallel()
 
 	face := fontFeatureFace(t)
-	perRuneFFI := fontFeaturePerRune(face, "ffi", 72)
+	perRuneFFI := fontFeaturePerRune(face, fontVariantFFIText, 72)
 	perRuneVA := fontFeaturePerRune(face, "VA", 72)
 
 	for _, tc := range []struct {
@@ -142,9 +171,9 @@ func TestPrintTextRenderingAutoGeometricControl(t *testing.T) {
 		text string
 		want float64
 	}{
-		{"control ffi", "", "ffi", perRuneFFI},
-		{"auto ffi", "text-rendering:auto", "ffi", perRuneFFI},
-		{"geometric ffi", "text-rendering:geometricPrecision", "ffi", perRuneFFI},
+		{"control ffi", "", fontVariantFFIText, perRuneFFI},
+		{"auto ffi", "text-rendering:auto", fontVariantFFIText, perRuneFFI},
+		{"geometric ffi", "text-rendering:geometricPrecision", fontVariantFFIText, perRuneFFI},
 		{"control VA", "", "VA", perRuneVA},
 		{"auto VA", "text-rendering:auto", "VA", perRuneVA},
 		{"geometric VA", "text-rendering:geometricPrecision", "VA", perRuneVA},
@@ -164,25 +193,18 @@ func TestPrintTextRenderingAutoGeometricControl(t *testing.T) {
 // carries the value until a child overrides it, and a malformed
 // declaration keeps the earlier valid winner (cascade gate in
 // validTextRenderingCascadeValue, text_rendering.go:77-85).
-func TestPrintTextRenderingPrecedence(t *testing.T) {
-	t.Parallel()
+// textRenderingPrecedenceCase is one precedence row.
+type textRenderingPrecedenceCase struct {
+	name  string
+	rules string
+	body  string
+	want  float64
+}
 
-	face := fontFeatureFace(t)
-
-	kernOn := fontFeatureShapedAdvance(t, face, "VA", textRenderingLegibilitySettings, "", 72)
-	kernOff := fontFeatureShapedAdvance(t, face, "VA", textRenderingSpeedSettings, "", 72)
-	ligFFI := fontFeatureShapedAdvance(t, face, "ffi", textRenderingLegibilitySettings, "", 72)
-	noLigFFI := fontFeatureShapedAdvance(t, face, "ffi", textRenderingSpeedSettings, "", 72)
-
-	vaBody := "<p>VA<span>Z</span></p>"
-	ffiBody := "<p>ffi<span>Z</span></p>"
-
-	cases := []struct {
-		name  string
-		rules string
-		body  string
-		want  float64
-	}{
+// textRenderingPrecedenceCases returns the precedence table.
+func textRenderingPrecedenceCases(kernOn, kernOff, ligFFI, noLigFFI float64, vaBody,
+	ffiBody string) []textRenderingPrecedenceCase {
+	return []textRenderingPrecedenceCase{
 		{
 			"explicit kern none beats legibility",
 			"p{" + fontVariant72 + "font-kerning:none;text-rendering:optimizeLegibility}",
@@ -217,8 +239,23 @@ func TestPrintTextRenderingPrecedence(t *testing.T) {
 			"malformed later value keeps legibility",
 			"p{" + fontVariant72 + "text-rendering:optimizeLegibility;text-rendering:bogus}",
 			ffiBody, ligFFI,
-		},
-	}
+		}}
+}
+
+func TestPrintTextRenderingPrecedence(t *testing.T) {
+	t.Parallel()
+
+	face := fontFeatureFace(t)
+
+	kernOn := fontFeatureShapedAdvance(t, face, "VA", textRenderingLegibilitySettings, "", 72)
+	kernOff := fontFeatureShapedAdvance(t, face, "VA", textRenderingSpeedSettings, "", 72)
+	ligFFI := fontFeatureShapedAdvance(t, face, fontVariantFFIText, textRenderingLegibilitySettings, "", 72)
+	noLigFFI := fontFeatureShapedAdvance(t, face, fontVariantFFIText, textRenderingSpeedSettings, "", 72)
+
+	vaBody := "<p>VA<span>Z</span></p>"
+	ffiBody := "<p>ffi<span>Z</span></p>"
+
+	cases := textRenderingPrecedenceCases(kernOn, kernOff, ligFFI, noLigFFI, vaBody, ffiBody)
 
 	for _, tc := range cases {
 		ops, _, content := fontFeatureRender(t, tc.rules, tc.body, nil)
@@ -231,23 +268,34 @@ func TestPrintTextRenderingPrecedence(t *testing.T) {
 		}
 	}
 
+	textRenderingCheckPrecedenceInherit(t, ligFFI, noLigFFI)
+}
+
+// textRenderingCheckPrecedenceInherit pins inherited, overridden
+// and malformed child text-rendering values.
+func textRenderingCheckPrecedenceInherit(t *testing.T, ligFFI, noLigFFI float64) {
+	t.Helper()
+
 	// Inheritance: the child span inherits the parent value, a valid
 	// child override replaces it, and a malformed child declaration
 	// keeps the inherited winner.
 	inheritRules := "div{" + fontVariant72 + "text-rendering:optimizeLegibility}"
 	inheritOps, _, _ := fontFeatureRender(t, inheritRules, "<div><span>ffi</span>Z</div>", nil)
+
 	if got := fontFeatureRun(t, inheritOps, "Z").X; math.Abs(got-ligFFI) > 0.1 {
 		t.Errorf("inherited legibility marker X = %v, want ligature %v", got, ligFFI)
 	}
 
 	overrideRules := inheritRules + "span{text-rendering:optimizeSpeed}"
 	overrideOps, _, _ := fontFeatureRender(t, overrideRules, "<div><span>ffi</span>Z</div>", nil)
+
 	if got := fontFeatureRun(t, overrideOps, "Z").X; math.Abs(got-noLigFFI) > 0.1 {
 		t.Errorf("child speed override marker X = %v, want no-ligature %v", got, noLigFFI)
 	}
 
 	malRules := inheritRules + "span{text-rendering:bogus}"
 	malOps, _, _ := fontFeatureRender(t, malRules, "<div><span>ffi</span>Z</div>", nil)
+
 	if got := fontFeatureRun(t, malOps, "Z").X; math.Abs(got-ligFFI) > 0.1 {
 		t.Errorf("malformed child marker X = %v, want inherited legibility %v", got, ligFFI)
 	}

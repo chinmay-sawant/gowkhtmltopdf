@@ -37,7 +37,7 @@ func TestOrphansWidowsParseAndInherit(t *testing.T) { //nolint:cyclop
 			gotO4 = sty
 		case "bad":
 			gotBad = sty
-		case "inner":
+		case svgLineJoinInnerKeyword:
 			gotInner = sty
 		}
 

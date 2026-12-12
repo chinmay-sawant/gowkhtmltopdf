@@ -114,7 +114,7 @@ func TestTextRenderingInheritAndCascade(t *testing.T) {
 
 	// CSS-wide keywords: inherit and unset take the parent, initial
 	// and revert take auto.
-	for _, kw := range []string{"inherit", "unset"} {
+	for _, kw := range []string{"inherit", resetUnset} {
 		applyTextRenderingProps(&child, textRenderingProperty, kw, 12, nil, &parent, true)
 
 		if child.TextRendering != textRenderingGeometricPrecision {
@@ -122,7 +122,7 @@ func TestTextRenderingInheritAndCascade(t *testing.T) {
 		}
 	}
 
-	for _, kw := range []string{"initial", "revert"} {
+	for _, kw := range []string{resetInitial, "revert"} {
 		applyTextRenderingProps(&child, textRenderingProperty, kw, 12, nil, &parent, true)
 
 		if child.TextRendering != textRenderingAuto {

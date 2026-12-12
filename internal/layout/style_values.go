@@ -93,7 +93,7 @@ func parseFontShorthand(style *ResolvedStyle, value string, remBase float64) {
 // when the token is not a font style keyword.
 func applyFontStyleKeyword(style *ResolvedStyle, page string) bool {
 	switch page {
-	case "italic", "oblique":
+	case cssFontStyleItalic, cssFontStyleOblique:
 		style.FontItalic = true
 	case "bold":
 		style.FontWeight = 700
@@ -135,7 +135,7 @@ func parseFlexShorthand(style *ResolvedStyle, value string, fontSize, pctBase fl
 
 // flexIsBasis reports whether a token can be a flex-basis value.
 func flexIsBasis(tok string) bool {
-	if tok == overflowAuto || tok == "content" {
+	if tok == overflowAuto || tok == fieldSizingContent {
 		return true
 	}
 
@@ -146,7 +146,7 @@ func flexIsBasis(tok string) bool {
 
 // flexSetBasis writes the basis longhands from a token.
 func flexSetBasis(style *ResolvedStyle, tok string, fontSize, pctBase float64) {
-	if tok == overflowAuto || tok == "content" {
+	if tok == overflowAuto || tok == fieldSizingContent {
 		style.FlexBasis = -1
 		style.FlexBasisPercent = -1
 
@@ -591,7 +591,7 @@ func lineHeight(value string, fsize float64) float64 {
 // detection. clip is treated like hidden (scroll container, no user scroll).
 func parseOverflowKeyword(value string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
-	case visibleKeyword, overflowHidden, overflowScroll, overflowAuto, "clip":
+	case visibleKeyword, overflowHidden, overflowScroll, overflowAuto, overflowClip:
 		return strings.ToLower(strings.TrimSpace(value)), true
 	}
 
@@ -601,7 +601,7 @@ func parseOverflowKeyword(value string) (string, bool) {
 // parseListStyleType returns a known list-style-type keyword, or "" if unknown.
 func parseListStyleType(value string) string {
 	switch strings.ToLower(strings.TrimSpace(value)) {
-	case listStyleDisc, "circle", listStyleSquare, listStyleDecimal, "decimal-leading-zero",
+	case listStyleDisc, listStyleCircle, listStyleSquare, listStyleDecimal, "decimal-leading-zero",
 		"lower-roman", "upper-roman", "lower-alpha", "lower-latin",
 		"upper-alpha", "upper-latin", cssDisplayNone:
 		return strings.ToLower(strings.TrimSpace(value))
@@ -694,7 +694,7 @@ func nextQuotedCSSString(value string, start int) (string, int, bool) {
 // inside these boxes clamps at scroll offset 0 against the box edges.
 func overflowCreatesStickyScrollport(overflow string) bool {
 	switch overflow {
-	case overflowAuto, "scroll", overflowHidden, "clip":
+	case overflowAuto, overflowScroll, overflowHidden, overflowClip:
 		return true
 	}
 
@@ -1763,21 +1763,21 @@ var uaDecls = map[string][]css.Declaration{ //nolint:gochecknoglobals // static 
 		{Prop: "display", Value: "inline-block"}, //nolint:exhaustruct // intentional zero fields
 	},
 	htmlInput: {
-		{Prop: "display", Value: "inline-block"},  //nolint:exhaustruct // intentional zero fields
-		{Prop: "vertical-align", Value: "middle"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "display", Value: "inline-block"},                //nolint:exhaustruct // intentional zero fields
+		{Prop: "vertical-align", Value: cssVerticalAlignMiddle}, //nolint:exhaustruct // intentional zero fields
 	},
 	"button": {
-		{Prop: "display", Value: "inline-block"},     //nolint:exhaustruct // intentional zero fields
-		{Prop: "padding", Value: "1px 6px"},          //nolint:exhaustruct // intentional zero fields
-		{Prop: "border", Value: "1px solid #767676"}, //nolint:exhaustruct // intentional zero fields
-		{Prop: "background-color", Value: "#efefef"}, //nolint:exhaustruct // intentional zero fields
-		{Prop: "text-align", Value: "center"},        //nolint:exhaustruct // intentional zero fields
+		{Prop: "display", Value: "inline-block"},      //nolint:exhaustruct // intentional zero fields
+		{Prop: "padding", Value: "1px 6px"},           //nolint:exhaustruct // intentional zero fields
+		{Prop: "border", Value: "1px solid #767676"},  //nolint:exhaustruct // intentional zero fields
+		{Prop: backgroundColorProp, Value: "#efefef"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "text-align", Value: "center"},         //nolint:exhaustruct // intentional zero fields
 	},
 	"select": {
-		{Prop: "display", Value: "inline-block"},     //nolint:exhaustruct // intentional zero fields
-		{Prop: "padding", Value: "1px 2px"},          //nolint:exhaustruct // intentional zero fields
-		{Prop: "border", Value: "1px solid #767676"}, //nolint:exhaustruct // intentional zero fields
-		{Prop: "background-color", Value: "#efefef"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "display", Value: "inline-block"},      //nolint:exhaustruct // intentional zero fields
+		{Prop: "padding", Value: "1px 2px"},           //nolint:exhaustruct // intentional zero fields
+		{Prop: "border", Value: "1px solid #767676"},  //nolint:exhaustruct // intentional zero fields
+		{Prop: backgroundColorProp, Value: "#efefef"}, //nolint:exhaustruct // intentional zero fields
 	},
 	"meter": {
 		{Prop: "display", Value: "inline-block"}, //nolint:exhaustruct // intentional zero fields
@@ -1795,8 +1795,8 @@ var uaDecls = map[string][]css.Declaration{ //nolint:gochecknoglobals // static 
 		{Prop: "margin", Value: "0.5em auto"}, //nolint:exhaustruct // intentional zero fields
 	},
 	"a": {
-		{Prop: "color", Value: "#0000ee"},             //nolint:exhaustruct // intentional zero fields
-		{Prop: "text-decoration", Value: "underline"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "color", Value: "#0000ee"},                            //nolint:exhaustruct // intentional zero fields
+		{Prop: "text-decoration", Value: cssTextDecorationUnderline}, //nolint:exhaustruct // intentional zero fields
 	},
 	"b": {
 		{Prop: "font-weight", Value: "bold"}, //nolint:exhaustruct // intentional zero fields
@@ -1805,31 +1805,31 @@ var uaDecls = map[string][]css.Declaration{ //nolint:gochecknoglobals // static 
 		{Prop: "font-weight", Value: "bold"}, //nolint:exhaustruct // intentional zero fields
 	},
 	"i": {
-		{Prop: "font-style", Value: "italic"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "font-style", Value: cssFontStyleItalic}, //nolint:exhaustruct // intentional zero fields
 	},
 	"em": {
-		{Prop: "font-style", Value: "italic"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "font-style", Value: cssFontStyleItalic}, //nolint:exhaustruct // intentional zero fields
 	},
 	"cite": {
-		{Prop: "font-style", Value: "italic"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "font-style", Value: cssFontStyleItalic}, //nolint:exhaustruct // intentional zero fields
 	},
 	"dfn": {
-		{Prop: "font-style", Value: "italic"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "font-style", Value: cssFontStyleItalic}, //nolint:exhaustruct // intentional zero fields
 	},
 	"var": {
-		{Prop: "font-style", Value: "italic"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "font-style", Value: cssFontStyleItalic}, //nolint:exhaustruct // intentional zero fields
 	},
 	"u": {
-		{Prop: "text-decoration", Value: "underline"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "text-decoration", Value: cssTextDecorationUnderline}, //nolint:exhaustruct // intentional zero fields
 	},
 	"s": {
-		{Prop: "text-decoration", Value: "line-through"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "text-decoration", Value: cssTextDecorationLineThrough}, //nolint:exhaustruct // intentional zero fields
 	},
 	"strike": {
-		{Prop: "text-decoration", Value: "line-through"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "text-decoration", Value: cssTextDecorationLineThrough}, //nolint:exhaustruct // intentional zero fields
 	},
 	"del": {
-		{Prop: "text-decoration", Value: "line-through"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "text-decoration", Value: cssTextDecorationLineThrough}, //nolint:exhaustruct // intentional zero fields
 	},
 	"small": {
 		{Prop: "font-size", Value: "smaller"}, //nolint:exhaustruct // intentional zero fields
@@ -1859,13 +1859,13 @@ var uaDecls = map[string][]css.Declaration{ //nolint:gochecknoglobals // static 
 		{Prop: "display", Value: cssDisplayNone}, //nolint:exhaustruct // intentional zero fields
 	},
 	"textarea": {
-		{Prop: "display", Value: "inline-block"},     //nolint:exhaustruct // intentional zero fields
-		{Prop: "vertical-align", Value: "baseline"},  //nolint:exhaustruct // intentional zero fields
-		{Prop: "white-space", Value: "pre-wrap"},     //nolint:exhaustruct // intentional zero fields
-		{Prop: "font-family", Value: "monospace"},    //nolint:exhaustruct // intentional zero fields
-		{Prop: "padding", Value: "2px"},              //nolint:exhaustruct // intentional zero fields
-		{Prop: "border", Value: "1px solid #767676"}, //nolint:exhaustruct // intentional zero fields
-		{Prop: "background-color", Value: "#ffffff"}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "display", Value: "inline-block"},                  //nolint:exhaustruct // intentional zero fields
+		{Prop: "vertical-align", Value: namedFlowKeywordBaseline}, //nolint:exhaustruct // intentional zero fields
+		{Prop: "white-space", Value: "pre-wrap"},                  //nolint:exhaustruct // intentional zero fields
+		{Prop: "font-family", Value: "monospace"},                 //nolint:exhaustruct // intentional zero fields
+		{Prop: "padding", Value: "2px"},                           //nolint:exhaustruct // intentional zero fields
+		{Prop: "border", Value: "1px solid #767676"},              //nolint:exhaustruct // intentional zero fields
+		{Prop: backgroundColorProp, Value: "#ffffff"},             //nolint:exhaustruct // intentional zero fields
 	},
 	"br": {
 		{Prop: "display", Value: "block"}, //nolint:exhaustruct // intentional zero fields

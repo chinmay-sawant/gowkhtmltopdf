@@ -9,6 +9,10 @@ import (
 )
 
 const (
+	stringSetPieceCapacity = 2
+)
+
+const (
 	contentNormal             = "normal"
 	singleQuotedContentMinLen = 2
 )
@@ -135,7 +139,7 @@ func selectContentDecl(ctx *styleContext, n *html.Node, pseudoEl string) *conten
 
 	for _, rowH := range ctx.matchedRules(n, pseudoEl) {
 		for _, d := range rowH.rule.Decls {
-			if !strings.EqualFold(d.Prop, "content") {
+			if !strings.EqualFold(d.Prop, fieldSizingContent) {
 				continue
 			}
 
@@ -289,7 +293,7 @@ func scanContentFunction(
 		boxNode.WriteString(text)
 
 		return next, true
-	case "url":
+	case urlKeyword:
 		// content:url() is an image replaced element (minimal: skip text, caller creates OpImage)
 		return skipCSSFunction(value, paren+1), true
 	default:
@@ -600,9 +604,9 @@ func parseStringSetValue(raw string) ([]stringSetAssignment, bool) {
 	}
 
 	switch strings.ToLower(trimmed) {
-	case "none", "initial":
+	case "none", resetInitial:
 		return nil, true
-	case "inherit", "unset", "default", "revert", "revert-layer":
+	case "inherit", resetUnset, "default", "revert", resetRevertLayer:
 		return nil, false
 	}
 
@@ -625,6 +629,8 @@ func parseStringSetValue(raw string) ([]stringSetAssignment, bool) {
 // parseStringSetItem parses one comma item: an identifier followed by
 // one or more quoted strings or content() terms. A bare identifier
 // with no term is invalid, matching upstream ParseStringSet.
+//
+//nolint:cyclop // parseStringSetItem keeps its decision branches together
 func parseStringSetItem(item string) (stringSetAssignment, bool) {
 	empty := stringSetAssignment{name: "", pieces: nil}
 
@@ -638,7 +644,7 @@ func parseStringSetItem(item string) (stringSetAssignment, bool) {
 		return empty, false
 	}
 
-	pieces := make([]stringSetPiece, 0, 2)
+	pieces := make([]stringSetPiece, 0, stringSetPieceCapacity)
 
 	idx := nameEnd
 
@@ -682,7 +688,7 @@ func parseStringSetItem(item string) (stringSetAssignment, bool) {
 // cannot be string-set names.
 func isStringSetReservedName(name string) bool {
 	switch strings.ToLower(name) {
-	case "none", "initial", "inherit", "unset", "default", "revert", "revert-layer":
+	case "none", resetInitial, "inherit", resetUnset, "default", "revert", resetRevertLayer:
 		return true
 	default:
 		return false
@@ -691,9 +697,11 @@ func isStringSetReservedName(name string) bool {
 
 // scanStringSetContent parses one content() term at idx. The returned
 // keyword is empty for content(), which means content(text).
+//
+//nolint:cyclop // scanStringSetContent keeps its decision branches together
 func scanStringSetContent(item string, idx int) (string, int, bool) {
 	nameEnd := skipCSSIdent(item, idx)
-	if nameEnd == idx || !strings.EqualFold(item[idx:nameEnd], "content") {
+	if nameEnd == idx || !strings.EqualFold(item[idx:nameEnd], fieldSizingContent) {
 		return "", 0, false
 	}
 
@@ -792,6 +800,8 @@ func (e *engine) documentStringTable(stop *html.Node) *namedStringTable {
 // applyStringSet records one element's cascaded string-set, if it
 // declared one. The first assignment of a name wins; none clears.
 // An unparsable stored value is skipped.
+//
+//nolint:cyclop // applyStringSet keeps its decision branches together
 func (e *engine) applyStringSet(table *namedStringTable, node *html.Node) {
 	if e == nil || table == nil || node == nil || node.Type != html.ElementNode {
 		return
@@ -808,16 +818,16 @@ func (e *engine) applyStringSet(table *namedStringTable, node *html.Node) {
 		return
 	}
 
-	assignments, ok := parseStringSetValue(raw)
-	if !ok {
+	assignments, parsed := parseStringSetValue(raw)
+	if !parsed {
 		// The shared cascade gate accepts a bare name with no term
 		// (validStringSetValue in style_nav_props.go), so the winner
 		// stored on the style can be a declaration this strict parser
 		// rejects. Recover the last valid declaration from the sheets
 		// and inline style so malformed input keeps the earlier valid
 		// value, as the cascade rules require.
-		raw, ok = e.lastValidStringSetRaw(node)
-		if !ok {
+		raw, parsed = e.lastValidStringSetRaw(node)
+		if !parsed {
 			return
 		}
 
@@ -827,8 +837,8 @@ func (e *engine) applyStringSet(table *namedStringTable, node *html.Node) {
 			return
 		}
 
-		assignments, ok = parseStringSetValue(raw)
-		if !ok {
+		assignments, parsed = parseStringSetValue(raw)
+		if !parsed {
 			return
 		}
 	}

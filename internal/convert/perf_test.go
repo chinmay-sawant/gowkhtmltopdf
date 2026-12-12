@@ -28,6 +28,7 @@ thead th { background-color: #e8eef5; }
 </style></head><body>`)
 
 	const sections, items = 10, 40
+
 	for str := 1; str <= sections; str++ {
 		cls := "section"
 		if str == 1 {

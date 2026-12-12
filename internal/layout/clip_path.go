@@ -117,11 +117,11 @@ func parseClipPathShape(raw string, fsize float64) (clipPathShape, bool) {
 	switch name {
 	case "inset":
 		return parseClipPathInset(args, fsize)
-	case "circle":
+	case listStyleCircle:
 		return parseClipPathCircle(args, fsize)
-	case "ellipse":
+	case shapeEllipseKeyword:
 		return parseClipPathEllipse(args, fsize)
-	case "polygon":
+	case polygonKeyword:
 		return parseClipPathPolygon(args, fsize)
 	default:
 		return clipPathShape{}, false //nolint:exhaustruct // unsupported shape

@@ -93,6 +93,7 @@ func TestCompareWithWkhtmltopdfBinary(t *testing.T) {
 		htmlBytes := executeBenchmarkTemplate(t, tpl, benchmarkTemplateData{
 			Pages: benchmarkPages(pages),
 		})
+
 		htmlFile := filepath.Join(tmpDir, fmt.Sprintf("doc_%d.html", pages))
 
 		if writeErr := os.WriteFile(htmlFile, htmlBytes, 0o600); writeErr != nil {
@@ -150,6 +151,7 @@ func timeCLIMedian(
 	}
 
 	samples := make([]cliTiming, 0, runs)
+
 	for range runs {
 		samples = append(samples, timeCLIOnce(tb, bin, htmlFile, outPDF))
 	}
@@ -201,6 +203,7 @@ func timeCLIOnce(tb testing.TB, bin string, htmlFile string, outPDF string) cliT
 		"--",
 		bin,
 	}
+
 	args = append(args, converterArgs...)
 	cmd := exec.CommandContext(tb.Context(), "/usr/bin/time", args...)
 	cmd.Stderr = os.Stderr
@@ -257,6 +260,7 @@ func countPDFPages(data []byte) int {
 	}
 
 	var n int
+
 	for _, marker := range markers {
 		n += bytes.Count(data, marker)
 	}

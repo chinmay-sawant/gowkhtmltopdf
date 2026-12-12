@@ -35,7 +35,7 @@ func parseTextRenderingValue(value string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case textRenderingAuto:
 		return textRenderingAuto, true
-	case "optimizespeed":
+	case optimizeSpeedKeyword:
 		return textRenderingOptimizeSpeed, true
 	case "optimizelegibility":
 		return textRenderingOptimizeLegibility, true

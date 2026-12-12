@@ -978,6 +978,12 @@ func paintTransformedOp(
 	}
 }
 
+// opHasCornerRadius reports whether the op carries any corner radius.
+func opHasCornerRadius(paintOp *layout.Op) bool {
+	return paintOp.Radius > 0 || paintOp.RadiusTopLeft > 0 || paintOp.RadiusTopRight > 0 ||
+		paintOp.RadiusBottomRight > 0 || paintOp.RadiusBottomLeft > 0
+}
+
 // paintFillRect fills rect with the paintOp color, over-composited unless opaque.
 func paintFillRect(img *image.NRGBA, paintOp *layout.Op, pxPerPt float64) {
 	// Raw alpha for Over compositing — see paint comment (PDF vs raster).
@@ -999,8 +1005,7 @@ func paintFillRect(img *image.NRGBA, paintOp *layout.Op, pxPerPt float64) {
 			return
 		}
 
-		if paintOp.Radius > 0 || paintOp.RadiusTopLeft > 0 || paintOp.RadiusTopRight > 0 ||
-			paintOp.RadiusBottomRight > 0 || paintOp.RadiusBottomLeft > 0 {
+		if opHasCornerRadius(paintOp) {
 			paintRoundedFill(img, rect, paintOp, pxPerPt, col)
 
 			return
@@ -1137,16 +1142,18 @@ func paintShapedStroke(
 func clipRasterSegment(
 	start, end rasterPoint, minX, minY, maxX, maxY float64,
 ) (rasterPoint, rasterPoint, bool) {
-	dx, dy := end.X-start.X, end.Y-start.Y
-	t0, t1 := 0.0, 1.0
+	deltaX, deltaY := end.X-start.X, end.Y-start.Y
+	tMin, tMax := 0.0, 1.0
 
-	edges := [4][2]float64{{-dx, start.X - minX}, {dx, maxX - start.X}, {-dy, start.Y - minY}, {dy, maxY - start.Y}}
+	edges := [4][2]float64{
+		{-deltaX, start.X - minX}, {deltaX, maxX - start.X}, {-deltaY, start.Y - minY}, {deltaY, maxY - start.Y},
+	}
 
 	for _, edge := range edges {
 		pValue, qValue := edge[0], edge[1]
 		if pValue == 0 {
 			if qValue < 0 {
-				return rasterPoint{}, rasterPoint{}, false
+				return rasterPoint{X: 0, Y: 0}, rasterPoint{X: 0, Y: 0}, false
 			}
 
 			continue
@@ -1154,26 +1161,26 @@ func clipRasterSegment(
 
 		ratio := qValue / pValue
 		if pValue < 0 {
-			if ratio > t1 {
-				return rasterPoint{}, rasterPoint{}, false
+			if ratio > tMax {
+				return rasterPoint{X: 0, Y: 0}, rasterPoint{X: 0, Y: 0}, false
 			}
 
-			t0 = max(t0, ratio)
+			tMin = max(tMin, ratio)
 		} else {
-			if ratio < t0 {
-				return rasterPoint{}, rasterPoint{}, false
+			if ratio < tMin {
+				return rasterPoint{X: 0, Y: 0}, rasterPoint{X: 0, Y: 0}, false
 			}
 
-			t1 = min(t1, ratio)
+			tMax = min(tMax, ratio)
 		}
 	}
 
-	if t1 <= t0 {
-		return rasterPoint{}, rasterPoint{}, false
+	if tMax <= tMin {
+		return rasterPoint{X: 0, Y: 0}, rasterPoint{X: 0, Y: 0}, false
 	}
 
-	return rasterPoint{X: start.X + t0*dx, Y: start.Y + t0*dy},
-		rasterPoint{X: start.X + t1*dx, Y: start.Y + t1*dy}, true
+	return rasterPoint{X: start.X + tMin*deltaX, Y: start.Y + tMin*deltaY},
+		rasterPoint{X: start.X + tMax*deltaX, Y: start.Y + tMax*deltaY}, true
 }
 
 //nolint:varnamelen,mnd // raster geometry mirrors the compact PDF path
@@ -1439,7 +1446,6 @@ func roundedContains(
 	return true
 }
 
-//nolint:cyclop // rounded and rectangular stroke painting
 func paintStrokeRect(img *image.NRGBA, paintOp *layout.Op, paintStyle layout.PaintStyle, pxPerPt float64) {
 	alpha := 1.0
 	if paintOp.Alpha > 0 && paintOp.Alpha < 1 {
@@ -1463,33 +1469,47 @@ func paintStrokeRect(img *image.NRGBA, paintOp *layout.Op, paintStyle layout.Pai
 	}
 
 	if paintOp.StrokeMask != 0 {
-		// Partial multi-page frames: paint only the selected sides.
-		if paintOp.StrokeMask&layout.StrokeMaskTop != 0 {
-			paintRoundedTopStroke(img, paintOp, col, lineWidth, pxPerPt)
-		}
-
-		if paintOp.StrokeMask&layout.StrokeMaskBottom != 0 {
-			paintRoundedBottomStroke(img, paintOp, col, lineWidth, pxPerPt)
-		}
-
-		if paintOp.StrokeMask&layout.StrokeMaskLeft != 0 {
-			paintRoundedLeftStroke(img, paintOp, col, lineWidth, pxPerPt)
-		}
-
-		if paintOp.StrokeMask&layout.StrokeMaskRight != 0 {
-			paintRoundedRightStroke(img, paintOp, col, lineWidth, pxPerPt)
-		}
+		paintMaskedStrokeSides(img, paintOp, col, lineWidth, pxPerPt)
 
 		return
 	}
 
-	if paintOp.Radius > 0 || paintOp.RadiusTopLeft > 0 || paintOp.RadiusTopRight > 0 ||
-		paintOp.RadiusBottomRight > 0 || paintOp.RadiusBottomLeft > 0 {
+	if opHasCornerRadius(paintOp) {
 		paintRoundedStroke(img, paintOp, col, lineWidth, pxPerPt)
 
 		return
 	}
 
+	paintStrokeRectSides(img, paintOp, col, lineWidth, pxPerPt)
+}
+
+// paintMaskedStrokeSides paints only the sides selected by the op mask
+// (partial multi-page frames).
+func paintMaskedStrokeSides(
+	img *image.NRGBA, paintOp *layout.Op, col color.NRGBA, lineWidth int, pxPerPt float64,
+) {
+	if paintOp.StrokeMask&layout.StrokeMaskTop != 0 {
+		paintRoundedTopStroke(img, paintOp, col, lineWidth, pxPerPt)
+	}
+
+	if paintOp.StrokeMask&layout.StrokeMaskBottom != 0 {
+		paintRoundedBottomStroke(img, paintOp, col, lineWidth, pxPerPt)
+	}
+
+	if paintOp.StrokeMask&layout.StrokeMaskLeft != 0 {
+		paintRoundedLeftStroke(img, paintOp, col, lineWidth, pxPerPt)
+	}
+
+	if paintOp.StrokeMask&layout.StrokeMaskRight != 0 {
+		paintRoundedRightStroke(img, paintOp, col, lineWidth, pxPerPt)
+	}
+}
+
+// paintStrokeRectSides paints the four straight sides of a rectangular
+// stroke.
+func paintStrokeRectSides(
+	img *image.NRGBA, paintOp *layout.Op, col color.NRGBA, lineWidth int, pxPerPt float64,
+) {
 	rect := ptRectScale(paintOp.X, paintOp.Y, paintOp.W, paintOp.H, pxPerPt)
 
 	rects := [4]image.Rectangle{

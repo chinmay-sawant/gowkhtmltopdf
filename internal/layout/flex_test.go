@@ -179,7 +179,7 @@ func TestFlexRowLayout(t *testing.T) {
 	}
 }
 
-//nolint:lll,varnamelen,wsl // fixture-oriented flex test uses compact HTML
+//nolint:lll,wsl // fixture-oriented flex test uses compact HTML
 func TestFlexIntrinsicWidthIncludesNestedBlockContent(t *testing.T) {
 	t.Parallel()
 
@@ -907,7 +907,7 @@ h3 { color:#173f45; font-size:10pt; letter-spacing:.05em; text-transform:upperca
 	}
 }
 
-//nolint:lll,wsl,varnamelen // fixture-oriented masthead test uses compact HTML
+//nolint:lll,wsl // fixture-oriented masthead test uses compact HTML
 func TestMastheadKeepsBrandAndMetadataOnTheirIntendedLines(t *testing.T) {
 	t.Parallel()
 

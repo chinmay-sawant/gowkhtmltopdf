@@ -38,7 +38,7 @@ body { margin: 0 }
 
 	container := findBoxByClass(t, res, "container")
 	outer := findBoxByClass(t, res, "outer")
-	inner := findBoxByClass(t, res, "inner")
+	inner := findBoxByClass(t, res, svgLineJoinInnerKeyword)
 
 	if !near(container.w, 200) || !near(container.height, 50) {
 		t.Fatalf("container size = %.2fx%.2f, want 200x50 and not taller", container.w, container.height)

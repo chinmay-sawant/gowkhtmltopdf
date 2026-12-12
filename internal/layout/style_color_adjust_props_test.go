@@ -1,4 +1,3 @@
-//nolint:varnamelen // targeted unit tests for the color-adjust property family
 package layout
 
 import "testing"
@@ -86,7 +85,7 @@ func TestColorAdjustPropsRejectIllegalKeywords(t *testing.T) {
 		{prop: "color-adjust", value: "auto"},
 		{prop: "print-color-adjust", value: "bogus"},
 		{prop: "forced-color-adjust", value: "true"},
-		{prop: "forced-color-adjust", value: "preserve"},
+		{prop: "forced-color-adjust", value: whiteSpacePreserveValue},
 		{prop: "color-scheme", value: "dark only"},
 		{prop: "color-scheme", value: "my-scheme"},
 		{prop: "color-scheme", value: "only"},
@@ -133,7 +132,7 @@ func TestColorAdjustPropsCSSWideKeywords(t *testing.T) {
 	}
 
 	unset := initialStyle()
-	applyColorAdjustProps(&unset, "color-scheme", "unset", 12, nil, &parent, true)
+	applyColorAdjustProps(&unset, "color-scheme", resetUnset, 12, nil, &parent, true)
 
 	if unset.ColorScheme != colorSchemeDark {
 		t.Errorf("unset = %q, want parent dark", unset.ColorScheme)
@@ -141,7 +140,7 @@ func TestColorAdjustPropsCSSWideKeywords(t *testing.T) {
 
 	reset := initialStyle()
 	reset.ColorAdjust = colorAdjustExact // simulate the inherited copy
-	applyColorAdjustProps(&reset, "color-adjust", "initial", 12, nil, &parent, true)
+	applyColorAdjustProps(&reset, "color-adjust", resetInitial, 12, nil, &parent, true)
 
 	if reset.ColorAdjust != colorAdjustEconomy {
 		t.Errorf("initial = %q, want economy", reset.ColorAdjust)

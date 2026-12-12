@@ -21,6 +21,7 @@ func printSVGStrokeCase(t *testing.T, rules, body string) []byte {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -75,9 +76,11 @@ func TestPrintSVGStrokePaint(t *testing.T) {
 	svgStrokeDiffer(t, "stroke:red", control, red)
 
 	widths := map[string][]byte{"2pt": red}
+
 	for _, decl := range []string{"0.75pt", "14pt"} {
 		widths[decl] = printSVGStrokeCase(t, "#p{stroke:red;stroke-width:"+decl+"}", svgStrokeLineBody)
 	}
+
 	svgStrokeDiffer(t, "width 6pt vs 0.75pt", red, widths["0.75pt"])
 	svgStrokeDiffer(t, "width 14pt vs 6pt", red, widths["14pt"])
 
@@ -86,6 +89,7 @@ func TestPrintSVGStrokePaint(t *testing.T) {
 
 	groupBody := `<svg width="120" height="40" viewBox="0 0 120 40">` +
 		`<g id="g"><line x1="5" y1="20" x2="115" y2="20"/></g></svg>`
+
 	inherited := printSVGStrokeCase(t, "#g{stroke:blue;stroke-width:6pt}", groupBody)
 	svgStrokeDiffer(t, "inherited stroke from g", control, inherited)
 }
@@ -205,6 +209,7 @@ func TestPrintSVGStrokeJoinCSS(t *testing.T) {
 	limited := printSVGStrokeCase(t,
 		"#p{stroke:red;stroke-width:8pt;stroke-linejoin:miter;stroke-miterlimit:1}",
 		svgStrokeOpenBody)
+
 	free := printSVGStrokeCase(t,
 		"#p{stroke:red;stroke-width:8pt;stroke-linejoin:miter;stroke-miterlimit:100}",
 		svgStrokeOpenBody)

@@ -33,6 +33,8 @@ func (e *engine) recordAnchorVisibleCandidate(target, anchor *box) {
 // the anchor set. Hand-built Results carry no candidates and skip the
 // pass. Repainting one Result re-decides from the same op geometry, so
 // a hide stays hidden.
+//
+//nolint:cyclop // applyAnchorVisibleHides keeps its decision branches together
 func applyAnchorVisibleHides(res *Result, contentH float64) {
 	if res == nil || contentH <= 0 || len(res.anchorVisible) == 0 {
 		return
@@ -66,9 +68,12 @@ func applyAnchorVisibleHides(res *Result, contentH float64) {
 // paintedBoxPageSpan returns the first and last painted pages of one
 // box from its non-fixed, non-hidden ops. A box with no such ops (an
 // empty anchor) falls back to its box span so the decision still runs.
+//
+//nolint:cyclop // paintedBoxPageSpan keeps its decision branches together
 func paintedBoxPageSpan(res *Result, boxNode *box, contentH float64) (int, int, bool) {
 	first, last := -1, -1
 
+	//nolint:nestif // the nested guard belongs with the block it protects
 	if boxNode != nil && boxNode.opStart >= 0 && boxNode.opEnd >= boxNode.opStart {
 		end := boxNode.opEnd
 		if end >= len(res.Ops) {
@@ -116,8 +121,8 @@ func paintedOpPageSpan(paintOp *Op, contentH float64) (int, int, bool) {
 		return 0, 0, false
 	}
 
-	first, ok := checkedFlowPageOfY(paintOp.Y+namedPageEdgeEpsilon, contentH)
-	if !ok {
+	first, bounded := checkedFlowPageOfY(paintOp.Y+namedPageEdgeEpsilon, contentH)
+	if !bounded {
 		return 0, 0, false
 	}
 
@@ -131,8 +136,8 @@ func paintedOpPageSpan(paintOp *Op, contentH float64) (int, int, bool) {
 		endY = paintOp.Y
 	}
 
-	last, ok := checkedFlowPageOfY(endY, contentH)
-	if !ok {
+	last, bounded := checkedFlowPageOfY(endY, contentH)
+	if !bounded {
 		return first, first, true
 	}
 
@@ -141,8 +146,8 @@ func paintedOpPageSpan(paintOp *Op, contentH float64) (int, int, bool) {
 
 // boxPageSpan maps a box rect to its page span for boxes without ops.
 func boxPageSpan(yCoord, height, contentH float64) (int, int, bool) {
-	first, ok := checkedFlowPageOfY(yCoord+namedPageEdgeEpsilon, contentH)
-	if !ok {
+	first, bounded := checkedFlowPageOfY(yCoord+namedPageEdgeEpsilon, contentH)
+	if !bounded {
 		return 0, 0, false
 	}
 
@@ -155,8 +160,8 @@ func boxPageSpan(yCoord, height, contentH float64) (int, int, bool) {
 		endY = yCoord
 	}
 
-	last, ok := checkedFlowPageOfY(endY, contentH)
-	if !ok {
+	last, bounded := checkedFlowPageOfY(endY, contentH)
+	if !bounded {
 		return first, first, true
 	}
 

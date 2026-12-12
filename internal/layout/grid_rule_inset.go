@@ -1,5 +1,9 @@
 package layout
 
+const (
+	gridColumnGapHalfFactor = 0.5
+)
+
 // Shared grid gap-rule paint for the row-rule-inset and rule-inset
 // families (phase 102.5.17, 102.5.19-102.5.27, 102.5.29 and 102.5.32,
 // 102.5.34-102.5.39, 102.5.41). Upstream Blinkless at 12057074894d
@@ -148,6 +152,8 @@ func (e *engine) paintGridRowRuleEdges(
 // one segment run per column gap over the full content height,
 // junctions and spans from the placement, crossRuleW from the row
 // rule width for overlap-join, then emitColumnRuleEdges.
+//
+//nolint:cyclop,funlen // paintGridColumnRules keeps its decision branches together
 func (e *engine) paintGridColumnRules(
 	sty ResolvedStyle, cells []PrintGapRuleCell, cols []float64,
 	columnGap, contentX, posY float64, rows, rowYs []float64,
@@ -165,6 +171,7 @@ func (e *engine) paintGridColumnRules(
 
 	top := posY + rowYs[0]
 	bottom := posY + rowYs[len(rows)-1] + rows[len(rows)-1]
+
 	if bottom <= top {
 		return
 	}
@@ -184,7 +191,7 @@ func (e *engine) paintGridColumnRules(
 
 	for index := range len(cols) - 1 {
 		cursor += cols[index]
-		center := cursor + columnGap*0.5
+		center := cursor + columnGap*gridColumnGapHalfFactor
 		cursor += columnGap
 
 		junctions := printGridColumnGapJunctions(cells, rowYs, rows, posY, index)
@@ -197,7 +204,8 @@ func (e *engine) paintGridColumnRules(
 					return
 				}
 
-				e.emitBorderLine(center, segment.Start, 0, segment.End-segment.Start, ruleW, sty.ColumnRuleStyle, col[0], col[1], col[2])
+				e.emitBorderLine(center, segment.Start, 0, segment.End-segment.Start,
+					ruleW, sty.ColumnRuleStyle, col[0], col[1], col[2])
 			},
 		)
 	}
@@ -216,19 +224,20 @@ func (e *engine) paintGridColumnRules(
 	}
 }
 
-func printGapRuleInsetsFromColumn(in columnRuleInsets) PrintGapRuleInsets {
+func printGapRuleInsetsFromColumn(insets columnRuleInsets) PrintGapRuleInsets {
 	return PrintGapRuleInsets{
 		CapStart: PrintGapRuleInset{
-			Value: in.capStart.value, Percent: in.capStart.percent, OverlapJoin: in.capStart.overlapJoin,
+			Value: insets.capStart.value, Percent: insets.capStart.percent, OverlapJoin: insets.capStart.overlapJoin,
 		},
 		CapEnd: PrintGapRuleInset{
-			Value: in.capEnd.value, Percent: in.capEnd.percent, OverlapJoin: in.capEnd.overlapJoin,
+			Value: insets.capEnd.value, Percent: insets.capEnd.percent, OverlapJoin: insets.capEnd.overlapJoin,
 		},
 		JunctionStart: PrintGapRuleInset{
-			Value: in.junctionStart.value, Percent: in.junctionStart.percent, OverlapJoin: in.junctionStart.overlapJoin,
+			Value: insets.junctionStart.value, Percent: insets.junctionStart.percent,
+			OverlapJoin: insets.junctionStart.overlapJoin,
 		},
 		JunctionEnd: PrintGapRuleInset{
-			Value: in.junctionEnd.value, Percent: in.junctionEnd.percent, OverlapJoin: in.junctionEnd.overlapJoin,
+			Value: insets.junctionEnd.value, Percent: insets.junctionEnd.percent, OverlapJoin: insets.junctionEnd.overlapJoin,
 		},
 	}
 }
@@ -303,7 +312,7 @@ func printGridRowGapFlanked(cells []PrintGapRuleCell, rowGapIndex, columnGapInde
 func printGridColumnGapSpans(
 	cells []PrintGapRuleCell, rowYs, rows []float64, posY float64, columnGapIndex int,
 ) []PrintGapRuleSpan {
-	var spans []PrintGapRuleSpan
+	spans := make([]PrintGapRuleSpan, 0, len(cells))
 
 	for _, cell := range cells {
 		if cell.Col > columnGapIndex || cell.Col+cell.ColSpan-1 < columnGapIndex+1 {

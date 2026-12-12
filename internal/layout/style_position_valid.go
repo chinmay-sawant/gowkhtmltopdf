@@ -20,7 +20,7 @@ func validPositionCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "position":
+	case propPosition:
 		switch value {
 		case "static", "relative", "absolute", positionFixed, "sticky":
 			return true

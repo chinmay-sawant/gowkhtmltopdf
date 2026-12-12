@@ -90,7 +90,8 @@ func TestPrintTextFitShrink(t *testing.T) {
 
 	shrunk := textFitRun(t, base+"text-fit:shrink}", body)
 	if shrunk.Text != "abcdefghijklmnopqrst" || !textFitSizeIs(shrunk.Size, 6.349) {
-		t.Fatalf("text-fit:shrink run %+v, want abcdefghijklmnopqrst at exactly 6.349pt (12pt shrunk to fill 60pt on one line)", shrunk)
+		t.Fatalf("text-fit:shrink run %+v, want abcdefghijklmnopqrst at exactly 6.349pt (12pt shrunk to fill 60pt on one "+
+			"line)", shrunk)
 	}
 
 	// grow alone never shrinks a wide line: every run stays at 12pt.
@@ -105,6 +106,14 @@ func TestPrintTextFitShrink(t *testing.T) {
 	if len(growOps.Texts) == 0 {
 		t.Fatal("text-fit:grow on wide text: no text runs")
 	}
+
+	textFitCheckShrinkCap(t)
+}
+
+// textFitCheckShrinkCap pins the 50% shrink cap at exactly half
+// the 12pt base, with the token intact exactly once.
+func textFitCheckShrinkCap(t *testing.T) {
+	t.Helper()
 
 	// 50% stops the shrink at exactly half the 12pt base (6pt), even though
 	// the uncapped fit would need a smaller size.

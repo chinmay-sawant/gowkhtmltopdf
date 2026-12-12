@@ -25,19 +25,26 @@ import (
 // per-pixel maps are built.
 
 const (
-	ftMaxTags     = 100000
-	ftDefaultSpan = 1.2
-	ftPercentDiv  = 100
-	ftTwoF        = 2.0
-	ftLightBandPx = 2 // outline band width, in device pixels (upstream lightBand)
-	ftDegToRad    = math.Pi / 180
-	ftSRGBLimit   = 0.0031308
-	ftSRGBSlope   = 12.92
-	ftSRGBOffset  = 0.055
-	ftSRGBScale   = 1.055
-	ftSRGBGamma   = 2.4
-	ftChannelMax  = 255.0
-	ftZeroSnap    = 1e-9
+	ftMaxTags       = 100000
+	ftDefaultSpan   = 1.2
+	ftPercentDiv    = 100
+	ftTwoF          = 2.0
+	ftLightBandPx   = 2 // outline band width, in device pixels (upstream lightBand)
+	ftDegToRad      = math.Pi / 180
+	ftSRGBLimit     = 0.0031308
+	ftSRGBSlope     = 12.92
+	ftSRGBOffset    = 0.055
+	ftSRGBScale     = 1.055
+	ftSRGBGamma     = 2.4
+	ftChannelMax    = 255.0
+	ftZeroSnap      = 1e-9
+	ftRGBParts      = 3
+	ftRGBAParts     = 4
+	ftHexShortLen   = 3
+	ftHexLongLen    = 6
+	ftViewBoxParts  = 4
+	ftCompositeTag  = "fecomposite"
+	ftPointLightTag = "fepointlight"
 )
 
 // EmulatedLighting is one feDiffuseLighting with its light, in the units
@@ -64,13 +71,14 @@ func (l EmulatedLighting) ShadeAt(gradX, gradY, sampleX, sampleY float64) [3]byt
 	var lightX, lightY, lightZ float64
 
 	if l.Point {
-		dx, dy, dz := l.PointX-sampleX, l.PointY-sampleY, l.PointZ
-		length := math.Sqrt(dx*dx + dy*dy + dz*dz)
+		deltaX, deltaY, deltaZ := l.PointX-sampleX, l.PointY-sampleY, l.PointZ
+		length := math.Sqrt(deltaX*deltaX + deltaY*deltaY + deltaZ*deltaZ)
+
 		if length <= ftZeroSnap {
 			return [3]byte{}
 		}
 
-		lightX, lightY, lightZ = dx/length, dy/length, dz/length
+		lightX, lightY, lightZ = deltaX/length, deltaY/length, deltaZ/length
 	} else {
 		azimuth, elevation := l.Azimuth*ftDegToRad, l.Elevation*ftDegToRad
 		flat := math.Cos(elevation)
@@ -101,7 +109,7 @@ func (l EmulatedLighting) ShadeAt(gradX, gradY, sampleX, sampleY float64) [3]byt
 }
 
 func ftSRGBToLinear(value float64) float64 {
-	if value <= 0.04045 {
+	if value <= srgbLinearThreshold {
 		return value / ftSRGBSlope
 	}
 
@@ -179,26 +187,28 @@ func CollectFilterFloods(data []byte) map[string]FilterFlood {
 }
 
 type ftFilterScan struct {
-	open     bool
-	id       string
-	prims    []string
-	composit []map[string]string // feComposite attrs, parallel to trailing prims
-	flood    map[string]string
-	diffuse  map[string]string
-	light    map[string]string
-	lightTag string
-	filterAt map[string]string
-	region   FilterFlood
+	open           bool
+	id             string
+	prims          []string
+	compositeAttrs []map[string]string // feComposite attrs, parallel to trailing prims
+	flood          map[string]string
+	diffuse        map[string]string
+	light          map[string]string
+	lightTag       string
+	filterAt       map[string]string
+	region         FilterFlood
 }
 
 func (s *ftFilterScan) begin(attrs []ftAttr) {
 	index := ftAttrMap(attrs)
-	s.open, s.id, s.prims, s.composit = true, index["id"], nil, nil
+	s.open, s.id, s.prims, s.compositeAttrs = true, index["id"], nil, nil
 	s.flood, s.diffuse, s.light, s.lightTag = nil, nil, nil, ""
 	s.filterAt = index
 	s.region = FilterFlood{
+		Color: "", Opacity: "",
 		X: ftFraction(index["x"], -0.1), Y: ftFraction(index["y"], -0.1),
 		W: ftFraction(index["width"], ftDefaultSpan), H: ftFraction(index["height"], ftDefaultSpan),
+		Light: nil,
 	}
 }
 
@@ -216,10 +226,10 @@ func (s *ftFilterScan) element(name string, attrs []ftAttr, selfClose bool) {
 			s.flood = index
 		case "fediffuselighting":
 			s.diffuse = index
-		case "fedistantlight", "fepointlight":
+		case "fedistantlight", ftPointLightTag:
 			s.light, s.lightTag = index, name
-		case "fecomposite":
-			s.composit = append(s.composit, index)
+		case ftCompositeTag:
+			s.compositeAttrs = append(s.compositeAttrs, index)
 		}
 	}
 }
@@ -241,26 +251,55 @@ func (s *ftFilterScan) close(floods map[string]FilterFlood) {
 // only the edges outside the shape, which the flat replacement does not
 // model anyway.
 func (s *ftFilterScan) reduced() (FilterFlood, bool) {
-	prims := s.prims
+	zeroFlood := FilterFlood{Color: "", Opacity: "", X: 0, Y: 0, W: 0, H: 0, Light: nil}
 
-	for len(prims) > 0 && prims[len(prims)-1] == "fecomposite" {
-		if len(s.composit) == 0 || !ftCompositeInSourceGraphic(s.composit[len(s.composit)-1]) {
-			return FilterFlood{}, false
-		}
-
-		s.composit = s.composit[:len(s.composit)-1]
-		prims = prims[:len(prims)-1]
+	prims, okStrip := s.stripTrailingComposites()
+	if !okStrip {
+		return zeroFlood, false
 	}
 
-	if len(prims) != len(s.prims)-countComposites(s.prims) || len(s.composit) != 0 {
-		// A composite sat somewhere other than the tail.
-		if len(prims) < len(s.prims) && hasNonTrailingComposite(s.prims, len(prims)) {
-			return FilterFlood{}, false
-		}
+	if s.hasMisplacedComposite(prims) {
+		return zeroFlood, false
 	}
 
 	region := s.region
 
+	if floodRegion, okFlood := s.floodRegion(region, prims); okFlood {
+		return floodRegion, true
+	}
+
+	if lightRegion, okLight := s.lightingRegion(region, prims); okLight {
+		return lightRegion, true
+	}
+
+	return zeroFlood, false
+}
+
+func (s *ftFilterScan) stripTrailingComposites() ([]string, bool) {
+	prims := s.prims
+
+	for len(prims) > 0 && prims[len(prims)-1] == ftCompositeTag {
+		if len(s.compositeAttrs) == 0 || !ftCompositeInSourceGraphic(s.compositeAttrs[len(s.compositeAttrs)-1]) {
+			return nil, false
+		}
+
+		s.compositeAttrs = s.compositeAttrs[:len(s.compositeAttrs)-1]
+		prims = prims[:len(prims)-1]
+	}
+
+	return prims, true
+}
+
+func (s *ftFilterScan) hasMisplacedComposite(prims []string) bool {
+	if len(prims) == len(s.prims)-countComposites(s.prims) && len(s.compositeAttrs) == 0 {
+		return false
+	}
+
+	// A composite sat somewhere other than the tail.
+	return len(prims) < len(s.prims) && hasNonTrailingComposite(s.prims, len(prims))
+}
+
+func (s *ftFilterScan) floodRegion(region FilterFlood, prims []string) (FilterFlood, bool) {
 	if len(prims) == 1 && prims[0] == "feflood" && s.flood != nil {
 		region.Color = ftFirstOf(s.flood, "flood-color")
 		region.Opacity = ftFirstOf(s.flood, "flood-opacity")
@@ -268,27 +307,37 @@ func (s *ftFilterScan) reduced() (FilterFlood, bool) {
 		return region, true
 	}
 
-	if len(prims) == 2 && prims[0] == "fediffuselighting" &&
-		(prims[1] == "fedistantlight" || prims[1] == "fepointlight") &&
-		s.diffuse != nil && s.light != nil {
-		light, ok := ftLightingOf(s.filterAt, s.diffuse, s.light, s.lightTag == "fepointlight")
-		if !ok {
-			return FilterFlood{}, false
-		}
+	return region, false
+}
 
-		region.Light = &light
-
-		return region, true
+func (s *ftFilterScan) lightingRegion(region FilterFlood, prims []string) (FilterFlood, bool) {
+	if len(prims) != 2 || prims[0] != "fediffuselighting" {
+		return region, false
 	}
 
-	return FilterFlood{}, false
+	if prims[1] != "fedistantlight" && prims[1] != ftPointLightTag {
+		return region, false
+	}
+
+	if s.diffuse == nil || s.light == nil {
+		return region, false
+	}
+
+	light, ok := ftLightingOf(s.filterAt, s.diffuse, s.light, s.lightTag == ftPointLightTag)
+	if !ok {
+		return region, false
+	}
+
+	region.Light = &light
+
+	return region, true
 }
 
 func countComposites(prims []string) int {
 	count := 0
 
 	for _, prim := range prims {
-		if prim == "fecomposite" {
+		if prim == ftCompositeTag {
 			count++
 		}
 	}
@@ -298,7 +347,7 @@ func countComposites(prims []string) int {
 
 func hasNonTrailingComposite(prims []string, coreLen int) bool {
 	for _, prim := range prims[:coreLen] {
-		if prim == "fecomposite" {
+		if prim == ftCompositeTag {
 			return true
 		}
 	}
@@ -325,10 +374,15 @@ func ftFirstOf(attrs map[string]string, name string) string {
 		return value
 	}
 
-	return strings.TrimSpace(ftStyleDecls(attrs["style"])[name])
+	return strings.TrimSpace(ftStyleDecls(attrs[ftailStyleName])[name])
 }
 
 func ftLightingOf(filterAttrs, diffuse, lightAttrs map[string]string, point bool) (EmulatedLighting, bool) {
+	zeroLighting := EmulatedLighting{
+		SurfaceScale: 0, Diffuse: 0, Azimuth: 0, Elevation: 0, Point: false,
+		PointX: 0, PointY: 0, PointZ: 0, Color: [3]float64{}, Linear: false,
+	}
+
 	colorText := ftFirstOf(diffuse, "lighting-color")
 	if colorText == "" {
 		colorText = "white"
@@ -336,19 +390,24 @@ func ftLightingOf(filterAttrs, diffuse, lightAttrs map[string]string, point bool
 
 	color, ok := ftParseColor(colorText)
 	if !ok {
-		return EmulatedLighting{}, false
+		return zeroLighting, false
 	}
 
 	out := EmulatedLighting{
 		SurfaceScale: ftLightNumber(diffuse["surfacescale"], 1),
 		Diffuse:      ftLightNumber(diffuse["diffuseconstant"], 1),
+		Azimuth:      0,
+		Elevation:    0,
+		Point:        point,
+		PointX:       0,
+		PointY:       0,
+		PointZ:       0,
 		Color:        color,
 		Linear:       !strings.EqualFold(ftInterpolationOf(diffuse, filterAttrs), "srgb"),
-		Point:        point,
 	}
 
 	if out.Diffuse < 0 || out.SurfaceScale < 0 {
-		return EmulatedLighting{}, false
+		return zeroLighting, false
 	}
 
 	if point {
@@ -409,14 +468,14 @@ func EmulateSVGFilters(data []byte) []byte {
 
 		start := pos + rel
 
-		end, ok := ftTagEnd(data, start)
-		if !ok {
+		end, tagOK := ftTagEnd(data, start)
+		if !tagOK {
 			break
 		}
 
 		name, attrs, selfClose := ftParseTag(data, start, end)
 
-		if name == "svg" && rootScale == 0 {
+		if name == ftailSVGTag && rootScale == 0 {
 			rootScale = ftRootScale(ftAttrMap(attrs))
 		}
 
@@ -428,8 +487,10 @@ func EmulateSVGFilters(data []byte) []byte {
 		}
 
 		changed = true
+
 		out.Write(data[flush:start])
 		out.WriteString(replaced)
+
 		flush = end + 1
 		pos = flush
 	}
@@ -448,7 +509,7 @@ func ftRootScale(index map[string]string) float64 {
 
 	viewW := 0.0
 
-	if parts := splitNums(index["viewbox"]); len(parts) >= 4 {
+	if parts := splitNums(index["viewbox"]); len(parts) >= ftViewBoxParts {
 		viewW = parts[2]
 	}
 
@@ -466,7 +527,7 @@ func ftFloodShape(name string, attrs []ftAttr, selfClose bool,
 	}
 
 	switch name {
-	case "rect", "circle", "ellipse":
+	case ftailRectTag, ftailCircleTag, ftailEllipseTag:
 	default:
 		return "", false
 	}
@@ -475,7 +536,7 @@ func ftFloodShape(name string, attrs []ftAttr, selfClose bool,
 
 	ref := strings.TrimSpace(index["filter"])
 	if ref == "" {
-		ref = strings.TrimSpace(ftStyleDecls(index["style"])["filter"])
+		ref = strings.TrimSpace(ftStyleDecls(index[ftailStyleName])["filter"])
 	}
 
 	id := ftPaintID(ref)
@@ -513,14 +574,14 @@ func ftFloodBox(name string, index map[string]string) (float64, float64, float64
 	var boxX, boxY, boxW, boxH float64
 
 	switch name {
-	case "rect":
+	case ftailRectTag:
 		boxX, boxY = ftNum(index, "x"), ftNum(index, "y")
 		boxW, boxH = ftNum(index, "width"), ftNum(index, "height")
-	case "circle":
+	case ftailCircleTag:
 		radius := ftNum(index, "r")
 		boxX, boxY = ftNum(index, "cx")-radius, ftNum(index, "cy")-radius
 		boxW, boxH = ftTwoF*radius, ftTwoF*radius
-	case "ellipse":
+	case ftailEllipseTag:
 		radX, radY := ftNum(index, "rx"), ftNum(index, "ry")
 		boxX, boxY = ftNum(index, "cx")-radX, ftNum(index, "cy")-radY
 		boxW, boxH = ftTwoF*radX, ftTwoF*radY
@@ -529,7 +590,7 @@ func ftFloodBox(name string, index map[string]string) (float64, float64, float64
 	return boxX, boxY, boxW, boxH, boxW > 0 && boxH > 0
 }
 
-func ftFloodRect(flood FilterFlood, index map[string]string, x, y, w, h float64) string {
+func ftFloodRect(flood FilterFlood, index map[string]string, posX, posY, width, height float64) string {
 	color := flood.Color
 	if color == "" {
 		color = "#000000"
@@ -543,35 +604,35 @@ func ftFloodRect(flood FilterFlood, index map[string]string, x, y, w, h float64)
 		})
 	}
 
-	var b strings.Builder
+	var builder strings.Builder
 
-	b.WriteString(`<rect x="`)
-	b.WriteString(ftNumText(x))
-	b.WriteString(`" y="`)
-	b.WriteString(ftNumText(y))
-	b.WriteString(`" width="`)
-	b.WriteString(ftNumText(w))
-	b.WriteString(`" height="`)
-	b.WriteString(ftNumText(h))
-	b.WriteString(`" fill="`)
-	b.WriteString(color)
-	b.WriteByte('"')
+	builder.WriteString(`<rect x="`)
+	builder.WriteString(ftNumText(posX))
+	builder.WriteString(`" y="`)
+	builder.WriteString(ftNumText(posY))
+	builder.WriteString(`" width="`)
+	builder.WriteString(ftNumText(width))
+	builder.WriteString(`" height="`)
+	builder.WriteString(ftNumText(height))
+	builder.WriteString(`" fill="`)
+	builder.WriteString(color)
+	builder.WriteByte('"')
 
 	if flood.Opacity != "" && ftOpacityOK(flood.Opacity) {
-		b.WriteString(` fill-opacity="`)
-		b.WriteString(strings.TrimSpace(flood.Opacity))
-		b.WriteByte('"')
+		builder.WriteString(` fill-opacity="`)
+		builder.WriteString(strings.TrimSpace(flood.Opacity))
+		builder.WriteByte('"')
 	}
 
 	if transform := index["transform"]; transform != "" {
-		b.WriteString(` transform="`)
-		b.WriteString(transform)
-		b.WriteByte('"')
+		builder.WriteString(` transform="`)
+		builder.WriteString(transform)
+		builder.WriteByte('"')
 	}
 
-	b.WriteString("/>")
+	builder.WriteString("/>")
 
-	return b.String()
+	return builder.String()
 }
 
 func ftOpacityOK(raw string) bool {
@@ -590,20 +651,21 @@ func ftOpacityOK(raw string) bool {
 
 func ftLitShape(name string, index map[string]string, light EmulatedLighting,
 	regionX, regionY, regionW, regionH, boxX, boxY, boxW, boxH, unit float64) string {
-	centerX, centerY := boxX+boxW/2, boxY+boxH/2
+	centerX, centerY := boxX+boxW/ftTwoF, boxY+boxH/ftTwoF
 	interior := light.ShadeAt(0, 0, centerX, centerY)
 
-	var b strings.Builder
+	var builder strings.Builder
 
-	ftWriteLitRect(&b, index, regionX, regionY, regionW, regionH, interior)
+	ftWriteLitRect(&builder, index, regionX, regionY, regionW, regionH, interior)
 
-	if name != "rect" || unit <= 0 {
-		return b.String()
+	if name != ftailRectTag || unit <= 0 {
+		return builder.String()
 	}
 
 	// Outline bands for a distant light (or the distant equivalent of a
 	// point light at the center): one pixel on each side of the outline.
 	bandLight := light
+
 	if light.Point {
 		dx, dy := light.PointX-centerX, light.PointY-centerY
 		bandLight.Point = false
@@ -616,38 +678,38 @@ func ftLitShape(name string, index map[string]string, light EmulatedLighting,
 	spanX, spanY := boxW-unit, boxH-unit
 
 	if spanX <= 0 || spanY <= 0 {
-		return b.String()
+		return builder.String()
 	}
 
 	band := ftLightBandPx * unit
-	ftWriteLitRect(&b, index, left, top+band, band, spanY-unit, bandLight.ShadeAt(1, 0, centerX, centerY))
-	ftWriteLitRect(&b, index, right, top+band, band, spanY-unit, bandLight.ShadeAt(-1, 0, centerX, centerY))
-	ftWriteLitRect(&b, index, left+band, top, spanX-unit, band, bandLight.ShadeAt(0, 1, centerX, centerY))
-	ftWriteLitRect(&b, index, left+band, bottom, spanX-unit, band, bandLight.ShadeAt(0, -1, centerX, centerY))
+	ftWriteLitRect(&builder, index, left, top+band, band, spanY-unit, bandLight.ShadeAt(1, 0, centerX, centerY))
+	ftWriteLitRect(&builder, index, right, top+band, band, spanY-unit, bandLight.ShadeAt(-1, 0, centerX, centerY))
+	ftWriteLitRect(&builder, index, left+band, top, spanX-unit, band, bandLight.ShadeAt(0, 1, centerX, centerY))
+	ftWriteLitRect(&builder, index, left+band, bottom, spanX-unit, band, bandLight.ShadeAt(0, -1, centerX, centerY))
 
-	return b.String()
+	return builder.String()
 }
 
-func ftWriteLitRect(b *strings.Builder, index map[string]string, x, y, w, h float64, rgb [3]byte) {
-	b.WriteString(`<rect x="`)
-	b.WriteString(ftNumText(x))
-	b.WriteString(`" y="`)
-	b.WriteString(ftNumText(y))
-	b.WriteString(`" width="`)
-	b.WriteString(ftNumText(w))
-	b.WriteString(`" height="`)
-	b.WriteString(ftNumText(h))
-	b.WriteString(`" fill="`)
-	b.WriteString(ftRGBString(rgb))
-	b.WriteByte('"')
+func ftWriteLitRect(builder *strings.Builder, index map[string]string, posX, posY, width, height float64, rgb [3]byte) {
+	builder.WriteString(`<rect x="`)
+	builder.WriteString(ftNumText(posX))
+	builder.WriteString(`" y="`)
+	builder.WriteString(ftNumText(posY))
+	builder.WriteString(`" width="`)
+	builder.WriteString(ftNumText(width))
+	builder.WriteString(`" height="`)
+	builder.WriteString(ftNumText(height))
+	builder.WriteString(`" fill="`)
+	builder.WriteString(ftRGBString(rgb))
+	builder.WriteByte('"')
 
 	if transform := index["transform"]; transform != "" {
-		b.WriteString(` transform="`)
-		b.WriteString(transform)
-		b.WriteByte('"')
+		builder.WriteString(` transform="`)
+		builder.WriteString(transform)
+		builder.WriteByte('"')
 	}
 
-	b.WriteString("/>")
+	builder.WriteString("/>")
 }
 
 func ftRGBString(rgb [3]byte) string {
@@ -667,19 +729,19 @@ func ftTagEnd(data []byte, start int) (int, bool) {
 	var quote byte
 
 	for idx := start + 1; idx < len(data); idx++ {
-		c := data[idx]
+		chr := data[idx]
 
 		if quote != 0 {
-			if c == quote {
+			if chr == quote {
 				quote = 0
 			}
 
 			continue
 		}
 
-		switch c {
+		switch chr {
 		case '"', '\'':
-			quote = c
+			quote = chr
 		case '>':
 			return idx, true
 		}
@@ -689,10 +751,36 @@ func ftTagEnd(data []byte, start int) (int, bool) {
 }
 
 func ftParseTag(data []byte, start, end int) (string, []ftAttr, bool) {
+	name, idx, selfClose, okName := ftParseTagName(data, start, end)
+	if !okName {
+		return "", nil, false
+	}
+
+	var attrs []ftAttr
+
+	for idx < end {
+		idx = ftSkipSpaces(data, idx, end)
+
+		if idx >= end || data[idx] == '/' || data[idx] == '>' {
+			break
+		}
+
+		attr, nextIdx := ftParseAttr(data, idx, end)
+		idx = nextIdx
+
+		if attr.name != "" {
+			attrs = append(attrs, attr)
+		}
+	}
+
+	return name, attrs, selfClose
+}
+
+func ftParseTagName(data []byte, start, end int) (string, int, bool, bool) {
 	idx := start + 1
 
 	if idx < len(data) && data[idx] == '/' {
-		return "", nil, false
+		return "", idx, false, false
 	}
 
 	nameStart := idx
@@ -705,69 +793,76 @@ func ftParseTag(data []byte, start, end int) (string, []ftAttr, bool) {
 	selfClose := idx < end && data[end-1] == '/'
 	// The '/' of "/>" sits before '>'; attr parsing stops at it either way.
 
-	var attrs []ftAttr
+	return name, idx, selfClose, true
+}
 
-	for idx < end {
-		for idx < end && ftSpace(data[idx]) {
-			idx++
-		}
-
-		if idx >= end || data[idx] == '/' || data[idx] == '>' {
-			break
-		}
-
-		keyStart := idx
-
-		for idx < end && data[idx] != '=' && !ftSpace(data[idx]) && data[idx] != '/' {
-			idx++
-		}
-
-		key := strings.ToLower(string(data[keyStart:idx]))
-
-		for idx < end && ftSpace(data[idx]) {
-			idx++
-		}
-
-		value := ""
-
-		if idx < end && data[idx] == '=' {
-			idx++
-
-			for idx < end && ftSpace(data[idx]) {
-				idx++
-			}
-
-			if idx < end && (data[idx] == '"' || data[idx] == '\'') {
-				quote := data[idx]
-				idx++
-				valStart := idx
-
-				for idx < end && data[idx] != quote {
-					idx++
-				}
-
-				value = string(data[valStart:idx])
-
-				if idx < end {
-					idx++
-				}
-			} else {
-				valStart := idx
-
-				for idx < end && !ftSpace(data[idx]) && data[idx] != '/' && data[idx] != '>' {
-					idx++
-				}
-
-				value = string(data[valStart:idx])
-			}
-		}
-
-		if key != "" {
-			attrs = append(attrs, ftAttr{name: key, value: value})
-		}
+func ftSkipSpaces(data []byte, idx, end int) int {
+	for idx < end && ftSpace(data[idx]) {
+		idx++
 	}
 
-	return name, attrs, selfClose
+	return idx
+}
+
+func ftParseAttr(data []byte, idx, end int) (ftAttr, int) {
+	keyStart := idx
+
+	for idx < end && data[idx] != '=' && !ftSpace(data[idx]) && data[idx] != '/' {
+		idx++
+	}
+
+	key := strings.ToLower(string(data[keyStart:idx]))
+
+	idx = ftSkipSpaces(data, idx, end)
+
+	value, nextIdx := ftParseAttrValue(data, idx, end)
+
+	return ftAttr{name: key, value: value}, nextIdx
+}
+
+func ftParseAttrValue(data []byte, idx, end int) (string, int) {
+	if idx >= end || data[idx] != '=' {
+		return "", idx
+	}
+
+	idx++
+
+	idx = ftSkipSpaces(data, idx, end)
+
+	if idx < end && (data[idx] == '"' || data[idx] == '\'') {
+		return ftParseQuotedAttrValue(data, idx, end)
+	}
+
+	return ftParseUnquotedAttrValue(data, idx, end)
+}
+
+func ftParseQuotedAttrValue(data []byte, idx, end int) (string, int) {
+	quote := data[idx]
+	idx++
+
+	valStart := idx
+
+	for idx < end && data[idx] != quote {
+		idx++
+	}
+
+	value := string(data[valStart:idx])
+
+	if idx < end {
+		idx++
+	}
+
+	return value, idx
+}
+
+func ftParseUnquotedAttrValue(data []byte, idx, end int) (string, int) {
+	valStart := idx
+
+	for idx < end && !ftSpace(data[idx]) && data[idx] != '/' && data[idx] != '>' {
+		idx++
+	}
+
+	return string(data[valStart:idx]), idx
 }
 
 func ftSpace(c byte) bool {
@@ -807,7 +902,7 @@ func ftFirstStyleOrAttr(index map[string]string, name string) string {
 		return value
 	}
 
-	if value := ftStyleDecls(index["style"])[name]; value != "" {
+	if value := ftStyleDecls(index[ftailStyleName])[name]; value != "" {
 		return strings.TrimSpace(value)
 	}
 
@@ -853,6 +948,62 @@ func ftPaintID(paint string) string {
 	return strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(paint, "url(#"), ")"))
 }
 
+// ftParseRGBColor handles the rgb(...) form. handled is false when raw
+// is not that form, so the caller can try the next form.
+func ftParseRGBColor(raw string) ([3]float64, bool, bool) {
+	body, ok := strings.CutPrefix(raw, "rgb(")
+	if !ok || !strings.HasSuffix(body, ")") {
+		return [3]float64{}, false, false
+	}
+
+	parts := strings.Split(strings.TrimSuffix(body, ")"), ",")
+
+	if len(parts) != ftRGBParts {
+		// rgba() with a fourth alpha part: read the first three.
+		if len(parts) == ftRGBAParts && strings.HasPrefix(raw, "rgba(") {
+			parts = parts[:ftRGBParts]
+		} else {
+			return [3]float64{}, false, true
+		}
+	}
+
+	color, okParse := ftParseColorParts(parts)
+
+	return color, okParse, true
+}
+
+func ftParseRGBAColor(raw string) ([3]float64, bool, bool) {
+	body, ok := strings.CutPrefix(raw, "rgba(")
+	if !ok || !strings.HasSuffix(body, ")") {
+		return [3]float64{}, false, false
+	}
+
+	parts := strings.Split(strings.TrimSuffix(body, ")"), ",")
+
+	if len(parts) != ftRGBAParts {
+		return [3]float64{}, false, true
+	}
+
+	color, okParse := ftParseColorParts(parts[:ftRGBParts])
+
+	return color, okParse, true
+}
+
+func ftParseColorParts(parts []string) ([3]float64, bool) {
+	var out [3]float64
+
+	for idx := range ftRGBParts {
+		value, err := strconv.ParseFloat(strings.TrimSpace(parts[idx]), 64)
+		if err != nil {
+			return [3]float64{}, false
+		}
+
+		out[idx] = math.Min(math.Max(value, 0), ftChannelMax) / ftChannelMax
+	}
+
+	return out, true
+}
+
 // ftParseColor reads #rgb, #rrggbb, rgb(r,g,b) and a short name list.
 // A switch keeps this allocation-free; no map is built per call.
 func ftParseColor(raw string) ([3]float64, bool) {
@@ -862,101 +1013,108 @@ func ftParseColor(raw string) ([3]float64, bool) {
 		return ftParseHexColor(raw[1:])
 	}
 
-	if body, ok := strings.CutPrefix(raw, "rgb("); ok && strings.HasSuffix(body, ")") {
-		parts := strings.Split(strings.TrimSuffix(body, ")"), ",")
-
-		if len(parts) != 3 {
-			// rgba() with a fourth alpha part: read the first three.
-			if len(parts) == 4 && strings.HasPrefix(raw, "rgba(") {
-				parts = parts[:3]
-			} else {
-				return [3]float64{}, false
-			}
-		}
-
-		var out [3]float64
-
-		for idx, part := range parts {
-			value, err := strconv.ParseFloat(strings.TrimSpace(part), 64)
-			if err != nil {
-				return [3]float64{}, false
-			}
-
-			out[idx] = math.Min(math.Max(value, 0), ftChannelMax) / ftChannelMax
-		}
-
-		return out, true
+	if color, handled, ok := ftParseRGBColor(raw); handled {
+		return color, ok
 	}
 
-	if body, ok := strings.CutPrefix(raw, "rgba("); ok && strings.HasSuffix(body, ")") {
-		parts := strings.Split(strings.TrimSuffix(body, ")"), ",")
-
-		if len(parts) != 4 {
-			return [3]float64{}, false
-		}
-
-		var out [3]float64
-
-		for idx := 0; idx < 3; idx++ {
-			value, err := strconv.ParseFloat(strings.TrimSpace(parts[idx]), 64)
-			if err != nil {
-				return [3]float64{}, false
-			}
-
-			out[idx] = math.Min(math.Max(value, 0), ftChannelMax) / ftChannelMax
-		}
-
-		return out, true
+	if color, handled, ok := ftParseRGBAColor(raw); handled {
+		return color, ok
 	}
 
+	return ftParseNamedColor(raw)
+}
+
+func ftParseNamedColor(raw string) ([3]float64, bool) {
+	if raw == "" {
+		return [3]float64{}, false
+	}
+
+	switch raw[0] {
+	case 'a', 'b', 'c':
+		return ftParseNamedColorABC(raw)
+	case 'f', 'g', 'l':
+		return ftParseNamedColorFGL(raw)
+	case 'm', 'n', 'o', 'p':
+		return ftParseNamedColorMNOP(raw)
+	case 'r', 's', 't', 'w', 'y':
+		return ftParseNamedColorRSTWY(raw)
+	}
+
+	return [3]float64{}, false
+}
+
+func ftParseNamedColorABC(raw string) ([3]float64, bool) {
 	switch raw {
-	case "white":
-		return [3]float64{1, 1, 1}, true
 	case "black":
 		return [3]float64{0, 0, 0}, true
-	case "red":
-		return [3]float64{1, 0, 0}, true
+	case "blue":
+		return [3]float64{0, 0, 1}, true
+	case "cyan", "aqua":
+		return [3]float64{0, 1, 1}, true
+	}
+
+	return [3]float64{}, false
+}
+
+func ftParseNamedColorFGL(raw string) ([3]float64, bool) {
+	switch raw {
+	case "fuchsia":
+		return [3]float64{1, 0, 1}, true
+	case "gray", "grey":
+		return [3]float64{0.5, 0.5, 0.5}, true
 	case "green":
 		return [3]float64{0, 128.0 / ftChannelMax, 0}, true
 	case "lime":
 		return [3]float64{0, 1, 0}, true
-	case "blue":
-		return [3]float64{0, 0, 1}, true
-	case "yellow":
-		return [3]float64{1, 1, 0}, true
-	case "cyan", "aqua":
-		return [3]float64{0, 1, 1}, true
-	case "magenta", "fuchsia":
+	}
+
+	return [3]float64{}, false
+}
+
+func ftParseNamedColorMNOP(raw string) ([3]float64, bool) {
+	switch raw {
+	case "magenta":
 		return [3]float64{1, 0, 1}, true
-	case "gray", "grey":
-		return [3]float64{0.5, 0.5, 0.5}, true
-	case "silver":
-		return [3]float64{192.0 / ftChannelMax, 192.0 / ftChannelMax, 192.0 / ftChannelMax}, true
 	case "maroon":
 		return [3]float64{128.0 / ftChannelMax, 0, 0}, true
-	case "olive":
-		return [3]float64{128.0 / ftChannelMax, 128.0 / ftChannelMax, 0}, true
 	case "navy":
 		return [3]float64{0, 0, 128.0 / ftChannelMax}, true
-	case "purple":
-		return [3]float64{128.0 / ftChannelMax, 0, 128.0 / ftChannelMax}, true
-	case "teal":
-		return [3]float64{0, 128.0 / ftChannelMax, 128.0 / ftChannelMax}, true
+	case "olive":
+		return [3]float64{128.0 / ftChannelMax, 128.0 / ftChannelMax, 0}, true
 	case "orange":
 		return [3]float64{1, 165.0 / ftChannelMax, 0}, true
 	case "pink":
 		return [3]float64{1, 192.0 / ftChannelMax, 203.0 / ftChannelMax}, true
+	case "purple":
+		return [3]float64{128.0 / ftChannelMax, 0, 128.0 / ftChannelMax}, true
+	}
+
+	return [3]float64{}, false
+}
+
+func ftParseNamedColorRSTWY(raw string) ([3]float64, bool) {
+	switch raw {
+	case "red":
+		return [3]float64{1, 0, 0}, true
+	case "silver":
+		return [3]float64{192.0 / ftChannelMax, 192.0 / ftChannelMax, 192.0 / ftChannelMax}, true
+	case "teal":
+		return [3]float64{0, 128.0 / ftChannelMax, 128.0 / ftChannelMax}, true
+	case "white":
+		return [3]float64{1, 1, 1}, true
+	case "yellow":
+		return [3]float64{1, 1, 0}, true
 	}
 
 	return [3]float64{}, false
 }
 
 func ftParseHexColor(hexColor string) ([3]float64, bool) {
-	if len(hexColor) == 3 {
+	if len(hexColor) == ftHexShortLen {
 		hexColor = string([]byte{hexColor[0], hexColor[0], hexColor[1], hexColor[1], hexColor[2], hexColor[2]})
 	}
 
-	if len(hexColor) != 6 {
+	if len(hexColor) != ftHexLongLen {
 		return [3]float64{}, false
 	}
 

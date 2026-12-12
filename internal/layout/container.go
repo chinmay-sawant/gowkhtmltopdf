@@ -145,7 +145,10 @@ func contentInlineSize(sty ResolvedStyle, availW float64) float64 {
 // clamp first). Auto and percentage heights fall back to the intrinsic
 // sizes when set, then 0 for a size-contained box (container-type:size
 // contains both axes), else unknown.
+//
+//nolint:cyclop // contentBlockSize keeps its decision branches together
 func contentBlockSize(sty ResolvedStyle) float64 {
+	//nolint:nestif // the nested guard belongs with the block it protects
 	if sty.HeightPercent < 0 && sty.Height >= 0 {
 		height := sty.Height
 

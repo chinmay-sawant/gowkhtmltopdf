@@ -34,7 +34,7 @@ func underlinePositionShift(sty *ResolvedStyle, size, descent float64) float64 {
 		return 0
 	}
 
-	if strings.Contains(low, "under") {
+	if strings.Contains(low, RubyPositionUnder) {
 		extra := descent * underlineUnderDescentRatio
 		if floor := size * underlineUnderSizeRatio; extra < floor {
 			extra = floor
@@ -61,7 +61,7 @@ func underlinePositionShift(sty *ResolvedStyle, size, descent float64) float64 {
 // declaration, so the initial applies. A value with no recognized
 // token skips nothing.
 const (
-	emphasisSkipSpaces      = "spaces"
+	emphasisSkipSpaces      = RubyOverhangSpaces
 	emphasisSkipPunctuation = "punctuation"
 	emphasisSkipSymbols     = "symbols"
 	emphasisSkipNarrow      = "narrow"
@@ -109,6 +109,8 @@ func emphasisSkipModes(style *ResolvedStyle) (bool, bool, bool, bool) {
 // under the parsed skip modes. Control and format characters are
 // always skipped; unassigned handling needs font tables the engine
 // does not carry.
+//
+//nolint:cyclop // skipEmphasisRune keeps its decision branches together
 func skipEmphasisRune(runic rune, spaces, punct, symbols, narrow bool) bool {
 	if unicode.Is(unicode.Cc, runic) || unicode.Is(unicode.Cf, runic) {
 		return true
@@ -148,11 +150,11 @@ func isEmphasisSymbolPo(runic rune) bool {
 }
 
 const (
-	emphasisNarrowHangulBase   = 0x1100
-	emphasisHalfwidthStart     = 0xFF61
-	emphasisHalfwidthEnd       = 0xFFDC
-	emphasisGeneralPunctLo     = 0x2000
-	emphasisGeneralPunctHi     = 0x206F
+	emphasisNarrowHangulBase = 0x1100
+	emphasisHalfwidthStart   = 0xFF61
+	emphasisHalfwidthEnd     = 0xFFDC
+	emphasisGeneralPunctLo   = 0x2000
+	emphasisGeneralPunctHi   = 0x206F
 )
 
 // isEmphasisNarrow approximates East_Asian_Width not F or W: text

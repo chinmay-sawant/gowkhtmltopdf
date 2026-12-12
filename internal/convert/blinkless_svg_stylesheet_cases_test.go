@@ -80,6 +80,7 @@ func svgSheet101aCheckBounds(t *testing.T, label string, got svgSheet101aBounds,
 		int(float64(want[2]+1)*scaleX) - 1,
 		int(float64(want[3]+1)*scaleY) - 1,
 	}
+
 	gotArr := [4]int{got.minX, got.minY, got.maxX, got.maxY}
 	names := [4]string{"minX", "minY", "maxX", "maxY"}
 
@@ -134,22 +135,30 @@ func svgSheet101aCountNear(r svgGeomRaster, fx, fy float64, pred func(int, int, 
 	return count
 }
 
-func TestPrintSVGStylesheetCases101aGeometry(t *testing.T) {
-	t.Parallel()
+// svgSheet101aGeometryCase is one stylesheet-geometry row.
+type svgSheet101aGeometryCase struct {
+	name            string
+	shape           string
+	elem            string
+	prop            string
+	valid           string
+	attrVal         string
+	attrPoint       [2]float64
+	movedPoint      [2]float64
+	attrPointRedHit bool // false for pure moves; true for resizes where the centre stays painted
+	wantControl     [4]int
+	wantStyled      [4]int
+}
 
-	for _, testCase := range []struct {
-		name            string
-		shape           string
-		elem            string
-		prop            string
-		valid           string
-		attrVal         string
-		attrPoint       [2]float64
-		movedPoint      [2]float64
-		attrPointRedHit bool // false for pure moves; true for resizes where the centre stays painted
-		wantControl     [4]int
-		wantStyled      [4]int
-	}{
+// svgSheet101aGeometryCases returns the geometry table.
+// svgSheet101aGeometryCases returns the full geometry table.
+func svgSheet101aGeometryCases() []svgSheet101aGeometryCase {
+	return append(svgSheet101aGeometryCasesA(), svgSheet101aGeometryCasesB()...)
+}
+
+// svgSheet101aGeometryCasesA returns the first geometry rows.
+func svgSheet101aGeometryCasesA() []svgSheet101aGeometryCase {
+	return []svgSheet101aGeometryCase{
 		{
 			name:        "cy",
 			shape:       `<circle id="s" cx="50" cy="15" r="10" fill="#ff0000"/>`,
@@ -188,6 +197,12 @@ func TestPrintSVGStylesheetCases101aGeometry(t *testing.T) {
 			wantControl:     [4]int{15, 22, 84, 37},
 			wantStyled:      [4]int{15, 8, 84, 51},
 		},
+	}
+}
+
+// svgSheet101aGeometryCasesB returns the remaining geometry rows.
+func svgSheet101aGeometryCasesB() []svgSheet101aGeometryCase {
+	return []svgSheet101aGeometryCase{
 		{
 			name:        "x",
 			shape:       `<rect id="s" x="10" y="18" width="30" height="24" fill="#ff0000"/>`,
@@ -212,54 +227,182 @@ func TestPrintSVGStylesheetCases101aGeometry(t *testing.T) {
 			wantControl: [4]int{35, 5, 64, 24},
 			wantStyled:  [4]int{35, 35, 64, 54},
 		},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			body := svgGeomSVG(testCase.shape)
-			styledRule := testCase.elem + "{" + testCase.prop + ":" + testCase.valid + "}"
-
-			control, _ := svgGeomRasterizeRules(t, "", body)
-			styled, _ := svgGeomRasterizeRules(t, styledRule, body)
-
-			controlBounds := svgSheet101aRedBounds(control)
-			styledBounds := svgSheet101aRedBounds(styled)
-
-			t.Logf("%s control bounds %s; stylesheet %s bounds %s (raster %dx%d)",
-				testCase.name, controlBounds, styledRule, styledBounds, control.w, control.h)
-
-			svgSheet101aCheckBounds(t, testCase.name+" control", controlBounds, control, testCase.wantControl)
-			svgSheet101aCheckBounds(t, testCase.name+" stylesheet", styledBounds, styled, testCase.wantStyled)
-
-			checkGeomPoint(t, testCase.name+" control at attr", control, testCase.attrPoint[0], testCase.attrPoint[1], svgGeomIsRed, true)
-			checkGeomPoint(t, testCase.name+" control at css", control, testCase.movedPoint[0], testCase.movedPoint[1], svgGeomIsRed, false)
-			checkGeomPoint(t, testCase.name+" stylesheet at attr", styled, testCase.attrPoint[0], testCase.attrPoint[1], svgGeomIsRed, testCase.attrPointRedHit)
-			checkGeomPoint(t, testCase.name+" stylesheet at css", styled, testCase.movedPoint[0], testCase.movedPoint[1], svgGeomIsRed, true)
-
-			// Specificity: the #id rule is written first and the element
-			// rule carrying the attribute value second; the #id value
-			// must still win, so bounds match the styled render exactly.
-			specRules := "#s{" + testCase.prop + ":" + testCase.valid + "} " +
-				testCase.elem + "{" + testCase.prop + ":" + testCase.attrVal + "}"
-			spec, _ := svgGeomRasterizeRules(t, specRules, body)
-			specBounds := svgSheet101aRedBounds(spec)
-
-			t.Logf("%s specificity bounds %s (want styled %s)", testCase.name, specBounds, styledBounds)
-			svgSheet101aCheckSameBounds(t, testCase.name+" specificity #id beats later element rule", specBounds, styledBounds)
-
-			// Malformed alone keeps the attribute control geometry.
-			bogusAlone, _ := svgGeomRasterizeRules(t,
-				testCase.elem+"{"+testCase.prop+":bogus}", body)
-			svgSheet101aCheckSameBounds(t, testCase.name+" malformed alone keeps control",
-				svgSheet101aRedBounds(bogusAlone), controlBounds)
-
-			// Malformed after a valid declaration keeps the valid value.
-			bogusAfter, _ := svgGeomRasterizeRules(t,
-				testCase.elem+"{"+testCase.prop+":"+testCase.valid+";"+testCase.prop+":bogus}", body)
-			svgSheet101aCheckSameBounds(t, testCase.name+" malformed after valid keeps valid",
-				svgSheet101aRedBounds(bogusAfter), styledBounds)
-		})
 	}
+}
+
+// svgSheet101aCheckGeometryCase runs one geometry case as a subtest.
+func svgSheet101aCheckGeometryCase(t *testing.T, testCase svgSheet101aGeometryCase) {
+	t.Helper()
+
+	t.Run(testCase.name, func(t *testing.T) {
+		t.Parallel()
+
+		body := svgGeomSVG(testCase.shape)
+		styledRule := testCase.elem + "{" + testCase.prop + ":" + testCase.valid + "}"
+
+		control, _ := svgGeomRasterizeRules(t, "", body)
+		styled, _ := svgGeomRasterizeRules(t, styledRule, body)
+
+		controlBounds := svgSheet101aRedBounds(control)
+		styledBounds := svgSheet101aRedBounds(styled)
+
+		t.Logf("%s control bounds %s; stylesheet %s bounds %s (raster %dx%d)",
+			testCase.name, controlBounds, styledRule, styledBounds, control.w, control.h)
+
+		svgSheet101aCheckBounds(t, testCase.name+" control", controlBounds, control, testCase.wantControl)
+		svgSheet101aCheckBounds(t, testCase.name+" stylesheet", styledBounds, styled, testCase.wantStyled)
+
+		checkGeomPoint(t, testCase.name+" control at attr", control, testCase.attrPoint[0], testCase.attrPoint[1],
+			svgGeomIsRed, true)
+		checkGeomPoint(t, testCase.name+" control at css", control, testCase.movedPoint[0], testCase.movedPoint[1],
+			svgGeomIsRed, false)
+		checkGeomPoint(t, testCase.name+" stylesheet at attr", styled, testCase.attrPoint[0], testCase.attrPoint[1],
+			svgGeomIsRed, testCase.attrPointRedHit)
+		checkGeomPoint(t, testCase.name+" stylesheet at css", styled, testCase.movedPoint[0], testCase.movedPoint[1],
+			svgGeomIsRed, true)
+
+		// Specificity: the #id rule is written first and the element
+		// rule carrying the attribute value second; the #id value
+		// must still win, so bounds match the styled render exactly.
+		specRules := "#s{" + testCase.prop + ":" + testCase.valid + "} " +
+			testCase.elem + "{" + testCase.prop + ":" + testCase.attrVal + "}"
+		spec, _ := svgGeomRasterizeRules(t, specRules, body)
+		specBounds := svgSheet101aRedBounds(spec)
+
+		t.Logf("%s specificity bounds %s (want styled %s)", testCase.name, specBounds, styledBounds)
+		svgSheet101aCheckSameBounds(t, testCase.name+" specificity #id beats later element rule", specBounds, styledBounds)
+
+		// Malformed alone keeps the attribute control geometry.
+		bogusAlone, _ := svgGeomRasterizeRules(t,
+			testCase.elem+"{"+testCase.prop+":bogus}", body)
+		svgSheet101aCheckSameBounds(t, testCase.name+" malformed alone keeps control",
+			svgSheet101aRedBounds(bogusAlone), controlBounds)
+
+		// Malformed after a valid declaration keeps the valid value.
+		bogusAfter, _ := svgGeomRasterizeRules(t,
+			testCase.elem+"{"+testCase.prop+":"+testCase.valid+";"+testCase.prop+":bogus}", body)
+		svgSheet101aCheckSameBounds(t, testCase.name+" malformed after valid keeps valid",
+			svgSheet101aRedBounds(bogusAfter), styledBounds)
+	})
+}
+
+func TestPrintSVGStylesheetCases101aGeometry(t *testing.T) {
+	t.Parallel()
+
+	for _, testCase := range svgSheet101aGeometryCases() {
+		svgSheet101aCheckGeometryCase(t, testCase)
+	}
+}
+
+// svgSheet101aMarkerCase is one marker stylesheet row.
+type svgSheet101aMarkerCase struct {
+	name      string // CSS property under test
+	styledRed [3]bool
+}
+
+// svgSheet101aCheckMarkerCase runs one marker case as a subtest.
+func svgSheet101aCheckMarkerCase(t *testing.T, testCase svgSheet101aMarkerCase, vertices [3][2]float64,
+	vertexNames [3]string) {
+	t.Helper()
+
+	t.Run(testCase.name, func(t *testing.T) {
+		t.Parallel()
+
+		const shape = `<path id="p" d="M8 45 L50 15 L92 45" fill="none" stroke="#000000" stroke-width="2"/>`
+		body := svgGeomSVG(svgGeomMarkerDefs + shape)
+
+		control, _ := svgGeomRasterizeRules(t, "", body)
+		styled, _ := svgGeomRasterizeRules(t,
+			"path{"+testCase.name+":url(#dotr)}", body)
+
+		for i, v := range vertices {
+			gotControl := svgSheet101aCountNear(control, v[0], v[1], svgGeomIsRed)
+			gotStyled := svgSheet101aCountNear(styled, v[0], v[1], svgGeomIsRed)
+
+			t.Logf("%s vertex %s control redpx=%d stylesheet redpx=%d (raster %dx%d)",
+				testCase.name, vertexNames[i], gotControl, gotStyled, control.w, control.h)
+
+			if gotControl != 0 {
+				t.Errorf("%s control at %s: %d red px, want 0", testCase.name, vertexNames[i], gotControl)
+			}
+
+			if testCase.styledRed[i] && gotStyled == 0 {
+				t.Errorf("%s stylesheet at %s: 0 red px, want marker dot painted", testCase.name, vertexNames[i])
+			}
+
+			if !testCase.styledRed[i] && gotStyled != 0 {
+				t.Errorf("%s stylesheet at %s: %d red px, want 0 (no marker on this vertex)", testCase.name, vertexNames[i],
+					gotStyled)
+			}
+		}
+
+		svgSheet101aCheckMarkerMalformed(t, testCase, body, vertices, vertexNames)
+	})
+}
+
+// svgSheet101aCheckMarkerMalformed pins specificity and
+// malformed marker vertices for one case.
+// svgSheet101aCheckMarkerBogusAfter pins malformed-after-valid
+// marker vertices keeping the valid marker.
+func svgSheet101aCheckMarkerBogusAfter(t *testing.T, testCase svgSheet101aMarkerCase, body string,
+	vertices [3][2]float64, vertexNames [3]string) {
+	t.Helper()
+
+	// Malformed after a valid declaration keeps the valid marker.
+	bogusAfter, _ := svgGeomRasterizeRules(t,
+		"path{"+testCase.name+":url(#dotr);"+testCase.name+":bogus}", body)
+
+	for i, v := range vertices {
+		got := svgSheet101aCountNear(bogusAfter, v[0], v[1], svgGeomIsRed)
+
+		if testCase.styledRed[i] && got == 0 {
+			t.Errorf("%s malformed after valid at %s: 0 red px, want valid marker kept", testCase.name, vertexNames[i])
+		}
+
+		if !testCase.styledRed[i] && got != 0 {
+			t.Errorf("%s malformed after valid at %s: %d red px, want 0", testCase.name, vertexNames[i], got)
+		}
+	}
+}
+
+func svgSheet101aCheckMarkerMalformed(t *testing.T, testCase svgSheet101aMarkerCase, body string,
+	vertices [3][2]float64, vertexNames [3]string) {
+	t.Helper()
+
+	// Specificity: #id red rule first, element blue rule second.
+	// Red must win on exactly the styled vertices, blue nowhere.
+	spec, _ := svgGeomRasterizeRules(t,
+		"#p{"+testCase.name+":url(#dotr)} path{"+testCase.name+":url(#dotb)}", body)
+
+	for i, v := range vertices {
+		red := svgSheet101aCountNear(spec, v[0], v[1], svgGeomIsRed)
+		blue := svgSheet101aCountNear(spec, v[0], v[1], svgGeomIsBlue)
+
+		if testCase.styledRed[i] && red == 0 {
+			t.Errorf("%s specificity at %s: 0 red px, want #id rule to beat later element rule", testCase.name, vertexNames[i])
+		}
+
+		if !testCase.styledRed[i] && red != 0 {
+			t.Errorf("%s specificity at %s: %d red px, want 0", testCase.name, vertexNames[i], red)
+		}
+
+		if blue != 0 {
+			t.Errorf("%s specificity at %s: %d blue px, want 0 (later element rule must lose)", testCase.name,
+				vertexNames[i], blue)
+		}
+	}
+
+	// Malformed alone keeps the no-marker control.
+	bogusAlone, _ := svgGeomRasterizeRules(t,
+		"path{"+testCase.name+":bogus}", body)
+
+	for i, v := range vertices {
+		if got := svgSheet101aCountNear(bogusAlone, v[0], v[1], svgGeomIsRed); got != 0 {
+			t.Errorf("%s malformed alone at %s: %d red px, want 0 (control kept)", testCase.name, vertexNames[i], got)
+		}
+	}
+
+	svgSheet101aCheckMarkerBogusAfter(t, testCase, body, vertices, vertexNames)
 }
 
 func TestPrintSVGStylesheetCases101aMarkers(t *testing.T) {
@@ -271,91 +414,11 @@ func TestPrintSVGStylesheetCases101aMarkers(t *testing.T) {
 	vertices := [3][2]float64{{0.08, 0.75}, {0.50, 0.25}, {0.92, 0.75}}
 	vertexNames := [3]string{"start", "mid", "end"}
 
-	for _, testCase := range []struct {
-		name      string // CSS property under test
-		styledRed [3]bool
-	}{
+	for _, testCase := range []svgSheet101aMarkerCase{
 		{"marker", [3]bool{true, true, true}},
 		{"marker-end", [3]bool{false, false, true}},
 		{"marker-mid", [3]bool{false, true, false}},
 	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			const shape = `<path id="p" d="M8 45 L50 15 L92 45" fill="none" stroke="#000000" stroke-width="2"/>`
-			body := svgGeomSVG(svgGeomMarkerDefs + shape)
-
-			control, _ := svgGeomRasterizeRules(t, "", body)
-			styled, _ := svgGeomRasterizeRules(t,
-				"path{"+testCase.name+":url(#dotr)}", body)
-
-			for i, v := range vertices {
-				gotControl := svgSheet101aCountNear(control, v[0], v[1], svgGeomIsRed)
-				gotStyled := svgSheet101aCountNear(styled, v[0], v[1], svgGeomIsRed)
-
-				t.Logf("%s vertex %s control redpx=%d stylesheet redpx=%d (raster %dx%d)",
-					testCase.name, vertexNames[i], gotControl, gotStyled, control.w, control.h)
-
-				if gotControl != 0 {
-					t.Errorf("%s control at %s: %d red px, want 0", testCase.name, vertexNames[i], gotControl)
-				}
-
-				if testCase.styledRed[i] && gotStyled == 0 {
-					t.Errorf("%s stylesheet at %s: 0 red px, want marker dot painted", testCase.name, vertexNames[i])
-				}
-
-				if !testCase.styledRed[i] && gotStyled != 0 {
-					t.Errorf("%s stylesheet at %s: %d red px, want 0 (no marker on this vertex)", testCase.name, vertexNames[i], gotStyled)
-				}
-			}
-
-			// Specificity: #id red rule first, element blue rule second.
-			// Red must win on exactly the styled vertices, blue nowhere.
-			spec, _ := svgGeomRasterizeRules(t,
-				"#p{"+testCase.name+":url(#dotr)} path{"+testCase.name+":url(#dotb)}", body)
-
-			for i, v := range vertices {
-				red := svgSheet101aCountNear(spec, v[0], v[1], svgGeomIsRed)
-				blue := svgSheet101aCountNear(spec, v[0], v[1], svgGeomIsBlue)
-
-				if testCase.styledRed[i] && red == 0 {
-					t.Errorf("%s specificity at %s: 0 red px, want #id rule to beat later element rule", testCase.name, vertexNames[i])
-				}
-
-				if !testCase.styledRed[i] && red != 0 {
-					t.Errorf("%s specificity at %s: %d red px, want 0", testCase.name, vertexNames[i], red)
-				}
-
-				if blue != 0 {
-					t.Errorf("%s specificity at %s: %d blue px, want 0 (later element rule must lose)", testCase.name, vertexNames[i], blue)
-				}
-			}
-
-			// Malformed alone keeps the no-marker control.
-			bogusAlone, _ := svgGeomRasterizeRules(t,
-				"path{"+testCase.name+":bogus}", body)
-
-			for i, v := range vertices {
-				if got := svgSheet101aCountNear(bogusAlone, v[0], v[1], svgGeomIsRed); got != 0 {
-					t.Errorf("%s malformed alone at %s: %d red px, want 0 (control kept)", testCase.name, vertexNames[i], got)
-				}
-			}
-
-			// Malformed after a valid declaration keeps the valid marker.
-			bogusAfter, _ := svgGeomRasterizeRules(t,
-				"path{"+testCase.name+":url(#dotr);"+testCase.name+":bogus}", body)
-
-			for i, v := range vertices {
-				got := svgSheet101aCountNear(bogusAfter, v[0], v[1], svgGeomIsRed)
-
-				if testCase.styledRed[i] && got == 0 {
-					t.Errorf("%s malformed after valid at %s: 0 red px, want valid marker kept", testCase.name, vertexNames[i])
-				}
-
-				if !testCase.styledRed[i] && got != 0 {
-					t.Errorf("%s malformed after valid at %s: %d red px, want 0", testCase.name, vertexNames[i], got)
-				}
-			}
-		})
+		svgSheet101aCheckMarkerCase(t, testCase, vertices, vertexNames)
 	}
 }

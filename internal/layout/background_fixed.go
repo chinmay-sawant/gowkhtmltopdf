@@ -5,6 +5,14 @@ import (
 	"strings"
 )
 
+const (
+	backgroundAttachmentLocal = "local"
+)
+
+const (
+	fixedOpSlackCount = 16
+)
+
 // Bounded model for background-attachment: fixed in this paginated engine
 // (row 100.1.2, reversing the earlier fixed-paints-as-scroll decision):
 //
@@ -74,7 +82,7 @@ func (op *Op) setBgFixed(info *bgFixedInfo) {
 func bgAttachmentForLayer(value string, layerIndex int) string {
 	parts := splitCommaLayers(value)
 	if len(parts) == 0 {
-		return "scroll"
+		return overflowScroll
 	}
 
 	if layerIndex < 0 {
@@ -82,10 +90,10 @@ func bgAttachmentForLayer(value string, layerIndex int) string {
 	}
 
 	switch strings.ToLower(strings.TrimSpace(parts[layerIndex%len(parts)])) {
-	case "fixed", "local":
+	case fieldSizingFixed, backgroundAttachmentLocal:
 		return strings.ToLower(strings.TrimSpace(parts[layerIndex%len(parts)]))
 	default:
-		return "scroll"
+		return overflowScroll
 	}
 }
 
@@ -93,20 +101,20 @@ func bgAttachmentForLayer(value string, layerIndex int) string {
 // coordinates, of the page holding posY. ok is false when the layout page
 // geometry is unknown (Options Height unset), in which case fixed layers
 // keep scroll behavior.
-func fixedPageOrigin(e *engine, posY float64) (x, y, w, h, pageStart float64, ok bool) {
+func fixedPageOrigin(e *engine, posY float64) (float64, float64, float64, float64, bool) {
 	pageW, pageH := e.opts.Width, e.opts.Height
 	if pageW <= 0 || pageH <= 0 {
-		return 0, 0, 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
 
 	page, bounded := checkedFlowPageOfY(posY, pageH)
 	if !bounded {
-		return 0, 0, 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
 
-	pageStart = float64(page) * pageH
+	pageStart := float64(page) * pageH
 
-	return 0, pageStart, pageW, pageH, pageStart, true
+	return pageStart, pageW, pageH, pageStart, true
 }
 
 func intersectClipRects(a, b clipRect) clipRect {
@@ -121,6 +129,8 @@ func intersectClipRects(a, b clipRect) clipRect {
 // appendFixedTemplate emits the single template op for one fixed layer.
 // destX and destY are document coordinates on the anchor page (the page
 // holding the element top at layout time); pageStart is that page top.
+//
+//nolint:cyclop // appendFixedTemplate keeps its decision branches together
 func appendFixedTemplate(
 	dst []Op, baseOp Op, clip clipRect,
 	destX, destY, destW, destH, pageStart, pageW, pageH float64,
@@ -151,6 +161,7 @@ func appendFixedTemplate(
 		template.X, template.Y = frag.x, frag.y
 		template.W = math.Min(1, frag.w)
 		template.H = math.Min(1, frag.h)
+
 		if template.W <= clipPointTolerance {
 			template.W = frag.w
 		}
@@ -178,6 +189,8 @@ func appendFixedTemplate(
 // clip box recovered from the template position is final, and before page
 // buckets are rebuilt. Clones keep the template op ID, like split
 // fragments, and box op ranges are remapped over the rewritten slice.
+//
+//nolint:cyclop // expandFixedBackgroundLayers keeps its decision branches together
 func expandFixedBackgroundLayers(res *Result, contentH float64) {
 	if res == nil || contentH <= 0 {
 		return
@@ -198,7 +211,7 @@ func expandFixedBackgroundLayers(res *Result, contentH float64) {
 	}
 
 	spans := make([]opSpan, len(res.Ops))
-	out := make([]Op, 0, len(res.Ops)+16)
+	out := make([]Op, 0, len(res.Ops)+fixedOpSlackCount)
 
 	for idx := range res.Ops {
 		paintOp := res.Ops[idx]
@@ -233,13 +246,13 @@ func appendFixedPageClones(dst []Op, template Op, info *bgFixedInfo, contentH fl
 		return dst
 	}
 
-	firstPage, ok := checkedFlowPageOfY(clipDoc.y+layoutCoordEpsilon, contentH)
-	if !ok {
+	firstPage, bounded := checkedFlowPageOfY(clipDoc.y+layoutCoordEpsilon, contentH)
+	if !bounded {
 		return append(dst, template)
 	}
 
-	lastPage, ok := checkedFlowPageOfY(clipDoc.y+clipDoc.h-layoutCoordEpsilon, contentH)
-	if !ok || lastPage < firstPage {
+	lastPage, bounded := checkedFlowPageOfY(clipDoc.y+clipDoc.h-layoutCoordEpsilon, contentH)
+	if !bounded || lastPage < firstPage {
 		lastPage = firstPage
 	}
 
@@ -250,6 +263,7 @@ func appendFixedPageClones(dst []Op, template Op, info *bgFixedInfo, contentH fl
 	for page := firstPage; page <= lastPage; page++ {
 		pageTop := float64(page) * contentH
 		frag := intersectClipRects(clipDoc, clipRect{x: clipDoc.x, y: pageTop, w: clipDoc.w, h: contentH})
+
 		if frag.w <= 0 || frag.h <= 0 {
 			continue
 		}

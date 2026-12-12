@@ -6,6 +6,11 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 )
 
+const (
+	stepCenterFraction = 0.5
+	stepHalfDivisor    = 2
+)
+
 // Bounded consumers for the block-step family (98.6.1 to 98.6.5),
 // line-grid and line-snap (98.6.10, 98.6.14), plus the SVG bake reader
 // for text-rendering (98.7.17). Storage and grammars already live in
@@ -76,9 +81,15 @@ const blockStepEpsilon = 1e-9
 // border box is unchanged and before/after flow through margins.
 // ok is false when no adjustment applies (no size, none, zero size,
 // or the height already sits on a step multiple).
+//
+//nolint:cyclop // blockStepPlan keeps its decision branches together
 func (e *engine) blockStepPlan(
 	style *ResolvedStyle, boxH, outer, chrome float64,
-) (before, after, growth float64, inside, ok bool) {
+) (float64, float64, float64, bool, bool) {
+	var before, after, growth float64
+
+	var inside bool
+
 	if style == nil || outer < 0 {
 		return 0, 0, 0, false, false
 	}
@@ -100,16 +111,17 @@ func (e *engine) blockStepPlan(
 
 	rounded := blockStepRounded(outer, step, draftPropValue(style, draftBlockStepRoundKey))
 	delta := rounded - outer
+
 	if math.Abs(delta) < blockStepEpsilon {
 		return 0, 0, 0, false, false
 	}
 
 	insert := draftPropValue(style, draftBlockStepInsertKey)
 	if insert == "" {
-		insert = "margin-box"
+		insert = shapeBoxMargin
 	}
 
-	inside = insert != "margin-box"
+	inside = insert != shapeBoxMargin
 
 	align := blockStepAlignValue(style, insert)
 	before = delta * align
@@ -145,7 +157,7 @@ func blockStepRounded(outer, step float64, round string) float64 {
 	case "down":
 		return math.Floor(ratio+blockStepEpsilon) * step
 	case "nearest":
-		return math.Floor(ratio+0.5+blockStepEpsilon) * step
+		return math.Floor(ratio+stepCenterFraction+blockStepEpsilon) * step
 	default: // up and the initial value
 		return math.Ceil(ratio-blockStepEpsilon) * step
 	}
@@ -158,26 +170,26 @@ func blockStepRounded(outer, step float64, round string) float64 {
 // css-rhythm-1 section 2.3 and falls back to center.
 func blockStepAlignValue(style *ResolvedStyle, insert string) float64 {
 	switch draftPropValue(style, draftBlockStepAlignKey) {
-	case "start":
+	case RubyAlignStart:
 		return 0
-	case "end":
+	case namedFlowKeywordEnd:
 		return 1
 	case "center":
-		return 0.5
+		return stepCenterFraction
 	}
 
-	if insert == "margin-box" {
+	if insert == shapeBoxMargin {
 		switch style.AlignSelf {
-		case "start", flexStartKeyword:
+		case RubyAlignStart, flexStartKeyword:
 			return 0
-		case "end", "flex-end":
+		case namedFlowKeywordEnd, "flex-end":
 			return 1
 		case "center":
-			return 0.5
+			return stepCenterFraction
 		}
 	}
 
-	return 0.5
+	return stepCenterFraction
 }
 
 // lineGridSnapShift returns the downward shift that puts a direct
@@ -185,6 +197,8 @@ func blockStepAlignValue(style *ResolvedStyle, insert string) float64 {
 // with line-grid:create. parentTop is the parent border-box top in
 // layout units. Zero means no snap: wrong snap value, no creator
 // parent, no pitch, or the baseline already sits on a grid line.
+//
+//nolint:cyclop // lineGridSnapShift keeps its decision branches together
 func (e *engine) lineGridSnapShift(
 	child *html.Node, childStyle *ResolvedStyle, firstBaseline, parentTop float64,
 ) float64 {
@@ -192,7 +206,7 @@ func (e *engine) lineGridSnapShift(
 		return 0
 	}
 
-	if draftPropValue(childStyle, draftLineSnapKey) != "baseline" {
+	if draftPropValue(childStyle, draftLineSnapKey) != namedFlowKeywordBaseline {
 		return 0
 	}
 
@@ -216,7 +230,8 @@ func (e *engine) lineGridSnapShift(
 		e.scalePt(parentStyle.PaddingTop)
 
 	ascent, descent := e.inlineFontMetrics("x", parentStyle)
-	extra := (pitch - ascent - descent) / 2
+	extra := (pitch - ascent - descent) / stepHalfDivisor
+
 	if extra < 0 {
 		extra = 0
 	}
@@ -224,6 +239,7 @@ func (e *engine) lineGridSnapShift(
 	gridBase := contentTop + ascent + extra
 	rel := firstBaseline - gridBase
 	shift := math.Ceil(rel/pitch-blockStepEpsilon)*pitch - rel
+
 	if shift < blockStepEpsilon {
 		return 0
 	}
@@ -238,14 +254,16 @@ func (e *engine) lineGridSnapShift(
 // geometry) shifts. Chrome spliced immediately into the op range
 // (sticky or fixed boxes) shifts with the content; that rare path is
 // a stated limit of this bounded consumer.
-func (e *engine) shiftBoxContentOnly(boxNode *box, dy float64) {
-	if dy == 0 || boxNode == nil {
+//
+//nolint:cyclop // shiftBoxContentOnly keeps its decision branches together
+func (e *engine) shiftBoxContentOnly(boxNode *box, deltaY float64) {
+	if deltaY == 0 || boxNode == nil {
 		return
 	}
 
 	if boxNode.opEnd >= boxNode.opStart {
 		for k := boxNode.opStart; k <= boxNode.opEnd && k < len(e.ops); k++ {
-			shiftOpY(&e.ops[k], dy)
+			shiftOpY(&e.ops[k], deltaY)
 		}
 	}
 
@@ -258,16 +276,16 @@ func (e *engine) shiftBoxContentOnly(boxNode *box, dy float64) {
 		}
 
 		for j := range e.deferredChrome[idx].ops {
-			shiftOpY(&e.deferredChrome[idx].ops[j], dy)
+			shiftOpY(&e.deferredChrome[idx].ops[j], deltaY)
 		}
 	}
 
 	for _, child := range boxNode.children {
-		shiftBoxGeometry(child, 0, dy)
+		shiftBoxGeometry(child, 0, deltaY)
 	}
 
 	if boxNode.firstBaseline > 0 {
-		boxNode.firstBaseline += dy
+		boxNode.firstBaseline += deltaY
 	}
 }
 

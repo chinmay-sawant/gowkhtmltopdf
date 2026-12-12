@@ -6,6 +6,28 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	backgroundPositionXProp = "background-position-x"
+	backgroundRepeatProp    = "background-repeat"
+)
+
+const (
+	backgroundPositionYProp     = "background-position-y"
+	backgroundPositionBlockProp = "background-position-block"
+	backgroundRepeatXProp       = "background-repeat-x"
+	backgroundRepeatInlineProp  = "background-repeat-inline"
+)
+
+const (
+	backgroundColorProp          = "background-color"
+	backgroundImageProp          = "background-image"
+	backgroundAttachmentProp     = "background-attachment"
+	backgroundPositionProp       = "background-position"
+	backgroundPositionInlineProp = "background-position-inline"
+	backgroundRepeatYProp        = "background-repeat-y"
+	backgroundRepeatBlockProp    = "background-repeat-block"
+)
+
 const backgroundClipProperty = "background-clip"
 
 // Reject malformed literal declarations before they displace an earlier
@@ -41,6 +63,8 @@ func validBackgroundBox(prop, value string) bool {
 // validBackgroundCascadeValue rejects malformed background longhand
 // declarations before the cascade picks a winner. Accepted sets mirror
 // the appliers in style_properties.go and background_repeat.go.
+//
+//nolint:cyclop // validBackgroundCascadeValue keeps its decision branches together
 func validBackgroundCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -52,11 +76,11 @@ func validBackgroundCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "background-color":
+	case backgroundColorProp:
 		_, ok := parseUsedColor(value, [3]float64{})
 
 		return ok
-	case "background-image":
+	case backgroundImageProp:
 		for _, layer := range splitCommaLayers(val) {
 			if !hasBackgroundImage(strings.TrimSpace(layer)) {
 				return false
@@ -72,13 +96,13 @@ func validBackgroundCascadeValue(prop, value string) bool {
 		}
 
 		return true
-	case "background-attachment":
-		return val == "scroll" || val == "local" || val == "fixed"
-	case "background-position", "background-position-x", "background-position-y",
-		"background-position-block", "background-position-inline":
+	case backgroundAttachmentProp:
+		return val == overflowScroll || val == backgroundAttachmentLocal || val == fieldSizingFixed
+	case backgroundPositionProp, backgroundPositionXProp, backgroundPositionYProp,
+		backgroundPositionBlockProp, backgroundPositionInlineProp:
 		return validBackgroundPositionValue(val)
-	case "background-repeat", "background-repeat-x", "background-repeat-y",
-		"background-repeat-block", "background-repeat-inline":
+	case backgroundRepeatProp, backgroundRepeatXProp, backgroundRepeatYProp,
+		backgroundRepeatBlockProp, backgroundRepeatInlineProp:
 		return validBackgroundRepeatValue(prop, val)
 	default:
 		return true
@@ -108,7 +132,8 @@ func validBackgroundPositionValue(val string) bool {
 func validBackgroundRepeatValue(prop, val string) bool {
 	tokens := strings.Fields(val)
 	maxTokens := 2
-	if prop != "background-repeat" {
+
+	if prop != backgroundRepeatProp {
 		maxTokens = 1
 	}
 
@@ -120,7 +145,7 @@ func validBackgroundRepeatValue(prop, val string) bool {
 		switch tok {
 		case backgroundRepeatRepeat, backgroundRepeatNoRepeat, "space", borderRepeatRound:
 		case "repeat-x", "repeat-y", "repeat-block", "repeat-inline":
-			if prop != "background-repeat" || len(tokens) != 1 {
+			if prop != backgroundRepeatProp || len(tokens) != 1 {
 				return false
 			}
 		default:

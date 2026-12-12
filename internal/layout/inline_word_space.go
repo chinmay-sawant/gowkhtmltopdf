@@ -16,6 +16,10 @@ import (
 )
 
 const (
+	wordSpaceTransformProp = "word-space-transform"
+)
+
+const (
 	wordSpaceTransformNone        = "none"
 	wordSpaceTransformSpace       = "space"
 	wordSpaceTransformIdeographic = "ideographic-space"
@@ -36,7 +40,7 @@ func applyWordSpaceTransformProps(
 	style *ResolvedStyle, prop, value string, _ float64, _ *styleContext,
 	parent *ResolvedStyle, hasParent bool,
 ) bool {
-	if prop != "word-space-transform" {
+	if prop != wordSpaceTransformProp {
 		return false
 	}
 
@@ -68,7 +72,7 @@ func resolveWordSpaceTransform(value string, parent *ResolvedStyle, hasParent bo
 		return used, true
 	}
 
-	if strings.EqualFold(strings.TrimSpace(value), "revert-layer") {
+	if strings.EqualFold(strings.TrimSpace(value), resetRevertLayer) {
 		return wordSpaceTransformNone, true
 	}
 

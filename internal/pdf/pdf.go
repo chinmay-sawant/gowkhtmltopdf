@@ -1070,9 +1070,7 @@ func (d *Document) finalizeForms() error {
 
 	d.pendingForms = nil
 
-	if err := d.finalizeSoftMasks(); err != nil {
-		return fmt.Errorf("pdf: soft mask forms: %w", err)
-	}
+	d.finalizeSoftMasks()
 
 	return nil
 }
@@ -1509,6 +1507,7 @@ func buildOutlineItems(parent *Outline, parentRef objRef, doc *Document) error {
 			first := child.Children[0].refStr
 			last := child.Children[len(child.Children)-1].refStr
 			count := countChildren(child)
+
 			if child.Closed {
 				count = -count
 			}

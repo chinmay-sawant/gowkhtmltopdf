@@ -15,12 +15,13 @@ import (
 
 const borderSideTol = 0.1
 
-var (
-	borderRed    = [3]float64{1, 0, 0}
-	borderGreen  = [3]float64{0, 1, 0}
-	borderBlue   = [3]float64{0, 0, 1}
-	borderYellow = [3]float64{1, 1, 0}
-)
+func borderRed() [3]float64 { return [3]float64{1, 0, 0} }
+
+func borderGreen() [3]float64 { return [3]float64{0, 1, 0} }
+
+func borderBlue() [3]float64 { return [3]float64{0, 0, 1} }
+
+func borderYellow() [3]float64 { return [3]float64{1, 1, 0} }
 
 func borderSideOps(t *testing.T, decl string) *pdf.PageOps {
 	t.Helper()
@@ -47,8 +48,10 @@ func borderSideColorNear(got, want [3]float64) bool {
 
 // borderSideBoxes returns the div border-box fill and the span content
 // fill. Offsets between them are the layout border widths (padding is 0).
-func borderSideBoxes(t *testing.T, ops *pdf.PageOps) (div, span pdf.FillRect) {
+func borderSideBoxes(t *testing.T, ops *pdf.PageOps) (pdf.FillRect, pdf.FillRect) {
 	t.Helper()
+
+	var div, span pdf.FillRect
 
 	var divs, spans int
 
@@ -56,7 +59,7 @@ func borderSideBoxes(t *testing.T, ops *pdf.PageOps) (div, span pdf.FillRect) {
 		switch {
 		case borderSideColorNear(fill.Color, [3]float64{1, 1, 1}):
 			div, divs = fill, divs+1
-		case borderSideColorNear(fill.Color, borderGreen):
+		case borderSideColorNear(fill.Color, borderGreen()):
 			span, spans = fill, spans+1
 		}
 	}
@@ -106,27 +109,31 @@ func borderSideSegments(ops *pdf.PageOps, div pdf.FillRect, side string) []pdf.S
 		horizontal := math.Abs(seg.Y1-seg.Y2) <= 0.01
 		vertical := math.Abs(seg.X1-seg.X2) <= 0.01
 
-		switch side {
-		case "top":
-			if horizontal && math.Abs(seg.Y1-top) <= 6.5 {
-				out = append(out, seg)
-			}
-		case "bottom":
-			if horizontal && math.Abs(seg.Y1-bottom) <= 6.5 {
-				out = append(out, seg)
-			}
-		case "left":
-			if vertical && math.Abs(seg.X1-left) <= 6.5 {
-				out = append(out, seg)
-			}
-		case "right":
-			if vertical && math.Abs(seg.X1-right) <= 6.5 {
-				out = append(out, seg)
-			}
+		if borderSideSegmentOnSide(seg, side, horizontal, vertical, top, bottom, left, right) {
+			out = append(out, seg)
 		}
 	}
 
 	return out
+}
+
+// borderSideSegmentOnSide reports whether seg lies on the named
+// edge band of the div box.
+func borderSideSegmentOnSide(
+	seg pdf.StrokeSegment, side string, horizontal, vertical bool, top, bottom, left, right float64,
+) bool {
+	switch side {
+	case "top":
+		return horizontal && math.Abs(seg.Y1-top) <= 6.5
+	case "bottom":
+		return horizontal && math.Abs(seg.Y1-bottom) <= 6.5
+	case "left":
+		return vertical && math.Abs(seg.X1-left) <= 6.5
+	case "right":
+		return vertical && math.Abs(seg.X1-right) <= 6.5
+	}
+
+	return false
 }
 
 func borderSideRequire(t *testing.T, label string, ops *pdf.PageOps, div pdf.FillRect,
@@ -186,41 +193,10 @@ func borderSideDotFills(ops *pdf.PageOps, color [3]float64) []pdf.FillRect {
 	return out
 }
 
-func TestPrintBorderSideShorthand(t *testing.T) {
-	t.Parallel()
-
-	t.Run("border", func(t *testing.T) {
-		t.Parallel()
-
-		control := borderSideOps(t, "")
-		cDiv, cSpan := borderSideBoxes(t, control)
-		borderSideCheckOffsets(t, "control", borderSideOffsets(cDiv, cSpan), [4]float64{})
-
-		if len(control.Strokes) != 0 {
-			t.Fatalf("control strokes %v, want none", control.Strokes)
-		}
-
-		got := borderSideOps(t, "border:3pt solid #ff0000")
-		div, span := borderSideBoxes(t, got)
-		borderSideCheckOffsets(t, "border", borderSideOffsets(div, span), [4]float64{3, 3, 3, 3})
-
-		if len(got.Strokes) != 4 {
-			t.Fatalf("border strokes %v, want 4 segments", got.Strokes)
-		}
-
-		for _, side := range []string{"top", "right", "bottom", "left"} {
-			segs := borderSideRequire(t, "border", got, div, side, 3, borderRed)
-			if len(segs) != 1 {
-				t.Fatalf("border %s: %d segments, want 1", side, len(segs))
-			}
-		}
-
-		top := borderSideSegments(got, div, "top")[0]
-		if !borderSideNear(top.Y1, div.Y+div.H) || !borderSideNear(math.Min(top.X1, top.X2), div.X) ||
-			!borderSideNear(math.Max(top.X1, top.X2), div.X+div.W) {
-			t.Errorf("border top segment %+v, want full top edge", top)
-		}
-	})
+// borderSideCheckOverrideOrder pins later shorthand/longhand
+// winning per side.
+func borderSideCheckOverrideOrder(t *testing.T) {
+	t.Helper()
 
 	t.Run("border-side-override-order", func(t *testing.T) {
 		t.Parallel()
@@ -228,13 +204,13 @@ func TestPrintBorderSideShorthand(t *testing.T) {
 		later := borderSideOps(t, "border:3pt solid #ff0000;border-top:5pt solid #0000ff")
 		div, span := borderSideBoxes(t, later)
 		borderSideCheckOffsets(t, "later side", borderSideOffsets(div, span), [4]float64{5, 3, 3, 3})
-		borderSideRequire(t, "later side top", later, div, "top", 5, borderBlue)
-		borderSideRequire(t, "later side bottom", later, div, "bottom", 3, borderRed)
+		borderSideRequire(t, "later side top", later, div, "top", 5, borderBlue())
+		borderSideRequire(t, "later side bottom", later, div, "bottom", 3, borderRed())
 
 		earlier := borderSideOps(t, "border-top:5pt solid #0000ff;border:3pt solid #ff0000")
 		eDiv, eSpan := borderSideBoxes(t, earlier)
 		borderSideCheckOffsets(t, "later border", borderSideOffsets(eDiv, eSpan), [4]float64{3, 3, 3, 3})
-		borderSideRequire(t, "later border top", earlier, eDiv, "top", 3, borderRed)
+		borderSideRequire(t, "later border top", earlier, eDiv, "top", 3, borderRed())
 	})
 
 	for _, tc := range []struct {
@@ -263,7 +239,7 @@ func TestPrintBorderSideShorthand(t *testing.T) {
 				t.Fatalf("%s: strokes %v, want 1", tc.decl, got.Strokes)
 			}
 
-			segs := borderSideRequire(t, tc.decl, got, div, tc.side, 4, borderRed)
+			segs := borderSideRequire(t, tc.decl, got, div, tc.side, 4, borderRed())
 			horizontal, at := tc.center(div)
 
 			coord := segs[0].Y1
@@ -276,26 +252,87 @@ func TestPrintBorderSideShorthand(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPrintBorderSideShorthand(t *testing.T) {
+	t.Parallel()
+
+	t.Run("border", func(t *testing.T) {
+		t.Parallel()
+
+		control := borderSideOps(t, "")
+		cDiv, cSpan := borderSideBoxes(t, control)
+		borderSideCheckOffsets(t, "control", borderSideOffsets(cDiv, cSpan), [4]float64{})
+
+		if len(control.Strokes) != 0 {
+			t.Fatalf("control strokes %v, want none", control.Strokes)
+		}
+
+		got := borderSideOps(t, "border:3pt solid #ff0000")
+		div, span := borderSideBoxes(t, got)
+		borderSideCheckOffsets(t, "border", borderSideOffsets(div, span), [4]float64{3, 3, 3, 3})
+
+		if len(got.Strokes) != 4 {
+			t.Fatalf("border strokes %v, want 4 segments", got.Strokes)
+		}
+
+		for _, side := range []string{"top", "right", "bottom", "left"} {
+			segs := borderSideRequire(t, "border", got, div, side, 3, borderRed())
+			if len(segs) != 1 {
+				t.Fatalf("border %s: %d segments, want 1", side, len(segs))
+			}
+		}
+
+		top := borderSideSegments(got, div, "top")[0]
+		if !borderSideNear(top.Y1, div.Y+div.H) || !borderSideNear(math.Min(top.X1, top.X2), div.X) ||
+			!borderSideNear(math.Max(top.X1, top.X2), div.X+div.W) {
+			t.Errorf("border top segment %+v, want full top edge", top)
+		}
+	})
+
+	borderSideCheckOverrideOrder(t)
+
+	borderSideCheckUnequalSides(t)
+}
+
+// borderSideCheckUnequalSides pins unequal side widths and
+// the dashed/dotted segment counts.
+// borderSideCheckUnequalLeftDots pins the dotted left fills
+// as width-4 squares on the left edge.
+func borderSideCheckUnequalLeftDots(t *testing.T, left []pdf.FillRect, div pdf.FillRect) {
+	t.Helper()
+
+	for _, fill := range left {
+		if !borderSideNear(fill.X, div.X) || !borderSideNear(fill.W, 4) ||
+			fill.Y < div.Y-0.1 || fill.Y+fill.H > div.Y+div.H+0.1 {
+			t.Errorf("unequal left dot fill %+v, want width-4 square on left edge", fill)
+		}
+	}
+}
+
+func borderSideCheckUnequalSides(t *testing.T) {
+	t.Helper()
 
 	t.Run("unequal-sides", func(t *testing.T) {
 		t.Parallel()
 
 		decl := "border-top:2pt solid #ff0000;border-right:3pt dashed #00ff00;" +
 			"border-bottom:5pt solid #0000ff;border-left:4pt dotted #ffff00"
+
 		got := borderSideOps(t, decl)
 		div, span := borderSideBoxes(t, got)
 		borderSideCheckOffsets(t, "unequal", borderSideOffsets(div, span), [4]float64{2, 3, 5, 4})
 
-		if segs := borderSideRequire(t, "unequal top", got, div, "top", 2, borderRed); len(segs) != 1 {
+		if segs := borderSideRequire(t, "unequal top", got, div, "top", 2, borderRed()); len(segs) != 1 {
 			t.Errorf("unequal top: %d segments, want 1 solid", len(segs))
 		}
 
-		if segs := borderSideRequire(t, "unequal bottom", got, div, "bottom", 5, borderBlue); len(segs) != 1 {
+		if segs := borderSideRequire(t, "unequal bottom", got, div, "bottom", 5, borderBlue()); len(segs) != 1 {
 			t.Errorf("unequal bottom: %d segments, want 1 solid", len(segs))
 		}
 
-		right := borderSideRequire(t, "unequal right", got, div, "right", 3, borderGreen)
-		left := borderSideDotFills(got, borderYellow)
+		right := borderSideRequire(t, "unequal right", got, div, "right", 3, borderGreen())
+		left := borderSideDotFills(got, borderYellow())
 
 		for _, seg := range right {
 			if !borderSideNear(seg.X1, right[0].X1) {
@@ -303,12 +340,7 @@ func TestPrintBorderSideShorthand(t *testing.T) {
 			}
 		}
 
-		for _, fill := range left {
-			if !borderSideNear(fill.X, div.X) || !borderSideNear(fill.W, 4) ||
-				fill.Y < div.Y-0.1 || fill.Y+fill.H > div.Y+div.H+0.1 {
-				t.Errorf("unequal left dot fill %+v, want width-4 square on left edge", fill)
-			}
-		}
+		borderSideCheckUnequalLeftDots(t, left, div)
 
 		if len(right) < 2 || len(left) <= len(right) {
 			t.Errorf("unequal: dashed right %d segments, dotted left %d fills, want dotted more", len(right), len(left))
@@ -316,89 +348,108 @@ func TestPrintBorderSideShorthand(t *testing.T) {
 	})
 }
 
+// borderSideLonghandCheckWidthColor pins the width and color
+// longhands for one side.
+func borderSideLonghandCheckWidthColor(t *testing.T, side string) {
+	t.Helper()
+
+	prop := "border-" + side
+
+	t.Run(side+"-width", func(t *testing.T) {
+		t.Parallel()
+
+		base := prop + "-style:solid;" + prop + "-color:#ff0000;"
+		control := borderSideOps(t, base+prop+"-width:1pt")
+		cDiv, cSpan := borderSideBoxes(t, control)
+		borderSideRequire(t, "control", control, cDiv, side, 1, borderRed())
+
+		got := borderSideOps(t, base+prop+"-width:4pt")
+		div, span := borderSideBoxes(t, got)
+		borderSideRequire(t, side+"-width", got, div, side, 4, borderRed())
+
+		wantC, wantG := [4]float64{}, [4]float64{}
+		idx := map[string]int{"top": 0, "right": 1, "bottom": 2, "left": 3}[side]
+		wantC[idx], wantG[idx] = 1, 4
+		borderSideCheckOffsets(t, "control", borderSideOffsets(cDiv, cSpan), wantC)
+		borderSideCheckOffsets(t, side+"-width", borderSideOffsets(div, span), wantG)
+	})
+
+	t.Run(side+"-color", func(t *testing.T) {
+		t.Parallel()
+
+		base := prop + "-style:solid;" + prop + "-width:3pt;"
+		control := borderSideOps(t, base+prop+"-color:#ff0000")
+		cDiv, cSpan := borderSideBoxes(t, control)
+		borderSideRequire(t, "control", control, cDiv, side, 3, borderRed())
+
+		got := borderSideOps(t, base+prop+"-color:#0000ff")
+		div, span := borderSideBoxes(t, got)
+		borderSideRequire(t, side+"-color", got, div, side, 3, borderBlue())
+
+		if borderSideOffsets(div, span) != borderSideOffsets(cDiv, cSpan) {
+			t.Errorf("%s-color moved content: %v vs %v",
+				side, borderSideOffsets(div, span), borderSideOffsets(cDiv, cSpan))
+		}
+	})
+}
+
+// borderSideLonghandCheckStyle pins the style longhand for one side.
+func borderSideLonghandCheckStyle(t *testing.T, side string) {
+	t.Helper()
+
+	prop := "border-" + side
+
+	t.Run(side+"-style", func(t *testing.T) {
+		t.Parallel()
+
+		base := prop + "-width:3pt;" + prop + "-color:#ff0000;"
+		control := borderSideOps(t, base+prop+"-style:none")
+		cDiv, cSpan := borderSideBoxes(t, control)
+
+		if len(control.Strokes) != 0 {
+			t.Fatalf("%s-style none: strokes %v, want none", side, control.Strokes)
+		}
+
+		got := borderSideOps(t, base+prop+"-style:solid")
+		div, span := borderSideBoxes(t, got)
+
+		if segs := borderSideRequire(t, side+"-style", got, div, side, 3, borderRed()); len(segs) != 1 {
+			t.Fatalf("%s-style solid: %d segments, want 1", side, len(segs))
+		}
+
+		// Used width is 0 for style none, so the solid case moves
+		// content inward by its width on this side only.
+		idx := map[string]int{"top": 0, "right": 1, "bottom": 2, "left": 3}[side]
+		wantNone, wantSolid := [4]float64{}, [4]float64{}
+		wantSolid[idx] = 3
+
+		borderSideCheckOffsets(t, "none", borderSideOffsets(cDiv, cSpan), wantNone)
+		borderSideCheckOffsets(t, "solid", borderSideOffsets(div, span), wantSolid)
+
+		dashed := borderSideOps(t, base+prop+"-style:dashed")
+		dDiv, dSpan := borderSideBoxes(t, dashed)
+
+		if segs := borderSideRequire(t, side+"-style dashed", dashed, dDiv, side, 3, borderRed()); len(segs) < 2 {
+			t.Errorf("%s-style dashed: %d segments, want many", side, len(segs))
+		}
+
+		borderSideCheckOffsets(t, "dashed", borderSideOffsets(dDiv, dSpan), wantSolid)
+	})
+}
+
 func TestPrintBorderSideLonghands(t *testing.T) {
 	t.Parallel()
 
 	for _, side := range []string{"top", "right", "bottom", "left"} {
-		prop := "border-" + side
-
-		t.Run(side+"-width", func(t *testing.T) {
-			t.Parallel()
-
-			base := prop + "-style:solid;" + prop + "-color:#ff0000;"
-			control := borderSideOps(t, base+prop+"-width:1pt")
-			cDiv, cSpan := borderSideBoxes(t, control)
-			borderSideRequire(t, "control", control, cDiv, side, 1, borderRed)
-
-			got := borderSideOps(t, base+prop+"-width:4pt")
-			div, span := borderSideBoxes(t, got)
-			borderSideRequire(t, side+"-width", got, div, side, 4, borderRed)
-
-			wantC, wantG := [4]float64{}, [4]float64{}
-			idx := map[string]int{"top": 0, "right": 1, "bottom": 2, "left": 3}[side]
-			wantC[idx], wantG[idx] = 1, 4
-			borderSideCheckOffsets(t, "control", borderSideOffsets(cDiv, cSpan), wantC)
-			borderSideCheckOffsets(t, side+"-width", borderSideOffsets(div, span), wantG)
-		})
-
-		t.Run(side+"-color", func(t *testing.T) {
-			t.Parallel()
-
-			base := prop + "-style:solid;" + prop + "-width:3pt;"
-			control := borderSideOps(t, base+prop+"-color:#ff0000")
-			cDiv, cSpan := borderSideBoxes(t, control)
-			borderSideRequire(t, "control", control, cDiv, side, 3, borderRed)
-
-			got := borderSideOps(t, base+prop+"-color:#0000ff")
-			div, span := borderSideBoxes(t, got)
-			borderSideRequire(t, side+"-color", got, div, side, 3, borderBlue)
-
-			if borderSideOffsets(div, span) != borderSideOffsets(cDiv, cSpan) {
-				t.Errorf("%s-color moved content: %v vs %v",
-					side, borderSideOffsets(div, span), borderSideOffsets(cDiv, cSpan))
-			}
-		})
-
-		t.Run(side+"-style", func(t *testing.T) {
-			t.Parallel()
-
-			base := prop + "-width:3pt;" + prop + "-color:#ff0000;"
-			control := borderSideOps(t, base+prop+"-style:none")
-			cDiv, cSpan := borderSideBoxes(t, control)
-
-			if len(control.Strokes) != 0 {
-				t.Fatalf("%s-style none: strokes %v, want none", side, control.Strokes)
-			}
-
-			got := borderSideOps(t, base+prop+"-style:solid")
-			div, span := borderSideBoxes(t, got)
-
-			if segs := borderSideRequire(t, side+"-style", got, div, side, 3, borderRed); len(segs) != 1 {
-				t.Fatalf("%s-style solid: %d segments, want 1", side, len(segs))
-			}
-
-			// Used width is 0 for style none, so the solid case moves
-			// content inward by its width on this side only.
-			idx := map[string]int{"top": 0, "right": 1, "bottom": 2, "left": 3}[side]
-			wantNone, wantSolid := [4]float64{}, [4]float64{}
-			wantSolid[idx] = 3
-			borderSideCheckOffsets(t, "none", borderSideOffsets(cDiv, cSpan), wantNone)
-			borderSideCheckOffsets(t, "solid", borderSideOffsets(div, span), wantSolid)
-
-			dashed := borderSideOps(t, base+prop+"-style:dashed")
-			dDiv, dSpan := borderSideBoxes(t, dashed)
-
-			if segs := borderSideRequire(t, side+"-style dashed", dashed, dDiv, side, 3, borderRed); len(segs) < 2 {
-				t.Errorf("%s-style dashed: %d segments, want many", side, len(segs))
-			}
-
-			borderSideCheckOffsets(t, "dashed", borderSideOffsets(dDiv, dSpan), wantSolid)
-		})
+		borderSideLonghandCheckWidthColor(t, side)
+		borderSideLonghandCheckStyle(t, side)
 	}
 }
 
-func TestPrintBorderSideShorthandGroups(t *testing.T) {
-	t.Parallel()
+// borderSideCheckWidthGroup pins the border-width shorthand
+// group and centerline insets.
+func borderSideCheckWidthGroup(t *testing.T) {
+	t.Helper()
 
 	t.Run("border-width", func(t *testing.T) {
 		t.Parallel()
@@ -418,7 +469,7 @@ func TestPrintBorderSideShorthandGroups(t *testing.T) {
 			borderSideCheckOffsets(t, tc.value, borderSideOffsets(div, span), tc.offsets)
 
 			for i, side := range []string{"top", "right", "bottom", "left"} {
-				borderSideRequire(t, tc.value+" "+side, got, div, side, tc.offsets[i], borderRed)
+				borderSideRequire(t, tc.value+" "+side, got, div, side, tc.offsets[i], borderRed())
 			}
 		}
 
@@ -434,6 +485,7 @@ func TestPrintBorderSideShorthandGroups(t *testing.T) {
 		} {
 			seg := borderSideSegments(got, div, side)[0]
 			coord := seg.Y1
+
 			if side == "right" || side == "left" {
 				coord = seg.X1
 			}
@@ -443,6 +495,12 @@ func TestPrintBorderSideShorthandGroups(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestPrintBorderSideShorthandGroups(t *testing.T) {
+	t.Parallel()
+
+	borderSideCheckWidthGroup(t)
 
 	t.Run("border-width-order", func(t *testing.T) {
 		t.Parallel()
@@ -454,45 +512,15 @@ func TestPrintBorderSideShorthandGroups(t *testing.T) {
 		later := borderSideOps(t, base+"border-top-width:5pt;border-width:2pt")
 		div, span := borderSideBoxes(t, later)
 		borderSideCheckOffsets(t, "later shorthand", borderSideOffsets(div, span), [4]float64{2, 2, 2, 2})
-		borderSideRequire(t, "later shorthand top", later, div, "top", 2, borderRed)
+		borderSideRequire(t, "later shorthand top", later, div, "top", 2, borderRed())
 
 		earlier := borderSideOps(t, base+"border-width:2pt;border-top-width:5pt")
 		eDiv, eSpan := borderSideBoxes(t, earlier)
 		borderSideCheckOffsets(t, "later longhand", borderSideOffsets(eDiv, eSpan), [4]float64{5, 2, 2, 2})
-		borderSideRequire(t, "later longhand top", earlier, eDiv, "top", 5, borderRed)
+		borderSideRequire(t, "later longhand top", earlier, eDiv, "top", 5, borderRed())
 	})
 
-	t.Run("border-style", func(t *testing.T) {
-		t.Parallel()
-
-		base := "border-width:3pt;border-color:#ff0000;"
-		got := borderSideOps(t, base+"border-style:solid dashed none dotted")
-		div, span := borderSideBoxes(t, got)
-		borderSideCheckOffsets(t, "border-style", borderSideOffsets(div, span), [4]float64{3, 3, 0, 3})
-
-		if segs := borderSideRequire(t, "top solid", got, div, "top", 3, borderRed); len(segs) != 1 {
-			t.Errorf("border-style top: %d segments, want 1", len(segs))
-		}
-
-		if segs := borderSideRequire(t, "right dashed", got, div, "right", 3, borderRed); len(segs) < 2 {
-			t.Errorf("border-style right: %d segments, want many", len(segs))
-		}
-
-		if segs := borderSideSegments(got, div, "bottom"); len(segs) != 0 {
-			t.Errorf("border-style bottom none: %v, want no segments", segs)
-		}
-
-		dots := borderSideDotFills(got, borderRed)
-		for _, fill := range dots {
-			if !borderSideNear(fill.X, div.X) || !borderSideNear(fill.W, 3) {
-				t.Errorf("border-style left dot fill %+v, want width-3 square on left edge", fill)
-			}
-		}
-
-		if len(dots) < 2 {
-			t.Errorf("border-style left: %d dot fills, want many", len(dots))
-		}
-	})
+	borderSideCheckStyleGroup(t)
 
 	t.Run("border-color", func(t *testing.T) {
 		t.Parallel()
@@ -503,28 +531,86 @@ func TestPrintBorderSideShorthandGroups(t *testing.T) {
 		borderSideCheckOffsets(t, "border-color", borderSideOffsets(div, span), [4]float64{3, 3, 3, 3})
 
 		for side, color := range map[string][3]float64{
-			"top": borderRed, "right": borderGreen, "bottom": borderBlue, "left": borderYellow,
+			"top": borderRed(), "right": borderGreen(), "bottom": borderBlue(), "left": borderYellow(),
 		} {
 			borderSideRequire(t, "border-color "+side, got, div, side, 3, color)
 		}
 
 		two := borderSideOps(t, base+"border-color:#ff0000 #00ff00")
 		tDiv, _ := borderSideBoxes(t, two)
-		borderSideRequire(t, "two-value top", two, tDiv, "top", 3, borderRed)
-		borderSideRequire(t, "two-value right", two, tDiv, "right", 3, borderGreen)
-		borderSideRequire(t, "two-value bottom", two, tDiv, "bottom", 3, borderRed)
-		borderSideRequire(t, "two-value left", two, tDiv, "left", 3, borderGreen)
+		borderSideRequire(t, "two-value top", two, tDiv, "top", 3, borderRed())
+		borderSideRequire(t, "two-value right", two, tDiv, "right", 3, borderGreen())
+		borderSideRequire(t, "two-value bottom", two, tDiv, "bottom", 3, borderRed())
+		borderSideRequire(t, "two-value left", two, tDiv, "left", 3, borderGreen())
 	})
+}
+
+// borderSideCheckStyleGroup pins the border-style shorthand group:
+// solid, dashed, none and dotted sides.
+func borderSideCheckStyleGroup(t *testing.T) {
+	t.Helper()
+
+	t.Run("border-style", func(t *testing.T) {
+		t.Parallel()
+
+		base := "border-width:3pt;border-color:#ff0000;"
+		got := borderSideOps(t, base+"border-style:solid dashed none dotted")
+		div, span := borderSideBoxes(t, got)
+		borderSideCheckOffsets(t, "border-style", borderSideOffsets(div, span), [4]float64{3, 3, 0, 3})
+
+		if segs := borderSideRequire(t, "top solid", got, div, "top", 3, borderRed()); len(segs) != 1 {
+			t.Errorf("border-style top: %d segments, want 1", len(segs))
+		}
+
+		if segs := borderSideRequire(t, "right dashed", got, div, "right", 3, borderRed()); len(segs) < 2 {
+			t.Errorf("border-style right: %d segments, want many", len(segs))
+		}
+
+		if segs := borderSideSegments(got, div, "bottom"); len(segs) != 0 {
+			t.Errorf("border-style bottom none: %v, want no segments", segs)
+		}
+
+		dots := borderSideDotFills(got, borderRed())
+		for _, fill := range dots {
+			if !borderSideNear(fill.X, div.X) || !borderSideNear(fill.W, 3) {
+				t.Errorf("border-style left dot fill %+v, want width-3 square on left edge", fill)
+			}
+		}
+
+		if len(dots) < 2 {
+			t.Errorf("border-style left: %d dot fills, want many", len(dots))
+		}
+	})
+}
+
+// borderSideSegmentEdge classifies a stroke segment against the div
+// border edges: 1 top, 2 bottom, 3 left, 4 right, 0 none.
+func borderSideSegmentEdge(seg pdf.StrokeSegment, horizontal, vertical bool, top, bottom, left, right float64) int {
+	switch {
+	case horizontal && math.Abs(seg.Y1-top) <= 0.6:
+		return 1
+	case horizontal && math.Abs(seg.Y1-bottom) <= 0.6:
+		return 2
+	case vertical && math.Abs(seg.X1-left) <= 0.6:
+		return 3
+	case vertical && math.Abs(seg.X1-right) <= 0.6:
+		return 4
+	}
+
+	return 0
 }
 
 // borderSideRadii measures corner radii from the full rounded stroke:
 // horizontal segments on the top/bottom edges and vertical segments on
 // the left/right edges. Index order is TL, TR, BR, BL.
-func borderSideRadii(ops *pdf.PageOps, div pdf.FillRect) (rx, ry [4]float64) {
+func borderSideRadii(ops *pdf.PageOps, div pdf.FillRect) ([4]float64, [4]float64) {
 	top, bottom := div.Y+div.H, div.Y
 	left, right := div.X, div.X+div.W
 
+	var rx, ry [4]float64
+
 	var topMinX, topMaxX, botMinX, botMaxX float64
+
 	var leftMinY, leftMaxY, rightMinY, rightMaxY float64
 
 	topMinX, botMinX, leftMinY, rightMinY = math.Inf(1), math.Inf(1), math.Inf(1), math.Inf(1)
@@ -541,14 +627,14 @@ func borderSideRadii(ops *pdf.PageOps, div pdf.FillRect) (rx, ry [4]float64) {
 		minX, maxX := math.Min(seg.X1, seg.X2), math.Max(seg.X1, seg.X2)
 		minY, maxY := math.Min(seg.Y1, seg.Y2), math.Max(seg.Y1, seg.Y2)
 
-		switch {
-		case horizontal && math.Abs(seg.Y1-top) <= 0.6:
+		switch borderSideSegmentEdge(seg, horizontal, vertical, top, bottom, left, right) {
+		case 1:
 			topMinX, topMaxX = math.Min(topMinX, minX), math.Max(topMaxX, maxX)
-		case horizontal && math.Abs(seg.Y1-bottom) <= 0.6:
+		case 2:
 			botMinX, botMaxX = math.Min(botMinX, minX), math.Max(botMaxX, maxX)
-		case vertical && math.Abs(seg.X1-left) <= 0.6:
+		case 3:
 			leftMinY, leftMaxY = math.Min(leftMinY, minY), math.Max(leftMaxY, maxY)
-		case vertical && math.Abs(seg.X1-right) <= 0.6:
+		case 4:
 			rightMinY, rightMaxY = math.Min(rightMinY, minY), math.Max(rightMaxY, maxY)
 		}
 	}
@@ -602,6 +688,23 @@ func TestPrintBorderSideRadii(t *testing.T) {
 		})
 	}
 
+	borderSideCheckRadiiTail(t)
+}
+
+// borderSideCheckRadiiTail pins slash radii, rounded unequal
+// sides, and accent-top-only radii.
+func borderSideCheckRadiiTail(t *testing.T) {
+	t.Helper()
+
+	borderSideCheckRadiiSlash(t)
+	borderSideCheckRadiiRounded(t)
+	borderSideCheckRadiiAccent(t)
+}
+
+// borderSideCheckRadiiSlash pins slash radii.
+func borderSideCheckRadiiSlash(t *testing.T) {
+	t.Helper()
+
 	t.Run("border-radius-slash", func(t *testing.T) {
 		t.Parallel()
 
@@ -615,24 +718,31 @@ func TestPrintBorderSideRadii(t *testing.T) {
 			}
 		}
 	})
+}
+
+// borderSideCheckRadiiRounded pins rounded unequal sides.
+func borderSideCheckRadiiRounded(t *testing.T) {
+	t.Helper()
 
 	t.Run("rounded-unequal-sides", func(t *testing.T) {
 		t.Parallel()
 
 		decl := "border-top:2pt solid #ff0000;border-right:3pt solid #00ff00;" +
 			"border-bottom:5pt solid #0000ff;border-left:4pt solid #ffff00;border-radius:12pt"
+
 		got := borderSideOps(t, decl)
 		div, span := borderSideBoxes(t, got)
 		borderSideCheckOffsets(t, "rounded unequal", borderSideOffsets(div, span), [4]float64{2, 3, 5, 4})
 
-		borderSideRequireSome(t, "top", got, div, "top", 2, borderRed)
-		borderSideRequireSome(t, "right", got, div, "right", 3, borderGreen)
-		borderSideRequireSome(t, "bottom", got, div, "bottom", 5, borderBlue)
-		borderSideRequireSome(t, "left", got, div, "left", 4, borderYellow)
+		borderSideRequireSome(t, "top", got, div, "top", 2, borderRed())
+		borderSideRequireSome(t, "right", got, div, "right", 3, borderGreen())
+		borderSideRequireSome(t, "bottom", got, div, "bottom", 5, borderBlue())
+		borderSideRequireSome(t, "left", got, div, "left", 4, borderYellow())
 
 		// Masked top overlay centerline is inset by half its width and
 		// shortened by radius minus half width at each corner.
-		topSegs := borderSideRequireSome(t, "top overlay", got, div, "top", 2, borderRed)
+		topSegs := borderSideRequireSome(t, "top overlay", got, div, "top", 2, borderRed())
+
 		var minX, maxX float64
 
 		for i, seg := range topSegs {
@@ -647,6 +757,11 @@ func TestPrintBorderSideRadii(t *testing.T) {
 			t.Errorf("rounded top overlay X span %g..%g, want insets 11/11", minX, maxX)
 		}
 	})
+}
+
+// borderSideCheckRadiiAccent pins accent-top-only radius.
+func borderSideCheckRadiiAccent(t *testing.T) {
+	t.Helper()
 
 	t.Run("accent-top-only", func(t *testing.T) {
 		t.Parallel()
@@ -655,7 +770,8 @@ func TestPrintBorderSideRadii(t *testing.T) {
 		div, span := borderSideBoxes(t, got)
 		borderSideCheckOffsets(t, "accent", borderSideOffsets(div, span), [4]float64{3, 0, 0, 0})
 
-		segs := borderSideRequire(t, "accent top", got, div, "top", 3, borderRed)
+		segs := borderSideRequire(t, "accent top", got, div, "top", 3, borderRed())
+
 		var minX, maxX float64
 
 		for i, seg := range segs {
@@ -679,29 +795,29 @@ func TestPrintBorderSideRadii(t *testing.T) {
 	})
 }
 
-func TestPrintBorderSideMalformed(t *testing.T) {
-	t.Parallel()
+// borderSideMalformedCase is one malformed border-side row.
+type borderSideMalformedCase struct {
+	name      string
+	validDecl string
+	bogusDecl string
+}
 
-	type malformedCase struct {
-		name      string
-		validDecl string
-		bogusDecl string
-	}
-
-	var cases []malformedCase
+// borderSideMalformedCases builds the malformed border-side table.
+func borderSideMalformedCases() []borderSideMalformedCase {
+	cases := make([]borderSideMalformedCase, 0, 29)
 
 	for _, side := range []string{"top", "right", "bottom", "left"} {
 		cases = append(cases,
-			malformedCase{side + "-width",
+			borderSideMalformedCase{side + "-width",
 				side + "-style:solid;" + side + "-color:#ff0000;" + side + "-width:3pt",
 				side + "-style:solid;" + side + "-color:#ff0000;" + side + "-width:3pt;" + side + "-width:bogus"},
-			malformedCase{side + "-style",
+			borderSideMalformedCase{side + "-style",
 				side + "-width:3pt;" + side + "-color:#ff0000;" + side + "-style:solid",
 				side + "-width:3pt;" + side + "-color:#ff0000;" + side + "-style:solid;" + side + "-style:bogus"},
-			malformedCase{side + "-color",
+			borderSideMalformedCase{side + "-color",
 				side + "-style:solid;" + side + "-width:3pt;" + side + "-color:#ff0000",
 				side + "-style:solid;" + side + "-width:3pt;" + side + "-color:#ff0000;" + side + "-color:bogus"},
-			malformedCase{side + "-shorthand",
+			borderSideMalformedCase{side + "-shorthand",
 				side + ":3pt solid #ff0000",
 				side + ":3pt solid #ff0000;" + side + ":bogus"},
 		)
@@ -711,7 +827,7 @@ func TestPrintBorderSideMalformed(t *testing.T) {
 		"border-top-left-radius", "border-top-right-radius",
 		"border-bottom-right-radius", "border-bottom-left-radius",
 	} {
-		cases = append(cases, malformedCase{corner,
+		cases = append(cases, borderSideMalformedCase{corner,
 			"border:2pt solid #ff0000;" + corner + ":12pt",
 			"border:2pt solid #ff0000;" + corner + ":12pt;" + corner + ":bogus"})
 	}
@@ -719,28 +835,36 @@ func TestPrintBorderSideMalformed(t *testing.T) {
 	for _, pair := range []string{
 		"border-top-radius", "border-bottom-radius", "border-left-radius", "border-right-radius",
 	} {
-		cases = append(cases, malformedCase{pair,
+		cases = append(cases, borderSideMalformedCase{pair,
 			"border:2pt solid #ff0000;" + pair + ":12pt",
 			"border:2pt solid #ff0000;" + pair + ":12pt;" + pair + ":bogus"})
 	}
 
 	cases = append(cases,
-		malformedCase{"border",
+		borderSideMalformedCase{"border",
 			"border:3pt solid #ff0000",
 			"border:3pt solid #ff0000;border:bogus"},
-		malformedCase{"border-width",
+		borderSideMalformedCase{"border-width",
 			"border-style:solid;border-color:#ff0000;border-width:3pt",
 			"border-style:solid;border-color:#ff0000;border-width:3pt;border-width:bogus"},
-		malformedCase{"border-style",
+		borderSideMalformedCase{"border-style",
 			"border-width:3pt;border-color:#ff0000;border-style:solid",
 			"border-width:3pt;border-color:#ff0000;border-style:solid;border-style:bogus"},
-		malformedCase{"border-color",
+		borderSideMalformedCase{"border-color",
 			"border-width:3pt;border-style:solid;border-color:#ff0000",
 			"border-width:3pt;border-style:solid;border-color:#ff0000;border-color:bogus"},
-		malformedCase{"border-radius",
+		borderSideMalformedCase{"border-radius",
 			"border:2pt solid #ff0000;border-radius:12pt",
 			"border:2pt solid #ff0000;border-radius:12pt;border-radius:bogus"},
 	)
+
+	return cases
+}
+
+func TestPrintBorderSideMalformed(t *testing.T) {
+	t.Parallel()
+
+	cases := borderSideMalformedCases()
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -763,13 +887,10 @@ func TestPrintBorderSideMalformed(t *testing.T) {
 // whitespace split counts one spaced function as several tokens, drops the
 // declaration, and leaves the shorthand color in place. Fixtures 57 and 58
 // hit this on .kpi-card:nth-of-type border-block-start-color overrides.
-func TestPrintBorderColorSpacedFunctional(t *testing.T) {
-	t.Parallel()
-
-	base := [3]float64{0.176, 0.278, 0.525}  // hsl(222, 50%, 35%)
-	green := [3]float64{0.114, 0.604, 0.443} // hsl(160, 68%, 36%)
-	amber := [3]float64{0.882, 0.573, 0.035} // hsl(38, 92%, 46%)
-	sky := [3]float64{0.043, 0.596, 0.796}   // hsl(196, 90%, 42%)
+// borderColorCheckLogicalNth pins logical nth-of-type spaced
+// hsl border colors across the KPI cards.
+func borderColorCheckLogicalNth(t *testing.T, base, green, amber, sky [3]float64) {
+	t.Helper()
 
 	t.Run("logical-nth-of-type-overrides", func(t *testing.T) {
 		t.Parallel()
@@ -779,6 +900,7 @@ func TestPrintBorderColorSpacedFunctional(t *testing.T) {
 			".kpi-card:nth-of-type(2){border-block-start-color:hsl(160, 68%, 36%)}" +
 			".kpi-card:nth-of-type(3){border-block-start-color:hsl(38, 92%, 46%)}" +
 			".kpi-card:nth-of-type(4){border-block-start-color:hsl(196, 90%, 42%)}"
+
 		body := `<div class="kpi-row">` +
 			`<div class="kpi-card">A</div><div class="kpi-card">B</div>` +
 			`<div class="kpi-card">C</div><div class="kpi-card">D</div></div>`
@@ -816,6 +938,17 @@ func TestPrintBorderColorSpacedFunctional(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestPrintBorderColorSpacedFunctional(t *testing.T) {
+	t.Parallel()
+
+	base := [3]float64{0.176, 0.278, 0.525}  // hsl(222, 50%, 35%)
+	green := [3]float64{0.114, 0.604, 0.443} // hsl(160, 68%, 36%)
+	amber := [3]float64{0.882, 0.573, 0.035} // hsl(38, 92%, 46%)
+	sky := [3]float64{0.043, 0.596, 0.796}   // hsl(196, 90%, 42%)
+
+	borderColorCheckLogicalNth(t, base, green, amber, sky)
 
 	t.Run("physical-longhand", func(t *testing.T) {
 		t.Parallel()
@@ -830,9 +963,9 @@ func TestPrintBorderColorSpacedFunctional(t *testing.T) {
 
 		got := borderSideOps(t, "border-width:3pt;border-style:solid;border-color:rgb(255, 0, 0) rgb(0, 0, 255)")
 		div, _ := borderSideBoxes(t, got)
-		borderSideRequire(t, "spaced rgb top", got, div, "top", 3, borderRed)
-		borderSideRequire(t, "spaced rgb right", got, div, "right", 3, borderBlue)
-		borderSideRequire(t, "spaced rgb bottom", got, div, "bottom", 3, borderRed)
+		borderSideRequire(t, "spaced rgb top", got, div, "top", 3, borderRed())
+		borderSideRequire(t, "spaced rgb right", got, div, "right", 3, borderBlue())
+		borderSideRequire(t, "spaced rgb bottom", got, div, "bottom", 3, borderRed())
 	})
 
 	t.Run("logical-pair", func(t *testing.T) {
@@ -840,6 +973,7 @@ func TestPrintBorderColorSpacedFunctional(t *testing.T) {
 
 		got := borderSideOps(t, "border-width:3pt;border-style:solid;"+
 			"border-block-color:hsl(160, 68%, 36%) hsl(38, 92%, 46%)")
+
 		div, _ := borderSideBoxes(t, got)
 		borderSideRequire(t, "spaced hsl block-start", got, div, "top", 3, green)
 		borderSideRequire(t, "spaced hsl block-end", got, div, "bottom", 3, amber)
@@ -850,6 +984,7 @@ func TestPrintBorderColorSpacedFunctional(t *testing.T) {
 
 		got := borderSideOps(t, "border-top:3pt solid #ff0000;border-top-color:hsl(160, 68%, 36%);"+
 			"border-top-color:hsl(bogus, 68%, 36%)")
+
 		div, _ := borderSideBoxes(t, got)
 		borderSideRequire(t, "bogus spaced hsl keeps winner", got, div, "top", 3, green)
 	})

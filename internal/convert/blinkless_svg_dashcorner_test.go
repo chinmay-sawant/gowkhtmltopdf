@@ -120,7 +120,9 @@ func TestPrintSVGStrokeDashCornerAliasStandaloneAndSeam(t *testing.T) {
 	// directly (the layout serializer copies it verbatim), so this
 	// case pins the standalone reader spelling, not the CSS bake.
 	attrBody := `<svg width="120" height="40" viewBox="0 0 120 40">` +
-		`<polyline id="p" points="8,8 48,8 48,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="2 10" stroke-dashcorner="3"/></svg>`
+		`<polyline id="p" points="8,8 48,8 48,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="2 10" s` +
+		`troke-dashcorner="3"/></svg>`
+
 	attrCovered := printSVGStrokeCase(t, "#p{}", attrBody)
 
 	if !strokeBreakPaintedAt(t, attrCovered, fracX, fracY) {
@@ -139,7 +141,9 @@ func TestPrintSVGStrokeDashCornerAliasStandaloneAndSeam(t *testing.T) {
 		` stroke-dashcorner="3" stroke-dash-corner="1"`,
 	} {
 		body := `<svg width="120" height="40" viewBox="0 0 120 40">` +
-			`<polyline id="p" points="8,8 48,8 48,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="2 10"` + extra + `/></svg>`
+			`<polyline id="p" points="8,8 48,8 48,28" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="2 10"` +
+			extra + `/></svg>`
+
 		got := printSVGStrokeCase(t, "#p{}", body)
 		svgStrokeSame(t, "both attributes"+extra+" keep dash-corner 1", control, got)
 

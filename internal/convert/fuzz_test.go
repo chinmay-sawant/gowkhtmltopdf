@@ -18,6 +18,7 @@ func FuzzConvertHTML(f *testing.F) {
 		"<html><head><style>table, td { border: 1px solid black; }</style></head>" +
 			"<body><table><tr><td>cell</td></tr></table></body></html>",
 	}
+
 	for _, s := range seeds {
 		f.Add(s)
 	}

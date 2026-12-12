@@ -23,6 +23,7 @@ func TestStrokeAlignRaster(t *testing.T) {
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80">` +
 			`<rect x="20" y="20" width="60" height="40" fill="none" stroke="#cc0000" stroke-width="12" ` + extra + `/></svg>`
 		pngBytes, width, height, err := svg.Rasterize([]byte(source), 256)
+
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -121,6 +121,8 @@ func TestNthChildRowsResolvePerPosition(t *testing.T) {
 // inheritable name maps to its own entry's bit, and the table fits two words.
 // The mask was widened from one uint64 word to [2]uint64 when the table grew
 // past 64 entries; entries 64 and up live in the second word.
+//
+//nolint:cyclop // TestInheritablePropBitsComplete keeps its decision branches together
 func TestInheritablePropBitsComplete(t *testing.T) {
 	t.Parallel()
 
@@ -135,7 +137,7 @@ func TestInheritablePropBitsComplete(t *testing.T) {
 	for i, entry := range inheritableProps {
 		for _, name := range entry.names {
 			cur := wantBits[name]
-			cur[i>>6] |= uint64(1) << uint(i&63)
+			cur[i>>6] |= uint64(1) << (i & 63)
 			wantBits[name] = cur
 		}
 	}
@@ -168,7 +170,7 @@ func TestInheritablePropBitsComplete(t *testing.T) {
 		}
 
 		for i := 64; i < len(inheritableProps); i++ {
-			wantBit := uint64(1) << uint(i&63)
+			wantBit := uint64(1) << (i & 63)
 
 			for _, name := range inheritableProps[i].names {
 				if got := inheritablePropBits[name][1]; got&wantBit == 0 {
@@ -182,6 +184,8 @@ func TestInheritablePropBitsComplete(t *testing.T) {
 // TestDeclaredInheritableMask pins the fold itself: a multi-name entry sets
 // one bit for either spelling, unknown properties contribute nothing, and an
 // empty map yields no bits.
+//
+//nolint:cyclop // TestDeclaredInheritableMask keeps its decision branches together
 func TestDeclaredInheritableMask(t *testing.T) {
 	t.Parallel()
 
@@ -196,7 +200,7 @@ func TestDeclaredInheritableMask(t *testing.T) {
 
 	overflowWrap := inheritablePropBits["overflow-wrap"]
 
-	if got := declaredInheritableMask(map[string]string{"word-wrap": "break-word"}); got != wordWrap {
+	if got := declaredInheritableMask(map[string]string{"word-wrap": overflowWrapBreakWord}); got != wordWrap {
 		t.Fatalf("word-wrap mask = %#v, want %#v", got, wordWrap)
 	}
 
@@ -241,8 +245,8 @@ func TestSortRestLonghandPropsPreservesSortOrder(t *testing.T) {
 		nil,
 		{},
 		{"a"},
-		{"overflow-x", "overflow", "overflow-y"},
-		{"z-index", "color", "width", "margin-top", "border-top-width", "background", "background-color"},
+		{overflowXProperty, overflowProperty, overflowYProperty},
+		{"z-index", "color", "width", "margin-top", "border-top-width", "background", backgroundColorProp},
 		{"b", "a", "d", "c", "f", "e"},
 	}
 

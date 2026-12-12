@@ -39,6 +39,42 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	blockStepRoundProp = "block-step-round"
+)
+
+const (
+	blockStepSizeProp = "block-step-size"
+)
+
+const (
+	blockStepInsertProp = "block-step-insert"
+	lineGridProp        = "line-grid"
+)
+
+const (
+	minIntrinsicSizingProp = "min-intrinsic-sizing"
+	blockStepAlignProp     = "block-step-align"
+	lineSnapProp           = "line-snap"
+	baselineShiftProp      = "baseline-shift"
+)
+
+const (
+	draftBlockStepPartCount  = 4
+	draftBlockStepEntryCount = 5
+)
+
+const (
+	frameSizingProp      = "frame-sizing"
+	blockStepProp        = "block-step"
+	lineHeightStepProp   = "line-height-step"
+	markerSideProp       = "marker-side"
+	matchParentKeyword   = "match-parent"
+	legacyDraftKeyword   = "legacy"
+	zeroIfScrollValue    = "zero-if-scroll"
+	zeroIfExtrinsicValue = "zero-if-extrinsic"
+)
+
 // CustomProps keys for the draft names with no ResolvedStyle field.
 // Internal keys never collide with author custom properties (--*).
 const (
@@ -64,10 +100,10 @@ func applyDraftProps(
 	_ *ResolvedStyle, _ bool,
 ) bool {
 	switch prop {
-	case "frame-sizing", "min-intrinsic-sizing",
-		"block-step", "block-step-align", "block-step-insert", "block-step-round", "block-step-size",
-		"line-grid", "line-height-step", "line-snap",
-		"baseline-shift", "marker-side":
+	case frameSizingProp, minIntrinsicSizingProp,
+		blockStepProp, blockStepAlignProp, blockStepInsertProp, blockStepRoundProp, blockStepSizeProp,
+		lineGridProp, lineHeightStepProp, lineSnapProp,
+		baselineShiftProp, markerSideProp:
 	default:
 		return false
 	}
@@ -78,7 +114,7 @@ func applyDraftProps(
 		return true
 	}
 
-	if prop == "block-step" {
+	if prop == blockStepProp {
 		applyDraftBlockStepShorthand(style, value)
 
 		return true
@@ -96,7 +132,7 @@ func applyDraftProps(
 
 func draftPropWideKeyword(keyword string) bool {
 	switch keyword {
-	case inheritKeyword, cssKeywordInitial, cssKeywordUnset, cssKeywordRevert, "revert-layer":
+	case inheritKeyword, cssKeywordInitial, cssKeywordUnset, cssKeywordRevert, resetRevertLayer:
 		return true
 	default:
 		return false
@@ -113,7 +149,7 @@ func applyDraftPropWideKeyword(style *ResolvedStyle, prop, keyword string) {
 		return
 	}
 
-	if prop == "block-step" {
+	if prop == blockStepProp {
 		for _, key := range []string{
 			draftBlockStepKey, draftBlockStepSizeKey, draftBlockStepInsertKey,
 			draftBlockStepAlignKey, draftBlockStepRoundKey,
@@ -131,38 +167,39 @@ func applyDraftPropWideKeyword(style *ResolvedStyle, prop, keyword string) {
 // mirroring declaredDraftInheritedNames upstream.
 func draftPropInherits(prop string) bool {
 	switch prop {
-	case "line-height-step", "line-grid", "line-snap":
+	case lineHeightStepProp, lineGridProp, lineSnapProp:
 		return true
 	default:
 		return false
 	}
 }
 
+//nolint:cyclop // draftPropKey keeps its decision branches together
 func draftPropKey(prop string) string {
 	switch prop {
-	case "frame-sizing":
+	case frameSizingProp:
 		return draftFrameSizingKey
-	case "min-intrinsic-sizing":
+	case minIntrinsicSizingProp:
 		return draftMinIntrinsicSizingKey
-	case "block-step":
+	case blockStepProp:
 		return draftBlockStepKey
-	case "block-step-align":
+	case blockStepAlignProp:
 		return draftBlockStepAlignKey
-	case "block-step-insert":
+	case blockStepInsertProp:
 		return draftBlockStepInsertKey
-	case "block-step-round":
+	case blockStepRoundProp:
 		return draftBlockStepRoundKey
-	case "block-step-size":
+	case blockStepSizeProp:
 		return draftBlockStepSizeKey
-	case "line-grid":
+	case lineGridProp:
 		return draftLineGridKey
-	case "line-height-step":
+	case lineHeightStepProp:
 		return draftLineHeightStepKey
-	case "line-snap":
+	case lineSnapProp:
 		return draftLineSnapKey
-	case "baseline-shift":
+	case baselineShiftProp:
 		return draftBaselineShiftKey
-	case "marker-side":
+	case markerSideProp:
 		return draftMarkerSideKey
 	default:
 		return ""
@@ -198,6 +235,7 @@ func clearDraftProp(style *ResolvedStyle, key string) {
 	}
 
 	props := make(map[string]string, len(style.CustomProps))
+
 	for existingKey, existingValue := range style.CustomProps {
 		if existingKey != key {
 			props[existingKey] = existingValue
@@ -236,7 +274,7 @@ func draftLineHeightStepped(style *ResolvedStyle, height float64) float64 {
 		return height
 	}
 
-	return math.Ceil(height/step-1e-9) * step
+	return math.Ceil(height/step-blockStepEpsilon) * step
 }
 
 // --- cascade gate ---------------------------------------------------------
@@ -256,10 +294,10 @@ func validDraftCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "frame-sizing", "min-intrinsic-sizing",
-		"block-step", "block-step-align", "block-step-insert", "block-step-round", "block-step-size",
-		"line-grid", "line-height-step", "line-snap",
-		"baseline-shift", "marker-side":
+	case frameSizingProp, minIntrinsicSizingProp,
+		blockStepProp, blockStepAlignProp, blockStepInsertProp, blockStepRoundProp, blockStepSizeProp,
+		lineGridProp, lineHeightStepProp, lineSnapProp,
+		baselineShiftProp, markerSideProp:
 		_, ok := normalizeDraftPropDeclared(prop, val)
 
 		return ok
@@ -270,6 +308,7 @@ func validDraftCascadeValue(prop, value string) bool {
 
 // --- validators (upstream normalizeDraftDeclared ports) -------------------
 
+//nolint:cyclop // normalizeDraftPropDeclared keeps its decision branches together
 func normalizeDraftPropDeclared(prop, value string) (string, bool) {
 	text := strings.TrimSpace(value)
 	if text == "" {
@@ -277,36 +316,36 @@ func normalizeDraftPropDeclared(prop, value string) (string, bool) {
 	}
 
 	switch prop {
-	case "block-step":
+	case blockStepProp:
 		return draftPropBlockStepText(text)
-	case "block-step-align":
-		return draftPropOneKeyword(text, []string{"auto", "center", "start", "end"})
-	case "block-step-insert":
-		return draftPropOneKeyword(text, []string{"margin-box", "padding-box", "content-box"})
-	case "block-step-round":
+	case blockStepAlignProp:
+		return draftPropOneKeyword(text, []string{"auto", "center", RubyAlignStart, namedFlowKeywordEnd})
+	case blockStepInsertProp:
+		return draftPropOneKeyword(text, []string{shapeBoxMargin, "padding-box", "content-box"})
+	case blockStepRoundProp:
 		return draftPropOneKeyword(text, []string{"up", "down", "nearest"})
-	case "block-step-size":
+	case blockStepSizeProp:
 		return draftPropNoneOrLength(text)
-	case "line-height-step":
+	case lineHeightStepProp:
 		return draftPropLength(text)
-	case "line-grid":
-		return draftPropOneKeyword(text, []string{"match-parent", "create"})
-	case "line-snap":
-		return draftPropOneKeyword(text, []string{"none", "baseline", "contain"})
-	case "frame-sizing":
+	case lineGridProp:
+		return draftPropOneKeyword(text, []string{matchParentKeyword, "create"})
+	case lineSnapProp:
+		return draftPropOneKeyword(text, []string{"none", namedFlowKeywordBaseline, "contain"})
+	case frameSizingProp:
 		return draftPropOneKeyword(text, []string{
 			"auto", "content-width", "content-height", "content-block-size", "content-inline-size",
 		})
-	case "min-intrinsic-sizing":
+	case minIntrinsicSizingProp:
 		return draftPropMinIntrinsicSizing(text)
-	case "baseline-shift":
+	case baselineShiftProp:
 		return draftPropBaselineShift(text)
-	case "marker-side":
+	case markerSideProp:
 		switch strings.ToLower(text) {
 		case "match-self":
 			return "match-self", true
-		case "match-parent":
-			return "match-parent", true
+		case matchParentKeyword:
+			return matchParentKeyword, true
 		default:
 			return "", false
 		}
@@ -360,7 +399,7 @@ func draftPropNoneOrLength(text string) (string, bool) {
 
 func draftPropLengthUnit(unit string) bool {
 	switch strings.ToLower(unit) {
-	case "px", "pt", "pc", "in", "cm", "mm", "q", "rem", "em":
+	case "px", "pt", "pc", "in", "cm", "mm", "q", remUnit, "em":
 		return true
 	default:
 		return false
@@ -369,19 +408,21 @@ func draftPropLengthUnit(unit string) bool {
 
 // draftPropMinIntrinsicSizing accepts legacy, or zero-if-scroll and
 // zero-if-extrinsic in either order, each at most once.
+//
+//nolint:cyclop // draftPropMinIntrinsicSizing keeps its decision branches together
 func draftPropMinIntrinsicSizing(text string) (string, bool) {
 	fields := strings.Fields(strings.ToLower(text))
-	if len(fields) == 1 && fields[0] == "legacy" {
-		return "legacy", true
+	if len(fields) == 1 && fields[0] == legacyDraftKeyword {
+		return legacyDraftKeyword, true
 	}
 
 	var scroll, extrinsic bool
 
 	for _, token := range fields {
 		switch {
-		case token == "zero-if-scroll" && !scroll:
+		case token == zeroIfScrollValue && !scroll:
 			scroll = true
-		case token == "zero-if-extrinsic" && !extrinsic: //nolint:gosec // CSS keyword, not a credential
+		case token == zeroIfExtrinsicValue && !extrinsic:
 			extrinsic = true
 		default:
 			return "", false
@@ -392,9 +433,9 @@ func draftPropMinIntrinsicSizing(text string) (string, bool) {
 	case scroll && extrinsic:
 		return "zero-if-scroll zero-if-extrinsic", true
 	case scroll:
-		return "zero-if-scroll", true
+		return zeroIfScrollValue, true
 	case extrinsic:
-		return "zero-if-extrinsic", true
+		return zeroIfExtrinsicValue, true
 	default:
 		return "", false
 	}
@@ -405,7 +446,7 @@ func draftPropMinIntrinsicSizing(text string) (string, bool) {
 func draftPropBaselineShift(text string) (string, bool) {
 	word := strings.ToLower(strings.TrimSpace(text))
 	switch word {
-	case "sub", "super", "top", "center", "bottom":
+	case verticalAlignSub, verticalAlignSuper, "top", "center", "bottom":
 		return word, true
 	}
 
@@ -435,6 +476,8 @@ func draftPropBaselineShift(text string) (string, bool) {
 // draftPropBlockStepParts splits the block-step shorthand into its four
 // longhand values (size, insert, align, round), returning empty strings
 // for omitted parts.
+//
+//nolint:cyclop // draftPropBlockStepParts keeps its decision branches together
 func draftPropBlockStepParts(text string) (string, string, string, string, bool) {
 	var size, insert, align, round string
 
@@ -442,13 +485,13 @@ func draftPropBlockStepParts(text string) (string, string, string, string, bool)
 		lower := strings.ToLower(token)
 
 		switch {
-		case draftPropOneOf(lower, "margin-box", "padding-box", "content-box"):
+		case draftPropOneOf(lower, shapeBoxMargin, "padding-box", "content-box"):
 			if insert != "" {
 				return "", "", "", "", false
 			}
 
 			insert = lower
-		case draftPropOneOf(lower, "center", "start", "end"):
+		case draftPropOneOf(lower, "center", RubyAlignStart, namedFlowKeywordEnd):
 			if align != "" {
 				return "", "", "", "", false
 			}
@@ -506,7 +549,8 @@ func draftPropBlockStepText(text string) (string, bool) {
 		return "", false
 	}
 
-	parts := make([]string, 0, 4)
+	parts := make([]string, 0, draftBlockStepPartCount)
+
 	for _, part := range []string{size, insert, align, round} {
 		if part != "" {
 			parts = append(parts, part)
@@ -528,7 +572,8 @@ func applyDraftBlockStepShorthand(style *ResolvedStyle, value string) {
 
 	// Stored shorthand text lists only the parts the author wrote, in
 	// size, insert, align, round order.
-	parts := make([]string, 0, 4)
+	parts := make([]string, 0, draftBlockStepPartCount)
+
 	for _, part := range []string{size, insert, align, round} {
 		if part != "" {
 			parts = append(parts, part)
@@ -542,7 +587,7 @@ func applyDraftBlockStepShorthand(style *ResolvedStyle, value string) {
 	}
 
 	if insert == "" {
-		insert = "margin-box"
+		insert = shapeBoxMargin
 	}
 
 	if align == "" {
@@ -553,7 +598,7 @@ func applyDraftBlockStepShorthand(style *ResolvedStyle, value string) {
 		round = "up"
 	}
 
-	props := make(map[string]string, len(style.CustomProps)+5)
+	props := make(map[string]string, len(style.CustomProps)+draftBlockStepEntryCount)
 	for existingKey, existingValue := range style.CustomProps {
 		props[existingKey] = existingValue
 	}

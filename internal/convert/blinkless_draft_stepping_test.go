@@ -41,11 +41,11 @@ func stepFill(t *testing.T, ops *pdf.PageOps, color [3]float64) pdf.FillRect {
 	return pdf.FillRect{}
 }
 
-var (
-	stepRed   = [3]float64{1, 0, 0}
-	stepGreen = [3]float64{0, 1, 0}
-	stepBlue  = [3]float64{0, 0, 1}
-)
+func stepRed() [3]float64 { return [3]float64{1, 0, 0} }
+
+func stepGreen() [3]float64 { return [3]float64{0, 1, 0} }
+
+func stepBlue() [3]float64 { return [3]float64{0, 0, 1} }
 
 // 98.6.5 block-step-size and 98.6.1 block-step shorthand: three
 // irregular heights (10pt, 20pt, 5pt) each carrying a 24px step with
@@ -57,12 +57,13 @@ func TestPrintBlockStepSizeRoundsOuterHeight(t *testing.T) {
 
 	const rules = ".s{width:120pt;margin:0;block-step-align:start}" +
 		".a{height:10pt;background:red}.b{height:20pt;background:lime}.c{height:5pt;background:blue}"
+
 	const body = `<div class="s a"></div><div class="s b"></div><div class="s c"></div>`
 
 	longhands := printBoxOps(t, rules+".s{block-step-size:24px}", body, true)
-	red := stepFill(t, longhands, stepRed)
-	green := stepFill(t, longhands, stepGreen)
-	blue := stepFill(t, longhands, stepBlue)
+	red := stepFill(t, longhands, stepRed())
+	green := stepFill(t, longhands, stepGreen())
+	blue := stepFill(t, longhands, stepBlue())
 
 	if math.Abs(stepTopDown(longhands, green)-stepTopDown(longhands, red)-18) > 0.01 ||
 		math.Abs(stepTopDown(longhands, blue)-stepTopDown(longhands, green)-36) > 0.01 {
@@ -82,8 +83,8 @@ func TestPrintBlockStepSizeRoundsOuterHeight(t *testing.T) {
 
 	// Without any step declaration the second box starts at 10pt.
 	control := printBoxOps(t, rules, body, true)
-	cred := stepFill(t, control, stepRed)
-	cgreen := stepFill(t, control, stepGreen)
+	cred := stepFill(t, control, stepRed())
+	cgreen := stepFill(t, control, stepGreen())
 
 	if math.Abs(stepTopDown(control, cgreen)-stepTopDown(control, cred)-10) > 0.01 {
 		t.Fatalf("control second top not at 10pt: %v vs %v",
@@ -106,7 +107,7 @@ func TestPrintBlockStepRoundModes(t *testing.T) {
 				".n{height:5pt;background:blue}",
 			`<div class="s"></div><div class="n"></div>`, true)
 
-		return stepTopDown(ops, stepFill(t, ops, stepBlue)) - stepTopDown(ops, stepFill(t, ops, stepRed))
+		return stepTopDown(ops, stepFill(t, ops, stepBlue())) - stepTopDown(ops, stepFill(t, ops, stepRed()))
 	}
 
 	for _, tc := range []struct {
@@ -142,8 +143,8 @@ func TestPrintBlockStepAlign(t *testing.T) {
 				".n{height:5pt;background:blue}",
 			`<div class="s"></div><div class="n"></div>`, true)
 
-		red := stepFill(t, ops, stepRed)
-		blue := stepFill(t, ops, stepBlue)
+		red := stepFill(t, ops, stepRed())
+		blue := stepFill(t, ops, stepBlue())
 
 		return stepTopDown(ops, red), stepTopDown(ops, blue)
 	}
@@ -151,7 +152,8 @@ func TestPrintBlockStepAlign(t *testing.T) {
 	unstepped := printBoxOps(t,
 		".s{width:120pt;height:10pt;margin:0;background:red}.n{height:5pt;background:blue}",
 		`<div class="s"></div><div class="n"></div>`, true)
-	controlTop := stepTopDown(unstepped, stepFill(t, unstepped, stepRed))
+
+	controlTop := stepTopDown(unstepped, stepFill(t, unstepped, stepRed()))
 	cases := []struct {
 		decl      string
 		wantShift float64
@@ -193,7 +195,7 @@ func TestPrintBlockStepInsert(t *testing.T) {
 				"block-step-align:start;block-step-insert:"+insert+"}.n{height:5pt;background:blue}",
 			`<div class="s"></div><div class="n"></div>`, true)
 
-		return stepFill(t, ops, stepRed)
+		return stepFill(t, ops, stepRed())
 	}
 
 	if got := run("margin-box"); got.H != 10 {
@@ -213,7 +215,9 @@ func TestPrintBlockStepMalformedKeepsControl(t *testing.T) {
 	t.Parallel()
 
 	const head = ".s{width:120pt;height:10pt;margin:0;background:red;block-step-align:start"
+
 	const body = `<div class="s"></div><div class="n"></div>`
+
 	const tail = ".n{height:5pt;background:blue}"
 
 	nextOffset := func(decl string) float64 {
@@ -221,7 +225,7 @@ func TestPrintBlockStepMalformedKeepsControl(t *testing.T) {
 
 		ops := printBoxOps(t, head+decl+"}"+tail, body, true)
 
-		return stepTopDown(ops, stepFill(t, ops, stepBlue)) - stepTopDown(ops, stepFill(t, ops, stepRed))
+		return stepTopDown(ops, stepFill(t, ops, stepBlue())) - stepTopDown(ops, stepFill(t, ops, stepRed()))
 	}
 
 	for decl, want := range map[string]float64{
@@ -246,12 +250,13 @@ func TestPrintBlockStepDoesNotInherit(t *testing.T) {
 	t.Parallel()
 
 	const body = `<div class="p"><div class="k"></div><div class="n"></div></div>`
+
 	const rules = ".p{block-step-size:24px;block-step-insert:padding-box;block-step-align:start}" +
 		".k{height:10pt;background:red}.n{height:5pt;background:blue}"
 
 	ops := printBoxOps(t, rules, body, true)
-	child := stepFill(t, ops, stepRed)
-	next := stepFill(t, ops, stepBlue)
+	child := stepFill(t, ops, stepRed())
+	next := stepFill(t, ops, stepBlue())
 
 	if child.H != 10 {
 		t.Errorf("inherited step changed child border height to %v, want 10", child.H)
@@ -262,9 +267,10 @@ func TestPrintBlockStepDoesNotInherit(t *testing.T) {
 			stepTopDown(ops, next)-stepTopDown(ops, child))
 	}
 
-	own := printBoxOps(t, rules+".k{block-step-size:24px;block-step-insert:padding-box;block-step-align:start}", body, true)
+	own := printBoxOps(t, rules+".k{block-step-size:24px;block-step-insert:padding-box;block-step-align:start}", body,
+		true)
 
-	if got := stepFill(t, own, stepRed); got.H != 18 {
+	if got := stepFill(t, own, stepRed()); got.H != 18 {
 		t.Errorf("own step border height = %v, want 18", got.H)
 	}
 }
@@ -281,6 +287,7 @@ func TestPrintLineGridSnap(t *testing.T) {
 	t.Parallel()
 
 	const paras = `<p class="a">Alpha</p><p class="b">Beta</p>`
+
 	const base = "p{margin:0}.a{font-size:10pt;line-height:12pt}.b{font-size:18pt;line-height:24pt}"
 
 	down := func(ops *pdf.PageOps, text string) float64 {
@@ -306,6 +313,7 @@ func TestPrintLineGridSnap(t *testing.T) {
 	// Single larger paragraph: its own snap shift stays under one pitch.
 	single := printBoxOps(t, base+".g{line-grid:create;line-snap:baseline;font-size:12pt;line-height:20pt}",
 		`<div class="g"><p class="b">Beta</p></div>`, false)
+
 	singleControl := printBoxOps(t, base, `<p class="b">Beta</p>`, false)
 	shift := down(single, "Beta") - down(singleControl, "Beta")
 

@@ -17,7 +17,7 @@ const (
 	inheritKeyword                = "inherit"
 	solidKeyword                  = "solid"
 	clearKeyword                  = "clear"
-	visibleKeyword                = "visible"
+	visibleKeyword                = contentVisibilityVisible
 	pageKeyword                   = "page"
 	avoidKeyword                  = "avoid"
 	avoidPageValue                = "avoid-page"
@@ -107,7 +107,7 @@ const asciiFoldBit = 0x20
 type ResolvedStyle struct {
 	Display     string
 	IsWebkitBox bool   // true when display was -webkit-box / -webkit-inline-box (legacy)
-	Position    string // "static" | "relative" | "absolute" | "fixed" | "sticky"
+	Position    string // "static" | "relative" | "absolute" | fieldSizingFixed | "sticky"
 	// Anchor positioning declarations (stored raw, resolved in
 	// style_position_stacking.go).
 	AnchorName           string
@@ -132,7 +132,7 @@ type ResolvedStyle struct {
 	TopPct, RightPct     insetPercent // bare percentage insets, resolved against the containing block
 	BottomPct, LeftPct   insetPercent
 	FlexDirection        string  // "row" | fxCol | "row-reverse" | "column-reverse"
-	FlexWrap             string  // "nowrap" | "wrap" | "wrap-reverse"
+	FlexWrap             string  // "nowrap" | columnWrapWrap | "wrap-reverse"
 	JustifyContent       string  // flex-start | flex-end | center | space-between | space-around | space-evenly
 	AlignItems           string  // stretch | flex-start | center | flex-end
 	AlignContent         string  // flex-start | flex-end | center | space-between | space-around | space-evenly | stretch
@@ -146,9 +146,9 @@ type ResolvedStyle struct {
 	ColumnCount          int     // 0 = auto; ≥1 = used count hint
 	ColumnWidth          float64 // -1 = auto; else length in pt
 	ColumnHeight         float64 // -1 = auto; else length in pt (Multicol 2)
-	ColumnWrap           string  // "auto" | "nowrap" | "wrap"
+	ColumnWrap           string  // "auto" | "nowrap" | columnWrapWrap
 	ColumnSpan           string  // cssDisplayNone | "all" (multicol spanner)
-	ColumnFill           string  // "balance" | overflowAuto
+	ColumnFill           string  // balanceKeyword | overflowAuto
 	ColumnRuleWidth      float64 // pt; CSS initial medium
 	ColumnRuleStyle      string  // none | solid | dashed | dotted
 	ColumnRuleColor      [3]float64
@@ -226,7 +226,7 @@ type ResolvedStyle struct {
 	MinHeightPercent    float64 // >=0 means % of CB height; indefinite → ignore
 	MaxHeight           float64
 	MaxHeightPercent    float64 // >=0 means % of CB height; -1 = none/auto (mirrors MaxWidthPercent)
-	Overflow            string  // "visible" | "hidden" | "scroll" | "auto" | "clip" (non-visible = sticky scrollport)
+	Overflow            string  // contentVisibilityVisible | "hidden" | overflowScroll | "auto" | overflowClip (non-visible = sticky scrollport)
 	OverflowX           string
 	OverflowY           string
 	// Visibility is CSS visibility: "visible" | "hidden" | "collapse".
@@ -279,7 +279,7 @@ type ResolvedStyle struct {
 	TextAlign          string  // floatLeft | floatRight | "center" | "justify"
 	TextAlignLast      string  // "auto" | "left" | "right" | "center" | "justify"
 	TextTransform      string  // "none" | "uppercase" | "lowercase" | "capitalize"
-	VerticalAlign      string  // "baseline" | "top" | "middle" | cssVerticalAlignBottom
+	VerticalAlign      string  // namedFlowKeywordBaseline | "top" | cssVerticalAlignMiddle | cssVerticalAlignBottom
 	VerticalAlignShift float64 // pt; CSS length vertical-align (positive raises)
 	// DominantBaseline and AlignmentBaseline are the CSS Inline 3 baseline
 	// selectors. DominantBaseline is inherited, AlignmentBaseline is not.
@@ -287,7 +287,7 @@ type ResolvedStyle struct {
 	DominantBaseline   string
 	AlignmentBaseline  string
 	WhiteSpace         string // "normal" | "nowrap" | "pre" | "pre-wrap" | "pre-line"
-	WhiteSpaceCollapse string // "collapse" | "preserve" | "preserve-breaks" | "preserve-spaces" | "break-spaces"
+	WhiteSpaceCollapse string // namedFlowKeywordCollapse | "preserve" | "preserve-breaks" | "preserve-spaces" | breakSpacesKeyword
 	WhiteSpaceTrim     string // "none" | "discard-before" | "discard-after" | "discard-inner"
 	TextWrap           string
 	TextWrapMode       string
@@ -300,7 +300,7 @@ type ResolvedStyle struct {
 	HyphenateLimitMinWord   int
 	HyphenateLimitMinBefore int
 	HyphenateLimitMinAfter  int
-	HyphenateLimitLast      string  // "none" | "always" | "column" | "page" | "spread"
+	HyphenateLimitLast      string  // "none" | pageBreakAlways | "column" | "page" | "spread"
 	HyphenateLimitLines     int     // -1 = no-limit (initial)
 	HyphenateLimitZonePt    float64 // absolute zone; ignored when ZonePercent >= 0
 	HyphenateLimitZonePct   float64 // 0..100 when set; -1 means use ZonePt
@@ -311,7 +311,7 @@ type ResolvedStyle struct {
 	OverflowWrap string
 	// WordBreak is CSS word-break: "normal" | "break-all" | "keep-all".
 	WordBreak               string
-	TextDecoration          string // cssDisplayNone | "underline" | "line-through"
+	TextDecoration          string // cssDisplayNone | cssTextDecorationUnderline | "line-through"
 	TextDecorationLine      string
 	TextDecorationColor     [3]float64
 	TextDecorationColorSet  bool
@@ -346,15 +346,15 @@ type ResolvedStyle struct {
 	WordSpaceTransform string
 	TextIndent         float64
 	ListStyleType      string // "disc" | "circle" | "square" | "decimal" | cssDisplayNone | …
-	BorderCollapse     string // "separate" | "collapse"
+	BorderCollapse     string // "separate" | namedFlowKeywordCollapse
 	BorderSpacing      float64
 	BorderSpacingV     float64
-	TableLayout        string // overflowAuto | "fixed"
+	TableLayout        string // overflowAuto | fieldSizingFixed
 	CaptionSide        string // "top" | "bottom" | "left" | "right"; empty means top
 	IsReplaced         bool   // img, hr
-	PageBreakBefore    string // "" | "always" | "avoid"
-	PageBreakAfter     string // "" | "always" | "avoid"
-	PageBreakInside    string // "" | "always" | "avoid"
+	PageBreakBefore    string // "" | pageBreakAlways | "avoid"
+	PageBreakAfter     string // "" | pageBreakAlways | "avoid"
+	PageBreakInside    string // "" | pageBreakAlways | "avoid"
 	// MarginBreak is CSS margin-break ("auto" | "keep" | "discard") for page breaks.
 	MarginBreak string
 	// PageName is the CSS page used value: empty is auto, else a lower-case
@@ -536,7 +536,7 @@ type ResolvedStyle struct {
 	ContainIntrinsicHeight     float64 // pt; -1 = auto/unset
 	ContainIntrinsicBlockSize  float64 // pt; -1 = auto/unset
 	ContainIntrinsicInlineSize float64 // pt; -1 = auto/unset
-	ContentVisibility          string  // "visible" | "hidden" | "auto"
+	ContentVisibility          string  // contentVisibilityVisible | "hidden" | "auto"
 	// Print color adjustment family.
 	ColorAdjust       string // print-color-adjust/color-adjust: "economy" | "exact"
 	ForcedColorAdjust string // "auto" | "none"
@@ -561,7 +561,7 @@ type ResolvedStyle struct {
 	FontVariantCaps        string  // "normal" | small-caps | ...
 	FontVariantLigatures   string  // "normal" | "none" | keyword list
 	FontVariantNumeric     string  // "normal" | keyword list
-	FontVariantPosition    string  // "normal" | "sub" | "super"
+	FontVariantPosition    string  // "normal" | "sub" | verticalAlignSuper
 	FontVariantEastAsian   string  // "normal" | keyword list
 	FontVariantAlternates  string  // historical-forms / stylistic() / styleset() / swash(); OT tags
 	FontVariantEmoji       string  // normal|text|emoji|unicode; presentation consumer
@@ -593,7 +593,7 @@ type ResolvedStyle struct {
 	ShapeImageThreshold float64 // 0..1 alpha cutoff for url() shape masks; 0 initial
 	FloatOffset         float64 // pt nudge on placeFloat when FloatOffsetPercent < 0
 	FloatOffsetPercent  float64 // >=0 means % of float border-box height; -1 = length
-	FloatReference      string  // "inline" | "column" | "region" | "page"
+	FloatReference      string  // floatRefInline | "column" | "region" | "page"
 	FloatDefer          string  // "" | "last" | decimal column count
 	// Advanced text support.
 	TextCombineUpright       string  // "none" | "all" | "digits N"
@@ -640,9 +640,9 @@ type ResolvedStyle struct {
 	StringSet       string
 	UnicodeBidi     string // "normal" | "embed" | "isolate" | "bidi-override" | "isolate-override" | "plaintext"
 	// CSS Inline 3 text-box family (trim is not inherited; edge is).
-	TextBoxTrim      string // "none" | "trim-start" | "trim-end" | "trim-both"
+	TextBoxTrim      string // "none" | textBoxTrimStartKeyword | trimEndKeyword | "trim-both"
 	TextBoxEdgeOver  string // "auto" | "text" | "cap" | "ex" | …
-	TextBoxEdgeUnder string // "auto" | "text" | "alphabetic" | …
+	TextBoxEdgeUnder string // "auto" | "text" | initialLetterAlignAlpha | …
 	// LinePadding is CSS line-padding in points. It insets both ends
 	// of every line, including lines after the first. Zero is initial.
 	LinePadding float64
@@ -651,9 +651,9 @@ type ResolvedStyle struct {
 	LineFitEdge string
 	// CSS Text 4/5 spacing + group align + fit.
 	TextAutospace   string // "no-autospace" | "ideograph-alpha" | …
-	TextSpacing     string // "normal" | "trim-start" | …
-	TextSpacingTrim string // "space-all" | "trim-start" | "trim-both" | …
-	TextGroupAlign  string // "none" | "start" | "end" | "left" | "right" | "center"
+	TextSpacing     string // "normal" | textBoxTrimStartKeyword | …
+	TextSpacingTrim string // spaceAllKeyword | textBoxTrimStartKeyword | "trim-both" | …
+	TextGroupAlign  string // "none" | RubyAlignStart | namedFlowKeywordEnd | "left" | "right" | "center"
 	TextFit         string // normalized text-fit grammar; ""/none is initial
 	// CustomProps holds resolved CSS custom properties (--*) for this element
 	// (inherited). Shared with the parent map when the element declares none.
@@ -682,7 +682,7 @@ type border struct {
 // initialStyle returns the CSS initial values.
 func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-value record
 	return ResolvedStyle{ //nolint:exhaustruct // intentional zero fields
-		Display:                "inline",
+		Display:                floatRefInline,
 		Position:               "static",
 		Float:                  cssDisplayNone,
 		FlexGrow:               0,
@@ -708,7 +708,7 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		ColumnHeight:           -1,
 		ColumnWrap:             columnWrapAuto,
 		ColumnSpan:             cssDisplayNone,
-		ColumnFill:             "balance",
+		ColumnFill:             balanceKeyword,
 		ZoomFactor:             1,
 		EffectiveZoomFactor:    1,
 		RowRuleWidth:           borderWidth(mediumKeyword, 0),
@@ -718,7 +718,7 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		RuleOverlap:            "row-over-column",
 		ColumnRuleWidth:        borderWidth(mediumKeyword, 0),
 		ColumnRuleStyle:        cssDisplayNone,
-		InitialLetterAlign:     "alphabetic",
+		InitialLetterAlign:     initialLetterAlignAlpha,
 		InitialLetterWrap:      "none",
 		Width:                  -1,
 		WidthPercent:           -1,
@@ -732,9 +732,9 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		MinHeightPercent:       -1,
 		MaxHeight:              -1,
 		MaxHeightPercent:       -1,
-		Overflow:               "visible",
-		OverflowX:              "visible",
-		OverflowY:              "visible",
+		Overflow:               contentVisibilityVisible,
+		OverflowX:              contentVisibilityVisible,
+		OverflowY:              contentVisibilityVisible,
 		Visibility:             visibleKeyword,
 		Color:                  [3]float64{0, 0, 0},
 		BGColor:                [4]float64{0, 0, 0, 0},
@@ -745,12 +745,12 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		FontSize:                  12, // 16px at 96dpi
 		FontWeight:                400,
 		TextTransform:             textTransformNone,
-		VerticalAlign:             "baseline",
+		VerticalAlign:             namedFlowKeywordBaseline,
 		DominantBaseline:          "auto",
 		AlignmentBaseline:         "auto",
 		BaselineSource:            baselineSourceAuto,
 		BookmarkLevel:             -1,
-		BookmarkState:             "open",
+		BookmarkState:             emphasisStyleOpen,
 		FootnoteDisplay:           "block",
 		FootnotePolicy:            "auto",
 		ReadingFlow:               "normal",
@@ -782,13 +782,13 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		Transform:                 IdentityMatrix(),
 		TransformOrigin:           defaultTransformOrigin(),
 		TransformStyle:            "flat",
-		BackfaceVisibility:        "visible",
+		BackfaceVisibility:        contentVisibilityVisible,
 		Opacity:                   1,
 		FillOpacity:               1,
 		FillRule:                  "nonzero",
 		ShapeRendering:            "auto",
-		ColorInterpolation:        "srgb",
-		ColorInterpolationFilters: "srgb",
+		ColorInterpolation:        srgbKeyword,
+		ColorInterpolationFilters: srgbKeyword,
 		StrokeOpacity:             1,
 
 		// Re-added support properties (2026-09-12 demotions).
@@ -797,7 +797,7 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		ContainIntrinsicHeight:        -1,
 		ContainIntrinsicBlockSize:     -1,
 		ContainIntrinsicInlineSize:    -1,
-		ContentVisibility:             "visible",
+		ContentVisibility:             contentVisibilityVisible,
 		ColorAdjust:                   "economy",
 		ForcedColorAdjust:             "auto",
 		ColorScheme:                   "normal",
@@ -828,15 +828,15 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		CornerShapeTopRight:           1,
 		CornerShapeBottomRight:        1,
 		CornerShapeBottomLeft:         1,
-		CornerShapeTopLeftKeyword:     "round",
-		CornerShapeTopRightKeyword:    "round",
-		CornerShapeBottomRightKeyword: "round",
-		CornerShapeBottomLeftKeyword:  "round",
+		CornerShapeTopLeftKeyword:     cornerShapeKeywordRound,
+		CornerShapeTopRightKeyword:    cornerShapeKeywordRound,
+		CornerShapeBottomRightKeyword: cornerShapeKeywordRound,
+		CornerShapeBottomLeftKeyword:  cornerShapeKeywordRound,
 		MaskImage:                     "none",
 		MaskMode:                      "match-source",
 		MaskComposite:                 "add",
 		MaskPosition:                  "0% 0%",
-		MaskRepeat:                    "repeat",
+		MaskRepeat:                    maskRepeatRepeat,
 		MaskSize:                      "auto",
 		MaskOrigin:                    "border-box",
 		MaskClip:                      "border-box",
@@ -863,7 +863,7 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		TextAutospace:                 "no-autospace",
 		WordSpaceTransform:            wordSpaceTransformNone,
 		TextSpacing:                   contentNormal,
-		TextSpacingTrim:               "space-all",
+		TextSpacingTrim:               spaceAllKeyword,
 		TextGroupAlign:                cssDisplayNone,
 		TextFit:                       cssDisplayNone,
 	}

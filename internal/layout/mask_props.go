@@ -53,7 +53,7 @@ type maskStyleValues struct {
 
 // defaultMaskStyleValues returns the CSS initial values.
 func defaultMaskStyleValues() maskStyleValues {
-	return maskStyleValues{ //nolint:exhaustruct // every field is an initial value
+	return maskStyleValues{
 		MaskImage:     cssDisplayNone,
 		MaskMode:      maskModeMatchSource,
 		MaskComposite: maskCompositeAdd,
@@ -88,10 +88,31 @@ const (
 	maskOriginProperty    = "mask-origin"
 	maskClipProperty      = "mask-clip"
 	maskTypeProperty      = "mask-type"
+
+	maskBoxFill           = "fill-box"
+	maskBoxView           = "view-box"
+	maskBoxStroke         = "stroke-box"
+	maskRepeatMaxTokens   = 2
+	maskBoxMaxTokens      = 2
+	maskSizeMaxTokens     = 2
+	maskPositionMaxTokens = 4
+	maskRootHintCapacity  = 4
+	maskOpaqueChannel     = 255
+	maskLuminanceRed      = 0.2126
+	maskLuminanceGreen    = 0.7152
+	maskLuminanceBlue     = 0.0722
 )
 
 // maskStyleField returns dst's field pointer for a longhand, or nil.
 func maskStyleField(dst *maskStyleValues, prop string) *string {
+	if field := maskStyleFieldPrimary(dst, prop); field != nil {
+		return field
+	}
+
+	return maskStyleFieldSecondary(dst, prop)
+}
+
+func maskStyleFieldPrimary(dst *maskStyleValues, prop string) *string {
 	switch prop {
 	case maskImageProperty:
 		return &dst.MaskImage
@@ -103,6 +124,13 @@ func maskStyleField(dst *maskStyleValues, prop string) *string {
 		return &dst.MaskPosition
 	case maskRepeatProperty:
 		return &dst.MaskRepeat
+	default:
+		return nil
+	}
+}
+
+func maskStyleFieldSecondary(dst *maskStyleValues, prop string) *string {
+	switch prop {
 	case maskSizeProperty:
 		return &dst.MaskSize
 	case maskOriginProperty:
@@ -124,9 +152,7 @@ func maskStyleInitial(prop string) string {
 		return maskModeLuminance
 	}
 
-	var values maskStyleValues
-
-	values = defaultMaskStyleValues()
+	values := defaultMaskStyleValues()
 	if field := maskStyleField(&values, prop); field != nil {
 		return *field
 	}
@@ -165,13 +191,13 @@ func applyMaskProps(
 		}
 	}
 
-	ok := applyMaskValues(&dst, parentValues, prop, value, hasParent)
+	applied := applyMaskValues(&dst, parentValues, prop, value, hasParent)
 	style.MaskImage, style.MaskMode = dst.MaskImage, dst.MaskMode
 	style.MaskComposite, style.MaskPosition = dst.MaskComposite, dst.MaskPosition
 	style.MaskRepeat, style.MaskSize = dst.MaskRepeat, dst.MaskSize
 	style.MaskOrigin, style.MaskClip, style.MaskType = dst.MaskOrigin, dst.MaskClip, dst.MaskType
 
-	return ok
+	return applied
 }
 
 // applyMaskValues is the handler core. dst receives the new values;
@@ -198,13 +224,7 @@ func applyMaskValues(dst, parent *maskStyleValues, prop, value string, hasParent
 
 	trimmed := strings.TrimSpace(value)
 
-	var parentValue string
-
-	if parent != nil {
-		if parentField := maskStyleField(parent, base); parentField != nil {
-			parentValue = *parentField
-		}
-	}
+	parentValue := maskParentValue(parent, base)
 
 	if wide, ok := cssWideValue(trimmed, parentValue, maskStyleInitial(base), hasParent); ok {
 		*field = wide
@@ -227,6 +247,18 @@ func applyMaskValues(dst, parent *maskStyleValues, prop, value string, hasParent
 	*field = trimmed
 
 	return true
+}
+
+func maskParentValue(parent *maskStyleValues, base string) string {
+	if parent == nil {
+		return ""
+	}
+
+	if parentField := maskStyleField(parent, base); parentField != nil {
+		return *parentField
+	}
+
+	return ""
 }
 
 func maskStyleLowercase(prop string) bool {
@@ -282,47 +314,74 @@ func validMaskCascadeValue(prop, value string) bool {
 	return validMaskLonghandValue(base, webkit, trimmed)
 }
 
+func validMaskModeLayer(layer string) bool {
+	switch strings.ToLower(strings.TrimSpace(layer)) {
+	case maskModeMatchSource, maskModeAlpha, maskModeLuminance:
+		return true
+	default:
+		return false
+	}
+}
+
+func validMaskCompositeLayer(layer string) bool {
+	_, ok := maskCompositeKeyword(layer)
+
+	return ok
+}
+
+func validMaskClipLayer(layer string, webkit bool) bool {
+	if !webkit && strings.EqualFold(strings.TrimSpace(layer), "no-clip") {
+		return true
+	}
+
+	return validMaskBoxToken(layer, webkit)
+}
+
 func validMaskLonghandValue(base string, webkit bool, value string) bool {
+	if matched, valid := validMaskLonghandPrimary(base, webkit, value); matched {
+		return valid
+	}
+
+	if matched, valid := validMaskLonghandSecondary(base, webkit, value); matched {
+		return valid
+	}
+
+	return false
+}
+
+func validMaskLonghandPrimary(base string, _ bool, value string) (bool, bool) {
 	switch base {
 	case maskImageProperty:
-		return validMaskImageList(value)
+		return true, validMaskImageList(value)
 	case maskModeProperty:
-		return maskLayerListAccepted(value, func(layer string) bool {
-			switch strings.ToLower(strings.TrimSpace(layer)) {
-			case maskModeMatchSource, maskModeAlpha, maskModeLuminance:
-				return true
-			default:
-				return false
-			}
-		})
+		return true, maskLayerListAccepted(value, validMaskModeLayer)
 	case maskCompositeProperty:
-		return maskLayerListAccepted(value, func(layer string) bool {
-			_, ok := maskCompositeKeyword(layer)
-
-			return ok
-		})
+		return true, maskLayerListAccepted(value, validMaskCompositeLayer)
 	case maskTypeProperty:
-		return maskTypeValueAccepted(value)
+		return true, maskTypeValueAccepted(value)
+	default:
+		return false, false
+	}
+}
+
+func validMaskLonghandSecondary(base string, webkit bool, value string) (bool, bool) {
+	switch base {
 	case maskOriginProperty:
-		return maskLayerListAccepted(value, func(layer string) bool {
+		return true, maskLayerListAccepted(value, func(layer string) bool {
 			return validMaskBoxToken(layer, webkit)
 		})
 	case maskClipProperty:
-		return maskLayerListAccepted(value, func(layer string) bool {
-			if !webkit && strings.EqualFold(strings.TrimSpace(layer), "no-clip") {
-				return true
-			}
-
-			return validMaskBoxToken(layer, webkit)
+		return true, maskLayerListAccepted(value, func(layer string) bool {
+			return validMaskClipLayer(layer, webkit)
 		})
 	case maskRepeatProperty:
-		return maskLayerListAccepted(value, validMaskRepeatLayer)
+		return true, maskLayerListAccepted(value, validMaskRepeatLayer)
 	case maskSizeProperty:
-		return maskLayerListAccepted(value, validMaskSizeLayer)
+		return true, maskLayerListAccepted(value, validMaskSizeLayer)
 	case maskPositionProperty:
-		return maskLayerListAccepted(value, validMaskPositionLayer)
+		return true, maskLayerListAccepted(value, validMaskPositionLayer)
 	default:
-		return false
+		return false, false
 	}
 }
 
@@ -378,7 +437,7 @@ func validMaskBoxToken(token string, webkit bool) bool {
 	switch strings.ToLower(strings.TrimSpace(token)) {
 	case "border-box", "padding-box", "content-box":
 		return true
-	case "fill-box", "stroke-box", "view-box":
+	case maskBoxFill, maskBoxStroke, maskBoxView:
 		return !webkit
 	default:
 		return false
@@ -393,13 +452,13 @@ func validMaskRepeatLayer(layer string) bool {
 
 	for _, token := range tokens {
 		switch token {
-		case maskRepeatRepeat, maskRepeatNoRepeat, "repeat-x", "repeat-y", "space", "round":
+		case maskRepeatRepeat, maskRepeatNoRepeat, "repeat-x", "repeat-y", "space", cornerShapeKeywordRound:
 		default:
 			return false
 		}
 	}
 
-	if len(tokens) == 2 {
+	if len(tokens) == maskRepeatMaxTokens {
 		for _, token := range tokens {
 			if token == "repeat-x" || token == "repeat-y" {
 				return false
@@ -522,6 +581,7 @@ func applyMaskShorthand(dst, parent *maskStyleValues, value string, webkit, hasP
 	// CSS-wide keywords reset (or inherit) every longhand at once.
 	if _, ok := cssWideValue(trimmed, "", "", hasParent); ok {
 		defaults := defaultMaskStyleValues()
+
 		if parent != nil && hasParent && tableWideKeyword(strings.ToLower(trimmed)) {
 			// inherit/unset on the shorthand copies the parent lists.
 			if lower := strings.ToLower(trimmed); lower == inheritKeyword || lower == cssKeywordUnset {
@@ -592,7 +652,7 @@ func parseMaskShorthandList(value string, webkit bool) ([]maskShorthandLayer, bo
 }
 
 func parseMaskShorthandLayer(part string, webkit bool) (maskShorthandLayer, bool) {
-	layer := maskShorthandLayer{ //nolint:exhaustruct // defaults filled below
+	layer := maskShorthandLayer{
 		image:     cssDisplayNone,
 		mode:      maskModeMatchSource,
 		position:  maskInitialPosition,
@@ -604,220 +664,350 @@ func parseMaskShorthandLayer(part string, webkit bool) (maskShorthandLayer, bool
 	}
 
 	tokens := maskLayerTokens(part)
+
 	if len(tokens) == 0 {
 		return layer, false
 	}
 
-	var (
-		positionTokens []string
-		repeatTokens   []string
-		boxes          []string
-		imageSeen      bool
-		modeSeen       bool
-		compositeSeen  bool
-		noClip         bool
-		afterSlash     bool
-		sizeSeen       bool
-	)
+	state := maskShorthandParseState{
+		layer:          layer,
+		webkit:         webkit,
+		positionTokens: nil,
+		repeatTokens:   nil,
+		boxes:          nil,
+		imageSeen:      false,
+		modeSeen:       false,
+		compositeSeen:  false,
+		noClip:         false,
+		afterSlash:     false,
+		sizeSeen:       false,
+	}
 
-	flushPosition := func() bool {
-		if len(positionTokens) == 0 {
-			return true
+	for _, token := range tokens {
+		if !state.applyToken(token) {
+			return state.layer, false
+		}
+	}
+
+	return state.finish()
+}
+
+type maskShorthandParseState struct {
+	layer          maskShorthandLayer
+	webkit         bool
+	positionTokens []string
+	repeatTokens   []string
+	boxes          []string
+	imageSeen      bool
+	modeSeen       bool
+	compositeSeen  bool
+	noClip         bool
+	afterSlash     bool
+	sizeSeen       bool
+}
+
+func (state *maskShorthandParseState) applyToken(token string) bool {
+	lower := strings.ToLower(token)
+
+	if handled, ok := state.applySizeToken(token, lower); handled {
+		return ok
+	}
+
+	state.afterSlash = false
+
+	if handled, ok := state.applySlashToken(token); handled {
+		return ok
+	}
+
+	if handled, ok := state.applyNamedToken(token, lower); handled {
+		return ok
+	}
+
+	if handled, ok := state.applyRepeatBoxToken(token, lower); handled {
+		return ok
+	}
+
+	if handled, ok := state.applyPositionToken(lower); handled {
+		return ok
+	}
+
+	return false
+}
+
+func (state *maskShorthandParseState) applySizeToken(token, lower string) (bool, bool) {
+	if !state.afterSlash || !validMaskSizeToken(lower) {
+		return false, true
+	}
+
+	if state.sizeSeen && len(strings.Fields(state.layer.size)) >= maskSizeMaxTokens {
+		return true, false
+	}
+
+	if state.sizeSeen {
+		state.layer.size += " " + token
+	} else {
+		state.layer.size = token
+		state.sizeSeen = true
+	}
+
+	return true, true
+}
+
+func (state *maskShorthandParseState) applySlashToken(token string) (bool, bool) {
+	if token != "/" {
+		return false, true
+	}
+
+	if len(state.positionTokens) == 0 || state.sizeSeen {
+		return true, false
+	}
+
+	if !state.flushPosition() {
+		return true, false
+	}
+
+	state.afterSlash = true
+
+	return true, true
+}
+
+func (state *maskShorthandParseState) applyNamedToken(token, lower string) (bool, bool) {
+	switch {
+	case isMaskImageToken(token) && !state.imageSeen:
+		state.imageSeen = true
+		state.layer.image = token
+
+		return true, true
+	case lower == maskModeAlpha || lower == maskModeLuminance || lower == maskModeMatchSource:
+		if state.modeSeen {
+			return true, false
 		}
 
-		joined := strings.Join(positionTokens, " ")
-		if !validMaskPositionLayer(joined) {
-			return false
+		state.modeSeen = true
+		state.layer.mode = lower
+
+		return true, true
+	case isMaskCompositeToken(lower):
+		if state.compositeSeen {
+			return true, false
 		}
 
-		layer.position = joined
-		positionTokens = nil
+		mapped, _ := maskCompositeKeyword(lower)
+		state.compositeSeen = true
+		state.layer.composite = mapped
 
+		return true, true
+	default:
+		return false, true
+	}
+}
+
+func (state *maskShorthandParseState) applyRepeatBoxToken(token, lower string) (bool, bool) {
+	switch {
+	case isMaskRepeatToken(lower):
+		if len(state.repeatTokens) >= maskRepeatMaxTokens {
+			return true, false
+		}
+
+		state.repeatTokens = append(state.repeatTokens, lower)
+
+		return true, true
+	case validMaskBoxToken(token, state.webkit):
+		if len(state.boxes) >= maskBoxMaxTokens {
+			return true, false
+		}
+
+		state.boxes = append(state.boxes, lower)
+
+		return true, true
+	case !state.webkit && lower == "no-clip":
+		if state.noClip {
+			return true, false
+		}
+
+		state.noClip = true
+
+		return true, true
+	default:
+		return false, true
+	}
+}
+
+func (state *maskShorthandParseState) applyPositionToken(lower string) (bool, bool) {
+	if !isMaskPositionToken(lower) {
+		return false, true
+	}
+
+	if len(state.repeatTokens) > 0 {
+		return true, false
+	}
+
+	state.positionTokens = append(state.positionTokens, lower)
+
+	if len(state.positionTokens) > maskPositionMaxTokens {
+		return true, false
+	}
+
+	return true, true
+}
+
+func (state *maskShorthandParseState) flushPosition() bool {
+	if len(state.positionTokens) == 0 {
 		return true
 	}
 
-	for idx := 0; idx < len(tokens); idx++ {
-		token := tokens[idx]
-		lower := strings.ToLower(token)
+	joined := strings.Join(state.positionTokens, " ")
 
-		if afterSlash && validMaskSizeToken(lower) {
-			if sizeSeen && len(strings.Fields(layer.size)) >= 2 {
-				return layer, false
-			}
-
-			if sizeSeen {
-				layer.size += " " + token
-			} else {
-				layer.size = token
-				sizeSeen = true
-			}
-
-			continue
-		}
-
-		// A non-size token ends the size run (repeat, box, mode and
-		// composite may still follow the size in the shorthand).
-		afterSlash = false
-
-		switch {
-		case token == "/":
-			if len(positionTokens) == 0 || sizeSeen {
-				return layer, false
-			}
-
-			if !flushPosition() {
-				return layer, false
-			}
-
-			afterSlash = true
-		case isMaskImageToken(token) && !imageSeen:
-			imageSeen = true
-			layer.image = token
-		case lower == maskModeAlpha || lower == maskModeLuminance || lower == maskModeMatchSource:
-			if modeSeen {
-				return layer, false
-			}
-
-			modeSeen = true
-			layer.mode = lower
-		case isMaskCompositeToken(lower):
-			if compositeSeen {
-				return layer, false
-			}
-
-			mapped, _ := maskCompositeKeyword(lower)
-			compositeSeen = true
-			layer.composite = mapped
-		case isMaskRepeatToken(lower):
-			if len(repeatTokens) >= 2 {
-				return layer, false
-			}
-
-			repeatTokens = append(repeatTokens, lower)
-		case validMaskBoxToken(token, webkit):
-			if len(boxes) >= 2 {
-				return layer, false
-			}
-
-			boxes = append(boxes, lower)
-		case !webkit && lower == "no-clip":
-			if noClip {
-				return layer, false
-			}
-
-			noClip = true
-		case isMaskPositionToken(lower):
-			if len(repeatTokens) > 0 {
-				return layer, false
-			}
-
-			positionTokens = append(positionTokens, lower)
-
-			if len(positionTokens) > 4 {
-				return layer, false
-			}
-		default:
-			return layer, false
-		}
+	if !validMaskPositionLayer(joined) {
+		return false
 	}
 
-	if afterSlash && !sizeSeen {
-		return layer, false
+	state.layer.position = joined
+	state.positionTokens = nil
+
+	return true
+}
+
+func (state *maskShorthandParseState) finish() (maskShorthandLayer, bool) {
+	if state.afterSlash && !state.sizeSeen {
+		return state.layer, false
 	}
 
-	if !flushPosition() {
-		return layer, false
+	if !state.flushPosition() {
+		return state.layer, false
 	}
 
-	if len(repeatTokens) == 2 && (repeatTokens[0] == "repeat-x" || repeatTokens[0] == "repeat-y" ||
-		repeatTokens[1] == "repeat-x" || repeatTokens[1] == "repeat-y") {
-		return layer, false
+	if maskRepeatPairInvalid(state.repeatTokens) {
+		return state.layer, false
 	}
 
-	if len(repeatTokens) > 0 {
-		layer.repeat = strings.Join(repeatTokens, " ")
+	if len(state.repeatTokens) > 0 {
+		state.layer.repeat = strings.Join(state.repeatTokens, " ")
 	}
 
 	// One box sets origin and clip; the second box overrides clip
 	// (upstream applyMaskShorthandBoxDefaults).
-	if len(boxes) > 0 {
-		layer.origin = boxes[0]
-		layer.clip = boxes[0]
+	if len(state.boxes) > 0 {
+		state.layer.origin = state.boxes[0]
+		state.layer.clip = state.boxes[0]
 	}
 
-	if len(boxes) == 2 {
-		layer.clip = boxes[1]
+	if len(state.boxes) == maskBoxMaxTokens {
+		state.layer.clip = state.boxes[1]
 	}
 
-	if noClip {
-		layer.clip = "no-clip"
+	if state.noClip {
+		state.layer.clip = "no-clip"
 	}
 
-	return layer, true
+	return state.layer, true
+}
+
+func maskRepeatPairInvalid(repeatTokens []string) bool {
+	if len(repeatTokens) != maskRepeatMaxTokens {
+		return false
+	}
+
+	for _, token := range repeatTokens {
+		if token == "repeat-x" || token == "repeat-y" {
+			return true
+		}
+	}
+
+	return false
 }
 
 // maskLayerTokens splits one shorthand layer on top-level spaces,
 // keeping parenthesized functions intact and emitting "/" as its own
 // token so `center/cover` and `center / cover` parse alike.
 func maskLayerTokens(part string) []string {
-	var tokens []string
-
-	depth := 0
-	start := -1
-
-	flush := func(end int) {
-		if start >= 0 && end > start {
-			tokens = append(tokens, part[start:end])
-		}
-
-		start = -1
+	scanner := maskTokenScanner{
+		part:   part,
+		tokens: nil,
+		depth:  0,
+		start:  -1,
 	}
 
-	for idx := 0; idx < len(part); idx++ {
-		char := part[idx]
-
-		switch char {
-		case '(':
-			depth++
-
-			if start < 0 {
-				start = idx
-			}
-		case ')':
-			if depth > 0 {
-				depth--
-			}
-		case '/':
-			if depth == 0 {
-				flush(idx)
-				tokens = append(tokens, "/")
-
-				continue
-			}
-
-			if start < 0 {
-				start = idx
-			}
-		case ' ', '\t', '\n':
-			if depth == 0 {
-				flush(idx)
-
-				continue
-			}
-
-			if start < 0 {
-				start = idx
-			}
-		default:
-			if start < 0 {
-				start = idx
-			}
-		}
+	for idx := range len(part) {
+		scanner.scanByte(idx)
 	}
 
-	flush(len(part))
+	scanner.flush(len(part))
 
-	return tokens
+	return scanner.tokens
+}
+
+type maskTokenScanner struct {
+	part   string
+	tokens []string
+	depth  int
+	start  int
+}
+
+func (scanner *maskTokenScanner) flush(end int) {
+	if scanner.start >= 0 && end > scanner.start {
+		scanner.tokens = append(scanner.tokens, scanner.part[scanner.start:end])
+	}
+
+	scanner.start = -1
+}
+
+func (scanner *maskTokenScanner) scanByte(idx int) {
+	switch scanner.part[idx] {
+	case '(':
+		scanner.scanOpenParen(idx)
+	case ')':
+		scanner.scanCloseParen()
+	case '/':
+		scanner.scanSlash(idx)
+	case ' ', '\t', '\n':
+		scanner.scanSpace(idx)
+	default:
+		scanner.scanPlain(idx)
+	}
+}
+
+func (scanner *maskTokenScanner) ensureStart(idx int) {
+	if scanner.start < 0 {
+		scanner.start = idx
+	}
+}
+
+func (scanner *maskTokenScanner) scanOpenParen(idx int) {
+	scanner.depth++
+	scanner.ensureStart(idx)
+}
+
+func (scanner *maskTokenScanner) scanCloseParen() {
+	if scanner.depth > 0 {
+		scanner.depth--
+	}
+}
+
+func (scanner *maskTokenScanner) scanSlash(idx int) {
+	if scanner.depth == 0 {
+		scanner.flush(idx)
+
+		scanner.tokens = append(scanner.tokens, "/")
+
+		return
+	}
+
+	scanner.ensureStart(idx)
+}
+
+func (scanner *maskTokenScanner) scanSpace(idx int) {
+	if scanner.depth == 0 {
+		scanner.flush(idx)
+
+		return
+	}
+
+	scanner.ensureStart(idx)
+}
+
+func (scanner *maskTokenScanner) scanPlain(idx int) {
+	scanner.ensureStart(idx)
 }
 
 func isMaskImageToken(token string) bool {
@@ -837,7 +1027,7 @@ func isMaskCompositeToken(lower string) bool {
 
 func isMaskRepeatToken(lower string) bool {
 	switch lower {
-	case maskRepeatRepeat, maskRepeatNoRepeat, "repeat-x", "repeat-y", "space", "round":
+	case maskRepeatRepeat, maskRepeatNoRepeat, "repeat-x", "repeat-y", "space", cornerShapeKeywordRound:
 		return true
 	default:
 		return false
@@ -908,7 +1098,7 @@ func maskLayersFromValues(values maskStyleValues) []maskLayerValues {
 	layers := make([]maskLayerValues, 0, len(images))
 
 	for idx, source := range images {
-		layers = append(layers, maskLayerValues{ //nolint:exhaustruct // resolved layer record
+		layers = append(layers, maskLayerValues{
 			Source:    strings.TrimSpace(source),
 			Mode:      maskLayerValue(values.MaskMode, idx, maskModeMatchSource),
 			Composite: maskLayerValue(values.MaskComposite, idx, maskCompositeAdd),
@@ -974,28 +1164,40 @@ func (e *engine) resolveMaskLayers(values maskStyleValues) []resolvedMaskLayer {
 			Composite: layer.Composite,
 		}
 
-		if e != nil && !isGradientFunc(layer.Source) {
-			target := backgroundImageSrc(layer.Source)
-
-			if target != "" {
-				resource, fragment := splitMaskSourceFragment(target)
-
-				if fragment != "" {
-					if data, w, h, ok := e.resolveSVGMaskLayerData(resource, fragment, entry.Mode); ok {
-						entry.Data, entry.Width, entry.Height = data, w, h
-					}
-				} else if ref := e.resolveImage(target); ref != nil {
-					entry.Data = ref.data
-					entry.Width = ref.w
-					entry.Height = ref.h
-				}
-			}
-		}
+		e.fetchMaskLayerData(&entry, layer.Source)
 
 		resolved = append(resolved, entry)
 	}
 
 	return resolved
+}
+
+func (e *engine) fetchMaskLayerData(entry *resolvedMaskLayer, source string) {
+	if e == nil || isGradientFunc(source) {
+		return
+	}
+
+	target := backgroundImageSrc(source)
+
+	if target == "" {
+		return
+	}
+
+	resource, fragment := splitMaskSourceFragment(target)
+
+	if fragment != "" {
+		if data, width, height, ok := e.resolveSVGMaskLayerData(resource, fragment, entry.Mode); ok {
+			entry.Data, entry.Width, entry.Height = data, width, height
+		}
+
+		return
+	}
+
+	if ref := e.resolveImage(target); ref != nil {
+		entry.Data = ref.data
+		entry.Width = ref.w
+		entry.Height = ref.h
+	}
 }
 
 // splitMaskSourceFragment splits a mask source target at the first
@@ -1075,15 +1277,7 @@ func (e *engine) sameDocSVGMask(fragment, mode string) ([]byte, int, int, bool) 
 		return nil, 0, 0, false
 	}
 
-	finalMode := strings.ToLower(strings.TrimSpace(mode))
-
-	if finalMode != maskModeAlpha && finalMode != maskModeLuminance {
-		if elemMode := e.svgMaskElementMode(maskNode); elemMode != "" {
-			finalMode = elemMode
-		} else {
-			finalMode = maskModeMatchSource
-		}
-	}
+	finalMode := e.svgMaskFinalMode(maskNode, mode)
 
 	cacheKey := "\x00svgmask#" + fragment + "|" + finalMode
 
@@ -1095,14 +1289,29 @@ func (e *engine) sameDocSVGMask(fragment, mode string) ([]byte, int, int, bool) 
 		return ref.data, ref.w, ref.h, true
 	}
 
-	data, w, h, err := svg.RasterizeMask(e.serializeInlineSVG(svgNode), fragment, 0, 0, finalMode)
+	data, width, height, err := svg.RasterizeMask(e.serializeInlineSVG(svgNode), fragment, 0, 0, finalMode)
 	if err != nil {
 		return nil, 0, 0, false
 	}
 
-	e.imgCache[cacheKey] = &imageRef{src: cacheKey, data: data, w: w, h: h} //nolint:exhaustruct // intentional zero fields
+	cachedRef := &imageRef{src: cacheKey, data: data, w: width, h: height} //nolint:exhaustruct // intentional zero fields
+	e.imgCache[cacheKey] = cachedRef
 
-	return data, w, h, true
+	return data, width, height, true
+}
+
+func (e *engine) svgMaskFinalMode(maskNode *html.Node, mode string) string {
+	finalMode := strings.ToLower(strings.TrimSpace(mode))
+
+	if finalMode != maskModeAlpha && finalMode != maskModeLuminance {
+		if elemMode := e.svgMaskElementMode(maskNode); elemMode != "" {
+			return elemMode
+		}
+
+		return maskModeMatchSource
+	}
+
+	return finalMode
 }
 
 // findSameDocMask locates the first <mask> element carrying the
@@ -1113,7 +1322,7 @@ func (e *engine) sameDocSVGMask(fragment, mode string) ([]byte, int, int, bool) 
 // (parser-cloned fragments) whose climb never reaches the document
 // root that owns the inline <svg>.
 func (e *engine) findSameDocMask(fragment string) (*html.Node, *html.Node) {
-	roots := make([]*html.Node, 0, 4)
+	roots := make([]*html.Node, 0, maskRootHintCapacity)
 	seen := map[*html.Node]bool{}
 
 	for node := range e.styles {
@@ -1125,6 +1334,7 @@ func (e *engine) findSameDocMask(fragment string) (*html.Node, *html.Node) {
 
 		if !seen[root] {
 			seen[root] = true
+
 			roots = append(roots, root)
 		}
 	}
@@ -1228,7 +1438,7 @@ func svgMaskUnmaskedPNG() []byte {
 	var buf bytes.Buffer
 
 	img := image.NewNRGBA(image.Rect(0, 0, 1, 1))
-	img.SetNRGBA(0, 0, color.NRGBA{R: 255, G: 255, B: 255, A: 255})
+	img.SetNRGBA(0, 0, color.NRGBA{R: maskOpaqueChannel, G: maskOpaqueChannel, B: maskOpaqueChannel, A: maskOpaqueChannel})
 
 	if err := png.Encode(&buf, img); err != nil {
 		return nil
@@ -1246,7 +1456,7 @@ func svgMaskUnmaskedPNG() []byte {
 // caller passes alpha/luminance here after that resolution.
 func maskSampleAlpha(mode string, red, green, blue, alpha float64) float64 {
 	if strings.EqualFold(strings.TrimSpace(mode), maskModeLuminance) {
-		lum := 0.2126*red + 0.7152*green + 0.0722*blue
+		lum := maskLuminanceRed*red + maskLuminanceGreen*green + maskLuminanceBlue*blue
 
 		return clampMaskAlpha(lum * alpha)
 	}

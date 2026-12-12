@@ -121,7 +121,8 @@ func (e *engine) paintInlineDecorationBreak(
 		return
 	}
 
-	boxX, boxY, boxW, boxH := e.inlineDecorationBox(item.style, leftX, lineY, lineH, baseline, ascent, descent, contentWidth)
+	boxX, boxY, boxW, boxH := e.inlineDecorationBox(
+		item.style, leftX, lineY, lineH, baseline, ascent, descent, contentWidth)
 	if boxW <= 0 || boxH <= 0 {
 		return
 	}

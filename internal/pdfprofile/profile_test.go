@@ -1,4 +1,4 @@
-//nolint:cyclop,wsl,lll,varnamelen,nlreturn // comprehensive table-driven profile test suites
+//nolint:cyclop,wsl,lll,nlreturn // comprehensive table-driven profile test suites
 package pdfprofile_test
 
 import (

@@ -7,6 +7,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const gridRuleInsetRowRule = "row-rule:3pt solid #ff0000"
+
 // Phase 102.5 row-rule-inset and rule-inset families (102.5.17,
 // 102.5.19-102.5.27, 102.5.29, 102.5.32, 102.5.34-102.5.39,
 // 102.5.41). Upstream Blinkless at 12057074894d: store and expansion
@@ -34,7 +36,8 @@ const gridRuleInsetBase = ".g{display:grid;width:220pt;grid-template-columns:100
 	"grid-template-rows:30pt 30pt;column-gap:20pt;row-gap:20pt}" +
 	".a{background:#f00}.b{background:#0f0}.c{background:#00f}.d{background:#ff0}"
 
-const gridRuleInsetBody = `<div class="g"><div class="a"></div><div class="b"></div><div class="c"></div><div class="d"></div>`
+const gridRuleInsetBody = `<div class="g"><div class="a"></div><div class="b"></div><div class="c"></div><div class` +
+	`="d"></div>`
 
 // gridRuleInsetRanges extracts sorted [start,end] ranges along the
 // stroke axis: x for horizontal strokes, layout y (down from the
@@ -62,6 +65,7 @@ func gridRuleInsetRanges(ops *pdf.PageOps, color [3]float64, horizontal bool) []
 
 			top := pageH - stroke.Y1
 			bottom := pageH - stroke.Y2
+
 			if top > bottom {
 				top, bottom = bottom, top
 			}
@@ -104,7 +108,7 @@ func gridRuleInsetRowRanges(ops *pdf.PageOps) [][2]float64 {
 	var ranges [][2]float64
 
 	for _, stroke := range ops.Strokes {
-		if stroke.Color == gridRed && gridNear(stroke.Y1, centerY) && gridNear(stroke.Y2, centerY) {
+		if stroke.Color == gridRed() && gridNear(stroke.Y1, centerY) && gridNear(stroke.Y2, centerY) {
 			ranges = append(ranges, [2]float64{stroke.X1, stroke.X2})
 		}
 	}
@@ -120,7 +124,7 @@ func gridRuleInsetRowRanges(ops *pdf.PageOps) [][2]float64 {
 func TestGridRuleInsetRowInsetsPDF(t *testing.T) {
 	t.Parallel()
 
-	red := "row-rule:3pt solid #ff0000"
+	red := gridRuleInsetRowRule
 
 	for _, tc := range []struct {
 		name string
@@ -186,14 +190,15 @@ func TestGridRuleInsetRowInsetsPDF(t *testing.T) {
 func TestGridRuleInsetBreakPDF(t *testing.T) {
 	t.Parallel()
 
-	red := "row-rule:3pt solid #ff0000"
+	red := gridRuleInsetRowRule
 	blue := "column-rule:3pt solid #0000ff"
 
 	ops := gridRuleInsetOps(t, red)
 	gridRuleInsetWantRanges(t, "row break control normal", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
 
 	ops = gridRuleInsetOps(t, red+";row-rule-break:intersection")
-	gridRuleInsetWantRanges(t, "102.5.17 row break intersection", gridRuleInsetRowRanges(ops), [][2]float64{{0, 100}, {120, 220}})
+	gridRuleInsetWantRanges(t, "102.5.17 row break intersection", gridRuleInsetRowRanges(ops), [][2]float64{{0, 100},
+		{120, 220}})
 
 	ops = gridRuleInsetOps(t, red+";row-rule-break:none")
 	gridRuleInsetWantRanges(t, "row break none plain grid", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
@@ -205,14 +210,15 @@ func TestGridRuleInsetBreakPDF(t *testing.T) {
 	// column junction and the column rule splits at the row
 	// junction (layout y 30..50).
 	ops = gridRuleInsetOps(t, red+";"+blue+";rule-break:intersection")
-	gridRuleInsetWantRanges(t, "102.5.32 rule break row half", gridRuleInsetRowRanges(ops), [][2]float64{{0, 100}, {120, 220}})
+	gridRuleInsetWantRanges(t, "102.5.32 rule break row half", gridRuleInsetRowRanges(ops), [][2]float64{{0, 100}, {120,
+		220}})
 	gridRuleInsetWantRanges(t, "102.5.32 rule break column half",
-		gridRuleInsetRanges(ops, gridBlue, false), [][2]float64{{0, 30}, {50, 80}})
+		gridRuleInsetRanges(ops, gridBlue(), false), [][2]float64{{0, 30}, {50, 80}})
 
 	ops = gridRuleInsetOps(t, red+";"+blue+";rule-break:bogus")
 	gridRuleInsetWantRanges(t, "rule break malformed row", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
 	gridRuleInsetWantRanges(t, "rule break malformed column",
-		gridRuleInsetRanges(ops, gridBlue, false), [][2]float64{{0, 80}})
+		gridRuleInsetRanges(ops, gridBlue(), false), [][2]float64{{0, 80}})
 
 	// Spanning cell across the row gap: normal break drops the
 	// covered piece, none paints through it. Cell a spans rows 1-2
@@ -220,6 +226,7 @@ func TestGridRuleInsetBreakPDF(t *testing.T) {
 	spanBase := ".g{display:grid;width:220pt;grid-template-columns:100pt 100pt;" +
 		"grid-template-rows:30pt 30pt;column-gap:20pt;row-gap:20pt}" +
 		".a{background:#f00;grid-row:span 2}.b{background:#0f0}.c{background:#00f}"
+
 	spanBody := `<div class="g"><div class="a"></div><div class="b"></div><div class="c"></div></div>`
 	ruleColor := [3]float64{0.8, 0, 0}
 
@@ -236,17 +243,19 @@ func TestGridRuleInsetBreakPDF(t *testing.T) {
 // axes: every case pins the row ranges on the gap centerline and
 // the column ranges in layout y on the column centerline. The
 // column junction is the row gap at layout y 30..50.
-func TestGridRuleInsetGenericPDF(t *testing.T) {
-	t.Parallel()
+// gridRuleInsetGenericCase is one generic rule-inset row.
+type gridRuleInsetGenericCase struct {
+	name  string
+	decl  string
+	wantR [][2]float64
+	wantC [][2]float64
+}
 
+// gridRuleInsetGenericCases returns the generic rule-inset table.
+func gridRuleInsetGenericCases() []gridRuleInsetGenericCase {
 	both := "row-rule:3pt solid #ff0000;column-rule:3pt solid #0000ff"
 
-	for _, tc := range []struct {
-		name  string
-		decl  string
-		wantR [][2]float64
-		wantC [][2]float64
-	}{
+	return []gridRuleInsetGenericCase{
 		{
 			"control both axes plain", both,
 			[][2]float64{{0, 220}}, [][2]float64{{0, 80}},
@@ -295,11 +304,54 @@ func TestGridRuleInsetGenericPDF(t *testing.T) {
 			"malformed rule-inset-end equals control", both + ";rule-inset-end:auto",
 			[][2]float64{{0, 220}}, [][2]float64{{0, 80}},
 		},
-	} {
+	}
+}
+
+func TestGridRuleInsetGenericPDF(t *testing.T) {
+	t.Parallel()
+
+	cases := gridRuleInsetGenericCases()
+
+	for _, tc := range cases {
 		ops := gridRuleInsetOps(t, tc.decl)
 		gridRuleInsetWantRanges(t, tc.name+" row", gridRuleInsetRowRanges(ops), tc.wantR)
-		gridRuleInsetWantRanges(t, tc.name+" column", gridRuleInsetRanges(ops, gridBlue, false), tc.wantC)
+		gridRuleInsetWantRanges(t, tc.name+" column", gridRuleInsetRanges(ops, gridBlue(), false), tc.wantC)
 	}
+}
+
+// gridRuleInsetEdgeY converts a layout y (down from page top) to
+// the PDF edge y in ops coordinates.
+func gridRuleInsetEdgeY(ops *pdf.PageOps, layoutY float64) float64 {
+	return ops.MediaBoxes[0][3] - layoutY
+}
+
+// gridRuleInsetCountAtY returns the x-ranges of strokes of color
+// sitting on the layout-y edge line.
+func gridRuleInsetCountAtY(ops *pdf.PageOps, color [3]float64, layoutY float64) [][2]float64 {
+	var ranges [][2]float64
+
+	for _, stroke := range ops.Strokes {
+		if stroke.Color == color && gridNear(stroke.Y1, gridRuleInsetEdgeY(ops, layoutY)) &&
+			gridNear(stroke.Y2, gridRuleInsetEdgeY(ops, layoutY)) {
+			ranges = append(ranges, [2]float64{stroke.X1, stroke.X2})
+		}
+	}
+
+	return ranges
+}
+
+// gridRuleInsetStrokeXs returns the X1 positions of strokes of
+// color in ops, in paint order.
+func gridRuleInsetStrokeXs(ops *pdf.PageOps, color [3]float64) []float64 {
+	var xs []float64
+
+	for _, stroke := range ops.Strokes {
+		if stroke.Color == color {
+			xs = append(xs, stroke.X1)
+		}
+	}
+
+	return xs
 }
 
 // Visibility (102.5.29 row-rule-visibility-items, 102.5.41
@@ -308,137 +360,135 @@ func TestGridRuleInsetGenericPDF(t *testing.T) {
 // insets shorten those edge lines too, and between paints the gap
 // only. Upstream rule-visibility-items aliases to the row axis
 // only, so it adds row edges and no column edges.
-func TestGridRuleInsetVisibilityPDF(t *testing.T) {
-	t.Parallel()
-
-	red := "row-rule:3pt solid #ff0000"
-
-	edgeY := func(ops *pdf.PageOps, layoutY float64) float64 {
-		return ops.MediaBoxes[0][3] - layoutY
-	}
-
-	countAtY := func(ops *pdf.PageOps, color [3]float64, layoutY float64) [][2]float64 {
-		var ranges [][2]float64
-
-		for _, stroke := range ops.Strokes {
-			if stroke.Color == color && gridNear(stroke.Y1, edgeY(ops, layoutY)) && gridNear(stroke.Y2, edgeY(ops, layoutY)) {
-				ranges = append(ranges, [2]float64{stroke.X1, stroke.X2})
-			}
-		}
-
-		return ranges
-	}
-
-	ops := gridRuleInsetOps(t, red)
-	gridRuleInsetWantRanges(t, "visibility control gap only", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
-	gridRuleInsetWantRanges(t, "visibility control no top edge", countAtY(ops, gridRed, 0), nil)
-	gridRuleInsetWantRanges(t, "visibility control no bottom edge", countAtY(ops, gridRed, 80), nil)
-
-	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:around")
-	gridRuleInsetWantRanges(t, "102.5.29 around top edge", countAtY(ops, gridRed, 0), [][2]float64{{0, 220}})
-	gridRuleInsetWantRanges(t, "102.5.29 around bottom edge", countAtY(ops, gridRed, 80), [][2]float64{{0, 220}})
-	gridRuleInsetWantRanges(t, "102.5.29 around keeps gap", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
-
-	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:all")
-	gridRuleInsetWantRanges(t, "102.5.29 all top edge", countAtY(ops, gridRed, 0), [][2]float64{{0, 220}})
-	gridRuleInsetWantRanges(t, "102.5.29 all bottom edge", countAtY(ops, gridRed, 80), [][2]float64{{0, 220}})
-
-	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:between")
-	gridRuleInsetWantRanges(t, "visibility between no top edge", countAtY(ops, gridRed, 0), nil)
-	gridRuleInsetWantRanges(t, "visibility between gap only", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
-
-	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:around;row-rule-inset-cap-start:10pt")
-	gridRuleInsetWantRanges(t, "around edge cap inset shortens", countAtY(ops, gridRed, 0), [][2]float64{{10, 220}})
-
-	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:bogus")
-	gridRuleInsetWantRanges(t, "visibility malformed equals control", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
-	gridRuleInsetWantRanges(t, "visibility malformed no edge", countAtY(ops, gridRed, 0), nil)
-
-	// 102.5.41 rule-visibility-items aliases to the row axis only
-	// upstream (style_gap_rules.go:143): row edges appear, the
-	// column rule still paints its single gap line and no column
-	// content edges.
-	ops = gridRuleInsetOps(t, red+";column-rule:3pt solid #0000ff;rule-visibility-items:around")
-	gridRuleInsetWantRanges(t, "102.5.41 generic around row top edge", countAtY(ops, gridRed, 0), [][2]float64{{0, 220}})
-	gridRuleInsetWantRanges(t, "102.5.41 generic around row bottom edge", countAtY(ops, gridRed, 80), [][2]float64{{0, 220}})
-	gridRuleInsetWantRanges(t, "102.5.41 no column edges",
-		gridRuleInsetRanges(ops, gridBlue, false), [][2]float64{{0, 80}})
-
-	var blueX []float64
-
-	for _, stroke := range ops.Strokes {
-		if stroke.Color == gridBlue {
-			blueX = append(blueX, stroke.X1)
-		}
-	}
-
-	if len(blueX) != 1 || !gridNear(blueX[0], 110) {
-		t.Errorf("102.5.41 column strokes at x %v, want single gap line at x=110", blueX)
-	}
+// gridRuleInsetCheckColumnAround pins column-axis around edges
+// at x=0, x=110 and x=220.
+func gridRuleInsetCheckColumnAround(t *testing.T) {
+	t.Helper()
 
 	// Column-axis edges through the same shared path: with
 	// column-rule-visibility-items around, upstream
 	// emitColumnRuleEdges paints full-height lines at x=0 and
 	// x=220 beside the gap line at x=110.
-	ops = gridRuleInsetOps(t, "column-rule:3pt solid #0000ff;column-rule-visibility-items:around")
+	ops := gridRuleInsetOps(t, "column-rule:3pt solid #0000ff;column-rule-visibility-items:around")
 	gridRuleInsetWantRanges(t, "column around edges full height",
-		gridRuleInsetRanges(ops, gridBlue, false), [][2]float64{{0, 80}, {0, 80}, {0, 80}})
+		gridRuleInsetRanges(ops, gridBlue(), false), [][2]float64{{0, 80}, {0, 80}, {0, 80}})
 
-	var edgeXs []float64
-
-	for _, stroke := range ops.Strokes {
-		if stroke.Color == gridBlue {
-			edgeXs = append(edgeXs, stroke.X1)
-		}
-	}
+	edgeXs := gridRuleInsetStrokeXs(ops, gridBlue())
 
 	sort.Float64s(edgeXs)
 
 	if len(edgeXs) != 3 || !gridNear(edgeXs[0], 0) || !gridNear(edgeXs[1], 110) || !gridNear(edgeXs[2], 220) {
 		t.Errorf("column around stroke x positions %v, want [0 110 220]", edgeXs)
 	}
+}
+
+// gridRuleInsetCheckGenericAlias pins generic visibility items
+// aliasing to the row axis only.
+func gridRuleInsetCheckGenericAlias(t *testing.T, red string) {
+	t.Helper()
+
+	// 102.5.41 rule-visibility-items aliases to the row axis only
+	// upstream (style_gap_rules.go:143): row edges appear, the
+	// column rule still paints its single gap line and no column
+	// content edges.
+	ops := gridRuleInsetOps(t, red+";column-rule:3pt solid #0000ff;rule-visibility-items:around")
+	gridRuleInsetWantRanges(t, "102.5.41 generic around row top edge", gridRuleInsetCountAtY(ops, gridRed(), 0),
+		[][2]float64{{0, 220}})
+	gridRuleInsetWantRanges(t, "102.5.41 generic around row bottom edge", gridRuleInsetCountAtY(ops, gridRed(), 80),
+		[][2]float64{{0,
+			220}})
+	gridRuleInsetWantRanges(t, "102.5.41 no column edges",
+		gridRuleInsetRanges(ops, gridBlue(), false), [][2]float64{{0, 80}})
+
+	blueX := gridRuleInsetStrokeXs(ops, gridBlue())
+
+	if len(blueX) != 1 || !gridNear(blueX[0], 110) {
+		t.Errorf("102.5.41 column strokes at x %v, want single gap line at x=110", blueX)
+	}
+}
+
+func TestGridRuleInsetVisibilityPDF(t *testing.T) {
+	t.Parallel()
+
+	red := gridRuleInsetRowRule
+
+	ops := gridRuleInsetOps(t, red)
+	gridRuleInsetWantRanges(t, "visibility control gap only", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
+	gridRuleInsetWantRanges(t, "visibility control no top edge", gridRuleInsetCountAtY(ops, gridRed(), 0), nil)
+	gridRuleInsetWantRanges(t, "visibility control no bottom edge", gridRuleInsetCountAtY(ops, gridRed(), 80), nil)
+
+	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:around")
+	gridRuleInsetWantRanges(t, "102.5.29 around top edge", gridRuleInsetCountAtY(ops, gridRed(), 0), [][2]float64{{0,
+		220}})
+	gridRuleInsetWantRanges(t, "102.5.29 around bottom edge", gridRuleInsetCountAtY(ops, gridRed(), 80), [][2]float64{{0,
+		220}})
+	gridRuleInsetWantRanges(t, "102.5.29 around keeps gap", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
+
+	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:all")
+	gridRuleInsetWantRanges(t, "102.5.29 all top edge", gridRuleInsetCountAtY(ops, gridRed(), 0), [][2]float64{{0, 220}})
+	gridRuleInsetWantRanges(t, "102.5.29 all bottom edge", gridRuleInsetCountAtY(ops, gridRed(), 80), [][2]float64{{0,
+		220}})
+
+	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:between")
+	gridRuleInsetWantRanges(t, "visibility between no top edge", gridRuleInsetCountAtY(ops, gridRed(), 0), nil)
+	gridRuleInsetWantRanges(t, "visibility between gap only", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
+
+	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:around;row-rule-inset-cap-start:10pt")
+	gridRuleInsetWantRanges(t, "around edge cap inset shortens", gridRuleInsetCountAtY(ops, gridRed(), 0),
+		[][2]float64{{10, 220}})
+
+	ops = gridRuleInsetOps(t, red+";row-rule-visibility-items:bogus")
+	gridRuleInsetWantRanges(t, "visibility malformed equals control", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
+	gridRuleInsetWantRanges(t, "visibility malformed no edge", gridRuleInsetCountAtY(ops, gridRed(), 0), nil)
+
+	gridRuleInsetCheckGenericAlias(t, red)
+
+	gridRuleInsetCheckColumnAround(t)
 
 	// Single-row grid: around still paints both content edges even
 	// though there is no inter-row gap to paint.
 	oneRow := ".g{display:grid;width:220pt;grid-template-columns:100pt 100pt;" +
 		"grid-template-rows:30pt;column-gap:20pt;row-gap:20pt}" +
 		".a{background:#f00}.b{background:#0f0}"
+
 	oneBody := `<div class="g"><div class="a"></div><div class="b"></div></div>`
 
 	ops = gridOps(t, oneRow+".g{row-rule:3pt solid #ff0000;row-rule-visibility-items:around}", oneBody)
-	gridRuleInsetWantRanges(t, "single row around top edge", countAtY(ops, gridRed, 0), [][2]float64{{0, 220}})
-	gridRuleInsetWantRanges(t, "single row around bottom edge", countAtY(ops, gridRed, 30), [][2]float64{{0, 220}})
+	gridRuleInsetWantRanges(t, "single row around top edge", gridRuleInsetCountAtY(ops, gridRed(), 0), [][2]float64{{0,
+		220}})
+	gridRuleInsetWantRanges(t, "single row around bottom edge", gridRuleInsetCountAtY(ops, gridRed(), 30),
+		[][2]float64{{0, 220}})
 
 	ops = gridOps(t, oneRow+".g{row-rule:3pt solid #ff0000}", oneBody)
-	gridRuleInsetWantRanges(t, "single row control no edges", countAtY(ops, gridRed, 0), nil)
+	gridRuleInsetWantRanges(t, "single row control no edges", gridRuleInsetCountAtY(ops, gridRed(), 0), nil)
 }
 
 // Overlap (102.5.39 rule-overlap): whichever axis paints last wins
 // at the crossing of the row and column rules. The default
 // row-over-column paints columns first; column-over-row reverses
 // the stroke order in the page ops.
+// gridRuleInsetFirstIndex returns the ops index where the given axis
+// first paints a stroke of its color.
+func gridRuleInsetFirstIndex(ops *pdf.PageOps, color [3]float64, horizontal bool) int {
+	for idx, stroke := range ops.Strokes {
+		if stroke.Color != color {
+			continue
+		}
+
+		isHorizontal := gridNear(stroke.Y1, stroke.Y2)
+
+		if isHorizontal == horizontal {
+			return idx
+		}
+	}
+
+	return -1
+}
+
 func TestGridRuleInsetOverlapPDF(t *testing.T) {
 	t.Parallel()
 
 	both := "row-rule:3pt solid #ff0000;column-rule:3pt solid #0000ff"
-
-	// firstIndex returns the ops index where the given axis first
-	// paints a stroke of its color.
-	firstIndex := func(ops *pdf.PageOps, color [3]float64, horizontal bool) int {
-		for idx, stroke := range ops.Strokes {
-			if stroke.Color != color {
-				continue
-			}
-
-			isHorizontal := gridNear(stroke.Y1, stroke.Y2)
-
-			if isHorizontal == horizontal {
-				return idx
-			}
-		}
-
-		return -1
-	}
 
 	for _, tc := range []struct {
 		name       string
@@ -451,25 +501,27 @@ func TestGridRuleInsetOverlapPDF(t *testing.T) {
 		{"malformed overlap equals default", both + ";rule-overlap:bogus", false},
 	} {
 		ops := gridRuleInsetOps(t, tc.decl)
-		rowIdx := firstIndex(ops, gridRed, true)
-		colIdx := firstIndex(ops, gridBlue, false)
+		rowIdx := gridRuleInsetFirstIndex(ops, gridRed(), true)
+		colIdx := gridRuleInsetFirstIndex(ops, gridBlue(), false)
 
 		if rowIdx < 0 || colIdx < 0 {
 			t.Fatalf("%s: missing strokes rowIdx=%d colIdx=%d ops=%v", tc.name, rowIdx, colIdx, ops.Strokes)
 		}
 
 		if tc.columnLast && !(rowIdx < colIdx) {
-			t.Errorf("%s: row stroke idx %d, column stroke idx %d, want row first and column last (winner column)", tc.name, rowIdx, colIdx)
+			t.Errorf("%s: row stroke idx %d, column stroke idx %d, want row first and column last (winner column)", tc.name,
+				rowIdx, colIdx)
 		}
 
 		if !tc.columnLast && !(colIdx < rowIdx) {
-			t.Errorf("%s: column stroke idx %d, row stroke idx %d, want column first and row last (winner row)", tc.name, colIdx, rowIdx)
+			t.Errorf("%s: column stroke idx %d, row stroke idx %d, want column first and row last (winner row)", tc.name,
+				colIdx, rowIdx)
 		}
 
 		// Both rules still paint their full control geometry; only
 		// the order changes.
 		gridRuleInsetWantRanges(t, tc.name+" row geometry", gridRuleInsetRowRanges(ops), [][2]float64{{0, 220}})
 		gridRuleInsetWantRanges(t, tc.name+" column geometry",
-			gridRuleInsetRanges(ops, gridBlue, false), [][2]float64{{0, 80}})
+			gridRuleInsetRanges(ops, gridBlue(), false), [][2]float64{{0, 80}})
 	}
 }

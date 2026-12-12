@@ -597,7 +597,7 @@ func TestMarginEdgeUnknown(t *testing.T) {
 	t.Parallel()
 
 	global := DefaultPdfGlobal()
-	m := global.Margin //nolint:varnamelen // short name for margin in test
+	m := global.Margin
 
 	if err := marginSetter(&m, "side")("12mm"); err == nil {
 		t.Fatal("unknown margin edge must error")

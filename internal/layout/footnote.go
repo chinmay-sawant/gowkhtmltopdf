@@ -49,10 +49,10 @@ import "math"
 const (
 	footnoteFloatValue     = "footnote"
 	footnoteDisplayBlock   = "block"
-	footnoteDisplayInline  = "inline"
+	footnoteDisplayInline  = floatRefInline
 	footnoteDisplayCompact = "compact"
 	footnotePolicyAuto     = "auto"
-	footnotePolicyLine     = "line"
+	footnotePolicyLine     = namedFlowKeywordLine
 	footnotePolicyBlock    = "block"
 )
 
@@ -107,6 +107,7 @@ func isFootnoteBox(boxNode *box) bool {
 // footnote rides with its ancestor and is not collected separately.
 func collectFootnotes(root *box, capacity int) []footnoteItem {
 	items := make([]footnoteItem, 0, capacity)
+
 	var walk func(boxNode *box, inside bool)
 
 	walk = func(boxNode *box, inside bool) {
@@ -115,6 +116,7 @@ func collectFootnotes(root *box, capacity int) []footnoteItem {
 		}
 
 		here := inside
+
 		if !inside && isFootnoteBox(boxNode) {
 			items = append(items, footnoteItem{
 				box:     boxNode,
@@ -152,7 +154,7 @@ func groupFootnotesByPolicy(items []footnoteItem) []footnoteGroup {
 	for idx := range items {
 		if items[idx].policy != footnotePolicyBlock {
 			flush(idx)
-			groups = append(groups, footnoteGroup{start: idx, end: idx + 1})
+			groups = append(groups, footnoteGroup{start: idx, end: idx + 1, block: false})
 
 			continue
 		}
@@ -189,19 +191,19 @@ func footnoteLineStep(res *Result, boxNode *box) float64 {
 	prevY := math.NaN()
 
 	for idx := start; idx <= end; idx++ {
-		y := res.Ops[idx].Y
+		opY := res.Ops[idx].Y
 		if math.IsNaN(prevY) {
-			prevY = y
+			prevY = opY
 
 			continue
 		}
 
-		if gap := y - prevY; gap > 1e-9 && gap < step {
+		if gap := opY - prevY; gap > 1e-9 && gap < step {
 			step = gap
 		}
 
-		if y != prevY {
-			prevY = y
+		if opY != prevY {
+			prevY = opY
 		}
 	}
 
@@ -222,13 +224,13 @@ func footnoteLineStep(res *Result, boxNode *box) float64 {
 func sameLinePredecessorEnd(res *Result, opStart int, lineY float64) float64 {
 	end := 0.0
 
-	for idx := 0; idx < opStart; idx++ {
+	for idx := range opStart {
 		paintOp := &res.Ops[idx]
 		if paintOp.Fixed || paintOp.Kind == opKindNoop {
 			continue
 		}
 
-		if math.Abs(paintOp.Y-lineY) > 0.01 {
+		if math.Abs(paintOp.Y-lineY) > layoutCoordEpsilon {
 			continue
 		}
 
@@ -241,9 +243,9 @@ func sameLinePredecessorEnd(res *Result, opStart int, lineY float64) float64 {
 }
 
 // shiftFootnote moves one footnote box and every op in its range by
-// (dx, dy). Boxes move with their ops so locations stay aligned.
-func shiftFootnote(res *Result, boxNode *box, dx, dy float64) {
-	if dx == 0 && dy == 0 {
+// (deltaX, deltaY). Boxes move with their ops so locations stay aligned.
+func shiftFootnote(res *Result, boxNode *box, deltaX, deltaY float64) {
+	if deltaX == 0 && deltaY == 0 {
 		return
 	}
 
@@ -253,16 +255,16 @@ func shiftFootnote(res *Result, boxNode *box, dx, dy float64) {
 	}
 
 	for idx := start; idx <= end; idx++ {
-		if dx != 0 {
-			shiftOpX(&res.Ops[idx], dx)
+		if deltaX != 0 {
+			shiftOpX(&res.Ops[idx], deltaX)
 		}
 
-		if dy != 0 {
-			shiftOpY(&res.Ops[idx], dy)
+		if deltaY != 0 {
+			shiftOpY(&res.Ops[idx], deltaY)
 		}
 	}
 
-	shiftBoxGeometry(boxNode, dx, dy)
+	shiftBoxGeometry(boxNode, deltaX, deltaY)
 }
 
 // applyFootnoteDisplay performs the footnote-display used value for
@@ -279,6 +281,7 @@ func applyFootnoteDisplay(res *Result, item footnoteItem) {
 
 	lineY := res.Ops[start].Y
 	lineEnd := sameLinePredecessorEnd(res, start, lineY)
+
 	if lineEnd <= boxNode.x+1e-9 {
 		// No same-line predecessor to flow after or break from: the
 		// note already starts its own line at the flow position.
@@ -305,6 +308,8 @@ func applyFootnoteDisplay(res *Result, item footnoteItem) {
 // next page when its ops straddle a page boundary and the group fits
 // a single page. A group taller than one page is left to split, so
 // oversized notes terminate instead of shifting forever.
+//
+//nolint:cyclop // applyFootnotePolicyBlock keeps its decision branches together
 func applyFootnotePolicyBlock(res *Result, items []footnoteItem, group footnoteGroup, contentH float64) {
 	minY := math.Inf(1)
 	maxBottom := math.Inf(-1)
@@ -337,18 +342,19 @@ func applyFootnotePolicyBlock(res *Result, items []footnoteItem, group footnoteG
 	}
 
 	firstPage, okFirst := checkedFlowPageOfY(minY, contentH)
-	lastPage, okLast := checkedFlowPageOfY(maxBottom-1e-9, contentH)
+	lastPage, okLast := checkedFlowPageOfY(maxBottom-blockStepEpsilon, contentH)
+
 	if !okFirst || !okLast || firstPage == lastPage {
 		return
 	}
 
-	dy := float64(firstPage+1)*contentH - minY
-	if dy <= 0 {
+	deltaY := float64(firstPage+1)*contentH - minY
+	if deltaY <= 0 {
 		return
 	}
 
 	for idx := group.start; idx < group.end; idx++ {
-		shiftFootnote(res, items[idx].box, 0, dy)
+		shiftFootnote(res, items[idx].box, 0, deltaY)
 	}
 }
 
@@ -358,6 +364,8 @@ func applyFootnotePolicyBlock(res *Result, items []footnoteItem, group footnoteG
 // line slot when that slot is free. A note already starting mid-page
 // (natural line split) is untouched. Single-line notes and occupied
 // slots are left alone, so the shift always terminates.
+//
+//nolint:cyclop // applyFootnotePolicySplitBack keeps its decision branches together
 func applyFootnotePolicySplitBack(res *Result, items []footnoteItem, group footnoteGroup, contentH float64) {
 	if group.end-group.start != 1 {
 		return
@@ -365,13 +373,13 @@ func applyFootnotePolicySplitBack(res *Result, items []footnoteItem, group footn
 
 	boxNode := items[group.start].box
 
-	start, end, ok := footnoteOpRange(boxNode, len(res.Ops))
-	if !ok {
+	start, end, found := footnoteOpRange(boxNode, len(res.Ops))
+	if !found {
 		return
 	}
 
-	firstPage, ok := checkedFlowPageOfY(boxNode.y, contentH)
-	if !ok || firstPage == 0 {
+	firstPage, found := checkedFlowPageOfY(boxNode.y, contentH)
+	if !found || firstPage == 0 {
 		return
 	}
 
@@ -384,8 +392,8 @@ func applyFootnotePolicySplitBack(res *Result, items []footnoteItem, group footn
 		return
 	}
 
-	dy := -step
-	targetTop := res.Ops[start].Y + dy
+	deltaY := -step
+	targetTop := res.Ops[start].Y + deltaY
 
 	for idx := range res.Ops {
 		if idx >= start && idx <= end {
@@ -403,7 +411,7 @@ func applyFootnotePolicySplitBack(res *Result, items []footnoteItem, group footn
 		}
 	}
 
-	shiftFootnote(res, boxNode, 0, dy)
+	shiftFootnote(res, boxNode, 0, deltaY)
 }
 
 // applyFootnotes is the pagination-seam consumer: collect footnote

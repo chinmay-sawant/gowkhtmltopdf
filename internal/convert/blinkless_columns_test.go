@@ -27,6 +27,7 @@ func mc2PDF(t *testing.T, pageSize, rules, body string) []byte {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:` + pageSize + `;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -104,10 +105,12 @@ func mc2WantText(t *testing.T, ops *pdf.PageOps, text string, x, y float64) {
 	}
 }
 
-func mc2FillWidths(t *testing.T, ops *pdf.PageOps, wantW float64, wantCount int) {
+func mc2FillWidths(t *testing.T, ops *pdf.PageOps, wantW float64) {
 	t.Helper()
 
-	var xs []float64
+	const wantCount = 6
+
+	xs := make([]float64, 0, len(ops.Fills))
 
 	for _, fill := range ops.Fills {
 		if !mc2Near(fill.W, wantW) || !mc2Near(fill.H, 12) {
@@ -140,12 +143,12 @@ func TestPrintMulticolCount(t *testing.T) {
 	count2 := mc2Ops(t, "A4", mc2Base+".mc{column-count:2}.mc p{background:red}", body)
 	mc2WantText(t, count2, "P3", 0, 808.42)
 	mc2WantText(t, count2, "P4", 120, 832.42)
-	mc2FillWidths(t, count2, 100, 6)
+	mc2FillWidths(t, count2, 100)
 
 	count3 := mc2Ops(t, "A4", mc2Base+".mc{column-count:3}.mc p{background:red}", body)
 	mc2WantText(t, count3, "P3", 80, 832.42)
 	mc2WantText(t, count3, "P5", 160, 832.42)
-	mc2FillWidths(t, count3, 60, 6)
+	mc2FillWidths(t, count3, 60)
 
 	// The same count on the unequal spanner body: E starts the second
 	// column below the heading, at the heading's own line.
@@ -164,18 +167,18 @@ func TestPrintMulticolWidth(t *testing.T) {
 
 	width100 := mc2Ops(t, "A4", mc2Base+".mc{column-width:100pt}.mc p{background:red}", body)
 	mc2WantText(t, width100, "P4", 120, 832.42)
-	mc2FillWidths(t, width100, 100, 6)
+	mc2FillWidths(t, width100, 100)
 
 	width60 := mc2Ops(t, "A4", mc2Base+".mc{column-width:60pt}.mc p{background:red}", body)
 	mc2WantText(t, width60, "P3", 80, 832.42)
 	mc2WantText(t, width60, "P5", 160, 832.42)
-	mc2FillWidths(t, width60, 60, 6)
+	mc2FillWidths(t, width60, 60)
 
 	// Both set: the count wins as a cap. 3 x 100pt + gaps needs 340pt, so
 	// the used count drops to 2 at 100pt each.
 	both := mc2Ops(t, "A4", mc2Base+".mc{column-width:100pt;column-count:3}.mc p{background:red}", body)
 	mc2WantText(t, both, "P4", 120, 832.42)
-	mc2FillWidths(t, both, 100, 6)
+	mc2FillWidths(t, both, 100)
 
 	// Explicit auto is the one-column control.
 	auto := mc2Ops(t, "A4", mc2Base+".mc{column-width:auto}", body)
@@ -205,7 +208,7 @@ func TestPrintMulticolColumns(t *testing.T) {
 
 			ops := mc2Ops(t, "A4", mc2Base+testCase.decl+".mc p{background:red}", body)
 			mc2WantText(t, ops, "P4", 120, 832.42)
-			mc2FillWidths(t, ops, 100, 6)
+			mc2FillWidths(t, ops, 100)
 		})
 	}
 
@@ -254,6 +257,13 @@ func TestPrintMulticolSpan(t *testing.T) {
 	mc2WantText(t, span, "C1", 0, 772.42)
 	mc2WantText(t, span, "E1", 120, 772.42)
 
+	mc2CheckSpanNone(t)
+}
+
+// mc2CheckSpanNone pins the no-span and explicit column-span:none cases.
+func mc2CheckSpanNone(t *testing.T) {
+	t.Helper()
+
 	none := mc2Ops(t, "A4", mc2Base+".mc{column-count:2}.sp{background:red}", mc2SpanBody)
 	if len(none.Fills) != 1 || !mc2Near(none.Fills[0].W, 100) || !mc2Near(none.Fills[0].X, 0) {
 		t.Errorf("column heading fills %v, want one 100pt fill at x0", none.Fills)
@@ -299,6 +309,7 @@ func TestPrintMulticolFill(t *testing.T) {
 	// to its own page.
 	spannerAuto := mc2Ops(t, "A4",
 		mc2Base+".mc{column-count:2;height:60pt;column-fill:auto}.sp{column-span:all}", mc2SpanBody)
+
 	if spannerAuto.Pages != 1 {
 		t.Fatalf("spanner auto-fill pages %d, want 1", spannerAuto.Pages)
 	}
@@ -332,6 +343,7 @@ func TestPrintMulticolWrap(t *testing.T) {
 	t.Parallel()
 
 	body := mc2Ones(10)
+
 	const rowRules = ".mc{column-count:2;column-height:36pt;column-fill:auto"
 
 	wrapped := mc2Ops(t, "A4", mc2Base+rowRules+";column-wrap:wrap}", body)
@@ -344,6 +356,7 @@ func TestPrintMulticolWrap(t *testing.T) {
 	}
 
 	nowrap := mc2Ops(t, "A4", mc2Base+rowRules+";column-wrap:nowrap}", body)
+
 	for _, label := range []string{"P1", "P2", "P3", "P4", "P5", "P6"} {
 		if !mc2HasText(nowrap, label) {
 			t.Errorf("nowrap row lost %s in %v", label, nowrap.Texts)
@@ -373,9 +386,9 @@ func TestPrintMulticolPageOverflow(t *testing.T) {
 
 	body.WriteString("<div class=mc>")
 
-	for idx := 0; idx < 20; idx++ {
+	for idx := range 20 {
 		body.WriteString("<p>Q")
-		body.WriteString(string(rune('A' + idx)))
+		body.WriteRune(rune('A' + idx))
 		body.WriteString("</p>")
 	}
 
@@ -398,6 +411,14 @@ func TestPrintMulticolPageOverflow(t *testing.T) {
 		}
 	}
 
+	mc2CheckOverflowRuns(t, ops)
+	mc2CheckOverflowSemantic(t, data)
+}
+
+// mc2CheckOverflowRuns pins the first overflow runs on page 2.
+func mc2CheckOverflowRuns(t *testing.T, ops *pdf.PageOps) {
+	t.Helper()
+
 	first := mc2Text(t, ops, "QH")
 	if first.Page != 1 || !mc2Near(first.X, 0) || !mc2Near(first.Y, 92) {
 		t.Errorf("first overflow QH %+v, want page 1 at x0 y92", first)
@@ -410,6 +431,11 @@ func TestPrintMulticolPageOverflow(t *testing.T) {
 	if run := mc2Text(t, ops, "QT"); run.Page != 1 || !mc2Near(run.X, 120) || !mc2Near(run.Y, 64) {
 		t.Errorf("last overflow QT %+v, want page 1 at x120 y64", run)
 	}
+}
+
+// mc2CheckOverflowSemantic pins the semantic page split at QH.
+func mc2CheckOverflowSemantic(t *testing.T, data []byte) {
+	t.Helper()
 
 	doc, err := pdf.ParseSemantic(data)
 	if err != nil {
@@ -469,6 +495,14 @@ func TestPrintMulticolAnonBalance(t *testing.T) {
 
 	mc2WantText(t, balanced, wantLines[0], 0, 832.42)
 	mc2WantText(t, balanced, wantLines[len(wantLines)-1], 120, 0)
+
+	mc2CheckAnonAuto(t, body, wantLines)
+}
+
+// mc2CheckAnonAuto pins the column-fill:auto control: every line in
+// the first column at x0.
+func mc2CheckAnonAuto(t *testing.T, body string, wantLines []string) {
+	t.Helper()
 
 	auto := mc2Ops(t, "A4", mc2Base+".mc{column-count:2;column-fill:auto}", body)
 

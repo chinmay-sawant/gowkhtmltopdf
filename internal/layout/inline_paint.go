@@ -129,6 +129,8 @@ func (e *engine) emitInlineBlock(
 
 // emitInlineText paints the face runs of one text item and returns the
 // updated x cursor.
+//
+//nolint:cyclop,funlen // emitInlineText keeps its decision branches together
 func (e *engine) emitInlineText(
 	item *inlineItem, leftX, lineY, lineH, baseline, justifyGap float64,
 	gapAfter bool, und *undRun,
@@ -196,6 +198,7 @@ func (e *engine) emitInlineText(
 	} else {
 		paintX, runSpan = e.emitTextRuns(item, leftX+item.relDX, textBaseline, shiftedBaseline, size, ascent, descent)
 	}
+
 	leftX = paintX - item.relDX
 
 	// Decorations: one stroke per logical link run on this line (not per
@@ -365,7 +368,7 @@ func inlineBorderVisible(side border) bool {
 	return side.Width > 0 && side.Style != cssDisplayNone && !side.Transparent
 }
 
-//nolint:cyclop,wsl // transform width and alignment are one geometry decision
+//nolint:wsl // transform width and alignment are one geometry decision
 func (e *engine) emitInlineTextRun(
 	item *inlineItem,
 	run faceRun,
@@ -879,7 +882,7 @@ func hasUnderline(style *ResolvedStyle) bool {
 		return true
 	}
 
-	return strings.Contains(strings.ToLower(style.TextDecorationLine), "underline")
+	return strings.Contains(strings.ToLower(style.TextDecorationLine), cssTextDecorationUnderline)
 }
 
 func hasOverline(style *ResolvedStyle) bool {
@@ -891,7 +894,7 @@ func hasOverline(style *ResolvedStyle) bool {
 		return true
 	}
 
-	return strings.Contains(strings.ToLower(style.TextDecorationLine), "overline")
+	return strings.Contains(strings.ToLower(style.TextDecorationLine), cssTextDecorationOverline)
 }
 
 func hasLineThrough(style *ResolvedStyle) bool {
@@ -903,7 +906,7 @@ func hasLineThrough(style *ResolvedStyle) bool {
 		return true
 	}
 
-	return strings.Contains(strings.ToLower(style.TextDecorationLine), "line-through")
+	return strings.Contains(strings.ToLower(style.TextDecorationLine), cssTextDecorationLineThrough)
 }
 
 // paintDecorationSegments strokes each segment of one decoration line at lineY
@@ -1369,11 +1372,11 @@ func resolveEmphasisMark(item *inlineItem, baseline, ascent, descent, size float
 	}
 
 	lowStyle := strings.ToLower(styleVal)
-	mark.isCircle = strings.Contains(lowStyle, "circle") || strings.Contains(lowStyle, "dot")
+	mark.isCircle = strings.Contains(lowStyle, listStyleCircle) || strings.Contains(lowStyle, "dot")
 	mark.isTriangle = strings.Contains(lowStyle, "triangle")
-	mark.isOpen = strings.Contains(lowStyle, "open")
+	mark.isOpen = strings.Contains(lowStyle, emphasisStyleOpen)
 
-	isUnder := strings.Contains(strings.ToLower(posStr), "under")
+	isUnder := strings.Contains(strings.ToLower(posStr), RubyPositionUnder)
 	mark.dotD, mark.dotY = emphasisDotGeometry(size, ascent, descent, baseline, isUnder)
 
 	return mark, true
@@ -1591,6 +1594,8 @@ func fontFeatureSettingsForOp(sty *ResolvedStyle) string {
 // for the segment. Autospace gaps and tab stops keep the existing
 // per-rune semantics. prevBefore is the rune before the span, for the
 // first autospace gap.
+//
+//nolint:funlen // shapedSpanAdvance keeps its ordered steps together
 func (e *engine) shapedSpanAdvance(
 	text string, face *pdf.Font, sty *ResolvedStyle, size float64, settings, lang string, prevBefore rune,
 ) float64 {
@@ -1617,6 +1622,7 @@ func (e *engine) shapedSpanAdvance(
 		}
 
 		seg.Reset()
+
 		segPerRune = 0
 	}
 
@@ -1627,6 +1633,7 @@ func (e *engine) shapedSpanAdvance(
 
 		if runic == '\t' {
 			flush()
+
 			total += e.tabStopAdvance(sty, face, size)
 			prev = runic
 
@@ -1638,6 +1645,7 @@ func (e *engine) shapedSpanAdvance(
 
 		if em := emojiPresentationAdvance(sty, runic, size); em > adv {
 			flush()
+
 			total += em
 			prev = runic
 
@@ -1645,6 +1653,7 @@ func (e *engine) shapedSpanAdvance(
 		}
 
 		seg.WriteRune(runic)
+
 		segPerRune += adv
 		prev = runic
 	}
@@ -1657,6 +1666,8 @@ func (e *engine) shapedSpanAdvance(
 // accumulateShapedTextFaceWidth is accumulateTextFaceWidth for featured
 // styles: it keeps the per-rune face fallback segmentation and counts,
 // but measures each same-face span with shaped advances.
+//
+//nolint:cyclop // accumulateShapedTextFaceWidth keeps its decision branches together
 func (e *engine) accumulateShapedTextFaceWidth(
 	cssSheet string, sty *ResolvedStyle, primary *pdf.Font, size float64, settings, lang string,
 ) (float64, int, int) {
@@ -1922,7 +1933,7 @@ type faceRun struct {
 // splitTextByFace splits s into contiguous runs that share the same face
 // under CSS font-family fallback.
 //
-//nolint:cyclop,funlen,wsl // hot path: per-rune face-fallback run splitting
+//nolint:cyclop,funlen,wsl,gocognit // hot path: per-rune face-fallback run splitting
 func (e *engine) splitTextByFace(cssSheet string, sty *ResolvedStyle) []faceRun {
 	if cssSheet == "" || sty == nil {
 		return nil
@@ -2015,14 +2026,14 @@ func (e *engine) splitTextByFace(cssSheet string, sty *ResolvedStyle) []faceRun 
 	}
 
 	if settings, lang, featured := shapingSettingsForMeasure(sty); featured {
-		for i := range runs {
-			if runs[i].face == nil {
+		for runIdx := range runs {
+			if runs[runIdx].face == nil {
 				continue
 			}
 
-			base := e.shapedSpanAdvance(runs[i].text, runs[i].face, sty, size, settings, lang, 0)
-			rc, sc := spacingCounts(runs[i].text)
-			runs[i].w = base + sty.LetterSpacing*e.scale*float64(rc) + sty.WordSpacing*e.scale*float64(sc)
+			base := e.shapedSpanAdvance(runs[runIdx].text, runs[runIdx].face, sty, size, settings, lang, 0)
+			rc, sc := spacingCounts(runs[runIdx].text)
+			runs[runIdx].w = base + sty.LetterSpacing*e.scale*float64(rc) + sty.WordSpacing*e.scale*float64(sc)
 		}
 	}
 
@@ -2037,7 +2048,6 @@ func (e *engine) splitTextByFace(cssSheet string, sty *ResolvedStyle) []faceRun 
 	return runs
 }
 
-//nolint:wsl // hot path keeps the primary-face fast path compact
 func (e *engine) primaryFaceRun(cssSheet string, sty *ResolvedStyle) (faceRun, bool) {
 	if cssSheet == "" || sty == nil {
 		return faceRun{}, false //nolint:exhaustruct // intentional zero fields

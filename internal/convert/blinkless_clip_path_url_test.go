@@ -14,7 +14,8 @@ func clipURLImgSource(t *testing.T, style, defs string) string {
 	t.Helper()
 
 	return `<html><head><style>body{margin:0}</style></head><body style="margin:0">` +
-		`<img src="` + clipRedDataURI(t) + `" style="display:block;width:40px;height:40px;` + style + `">` + defs + `</body></html>`
+		`<img src="` + clipRedDataURI(t) + `" style="display:block;width:40px;height:40px;` + style + `">` + defs +
+		`</body></html>`
 }
 
 func clipURLAssertProbes(t *testing.T, name, source string, probes []struct {
@@ -26,7 +27,7 @@ func clipURLAssertProbes(t *testing.T, name, source string, probes []struct {
 	img := clipRenderImage(t, source)
 
 	for _, probe := range probes {
-		if got := clipPixel(t, img, probe.x, probe.y) == clipRedPx; got != probe.red {
+		if got := clipPixel(t, img, probe.x, probe.y) == clipRedPx(); got != probe.red {
 			t.Errorf("%s: pixel (%d,%d) red=%v, want %v", name, probe.x, probe.y, got, probe.red)
 		}
 	}
@@ -37,6 +38,7 @@ func TestPrintClipPathURLCircleUserSpace(t *testing.T) {
 
 	defs := `<svg width="0" height="0"><defs><clipPath id="cp">` +
 		`<circle cx="20" cy="20" r="12"/></clipPath></defs></svg>`
+
 	probes := []struct {
 		x, y int
 		red  bool
@@ -120,6 +122,7 @@ func TestPrintClipPathURLMissingAndMalformed(t *testing.T) {
 
 	defs := `<svg width="0" height="0"><defs><clipPath id="cp">` +
 		`<circle cx="20" cy="20" r="12"/></clipPath></defs></svg>`
+
 	probes := []struct {
 		x, y int
 		red  bool
@@ -183,6 +186,7 @@ func TestPrintClipPathURLBackgroundImage(t *testing.T) {
 	src := clipRedDataURI(t)
 	style := "width:40px;height:40px;background-image:url(" + src +
 		");background-size:40px 40px;clip-path:url(#cp)"
+
 	source := `<html><head><style>body{margin:0}</style></head><body style="margin:0">` +
 		`<div style="` + style + `"></div>` +
 		`<svg width="0" height="0"><defs><clipPath id="cp">` +

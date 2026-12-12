@@ -11,6 +11,10 @@ import (
 )
 
 const (
+	avoidColumnValue = "avoid-column"
+)
+
+const (
 	borderRadiusValueCount  = 4
 	borderRadiusPairCount   = 2
 	borderRadiusTripleCount = 3
@@ -61,7 +65,7 @@ func applyDisplayFlowProps(style *ResolvedStyle, prop, value string) bool {
 		setDisplayKeyword(style, value)
 	case propPosition:
 		setPositionKeyword(style, value)
-	case "float":
+	case floatKeyword:
 		setFloatKeyword(style, value)
 	case clearKeyword:
 		setClearKeyword(style, value)
@@ -69,12 +73,12 @@ func applyDisplayFlowProps(style *ResolvedStyle, prop, value string) bool {
 		setBoxSizingKeyword(style, value)
 	case "writing-mode":
 		setWritingModeKeyword(style, value)
-	case "direction":
+	case directionProperty:
 		val := strings.ToLower(strings.TrimSpace(value))
 		if val == cssDirectionLTR || val == cssDirectionRTL {
 			style.Direction = val
 		}
-	case "overflow", "overflow-x", "overflow-y":
+	case overflowProperty, overflowXProperty, overflowYProperty:
 		setOverflowKeyword(style, prop, value)
 	default:
 		return false
@@ -85,7 +89,7 @@ func applyDisplayFlowProps(style *ResolvedStyle, prop, value string) bool {
 
 func setDisplayKeyword(style *ResolvedStyle, value string) {
 	switch value {
-	case displayBlock, "inline", cssDisplayNone, displayListItem, displayTable, displayTableRow, displayTableCell,
+	case displayBlock, floatRefInline, cssDisplayNone, displayListItem, displayTable, displayTableRow, displayTableCell,
 		displayRowGroup, displayHeaderGroup, displayFooterGroup,
 		cssDisplayInlineBlock, displayTableCaption, "table-column", "table-column-group",
 		displayFlex, displayInlineFlex, displayGrid, displayInlineGrid, displaySubgrid, displayFlowRoot:
@@ -140,16 +144,16 @@ func setOverflowKeyword(style *ResolvedStyle, prop, value string) {
 	}
 
 	switch prop {
-	case "overflow":
+	case overflowProperty:
 		style.Overflow = overflow
 		style.OverflowX = overflow
 		style.OverflowY = overflow
-	case "overflow-x":
+	case overflowXProperty:
 		style.OverflowX = overflow
 		if overflow != visibleKeyword {
 			style.Overflow = overflow
 		}
-	case "overflow-y":
+	case overflowYProperty:
 		style.OverflowY = overflow
 		if overflow != visibleKeyword {
 			style.Overflow = overflow
@@ -245,13 +249,13 @@ func applyFlexGroup(
 	style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext, _ *ResolvedStyle, _ bool,
 ) bool {
 	switch prop {
-	case gapKeyword, "row-gap", "column-gap", "grid-gap", "grid-row-gap", "grid-column-gap":
+	case gapKeyword, rowGapProperty, columnGapProperty, gridGapProperty, gridRowGapProperty, gridColumnGapProperty:
 		return applyGapProps(style, prop, value, fsize, ctx)
-	case "flex-direction", "flex-wrap", "justify-content", "align-items",
-		"align-content", "align-self", "justify-items", "justify-self",
-		"flex-flow", "place-content", "place-items", "place-self":
+	case flexDirectionProperty, flexWrapProperty, justifyContentProperty, alignItemsProperty,
+		alignContentProperty, alignSelfProperty, justifyItemsProperty, justifySelfProperty,
+		flexFlowProperty, placeContentProperty, placeItemsProperty, placeSelfProperty:
 		return applyFlexAlignmentProps(style, prop, value)
-	case flexKeyword, "flex-grow", "flex-shrink", "flex-basis", "flex-line-count", "order":
+	case flexKeyword, flexGrowProperty, flexShrinkProperty, flexBasisProperty, flexLineCountProperty, orderProperty:
 		return applyFlexBasisProps(style, prop, value, fsize, ctx)
 	default:
 		return false
@@ -269,21 +273,21 @@ func applyFlexAlignmentProps(style *ResolvedStyle, prop, value string) bool {
 
 func applyFlexKeywordProps(style *ResolvedStyle, prop, value string) bool {
 	switch prop {
-	case "flex-direction":
+	case flexDirectionProperty:
 		setFlexDirectionValue(style, value)
-	case "flex-wrap":
+	case flexWrapProperty:
 		setFlexWrapValue(style, value)
-	case "justify-content":
+	case justifyContentProperty:
 		setJustifyContentValue(style, value)
-	case "align-items":
+	case alignItemsProperty:
 		setAlignItemsValue(style, value)
-	case "align-content":
+	case alignContentProperty:
 		setAlignContentValue(style, value)
-	case "align-self":
+	case alignSelfProperty:
 		setAlignSelfValue(style, value)
-	case "justify-items":
+	case justifyItemsProperty:
 		setJustifyItemsValue(style, value)
-	case "justify-self":
+	case justifySelfProperty:
 		setJustifySelfValue(style, value)
 	default:
 		return false
@@ -294,13 +298,13 @@ func applyFlexKeywordProps(style *ResolvedStyle, prop, value string) bool {
 
 func applyPlaceAndFlowShorthands(style *ResolvedStyle, prop, value string) bool {
 	switch prop {
-	case "flex-flow":
+	case flexFlowProperty:
 		parseFlexFlow(style, value)
-	case "place-content":
+	case placeContentProperty:
 		parsePlaceContent(style, value)
-	case "place-items":
+	case placeItemsProperty:
 		parsePlaceItems(style, value)
-	case "place-self":
+	case placeSelfProperty:
 		parsePlaceSelf(style, value)
 	default:
 		return false
@@ -331,7 +335,7 @@ func setJustifyContentValue(style *ResolvedStyle, value string) {
 
 func setAlignItemsValue(style *ResolvedStyle, value string) {
 	switch value {
-	case fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, "baseline":
+	case fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, namedFlowKeywordBaseline:
 		style.AlignItems = value
 	}
 }
@@ -346,7 +350,7 @@ func setAlignContentValue(style *ResolvedStyle, value string) {
 
 func setAlignSelfValue(style *ResolvedStyle, value string) {
 	switch value {
-	case overflowAuto, fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, "baseline":
+	case overflowAuto, fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, namedFlowKeywordBaseline:
 		style.AlignSelf = value
 	}
 }
@@ -370,15 +374,15 @@ func applyFlexBasisProps(style *ResolvedStyle, prop, value string, fsize float64
 	switch prop {
 	case flexKeyword:
 		parseFlexShorthand(style, value, fsize, ctx.viewportW)
-	case "flex-grow":
+	case flexGrowProperty:
 		setFlexGrowValue(style, value)
-	case "flex-shrink":
+	case flexShrinkProperty:
 		setFlexShrinkValue(style, value)
-	case "flex-basis":
+	case flexBasisProperty:
 		setFlexBasisValue(style, value, fsize, ctx.viewportW)
-	case "flex-line-count":
+	case flexLineCountProperty:
 		setFlexLineCountValue(style, value)
-	case "order":
+	case orderProperty:
 		setFlexOrderValue(style, value)
 	default:
 		return false
@@ -589,10 +593,10 @@ func applyBoxMainSizeProps(style *ResolvedStyle, prop, value string, fsize float
 //nolint:nestif // width parsing preserves intrinsic and deferred flex values in order
 func setWidthValue(style *ResolvedStyle, value string, fsize float64, ctx *styleContext) bool {
 	value = strings.TrimSpace(value)
-	if value == "max-content" {
+	if value == maxContentKeyword {
 		style.Width = widthMaxContent
 		style.WidthPercent = -1
-	} else if value == "min-content" {
+	} else if value == minContentKeyword {
 		style.Width = widthMinContent
 		style.WidthPercent = -1
 	} else if calcPercent, calcAbsolute, ok := calcFlexWidth(value, fsize); ok {
@@ -1035,6 +1039,8 @@ func applyBorderGroup(
 }
 
 // setBorderClipField stores one normalized advanced-edge value.
+//
+//nolint:cyclop // setBorderClipField keeps its decision branches together
 func setBorderClipField(style *ResolvedStyle, prop, value string) {
 	switch prop {
 	case "border-clip":
@@ -1076,9 +1082,9 @@ func setCornerShapeField(style *ResolvedStyle, corner int, kValue float64, keywo
 		style.CornerShapeTopLeft, style.CornerShapeTopLeftKeyword = kValue, keyword
 	case 1:
 		style.CornerShapeTopRight, style.CornerShapeTopRightKeyword = kValue, keyword
-	case 2:
+	case borderRadiusPairCount:
 		style.CornerShapeBottomRight, style.CornerShapeBottomRightKeyword = kValue, keyword
-	case 3:
+	case borderRadiusTripleCount:
 		style.CornerShapeBottomLeft, style.CornerShapeBottomLeftKeyword = kValue, keyword
 	}
 }
@@ -1338,43 +1344,43 @@ func applyColorForegroundProps(style *ResolvedStyle, prop, value string, parent 
 	return true
 }
 
-//nolint:cyclop,mnd // color background properties
+//nolint:cyclop // color background properties
 func applyColorBackgroundProps(style *ResolvedStyle, prop, value string) bool {
 	switch prop {
-	case "background-color":
+	case backgroundColorProp:
 		if r, g, b, a, ok := css.ParseColor(value); ok {
 			style.BGColor = [4]float64{float64(r) / 255, float64(g) / 255, float64(b) / 255, a}
 		}
 	case "background":
 		applyBackgroundShorthand(style, value)
-	case "background-image":
+	case backgroundImageProp:
 		applyBackgroundImageValue(style, value)
-	case "background-position":
+	case backgroundPositionProp:
 		if x, y, ok := ParseBackgroundPosition(value); ok {
 			style.BackgroundPosX = x
 			style.BackgroundPosY = y
 		}
-	case "background-position-x", "background-position-inline":
+	case backgroundPositionXProp, backgroundPositionInlineProp:
 		style.BackgroundPosX = strings.TrimSpace(value)
-	case "background-position-y", "background-position-block":
+	case backgroundPositionYProp, backgroundPositionBlockProp:
 		style.BackgroundPosY = strings.TrimSpace(value)
 	case "background-size":
 		style.BackgroundSize = strings.TrimSpace(value)
-	case "background-repeat":
+	case backgroundRepeatProp:
 		setBackgroundRepeatShorthand(style, value)
-	case "background-repeat-x":
+	case backgroundRepeatXProp:
 		style.BackgroundRepeatX = strings.TrimSpace(value)
-	case "background-repeat-y":
+	case backgroundRepeatYProp:
 		style.BackgroundRepeatY = strings.TrimSpace(value)
-	case "background-repeat-inline":
+	case backgroundRepeatInlineProp:
 		style.BackgroundRepeatInline = strings.TrimSpace(value)
-	case "background-repeat-block":
+	case backgroundRepeatBlockProp:
 		style.BackgroundRepeatBlock = strings.TrimSpace(value)
 	case "background-clip":
 		style.BackgroundClip = strings.ToLower(strings.TrimSpace(value))
 	case "background-origin":
 		style.BackgroundOrigin = strings.ToLower(strings.TrimSpace(value))
-	case "background-attachment":
+	case backgroundAttachmentProp:
 		style.BackgroundAttachment = strings.ToLower(strings.TrimSpace(value))
 	default:
 		return false
@@ -1440,11 +1446,12 @@ func applyTextGroup(
 	parent *ResolvedStyle, hasParent bool,
 ) bool {
 	switch prop {
-	case "text-align-last", "text-align-all", tabSizeProperty, "text-wrap", "text-wrap-mode", "text-wrap-style",
-		"white-space-collapse", "white-space-trim", "hyphens", "hyphenate-character",
-		"text-justify", "line-break", "text-decoration-line", "text-decoration-color",
-		"text-decoration-style", "text-decoration-thickness",
-		"text-underline-offset", "text-underline-position", textShadowProperty,
+	case textAlignLastProperty, textAlignAllProperty, tabSizeProperty, textWrapProperty,
+		textWrapModeProperty, textWrapStyleProperty,
+		whiteSpaceCollapseProperty, whiteSpaceTrimProperty, hyphensProperty, hyphenateCharacterProperty,
+		textJustifyProperty, lineBreakProperty, textDecorationLineProperty, textDecorationColorProperty,
+		textDecorationStyleProperty, textDecorationThicknessProperty,
+		textUnderlineOffsetProperty, textUnderlinePositionProperty, textShadowProperty,
 		textEmphasisProperty, textEmphasisStyleProperty, textEmphasisColorProperty,
 		textEmphasisPositionProperty, textEmphasisSkipProperty,
 		textStrokeWidthProp, textStrokeProp:
@@ -1525,14 +1532,14 @@ func setVerticalAlignValue(style *ResolvedStyle, value string) {
 	low := strings.ToLower(trimmed)
 
 	switch low {
-	case "baseline", cssVerticalAlignTop, "middle", cssVerticalAlignBottom:
+	case namedFlowKeywordBaseline, cssVerticalAlignTop, cssVerticalAlignMiddle, cssVerticalAlignBottom:
 		style.VerticalAlign = low
 		style.VerticalAlignShift = 0
-	case "sub":
-		style.VerticalAlign = "sub"
+	case verticalAlignSub:
+		style.VerticalAlign = verticalAlignSub
 		style.VerticalAlignShift = style.FontSize * verticalAlignSubFactor
-	case "super":
-		style.VerticalAlign = "super"
+	case verticalAlignSuper:
+		style.VerticalAlign = verticalAlignSuper
 		style.VerticalAlignShift = style.FontSize * -verticalAlignSuperFactor
 	default:
 		if strings.HasSuffix(low, "%") {
@@ -1551,7 +1558,7 @@ func setVerticalAlignValue(style *ResolvedStyle, value string) {
 		}
 
 		if shift, ok := plainLength(value, style.FontSize, 0); ok {
-			style.VerticalAlign = "baseline"
+			style.VerticalAlign = namedFlowKeywordBaseline
 			style.VerticalAlignShift = shift
 		}
 	}
@@ -1581,9 +1588,9 @@ func applyTextWrapProps(style *ResolvedStyle, prop, value string) bool {
 func setOverflowWrapValue(style *ResolvedStyle, value string) {
 	// word-wrap is the legacy alias of overflow-wrap.
 	switch value {
-	case contentNormal, "break-word", overflowWrapAnywhere:
+	case contentNormal, overflowWrapBreakWord, overflowWrapAnywhere:
 		style.OverflowWrap = value
-	case "break-spaces":
+	case breakSpacesKeyword:
 		// Treat like anywhere for line breaking (extra space preservation omitted).
 		style.OverflowWrap = overflowWrapAnywhere
 	}
@@ -1593,12 +1600,13 @@ func setWordBreakValue(style *ResolvedStyle, value string) {
 	switch value {
 	case contentNormal, "break-all", "keep-all":
 		style.WordBreak = value
-	case "break-word":
+	case overflowWrapBreakWord:
 		// Legacy alias ≈ overflow-wrap:anywhere + word-break:normal.
 		style.OverflowWrap = overflowWrapAnywhere
 	}
 }
 
+//nolint:cyclop // applyTextDecorationProps keeps its decision branches together
 func applyTextDecorationProps(style *ResolvedStyle, prop, value string, parent *ResolvedStyle, hasParent bool) bool {
 	switch prop {
 	case "text-decoration":
@@ -1610,7 +1618,7 @@ func applyTextDecorationProps(style *ResolvedStyle, prop, value string, parent *
 			return true
 		}
 
-		parts, _, ok := parseTextDecorationShorthandTokens(value, style.FontSize, style.Color)
+		parts, ok := parseTextDecorationShorthandTokens(value, style.FontSize, style.Color)
 		if !ok {
 			return true
 		}
@@ -1704,12 +1712,12 @@ func applyTableBreakGroup(
 	switch prop {
 	case propBorderCollapse, propBorderSpacing, propTableLayout, propCaptionSide:
 		return applyTableProps(style, prop, value, fsize, ctx.viewportW)
-	case "page-break-before", "break-before", "page-break-after", "break-after",
-		"page-break-inside", "break-inside", "margin-break":
+	case pageBreakBeforeProperty, breakBeforeProperty, pageBreakAfterProperty, breakAfterProperty,
+		pageBreakInsideProperty, breakInsideProperty, marginBreakProperty:
 		return applyPageBreakProps(style, prop, value)
 	case pageKeyword:
 		return applyPageNameProp(style, value, parent)
-	case "orphans", "widows":
+	case orphansProperty, widowsProperty:
 		return applyOrphansWidowsProps(style, prop, value)
 	case propContainerType, propContainerName, containerKeyword:
 		return applyContainerProps(style, prop, value, parent, hasParent)
@@ -1762,13 +1770,13 @@ func applyCaptionSideValue(style *ResolvedStyle, value string) {
 
 func applyPageBreakProps(style *ResolvedStyle, prop, value string) bool {
 	switch prop {
-	case "page-break-before", "break-before":
+	case pageBreakBeforeProperty, breakBeforeProperty:
 		return applyBreakBeforeProps(style, value)
-	case "page-break-after", "break-after":
+	case pageBreakAfterProperty, breakAfterProperty:
 		return applyBreakAfterProps(style, value)
-	case "page-break-inside", "break-inside":
+	case pageBreakInsideProperty, breakInsideProperty:
 		return applyBreakInsideProps(style, value)
-	case "margin-break":
+	case marginBreakProperty:
 		val := strings.ToLower(strings.TrimSpace(value))
 		if val == marginBreakKeep || val == "discard" || val == "auto" {
 			style.MarginBreak = val
@@ -1822,8 +1830,8 @@ func applyBreakInsideProps(style *ResolvedStyle, value string) bool {
 		style.PageBreakInside = pageBreakAlways
 	case avoidKeyword, avoidPageValue:
 		style.PageBreakInside = avoidKeyword
-	case "avoid-column":
-		style.PageBreakInside = "avoid-column"
+	case avoidColumnValue:
+		style.PageBreakInside = avoidColumnValue
 	case overflowAuto:
 		style.PageBreakInside = ""
 	default:
@@ -1838,6 +1846,8 @@ func applyBreakInsideProps(style *ResolvedStyle, value string) bool {
 // winner, so a bad later declaration leaves the earlier valid one in
 // force. Accepted sets mirror the apply handlers below. var() and
 // CSS-wide keywords pass through unchanged.
+//
+//nolint:cyclop // validBreakCascadeValue keeps its decision branches together
 func validBreakCascadeValue(prop, value string) bool {
 	val := strings.ToLower(strings.TrimSpace(value))
 	if containsVarFunc(val) || tableWideKeyword(val) {
@@ -1845,28 +1855,29 @@ func validBreakCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "break-before", "page-break-before", "break-after", "page-break-after":
+	case breakBeforeProperty, pageBreakBeforeProperty, breakAfterProperty, pageBreakAfterProperty:
 		// auto is the initial value and must be able to override an
 		// earlier always. avoid-column is valid here too: the apply
 		// handlers treat it as a no-op for pages, but rejecting it at
 		// the gate would let an earlier always win instead.
 		switch val {
-		case pageBreakAlways, fxCol, pageKeyword, floatLeft, floatRight, avoidKeyword, avoidPageValue, overflowAuto, "avoid-column":
+		case pageBreakAlways, fxCol, pageKeyword, floatLeft, floatRight,
+			avoidKeyword, avoidPageValue, overflowAuto, avoidColumnValue:
 			return true
 		}
-	case "break-inside", "page-break-inside":
+	case breakInsideProperty, pageBreakInsideProperty:
 		switch val {
-		case pageBreakAlways, pageKeyword, avoidKeyword, avoidPageValue, "avoid-column", overflowAuto:
+		case pageBreakAlways, pageKeyword, avoidKeyword, avoidPageValue, avoidColumnValue, overflowAuto:
 			return true
 		}
-	case "margin-break":
+	case marginBreakProperty:
 		switch val {
 		case overflowAuto, marginBreakKeep, "discard":
 			return true
 		}
 	case "box-decoration-break", "-webkit-box-decoration-break":
 		return val == "slice" || val == "clone"
-	case "orphans", "widows":
+	case orphansProperty, widowsProperty:
 		_, ok := parseOrphansWidowsInt(val)
 
 		return ok
@@ -1889,7 +1900,7 @@ func applyPageNameProp(style *ResolvedStyle, value string, parent *ResolvedStyle
 		}
 
 		return true
-	case "initial", "unset":
+	case resetInitial, resetUnset:
 		style.PageName = ""
 
 		return true
@@ -1906,11 +1917,11 @@ func applyPageNameProp(style *ResolvedStyle, value string, parent *ResolvedStyle
 
 func applyOrphansWidowsProps(style *ResolvedStyle, prop, value string) bool {
 	switch prop {
-	case "orphans":
+	case orphansProperty:
 		if n, ok := parseOrphansWidowsInt(value); ok {
 			style.Orphans = n
 		}
-	case "widows":
+	case widowsProperty:
 		if n, ok := parseOrphansWidowsInt(value); ok {
 			style.Widows = n
 		}
@@ -1926,7 +1937,7 @@ func applyTransformGroup(
 	style *ResolvedStyle, prop, value string, fsize float64, _ *styleContext, _ *ResolvedStyle, _ bool,
 ) bool {
 	switch prop {
-	case "transform":
+	case transformProperty:
 		applyTransformListValue(style, value, fsize)
 	case "transform-origin":
 		if spec, ok := parseTransformOrigin(value, fsize); ok {

@@ -55,14 +55,14 @@ func applyTextSpacingShorthand(style *ResolvedStyle, val string) {
 func isTextAutospaceValue(val string) bool {
 	switch val {
 	case "no-autospace", contentNormal, "auto",
-		textAutospaceIdeographAlpha, "ideograph-numeric", "punctuation",
+		textAutospaceIdeographAlpha, "ideograph-numeric", emphasisSkipPunctuation,
 		"insert", "replace":
 		return true
 	default:
 		// Allow space-separated combinations used by the draft.
 		for _, tok := range strings.Fields(val) {
 			switch tok {
-			case "ideograph-alpha", "ideograph-numeric", "punctuation",
+			case "ideograph-alpha", "ideograph-numeric", emphasisSkipPunctuation,
 				"insert", "replace", "auto", "no-autospace":
 				continue
 			default:
@@ -76,8 +76,8 @@ func isTextAutospaceValue(val string) bool {
 
 func isTextSpacingTrimValue(val string) bool {
 	switch val {
-	case "space-all", "normal", "space-first", "trim-start", "trim-both",
-		"space-or-trim", "trim-all", "trim-auto":
+	case spaceAllKeyword, "normal", "space-first", textBoxTrimStartKeyword, textBoxTrimBothKeyword,
+		spaceOrTrimKeyword, trimAllKeyword, "trim-auto":
 		return true
 	default:
 		return false
@@ -86,7 +86,7 @@ func isTextSpacingTrimValue(val string) bool {
 
 func isTextGroupAlignValue(val string) bool {
 	switch val {
-	case cssDisplayNone, "start", "end", "left", "right", "center":
+	case cssDisplayNone, RubyAlignStart, namedFlowKeywordEnd, "left", "right", "center":
 		return true
 	default:
 		return false

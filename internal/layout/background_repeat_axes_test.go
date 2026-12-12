@@ -18,10 +18,10 @@ func TestBackgroundRepeatLonghandsKeepTheOtherAxisAtInitialRepeat(t *testing.T) 
 		value    string
 		want     int
 	}{
-		{name: "block", property: "background-repeat-block", value: "repeat", want: 16},
-		{name: "inline no-repeat", property: "background-repeat-inline", value: "no-repeat", want: 4},
-		{name: "x", property: "background-repeat-x", value: "repeat", want: 16},
-		{name: "y", property: "background-repeat-y", value: "repeat", want: 16},
+		{name: "block", property: backgroundRepeatBlockProp, value: maskRepeatRepeat, want: 16},
+		{name: "inline no-repeat", property: backgroundRepeatInlineProp, value: maskRepeatNoRepeat, want: 4},
+		{name: "x", property: backgroundRepeatXProp, value: maskRepeatRepeat, want: 16},
+		{name: "y", property: backgroundRepeatYProp, value: maskRepeatRepeat, want: 16},
 	}
 
 	for _, testCase := range tests {

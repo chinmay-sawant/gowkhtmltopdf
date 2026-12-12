@@ -13,7 +13,7 @@ func applyTextBoxProps(
 	}
 
 	switch prop {
-	case "text-box":
+	case textBoxProperty:
 		return applyTextBoxShorthand(style, val)
 	case "text-box-trim":
 		trim, ok := parseTextBoxTrim(val)
@@ -86,7 +86,7 @@ func applyTextBoxShorthand(style *ResolvedStyle, val string) bool {
 
 func parseTextBoxTrim(val string) (string, bool) {
 	switch val {
-	case cssDisplayNone, textBoxTrimStartKeyword, "trim-end", textBoxTrimBothKeyword:
+	case cssDisplayNone, textBoxTrimStartKeyword, trimEndKeyword, textBoxTrimBothKeyword:
 		return val, true
 	default:
 		return "", false
@@ -120,7 +120,7 @@ func parseTextBoxEdge(val string) (string, string, bool) {
 
 func isTextBoxEdgeOver(val string) bool {
 	switch val {
-	case "auto", "text", "cap", "ex", "ideographic", "ideographic-ink":
+	case "auto", "text", "cap", "ex", initialLetterAlignIdeo, "ideographic-ink":
 		return true
 	default:
 		return false
@@ -129,7 +129,7 @@ func isTextBoxEdgeOver(val string) bool {
 
 func isTextBoxEdgeUnder(val string) bool {
 	switch val {
-	case "auto", "text", "alphabetic", "ideographic", "ideographic-ink":
+	case "auto", "text", initialLetterAlignAlpha, initialLetterAlignIdeo, "ideographic-ink":
 		return true
 	default:
 		return false

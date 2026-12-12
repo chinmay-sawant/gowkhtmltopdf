@@ -98,6 +98,7 @@ func attachHFCompanions(req *Request, dir, file string) {
 // fixture's relative links and images resolve.
 func requestForFixture(t *testing.T, file string) *Request {
 	t.Helper()
+
 	dir := t.TempDir()
 
 	if err := copyGoldenTree(goldenDir(), dir); err != nil {
@@ -595,6 +596,7 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 
 	ctx := t.Context()
 	loader, err := load.NewLoaderWithError(cmd.Global.Load)
+
 	if err != nil {
 		t.Fatalf("new loader: %v", err)
 	}
@@ -638,6 +640,7 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 		Media:      mediaPrint,
 		Background: true,
 	})
+
 	if err != nil {
 		t.Fatalf("layout: %v", err)
 	}
@@ -673,6 +676,7 @@ func collectStyleSheets(root *html.Node) []*css.Stylesheet {
 	var sheets []*css.Stylesheet
 
 	var walk func(n *html.Node)
+
 	walk = func(num *html.Node) {
 		if num.Type != html.ElementNode {
 			return

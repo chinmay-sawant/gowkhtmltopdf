@@ -60,7 +60,9 @@ const (
 	cornerNamesBBevelR  = 13.5 // 18px in pt
 )
 
-var cornerNamesBCornerLabels = [4]string{"top-left", "top-right", "bottom-right", "bottom-left"}
+func cornerNamesBCornerLabels() [4]string {
+	return [4]string{"top-left", "top-right", "bottom-right", "bottom-left"}
+}
 
 type cornerNamesBCase struct {
 	prop  string
@@ -111,7 +113,8 @@ func cornerNamesBToLocal(point layout.CornerShapePoint, width, height float64, c
 
 // cornerNamesBLocalInRegion returns, in path order, the corner-local
 // points of one corner square of the given size.
-func cornerNamesBLocalInRegion(points []layout.CornerShapePoint, width, height float64, corner int, region float64) []layout.CornerShapePoint {
+func cornerNamesBLocalInRegion(points []layout.CornerShapePoint, width, height float64, corner int,
+	region float64) []layout.CornerShapePoint {
 	var local []layout.CornerShapePoint
 
 	for _, point := range points {
@@ -153,7 +156,8 @@ func cornerNamesBInteriorCount(points []layout.CornerShapePoint, limit float64) 
 func cornerNamesBRequireScoop(t *testing.T, label string, local []layout.CornerShapePoint) {
 	t.Helper()
 
-	if cornerNamesBPointIndex(local, cornerNamesBControl, 0) < 0 || cornerNamesBPointIndex(local, 0, cornerNamesBControl) < 0 {
+	if cornerNamesBPointIndex(local, cornerNamesBControl, 0) < 0 || cornerNamesBPointIndex(local, 0,
+		cornerNamesBControl) < 0 {
 		t.Errorf("%s: scoop edge endpoints missing in %v, want (20,0) and (0,20)", label, local)
 	}
 
@@ -191,6 +195,7 @@ func cornerNamesBRequireBevel(t *testing.T, label string, local []layout.CornerS
 
 	if first < 0 || second < 0 {
 		t.Errorf("%s: bevel edge endpoints missing in %v, want (13.5,0) and (0,13.5)", label, local)
+
 		return
 	}
 
@@ -202,7 +207,8 @@ func cornerNamesBRequireBevel(t *testing.T, label string, local []layout.CornerS
 		t.Errorf("%s: bevel interior samples=%d, want 0 in %v", label, inside, local)
 	}
 
-	if cornerNamesBPointIndex(local, cornerNamesBControl, 0) >= 0 || cornerNamesBPointIndex(local, 0, cornerNamesBControl) >= 0 {
+	if cornerNamesBPointIndex(local, cornerNamesBControl, 0) >= 0 || cornerNamesBPointIndex(local, 0,
+		cornerNamesBControl) >= 0 {
 		t.Errorf("%s: bevel corner still has 20pt control endpoints in %v", label, local)
 	}
 }
@@ -214,7 +220,8 @@ func cornerNamesBRequireBevel(t *testing.T, label string, local []layout.CornerS
 func cornerNamesBRequireRound(t *testing.T, label string, local []layout.CornerShapePoint) {
 	t.Helper()
 
-	if cornerNamesBPointIndex(local, cornerNamesBControl, 0) < 0 || cornerNamesBPointIndex(local, 0, cornerNamesBControl) < 0 {
+	if cornerNamesBPointIndex(local, cornerNamesBControl, 0) < 0 || cornerNamesBPointIndex(local, 0,
+		cornerNamesBControl) < 0 {
 		t.Errorf("%s: round edge endpoints missing in %v, want control (20,0) and (0,20)", label, local)
 	}
 
@@ -228,6 +235,14 @@ func cornerNamesBRequireRound(t *testing.T, label string, local []layout.CornerS
 		t.Errorf("%s: round midpoint (%g,%g) not found in %v", label, mid, mid, local)
 	}
 
+	cornerNamesBCheckRoundPoints(t, label, local)
+}
+
+// cornerNamesBCheckRoundPoints pins every interior round sample to
+// the control circle and inside the bevel line.
+func cornerNamesBCheckRoundPoints(t *testing.T, label string, local []layout.CornerShapePoint) {
+	t.Helper()
+
 	for _, point := range local {
 		if point.X <= 0.01 || point.Y <= 0.01 || point.X >= 19.99 || point.Y >= 19.99 {
 			continue
@@ -236,16 +251,19 @@ func cornerNamesBRequireRound(t *testing.T, label string, local []layout.CornerS
 		dist := math.Hypot(cornerNamesBControl-point.X, cornerNamesBControl-point.Y)
 
 		if math.Abs(dist-cornerNamesBControl) > 0.1 {
-			t.Errorf("%s: round sample (%g,%g) off control circle: distance from (20,20)=%g, want 20", label, point.X, point.Y, dist)
+			t.Errorf("%s: round sample (%g,%g) off control circle: distance from (20,20)=%g, want 20", label, point.X, point.Y,
+				dist)
 		}
 
 		if point.X+point.Y >= 19 {
-			t.Errorf("%s: round sample (%g,%g) sum %g reaches bevel line, want strictly inside", label, point.X, point.Y, point.X+point.Y)
+			t.Errorf("%s: round sample (%g,%g) sum %g reaches bevel line, want strictly inside", label, point.X, point.Y,
+				point.X+point.Y)
 		}
 	}
 }
 
-func cornerNamesBRequireSamePath(t *testing.T, label string, candPath, refPath cornerRawPath, candFill, refFill pdf.FillRect) {
+func cornerNamesBRequireSamePath(t *testing.T, label string, candPath, refPath cornerRawPath, candFill,
+	refFill pdf.FillRect) {
 	t.Helper()
 
 	cand := cornerRelPoints(candPath, candFill)
@@ -259,7 +277,8 @@ func cornerNamesBRequireSamePath(t *testing.T, label string, candPath, refPath c
 
 	for idx := range cand {
 		if !cornerShapeClose(cand[idx].X, ref[idx].X) || !cornerShapeClose(cand[idx].Y, ref[idx].Y) {
-			t.Errorf("%s: point %d candidate (%g,%g), want reference (%g,%g)", label, idx, cand[idx].X, cand[idx].Y, ref[idx].X, ref[idx].Y)
+			t.Errorf("%s: point %d candidate (%g,%g), want reference (%g,%g)", label, idx, cand[idx].X, cand[idx].Y,
+				ref[idx].X, ref[idx].Y)
 		}
 	}
 
@@ -297,7 +316,8 @@ func cornerNamesBRun(t *testing.T, tc cornerNamesBCase) {
 	candFill := cornerRedFill(t, candOps)
 
 	if !cornerShapeClose(candFill.W, cornerNamesBBoxW) || !cornerShapeClose(candFill.H, cornerNamesBBoxH) {
-		t.Fatalf("%s: declared fill box %gx%g, want %gx%g", tc.prop, candFill.W, candFill.H, cornerNamesBBoxW, cornerNamesBBoxH)
+		t.Fatalf("%s: declared fill box %gx%g, want %gx%g", tc.prop, candFill.W, candFill.H, cornerNamesBBoxW,
+			cornerNamesBBoxH)
 	}
 
 	refFillPath, refStrokePath, refOps := cornerShapeRawPaths(t, cornerNamesBReferenceRules(tc.named, tc.bevel))
@@ -315,52 +335,71 @@ func cornerNamesBRun(t *testing.T, tc cornerNamesBCase) {
 		named[corner] = true
 	}
 
-	for corner := 0; corner < 4; corner++ {
-		label := tc.prop + " " + cornerNamesBCornerLabels[corner]
+	for corner := range 4 {
+		label := tc.prop + " " + cornerNamesBCornerLabels()[corner]
 		ctrlLocal := cornerNamesBLocalInRegion(controlStroke, controlFill.W, controlFill.H, corner, cornerNamesBControl)
 		candLocal := cornerNamesBLocalInRegion(candStroke, candFill.W, candFill.H, corner, cornerNamesBControl)
 		fillLocal := cornerNamesBLocalInRegion(candFillPoints, candFill.W, candFill.H, corner, cornerNamesBControl)
 
-		if cornerNamesBPointIndex(ctrlLocal, cornerNamesBControl, 0) < 0 || cornerNamesBPointIndex(ctrlLocal, 0, cornerNamesBControl) < 0 {
-			t.Fatalf("%s: control endpoints missing in %v", label, ctrlLocal)
-		}
-
-		if named[corner] {
-			if tc.bevel {
-				cornerNamesBRequireBevel(t, label+" stroke", candLocal)
-				cornerNamesBRequireBevel(t, label+" fill", fillLocal)
-
-				if cornerNamesBPointIndex(ctrlLocal, cornerNamesBBevelR, 0) >= 0 {
-					t.Errorf("%s: control already has 13.5pt endpoint, bevel change not attributable", label)
-				}
-			} else {
-				cornerNamesBRequireScoop(t, label+" stroke", candLocal)
-				cornerNamesBRequireScoop(t, label+" fill", fillLocal)
-
-				if inside := cornerNamesBInteriorCount(ctrlLocal, cornerNamesBControl); inside != 0 {
-					t.Errorf("%s: control interior samples=%d, want 0 so scoop change is attributable", label, inside)
-				}
-			}
-		} else {
-			cornerNamesBRequireRound(t, label+" stroke", candLocal)
-			cornerNamesBRequireRound(t, label+" fill", fillLocal)
-		}
+		cornerNamesBCheckCorner(t, label, tc.bevel, named[corner], ctrlLocal, candLocal, fillLocal)
 	}
+}
+
+// cornerNamesBCheckCorner pins one corner: the control endpoints
+// exist, then bevel, scoop or round requirements apply to the
+// candidate stroke and fill locals.
+func cornerNamesBCheckCorner(
+	t *testing.T, label string, bevel, isNamed bool, ctrlLocal, candLocal, fillLocal []layout.CornerShapePoint,
+) {
+	t.Helper()
+
+	if cornerNamesBPointIndex(ctrlLocal, cornerNamesBControl, 0) < 0 || cornerNamesBPointIndex(ctrlLocal, 0,
+		cornerNamesBControl) < 0 {
+		t.Fatalf("%s: control endpoints missing in %v", label, ctrlLocal)
+	}
+
+	if isNamed && bevel {
+		cornerNamesBRequireBevel(t, label+" stroke", candLocal)
+		cornerNamesBRequireBevel(t, label+" fill", fillLocal)
+
+		if cornerNamesBPointIndex(ctrlLocal, cornerNamesBBevelR, 0) >= 0 {
+			t.Errorf("%s: control already has 13.5pt endpoint, bevel change not attributable", label)
+		}
+
+		return
+	}
+
+	if isNamed {
+		cornerNamesBRequireScoop(t, label+" stroke", candLocal)
+		cornerNamesBRequireScoop(t, label+" fill", fillLocal)
+
+		if inside := cornerNamesBInteriorCount(ctrlLocal, cornerNamesBControl); inside != 0 {
+			t.Errorf("%s: control interior samples=%d, want 0 so scoop change is attributable", label, inside)
+		}
+
+		return
+	}
+
+	cornerNamesBRequireRound(t, label+" stroke", candLocal)
+	cornerNamesBRequireRound(t, label+" fill", fillLocal)
 }
 
 func TestPrintCornerInlineStart102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-inline-start", decl: "corner-inline-start: 18px bevel;", named: []int{0, 3}, bevel: true})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-inline-start", decl: "corner-inline-start: 18px bevel;",
+		named: []int{0, 3}, bevel: true})
 }
 
 func TestPrintCornerInlineStartShape102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-inline-start-shape", decl: "corner-inline-start-shape: scoop;", named: []int{0, 3}})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-inline-start-shape", decl: "corner-inline-start-shape: scoop;",
+		named: []int{0, 3}})
 }
 
 func TestPrintCornerLeft102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-left", decl: "corner-left: 18px bevel;", named: []int{0, 3}, bevel: true})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-left", decl: "corner-left: 18px bevel;", named: []int{0, 3},
+		bevel: true})
 }
 
 func TestPrintCornerLeftShape102B(t *testing.T) {
@@ -370,57 +409,68 @@ func TestPrintCornerLeftShape102B(t *testing.T) {
 
 func TestPrintCornerRight102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-right", decl: "corner-right: 18px bevel;", named: []int{1, 2}, bevel: true})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-right", decl: "corner-right: 18px bevel;", named: []int{1, 2},
+		bevel: true})
 }
 
 func TestPrintCornerRightShape102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-right-shape", decl: "corner-right-shape: scoop;", named: []int{1, 2}})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-right-shape", decl: "corner-right-shape: scoop;", named: []int{1,
+		2}})
 }
 
 func TestPrintCornerStartEnd102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-start-end", decl: "corner-start-end: 18px bevel;", named: []int{1}, bevel: true})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-start-end", decl: "corner-start-end: 18px bevel;", named: []int{1},
+		bevel: true})
 }
 
 func TestPrintCornerStartEndShape102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-start-end-shape", decl: "corner-start-end-shape: scoop;", named: []int{1}})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-start-end-shape", decl: "corner-start-end-shape: scoop;",
+		named: []int{1}})
 }
 
 func TestPrintCornerStartStart102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-start-start", decl: "corner-start-start: 18px bevel;", named: []int{0}, bevel: true})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-start-start", decl: "corner-start-start: 18px bevel;",
+		named: []int{0}, bevel: true})
 }
 
 func TestPrintCornerStartStartShape102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-start-start-shape", decl: "corner-start-start-shape: scoop;", named: []int{0}})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-start-start-shape", decl: "corner-start-start-shape: scoop;",
+		named: []int{0}})
 }
 
 func TestPrintCornerTop102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top", decl: "corner-top: 18px bevel;", named: []int{0, 1}, bevel: true})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top", decl: "corner-top: 18px bevel;", named: []int{0, 1},
+		bevel: true})
 }
 
 func TestPrintCornerTopLeft102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top-left", decl: "corner-top-left: 18px bevel;", named: []int{0}, bevel: true})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top-left", decl: "corner-top-left: 18px bevel;", named: []int{0},
+		bevel: true})
 }
 
 func TestPrintCornerTopLeftShape102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top-left-shape", decl: "corner-top-left-shape: scoop;", named: []int{0}})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top-left-shape", decl: "corner-top-left-shape: scoop;",
+		named: []int{0}})
 }
 
 func TestPrintCornerTopRight102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top-right", decl: "corner-top-right: 18px bevel;", named: []int{1}, bevel: true})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top-right", decl: "corner-top-right: 18px bevel;", named: []int{1},
+		bevel: true})
 }
 
 func TestPrintCornerTopRightShape102B(t *testing.T) {
 	t.Parallel()
-	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top-right-shape", decl: "corner-top-right-shape: scoop;", named: []int{1}})
+	cornerNamesBRun(t, cornerNamesBCase{prop: "corner-top-right-shape", decl: "corner-top-right-shape: scoop;",
+		named: []int{1}})
 }
 
 func TestPrintCornerTopShape102B(t *testing.T) {

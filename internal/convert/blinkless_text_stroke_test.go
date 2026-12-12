@@ -27,7 +27,8 @@ import (
 
 var (
 	textStrokeStreamRE = regexp.MustCompile(`(?s)stream\r?\n(.*?)endstream`)
-	textStrokePaintRE  = regexp.MustCompile(`([0-9]+(?:\.[0-9]+)?) ([0-9]+(?:\.[0-9]+)?) ([0-9]+(?:\.[0-9]+)?) RG\s+([0-9]+(?:\.[0-9]+)?) w\s+2 Tr\b`)
+	textStrokePaintRE  = regexp.MustCompile(`([0-9]+(?:\.[0-9]+)?) ([0-9]+(?:\.[0-9]+)?) ([0-9]+(?:\.[0-9]+)?) RG\s+([` +
+		`0-9]+(?:\.[0-9]+)?) w\s+2 Tr\b`)
 )
 
 // textStrokeRender renders rules+body on one A4 page and returns the page
@@ -38,6 +39,7 @@ func textStrokeRender(t *testing.T, rules, body string) (*pdf.PageOps, string) {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -75,7 +77,9 @@ func textStrokeInflate(raw []byte) string {
 
 // textStrokePaint extracts the first (stroke color, line width) pair that
 // feeds a "2 Tr" fill+stroke text run. ok is false when no run strokes.
-func textStrokePaint(content string) (color [3]float64, width float64, ok bool) {
+func textStrokePaint(content string) ([3]float64, float64, bool) {
+	var color [3]float64
+
 	m := textStrokePaintRE.FindStringSubmatch(content)
 	if m == nil {
 		return [3]float64{}, 0, false
@@ -108,6 +112,55 @@ func textStrokeSpan(t *testing.T, decl string) (*pdf.PageOps, string) {
 	return textStrokeRender(t, "span{font-size:14pt;"+decl+"}", "<span>ink</span>")
 }
 
+// textStrokeCheckWidthShorthandLoops pins keyword widths and
+// shorthand width/color token order.
+func textStrokeCheckWidthShorthandLoops(t *testing.T, controlOps *pdf.PageOps) {
+	t.Helper()
+
+	// Keyword widths are line widths: thin 1px, medium 3px, thick 5px,
+	// each px worth 0.75pt through parseOutlineWidth.
+	for decl, wantWidth := range map[string]float64{
+		"-webkit-text-stroke-width:thin":   0.75,
+		"-webkit-text-stroke-width:medium": 2.25,
+		"-webkit-text-stroke-width:thick":  3.75,
+	} {
+		_, content := textStrokeSpan(t, decl)
+		if _, width, ok := textStrokePaint(content); !ok || !textStrokeNear(width, wantWidth) {
+			t.Errorf("%s: width ok=%v width=%v, want %v", decl, ok, width, wantWidth)
+		}
+	}
+
+	textStrokeCheckShorthandLoop(t, controlOps)
+}
+
+// textStrokeCheckShorthandLoop pins shorthand width/color
+// token order against the control glyphs.
+func textStrokeCheckShorthandLoop(t *testing.T, controlOps *pdf.PageOps) {
+	t.Helper()
+
+	// Shorthand sets the width and carries its color token to the stroke,
+	// while the fill stays black. Token order does not matter.
+	for _, decl := range []string{
+		"-webkit-text-stroke:3pt red",
+		"-webkit-text-stroke:red 3pt",
+	} {
+		ops, content := textStrokeSpan(t, decl)
+		color, width, ok := textStrokePaint(content)
+
+		if !ok || !textStrokeNear(width, 3) || color != [3]float64{1, 0, 0} {
+			t.Errorf("%s: paint color=%v width=%v ok=%v, want red width 3", decl, color, width, ok)
+		}
+
+		if len(ops.Texts) != 1 || ops.Texts[0].Color != [3]float64{0, 0, 0} {
+			t.Errorf("%s: fill changed: %v, want black fill", decl, ops.Texts)
+		}
+
+		if !slices.Equal(controlOps.Texts, ops.Texts) {
+			t.Errorf("%s: glyph positions moved: %v vs %v", decl, ops.Texts, controlOps.Texts)
+		}
+	}
+}
+
 func TestPrintTextStrokeWidthAndShorthand(t *testing.T) {
 	t.Parallel()
 
@@ -129,6 +182,7 @@ func TestPrintTextStrokeWidthAndShorthand(t *testing.T) {
 	} {
 		ops, content := textStrokeSpan(t, decl)
 		color, width, ok := textStrokePaint(content)
+
 		if !ok {
 			t.Fatalf("%s: no RG/w/2 Tr paint in content", decl)
 		}
@@ -146,39 +200,15 @@ func TestPrintTextStrokeWidthAndShorthand(t *testing.T) {
 		}
 	}
 
-	// Keyword widths are line widths: thin 1px, medium 3px, thick 5px,
-	// each px worth 0.75pt through parseOutlineWidth.
-	for decl, wantWidth := range map[string]float64{
-		"-webkit-text-stroke-width:thin":   0.75,
-		"-webkit-text-stroke-width:medium": 2.25,
-		"-webkit-text-stroke-width:thick":  3.75,
-	} {
-		_, content := textStrokeSpan(t, decl)
-		if _, width, ok := textStrokePaint(content); !ok || !textStrokeNear(width, wantWidth) {
-			t.Errorf("%s: width ok=%v width=%v, want %v", decl, ok, width, wantWidth)
-		}
-	}
+	textStrokeCheckWidthShorthandLoops(t, controlOps)
 
-	// Shorthand sets the width and carries its color token to the stroke,
-	// while the fill stays black. Token order does not matter.
-	for _, decl := range []string{
-		"-webkit-text-stroke:3pt red",
-		"-webkit-text-stroke:red 3pt",
-	} {
-		ops, content := textStrokeSpan(t, decl)
-		color, width, ok := textStrokePaint(content)
-		if !ok || !textStrokeNear(width, 3) || color != [3]float64{1, 0, 0} {
-			t.Errorf("%s: paint color=%v width=%v ok=%v, want red width 3", decl, color, width, ok)
-		}
+	textStrokeCheckWidthZeroSemantic(t, controlOps)
+}
 
-		if len(ops.Texts) != 1 || ops.Texts[0].Color != [3]float64{0, 0, 0} {
-			t.Errorf("%s: fill changed: %v, want black fill", decl, ops.Texts)
-		}
-
-		if !slices.Equal(controlOps.Texts, ops.Texts) {
-			t.Errorf("%s: glyph positions moved: %v vs %v", decl, ops.Texts, controlOps.Texts)
-		}
-	}
+// textStrokeCheckWidthZeroSemantic pins width-0/color-only
+// no-stroke cases and unchanged semantic text.
+func textStrokeCheckWidthZeroSemantic(t *testing.T, controlOps *pdf.PageOps) {
+	t.Helper()
 
 	// Width 0, and a shorthand with only a color, paint no stroke and
 	// leave the control untouched.
@@ -202,6 +232,7 @@ func TestPrintTextStrokeWidthAndShorthand(t *testing.T) {
 	// blinkless_text_paint_test.go).
 	plain := textPaintSemantic(t, "span{font-size:14pt}", "<span>ink</span>")
 	stroked := textPaintSemantic(t, "span{font-size:14pt;-webkit-text-stroke:2pt red}", "<span>ink</span>")
+
 	if plain != stroked {
 		t.Fatalf("semantic text changed: %q vs %q", plain, stroked)
 	}
@@ -214,6 +245,7 @@ func TestPrintTextStrokeCascade(t *testing.T) {
 	// width longhand replaces the width and keeps the shorthand color.
 	_, content := textStrokeSpan(t, "-webkit-text-stroke:2pt red;-webkit-text-stroke-width:5pt")
 	color, width, ok := textStrokePaint(content)
+
 	if !ok || !textStrokeNear(width, 5) || color != [3]float64{1, 0, 0} {
 		t.Fatalf("longhand after shorthand: color=%v width=%v ok=%v, want red width 5", color, width, ok)
 	}
@@ -233,11 +265,20 @@ func TestPrintTextStrokeCascade(t *testing.T) {
 		}
 	}
 
+	textStrokeCheckInheritance(t)
+}
+
+// textStrokeCheckInheritance pins inherited stroke width, child
+// width override, and the shorthand reset across inheritance.
+func textStrokeCheckInheritance(t *testing.T) {
+	t.Helper()
+
 	// Inheritance: a child with no stroke declaration keeps the parent
 	// width, and a child width longhand overrides it.
-	_, content = textStrokeRender(t,
+	_, content := textStrokeRender(t,
 		"div{-webkit-text-stroke-width:3pt}span{font-size:14pt}",
 		"<div><span>ink</span></div>")
+
 	if _, width, ok := textStrokePaint(content); !ok || !textStrokeNear(width, 3) {
 		t.Errorf("inherited width: ok=%v width=%v, want 3", ok, width)
 	}
@@ -245,6 +286,7 @@ func TestPrintTextStrokeCascade(t *testing.T) {
 	_, content = textStrokeRender(t,
 		"div{-webkit-text-stroke-width:3pt}span{font-size:14pt;-webkit-text-stroke-width:1pt}",
 		"<div><span>ink</span></div>")
+
 	if _, width, ok := textStrokePaint(content); !ok || !textStrokeNear(width, 1) {
 		t.Errorf("child width override: ok=%v width=%v, want 1", ok, width)
 	}
@@ -256,7 +298,8 @@ func TestPrintTextStrokeCascade(t *testing.T) {
 	_, content = textStrokeRender(t,
 		"div{-webkit-text-stroke:9pt red}span{font-size:14pt;-webkit-text-stroke:4pt}",
 		"<div><span>ink</span></div>")
-	color, width, ok = textStrokePaint(content)
+
+	color, width, ok := textStrokePaint(content)
 	if !ok || !textStrokeNear(width, 4) || color != [3]float64{0, 0, 0} {
 		t.Errorf("shorthand reset after inherited longhands: color=%v width=%v ok=%v, want black width 4", color, width, ok)
 	}

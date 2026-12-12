@@ -31,11 +31,17 @@ issues:
   exclude-rules:
     # White-box tests intentionally use `package foo` to reach unexported
     # internals; table fixtures intentionally leave struct fields zero.
+    # dupword fires on intentional duplicate test inputs ("all all",
+    # "none none"); varnamelen on ubiquitous short loop names (tc, xf);
+    # mnd on literal expectations (coordinates, sizes, tolerances).
     # Centralized here so _test.go files do not need per-file //nolint.
     - path: _test\.go
       linters:
         - testpackage
         - exhaustruct
+        - dupword
+        - varnamelen
+        - mnd
     # Output fixture comparisons run serially because PDF font/subset state is
     # shared. Keep paralleltest active for every other test file.
     - path: ^internal/convert/fixturetests/output_fixture_.*_test\.go$

@@ -44,7 +44,9 @@ type pendingSoftMask struct {
 // << /S /Alpha /G <formref> >> (see extGState). A nil or malformed
 // mask falls back to the plain group end, so the unmasked path
 // allocates nothing and emits byte-identical output.
-func (c *Content) EndTransparencyGroupWithSoftMask(group *Content, blendMode string, bbox [4]float64, mask *SoftMask) error {
+func (c *Content) EndTransparencyGroupWithSoftMask(
+	group *Content, blendMode string, bbox [4]float64, mask *SoftMask,
+) error {
 	if !mask.valid() {
 		return c.EndTransparencyGroup(group, blendMode, bbox)
 	}
@@ -111,7 +113,7 @@ func (c *Content) registerSoftMask(ref objRef) string {
 // Both images are FlateDecode regardless of document compression,
 // matching the PNG alpha-mask path in images.go: a raw alpha raster
 // can legitimately contain the bytes "endstream".
-func (d *Document) finalizeSoftMasks() error {
+func (d *Document) finalizeSoftMasks() {
 	for idx := range d.pendingSoftMasks {
 		pending := &d.pendingSoftMasks[idx]
 
@@ -126,7 +128,7 @@ func (d *Document) finalizeSoftMasks() error {
 			add("/Length", strconv.Itoa(len(grayRaw))).String())
 		d.setStream(pending.grayRef, grayRaw)
 
-		whiteRaw := flateBytes(bytes.Repeat([]byte{0xFF}, pending.width*pending.height*3))
+		whiteRaw := flateBytes(bytes.Repeat([]byte{0xFF}, pending.width*pending.height*rgbChannels))
 		d.setDict(pending.imageRef, dict{}.add("/Type", "/XObject").
 			add("/Subtype", "/Image").
 			add("/Width", strconv.Itoa(pending.width)).
@@ -157,8 +159,6 @@ func (d *Document) finalizeSoftMasks() error {
 	}
 
 	d.pendingSoftMasks = nil
-
-	return nil
 }
 
 // softMaskFormStream builds the /G form content: the white carrier
@@ -168,6 +168,7 @@ func softMaskFormStream(pending *pendingSoftMask) []byte {
 	height := pending.bbox[3] - pending.bbox[1]
 
 	var buf bytes.Buffer
+
 	buf.WriteString("q\n")
 	buf.WriteString(num(width))
 	buf.WriteString(" 0 0 ")

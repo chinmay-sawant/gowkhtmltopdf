@@ -33,6 +33,7 @@ func TestPrintTextWrapShorthandTokensTail(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>" + twBalanceProse + "</p>"
+
 	const wideRules = "p{margin:0;width:225pt;font-size:12pt;line-height:16pt"
 
 	greedy := lineBreakLines(t, twBalanceRules+"}", body)
@@ -95,6 +96,7 @@ func TestPrintHangingPunctuationForceEndPacking(t *testing.T) {
 	t.Parallel()
 
 	const base = "p{margin:0;width:60pt;font-size:12pt;line-height:16pt"
+
 	const body = "<p>alpha beta. gamma delta</p>"
 
 	wrapped := lineBreakLines(t, base+";hanging-punctuation:none}", body)
@@ -124,6 +126,7 @@ func TestPrintTextSpacingTrimLeadingTrimAll(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>「hello</p>"
+
 	const base = "p{margin:0;font-size:16pt}"
 
 	plain := firstLineX(t, spacingOps(t, base+"p{text-spacing-trim:space-all}", body))
@@ -155,6 +158,7 @@ func TestPrintTextSpacingTrimLeadingTrimAll(t *testing.T) {
 	// Inherited: the trim hangs a leading mark in a child span too.
 	child := firstLineX(t, spacingOps(t, "div{text-spacing-trim:trim-all}"+base,
 		"<div><p>「hello</p></div>"))
+
 	if !nearX(child, trimStart, 0.1) {
 		t.Errorf("inherited trim-all X=%v, want trim-start %v", child, trimStart)
 	}
@@ -162,6 +166,7 @@ func TestPrintTextSpacingTrimLeadingTrimAll(t *testing.T) {
 	// Leading ideographic space under preserved whitespace: trim-all
 	// hangs half its advance at the line start as well.
 	const spaceBase = "p{margin:0;font-size:16pt;white-space:pre}"
+
 	const spaceBody = "<p>　hello</p>"
 
 	spacePlain := firstLineX(t, spacingOps(t, spaceBase+"p{text-spacing-trim:space-all}", spaceBody))
@@ -183,6 +188,7 @@ func TestPrintLineBreakTiersTail(t *testing.T) {
 	// Anywhere-arm regression: fills line 1 with the token start,
 	// exactly as before this batch (wordBreakOf breakAll arm).
 	const base = "p{margin:0;width:60pt;font-size:12pt;"
+
 	const latin = "<p>hello abcdefgh</p>"
 
 	anywhere := lineBreakLines(t, base+"line-break:anywhere}", latin)
@@ -272,6 +278,7 @@ func fadeAlphas(t *testing.T, raw []byte) []float64 {
 	}
 
 	values := make([]float64, 0, len(seen))
+
 	for value := range seen {
 		values = append(values, value)
 	}
@@ -290,7 +297,9 @@ func TestPrintTextOverflowFadeTail(t *testing.T) {
 	t.Parallel()
 
 	const wrap = "p{margin:0;width:90pt;font-size:12pt;white-space:nowrap;overflow:hidden;"
+
 	const body = "<p>ellipsis truncation line that is far too long</p>"
+
 	const fullText = "ellipsis truncation line that is far too long"
 
 	fadedRaw := spacingPDF(t, wrap+"text-overflow:fade}", body)
@@ -318,6 +327,15 @@ func TestPrintTextOverflowFadeTail(t *testing.T) {
 	if alphas[0] <= 0 || math.Abs(alphas[len(alphas)-1]-alphas[0]) < 0.3 {
 		t.Errorf("fade alphas %v, want a spread of at least 0.3 across the zone", alphas)
 	}
+
+	textOverflowFadeCheckOrder(t, wrap, body, fullText, faded)
+}
+
+// textOverflowFadeCheckOrder pins declaration order against fade:
+// ellipsis after fade wins, malformed after fade keeps the ramp,
+// bogus alone clips, and fitting text paints with no ramp.
+func textOverflowFadeCheckOrder(t *testing.T, wrap, body, fullText string, faded []string) {
+	t.Helper()
 
 	// Ellipsis after fade wins as the later valid declaration, and
 	// fade after ellipsis does the same in reverse order.

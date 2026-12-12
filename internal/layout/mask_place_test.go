@@ -129,7 +129,7 @@ func TestMaskPlaceGradientCanvas(t *testing.T) {
 	style := ResolvedStyle{
 		MaskImage:  "linear-gradient(to right, rgba(255,255,255,1), rgba(255,255,255,0))",
 		MaskSize:   "48pt 48pt",
-		MaskRepeat: "no-repeat",
+		MaskRepeat: maskRepeatNoRepeat,
 		FontSize:   12,
 	}
 

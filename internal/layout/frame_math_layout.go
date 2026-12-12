@@ -56,7 +56,7 @@ import (
 // frameSizingContentHeight reports the frame-sizing values that take
 // the block axis (height in horizontal writing mode) from the
 // embedded document, and the width-axis counterparts.
-func frameSizingAxis(value string) (widthAxis, heightAxis bool) {
+func frameSizingAxis(value string) (bool, bool) {
 	switch value {
 	case "content-width", "content-inline-size":
 		return true, false
@@ -85,17 +85,7 @@ func (e *engine) buildIframeBox(node *html.Node, sty ResolvedStyle, availW, posX
 	contentW, contentH := e.iframeContentSize(node, sty, availW)
 
 	widthAxis, heightAxis := frameSizingAxis(draftPropValue(&sty, draftFrameSizingKey))
-	if widthAxis || heightAxis {
-		if embW, embH, ok := e.measureOptedInEmbedded(node, contentW); ok {
-			if widthAxis {
-				contentW = embW
-			}
-
-			if heightAxis {
-				contentH = embH
-			}
-		}
-	}
+	contentW, contentH = e.applyFrameSizingContentSize(node, widthAxis, heightAxis, contentW, contentH)
 
 	padL := e.scalePt(sty.PaddingLeft)
 	padR := e.scalePt(sty.PaddingRight)
@@ -119,6 +109,29 @@ func (e *engine) buildIframeBox(node *html.Node, sty ResolvedStyle, availW, posX
 	return boxNode
 }
 
+func (e *engine) applyFrameSizingContentSize(
+	node *html.Node, widthAxis, heightAxis bool, contentW, contentH float64,
+) (float64, float64) {
+	if !widthAxis && !heightAxis {
+		return contentW, contentH
+	}
+
+	embW, embH, ok := e.measureOptedInEmbedded(node, contentW)
+	if !ok {
+		return contentW, contentH
+	}
+
+	if widthAxis {
+		contentW = embW
+	}
+
+	if heightAxis {
+		contentH = embH
+	}
+
+	return contentW, contentH
+}
+
 // iframeContentSize resolves the stage 1 content size: CSS lengths
 // win, then percentage sizes against the containing block, then the
 // width/height attributes, then the 300x150 default. Absolute
@@ -137,49 +150,64 @@ func (e *engine) iframeContentSize(node *html.Node, sty ResolvedStyle, availW fl
 		}
 	}
 
-	if sty.WidthPercent >= 0 {
-		if cb := e.imageContainingWidth(); cb > 0 {
-			contentW = cb * sty.WidthPercent / oneHundred
-		} else if availW > 0 {
-			contentW = availW * sty.WidthPercent / oneHundred
-		}
-	} else if sty.Width >= 0 {
-		contentW = e.scalePt(sty.Width)
-	}
-
-	if sty.HeightPercent >= 0 {
-		if cbH := e.containingBlockHeight(); cbH >= 0 {
-			contentH = cbH * sty.HeightPercent / oneHundred
-		}
-	} else if sty.Height >= 0 {
-		contentH = e.scalePt(sty.Height)
-	}
-
-	if sty.MinWidth >= 0 && sty.MinWidthPercent < 0 && contentW < e.scalePt(sty.MinWidth) {
-		contentW = e.scalePt(sty.MinWidth)
-	}
-
-	if sty.MaxWidth >= 0 && sty.MaxWidthPercent < 0 && contentW > e.scalePt(sty.MaxWidth) {
-		contentW = e.scalePt(sty.MaxWidth)
-	}
-
-	if sty.MinHeight >= 0 && sty.MinHeightPercent < 0 && contentH < e.scalePt(sty.MinHeight) {
-		contentH = e.scalePt(sty.MinHeight)
-	}
-
-	if sty.MaxHeight >= 0 && sty.MaxHeightPercent < 0 && contentH > e.scalePt(sty.MaxHeight) {
-		contentH = e.scalePt(sty.MaxHeight)
-	}
-
-	if contentW < 0 {
-		contentW = 0
-	}
-
-	if contentH < 0 {
-		contentH = 0
-	}
+	contentW = e.iframeCSSWidth(sty, availW, contentW)
+	contentH = e.iframeCSSHeight(sty, contentH)
+	contentW = clampMeasuredIframeSize(
+		e, contentW, sty.MinWidth, sty.MinWidthPercent, sty.MaxWidth, sty.MaxWidthPercent,
+	)
+	contentH = clampMeasuredIframeSize(
+		e, contentH, sty.MinHeight, sty.MinHeightPercent, sty.MaxHeight, sty.MaxHeightPercent,
+	)
 
 	return contentW, contentH
+}
+
+func (e *engine) iframeCSSWidth(sty ResolvedStyle, availW, contentW float64) float64 {
+	if sty.WidthPercent >= 0 {
+		if cb := e.imageContainingWidth(); cb > 0 {
+			return cb * sty.WidthPercent / oneHundred
+		} else if availW > 0 {
+			return availW * sty.WidthPercent / oneHundred
+		}
+
+		return contentW
+	} else if sty.Width >= 0 {
+		return e.scalePt(sty.Width)
+	}
+
+	return contentW
+}
+
+func (e *engine) iframeCSSHeight(sty ResolvedStyle, contentH float64) float64 {
+	if sty.HeightPercent >= 0 {
+		if cbH := e.containingBlockHeight(); cbH >= 0 {
+			return cbH * sty.HeightPercent / oneHundred
+		}
+
+		return contentH
+	} else if sty.Height >= 0 {
+		return e.scalePt(sty.Height)
+	}
+
+	return contentH
+}
+
+func clampMeasuredIframeSize(
+	engine *engine, size, minSize, minPercent, maxSize, maxPercent float64,
+) float64 {
+	if minSize >= 0 && minPercent < 0 && size < engine.scalePt(minSize) {
+		size = engine.scalePt(minSize)
+	}
+
+	if maxSize >= 0 && maxPercent < 0 && size > engine.scalePt(maxSize) {
+		size = engine.scalePt(maxSize)
+	}
+
+	if size < 0 {
+		size = 0
+	}
+
+	return size
 }
 
 // measureOptedInEmbedded loads the embedded document source and, when
@@ -298,6 +326,10 @@ const (
 	mathScriptRaiseRatio          = 0.42
 	mathScriptDropRatio           = 0.28
 	mathStackPadRatio             = 0.12
+	mathBarWidthRatio             = 0.04
+	mathBarMinWidth               = 0.5
+	mathPairChildCount            = 2
+	mathDoubleFactor              = 2.0
 )
 
 // mathRun is one painted leaf (or fraction rule) inside a math box,
@@ -335,13 +367,15 @@ type mathContext struct {
 // its runs plus chrome. firstBaseline records the math axis so an
 // inline placement can sit the axis on the surrounding line baseline.
 func (e *engine) buildMathBox(node *html.Node, sty ResolvedStyle, _, posX, posY float64) *box {
+	depthValue := MathDepthOf(&sty)
 	ctx := mathContext{
-		depth:        MathDepthOf(&sty),
+		depth:        depthValue,
+		baseDepth:    depthValue,
 		styleCompact: MathStyleUsed(&sty) == MathStyleCompact,
 		shiftCompact: MathShiftIsCompact(MathShiftUsed(&sty)),
+		script:       false,
 		baseSize:     e.scalePt(sty.FontSize),
 	}
-	ctx.baseDepth = ctx.depth
 
 	measured := e.measureMath(node, ctx)
 	contentW, contentH := measured.w, measured.h
@@ -418,9 +452,10 @@ func (e *engine) paintMathRuns(runs []mathRun, contentX, contentY float64, sty *
 }
 
 func mathBarWidth(e *engine, sty *ResolvedStyle) float64 {
-	width := e.scalePt(sty.FontSize) * 0.04
-	if width < 0.5 {
-		return 0.5
+	width := e.scalePt(sty.FontSize) * mathBarWidthRatio
+
+	if width < mathBarMinWidth {
+		return mathBarMinWidth
 	}
 
 	return width
@@ -472,25 +507,13 @@ func (e *engine) measureMath(node *html.Node, ctx mathContext) mathMeasured {
 	switch node.Name {
 	case "mi", "mn", "mo", "mtext":
 		return e.measureMathLeaf(mathLeafText(node.TextContent()), e.stylePtr(node), node.Name == "mo", ctx)
-	case "mfrac":
-		if kids := mathChildren(node); len(kids) == 2 {
-			return e.measureMathFrac(kids[0], kids[1], ctx)
+	case "mfrac", "msup", "msub":
+		if measured, ok := e.measureMathStackedPair(node, ctx); ok {
+			return measured
 		}
-	case "msup":
-		if kids := mathChildren(node); len(kids) == 2 {
-			return e.measureMathScript(kids[0], kids[1], ctx, true)
-		}
-	case "msub":
-		if kids := mathChildren(node); len(kids) == 2 {
-			return e.measureMathScript(kids[0], kids[1], ctx, false)
-		}
-	case "mover":
-		if kids := mathChildren(node); len(kids) == 2 {
-			return e.measureMathOverUnder(kids[0], kids[1], ctx, true)
-		}
-	case "munder":
-		if kids := mathChildren(node); len(kids) == 2 {
-			return e.measureMathOverUnder(kids[0], kids[1], ctx, false)
+	case "mover", "munder":
+		if measured, ok := e.measureMathOverUnderPair(node, ctx); ok {
+			return measured
 		}
 	}
 
@@ -498,6 +521,42 @@ func (e *engine) measureMath(node *html.Node, ctx mathContext) mathMeasured {
 	// same depth, which is the documented bound for elements this
 	// subset does not stack.
 	return e.measureMathSequence(mathChildren(node), ctx)
+}
+
+func (e *engine) measureMathStackedPair(node *html.Node, ctx mathContext) (mathMeasured, bool) {
+	kids := mathChildren(node)
+
+	if len(kids) != mathPairChildCount {
+		return mathMeasured{w: 0, h: 0, axis: 0, runs: nil}, false
+	}
+
+	switch node.Name {
+	case "mfrac":
+		return e.measureMathFrac(kids[0], kids[1], ctx), true
+	case "msup":
+		return e.measureMathScript(kids[0], kids[1], ctx, true), true
+	case "msub":
+		return e.measureMathScript(kids[0], kids[1], ctx, false), true
+	default:
+		return mathMeasured{w: 0, h: 0, axis: 0, runs: nil}, false
+	}
+}
+
+func (e *engine) measureMathOverUnderPair(node *html.Node, ctx mathContext) (mathMeasured, bool) {
+	kids := mathChildren(node)
+
+	if len(kids) != mathPairChildCount {
+		return mathMeasured{w: 0, h: 0, axis: 0, runs: nil}, false
+	}
+
+	switch node.Name {
+	case "mover":
+		return e.measureMathOverUnder(kids[0], kids[1], ctx, true), true
+	case "munder":
+		return e.measureMathOverUnder(kids[0], kids[1], ctx, false), true
+	default:
+		return mathMeasured{w: 0, h: 0, axis: 0, runs: nil}, false
+	}
 }
 
 // mathChildren returns the layout children of one math container:
@@ -516,13 +575,7 @@ func mathChildren(node *html.Node) []*html.Node {
 	return kids
 }
 
-// measureMathLeaf measures one token leaf at the context depth with
-// the compact factors applied for operators and script positions.
-func (e *engine) measureMathLeaf(text string, style *ResolvedStyle, operator bool, ctx mathContext) mathMeasured {
-	if text == "" || style == nil {
-		return mathMeasured{} //nolint:exhaustruct // empty measure
-	}
-
+func mathLeafScale(ctx mathContext, operator bool) float64 {
 	scale := MathScriptFontScale(ctx.depth)
 
 	if operator && ctx.styleCompact {
@@ -536,6 +589,18 @@ func (e *engine) measureMathLeaf(text string, style *ResolvedStyle, operator boo
 	if ctx.script && ctx.shiftCompact {
 		scale *= mathShiftCompactScriptScale
 	}
+
+	return scale
+}
+
+// measureMathLeaf measures one token leaf at the context depth with
+// the compact factors applied for operators and script positions.
+func (e *engine) measureMathLeaf(text string, style *ResolvedStyle, operator bool, ctx mathContext) mathMeasured {
+	if text == "" || style == nil {
+		return mathMeasured{} //nolint:exhaustruct // empty measure
+	}
+
+	scale := mathLeafScale(ctx, operator)
 
 	scaled := *style
 	scaled.FontSize *= scale
@@ -552,7 +617,7 @@ func (e *engine) measureMathLeaf(text string, style *ResolvedStyle, operator boo
 		descent = size * fallbackDescentRatio
 	}
 
-	return mathMeasured{ //nolint:exhaustruct // runs filled below
+	return mathMeasured{
 		w:    e.measureTextFace(text, &scaled),
 		h:    ascent + descent,
 		axis: ascent,
@@ -590,20 +655,20 @@ func (ctx mathContext) shiftFactor() float64 {
 }
 
 // offsetMathRuns returns a copy of runs shifted by (dx, dy).
-func offsetMathRuns(runs []mathRun, dx, dy float64) []mathRun {
+func offsetMathRuns(runs []mathRun, deltaX, deltaY float64) []mathRun {
 	out := make([]mathRun, len(runs))
 	copy(out, runs)
 
 	for idx := range out {
-		out[idx].x += dx
-		out[idx].baseline += dy
+		out[idx].x += deltaX
+		out[idx].baseline += deltaY
 	}
 
 	return out
 }
 
-func appendMathRuns(dst []mathRun, src []mathRun, dx, dy float64) []mathRun {
-	return append(dst, offsetMathRuns(src, dx, dy)...)
+func appendMathRuns(dst []mathRun, src []mathRun, deltaX, deltaY float64) []mathRun {
+	return append(dst, offsetMathRuns(src, deltaX, deltaY)...)
 }
 
 // measureMathFrac stacks numerator over denominator around a rule
@@ -621,16 +686,16 @@ func (e *engine) measureMathFrac(numNode, denNode *html.Node, ctx mathContext) m
 		width = den.w
 	}
 
-	width += 2 * pad
+	width += mathDoubleFactor * pad
 	barY := num.h + gap
 	denTop := barY + gap
 
 	runs := make([]mathRun, 0, len(num.runs)+len(den.runs)+1)
-	runs = appendMathRuns(runs, num.runs, (width-num.w)/2, 0)
-	runs = append(runs, mathRun{x: pad, baseline: barY, w: width - 2*pad, text: "", style: nil, bar: true})
-	runs = appendMathRuns(runs, den.runs, (width-den.w)/2, denTop)
+	runs = appendMathRuns(runs, num.runs, (width-num.w)/inlineHalfDivisor, 0)
+	runs = append(runs, mathRun{x: pad, baseline: barY, w: width - mathDoubleFactor*pad, text: "", style: nil, bar: true})
+	runs = appendMathRuns(runs, den.runs, (width-den.w)/inlineHalfDivisor, denTop)
 
-	return mathMeasured{w: width, h: denTop + den.h, axis: barY, runs: runs} //nolint:exhaustruct // no unused fields
+	return mathMeasured{w: width, h: denTop + den.h, axis: barY, runs: runs}
 }
 
 // measureMathScript places a superscript (raise) or subscript (drop)
@@ -677,14 +742,15 @@ func (e *engine) measureMathOverUnder(baseNode, scriptNode *html.Node, ctx mathC
 		width = script.w
 	}
 
-	gap := ctx.stackGap() / 2
-	baseTop := 0.0
-	scriptTop := 0.0
+	gap := ctx.stackGap() / inlineHalfDivisor
+
+	var baseTop float64
+
+	var scriptTop float64
 
 	if over {
 		scriptTop = -(script.h + gap)
 	} else {
-		baseTop = 0
 		scriptTop = base.h + gap
 	}
 
@@ -699,8 +765,8 @@ func (e *engine) measureMathOverUnder(baseNode, scriptNode *html.Node, ctx mathC
 	}
 
 	runs := make([]mathRun, 0, len(base.runs)+len(script.runs))
-	runs = appendMathRuns(runs, base.runs, (width-base.w)/2, baseTop-minTop)
-	runs = appendMathRuns(runs, script.runs, (width-script.w)/2, scriptTop-minTop)
+	runs = appendMathRuns(runs, base.runs, (width-base.w)/inlineHalfDivisor, baseTop-minTop)
+	runs = appendMathRuns(runs, script.runs, (width-script.w)/inlineHalfDivisor, scriptTop-minTop)
 
 	return mathMeasured{w: width, h: bottom - minTop, axis: base.axis + baseTop - minTop, runs: runs}
 }
@@ -721,17 +787,17 @@ func (e *engine) measureMathSequence(kids []*html.Node, ctx mathContext) mathMea
 		}
 	}
 
-	x := 0.0
+	cursorX := 0.0
 
 	for _, part := range parts {
 		dy := measured.axis - part.axis
-		measured.runs = appendMathRuns(measured.runs, part.runs, x, dy)
+		measured.runs = appendMathRuns(measured.runs, part.runs, cursorX, dy)
 
 		if bottom := dy + part.h; bottom > measured.h {
 			measured.h = bottom
 		}
 
-		x += part.w
+		cursorX += part.w
 	}
 
 	return measured

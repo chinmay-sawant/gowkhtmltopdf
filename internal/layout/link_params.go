@@ -89,6 +89,8 @@ func parseOneLinkParam(item string) (string, string, bool) {
 // whose name is in the canonical parameter list with that parameter's
 // value. An env() whose name is not listed is left as written. Data
 // without "env(" or without an <svg> tag is returned unchanged.
+//
+//nolint:cyclop // applyLinkParamsToSVG keeps its decision branches together
 func applyLinkParamsToSVG(data []byte, canonical string) []byte {
 	if canonical == "" || !bytes.Contains(data, []byte("<svg")) || !bytes.Contains(data, []byte("env(")) {
 		return data
@@ -178,6 +180,8 @@ func linkParamCloseParen(s string, open int) int {
 // joins the cache key so the same file with different parameters is kept
 // apart. An empty canonical list keys and behaves exactly like
 // resolveImage.
+//
+//nolint:cyclop // resolveImageWith keeps its decision branches together
 func (e *engine) resolveImageWith(src, rawLinkParams string) *imageRef {
 	canonical := canonicalLinkParameters(rawLinkParams)
 

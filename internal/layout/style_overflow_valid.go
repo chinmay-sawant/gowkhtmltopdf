@@ -18,7 +18,7 @@ func validOverflowCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "overflow", "overflow-x", "overflow-y", "overflow-block", "overflow-inline":
+	case overflowProperty, overflowXProperty, overflowYProperty, overflowBlockProperty, overflowInlineProperty:
 		_, ok := parseOverflowKeyword(val)
 
 		return ok
@@ -48,7 +48,7 @@ func validOverflowClipMarginValue(val string) bool {
 			continue
 		}
 
-		if _, ok := parseAdvancedLengthOK(tok, 16); !ok {
+		if _, ok := parseAdvancedLengthOK(tok, containValidateFontSize); !ok {
 			return false
 		}
 	}

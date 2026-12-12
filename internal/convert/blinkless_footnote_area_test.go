@@ -91,6 +91,15 @@ func TestFootnoteAreaBlockCollectsAtPageBottom(t *testing.T) {
 			note.Y, sep.Y1, call.Y)
 	}
 
+	fnAreaCheckSemanticPages(t, rules)
+	fnAreaCheckReservation(t, blockOps)
+}
+
+// fnAreaCheckSemanticPages pins AreaNote collection onto semantic
+// page one only.
+func fnAreaCheckSemanticPages(t *testing.T, rules string) {
+	t.Helper()
+
 	pages := navSemanticPages(t, navPDFBytes(t, rules, fnAreaBody))
 	if len(pages) == 0 || !strings.Contains(pages[0], "AreaNote") {
 		t.Fatalf("semantic page 0 = %q, want AreaNote collected on page one", pages)
@@ -101,6 +110,12 @@ func TestFootnoteAreaBlockCollectsAtPageBottom(t *testing.T) {
 			t.Fatalf("semantic page %d contains AreaNote: %q", idx, pages)
 		}
 	}
+}
+
+// fnAreaCheckReservation pins the reserved-height shift of later
+// body lines against the inline control.
+func fnAreaCheckReservation(t *testing.T, blockOps *pdf.PageOps) {
+	t.Helper()
 
 	// Reservation proof: against the inline control (no area), every
 	// later body line shifts down in flow by the reserved height,
@@ -110,6 +125,7 @@ func TestFootnoteAreaBlockCollectsAtPageBottom(t *testing.T) {
 	for _, text := range []string{"LowerBody", "PageTwoLine"} {
 		blockRun := fnAreaRun(t, blockOps, text)
 		inlineRun := fnAreaRun(t, inlineOps, text)
+
 		if delta := inlineRun.Y - blockRun.Y; delta < 15 || delta > 17 {
 			t.Fatalf("%s block/inline Y delta = %.2f, want reserved-height shift ~16 (block %.2f inline %.2f)",
 				text, delta, blockRun.Y, inlineRun.Y)
@@ -211,6 +227,14 @@ func TestFootnoteAreaPolicyKeepAtBoundary(t *testing.T) {
 		t.Fatalf("block policy: separator leaked onto call page 0")
 	}
 
+	fnAreaCheckPolicyAutoBogus(t, body, rules)
+}
+
+// fnAreaCheckPolicyAutoBogus pins the auto policy in-flow placement
+// and the malformed-after-valid policy preservations.
+func fnAreaCheckPolicyAutoBogus(t *testing.T, body string, rules func(decl string) string) {
+	t.Helper()
+
 	autoOps := navOpsFrom(t, navPDFBytes(t, rules("auto"), body))
 	autoOne := fnAreaRun(t, autoOps, "KeepOne")
 
@@ -219,7 +243,7 @@ func TestFootnoteAreaPolicyKeepAtBoundary(t *testing.T) {
 		t.Fatalf("auto policy KeepOne Y = %.2f, want > 80 (in-flow, no area)", autoOne.Y)
 	}
 
-	for page := 0; page < autoOps.Pages; page++ {
+	for page := range autoOps.Pages {
 		if _, ok := fnAreaSeparator(autoOps, page); ok {
 			t.Fatalf("auto policy: separator on page %d, want none (call line in reserved zone fallback)", page)
 		}

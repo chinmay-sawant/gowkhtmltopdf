@@ -32,10 +32,12 @@ const frameSizingToken = "aaaaaaaaaaaaaaaaaaaa"
 
 const frameSizingTokenWidth = 133.477
 
-func frameSizingFlexOps(t *testing.T, rules string) (red, blue struct{ X, W float64 }) {
+func frameSizingFlexOps(t *testing.T, rules string) (struct{ X, W float64 }, struct{ X, W float64 }) {
 	t.Helper()
 
-	ops := printBoxOps(t, rules, `<div class="f"><div class="a"><div class="s">`+frameSizingToken+`</div></div><div class="b"></div></div>`, true)
+	ops := printBoxOps(t, rules, `<div class="f"><div class="a"><div class="s">`+frameSizingToken+`</div></div><div cl`+
+		`ass="b"></div></div>`, true)
+
 	if len(ops.Fills) != 2 {
 		t.Fatalf("fills %v, want red item plus blue sibling", ops.Fills)
 	}
@@ -55,7 +57,8 @@ func frameSizingFlexOps(t *testing.T, rules string) (red, blue struct{ X, W floa
 func TestPrintMinIntrinsicSizingZeroIfScrollFlex(t *testing.T) {
 	t.Parallel()
 
-	const base = ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red}.s{overflow-x:scroll%s}.b{flex:none;width:100pt;background:blue}"
+	const base = ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red}.s{overflow-x:scroll%s}.b{flex:none;widt" +
+		"h:100pt;background:blue}"
 
 	for _, testCase := range []struct {
 		name, decl string
@@ -71,7 +74,8 @@ func TestPrintMinIntrinsicSizingZeroIfScrollFlex(t *testing.T) {
 	} {
 		red, blue := frameSizingFlexOps(t, fmt.Sprintf(base, testCase.decl))
 		if !tableNear(red.W, testCase.width) || !tableNear(blue.X, testCase.width) || !tableNear(blue.W, 100) {
-			t.Errorf("%s: red %+v blue %+v, want red width %.3f and blue at that edge width 100", testCase.name, red, blue, testCase.width)
+			t.Errorf("%s: red %+v blue %+v, want red width %.3f and blue at that edge width 100", testCase.name, red, blue,
+				testCase.width)
 		}
 	}
 
@@ -79,8 +83,10 @@ func TestPrintMinIntrinsicSizingZeroIfScrollFlex(t *testing.T) {
 	// overflow, or scroll only in the block axis, keeps the token
 	// floor even with zero-if-scroll declared.
 	for _, testCase := range []struct{ name, rules string }{
-		{"visible overflow", ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red}.s{min-intrinsic-sizing:zero-if-scroll}.b{flex:none;width:100pt;background:blue}"},
-		{"block axis scroll only", ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red}.s{overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll}.b{flex:none;width:100pt;background:blue}"},
+		{"visible overflow", ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red}.s{min-intrinsic-sizing:zero-if" +
+			"-scroll}.b{flex:none;width:100pt;background:blue}"},
+		{"block axis scroll only", ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red}.s{overflow-y:scroll;min-" +
+			"intrinsic-sizing:zero-if-scroll}.b{flex:none;width:100pt;background:blue}"},
 	} {
 		red, blue := frameSizingFlexOps(t, testCase.rules)
 		if !tableNear(red.W, frameSizingTokenWidth) || !tableNear(blue.X, frameSizingTokenWidth) {
@@ -92,7 +98,8 @@ func TestPrintMinIntrinsicSizingZeroIfScrollFlex(t *testing.T) {
 func TestPrintMinIntrinsicSizingZeroIfExtrinsicFlex(t *testing.T) {
 	t.Parallel()
 
-	const base = ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red}.s{%s}.b{flex:none;width:100pt;background:blue}"
+	const base = ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red}.s{%s}.b{flex:none;width:100pt;backgroun" +
+		"d:blue}"
 
 	for _, testCase := range []struct {
 		name, sRules string
@@ -100,12 +107,14 @@ func TestPrintMinIntrinsicSizingZeroIfExtrinsicFlex(t *testing.T) {
 	}{
 		{"control max-width only", "max-width:60pt", frameSizingTokenWidth},
 		{"zero-if-extrinsic compresses", "max-width:60pt;min-intrinsic-sizing:zero-if-extrinsic", 100},
-		{"malformed keeps earlier valid", "max-width:60pt;min-intrinsic-sizing:zero-if-extrinsic;min-intrinsic-sizing:bogus", 100},
+		{"malformed keeps earlier valid",
+			"max-width:60pt;min-intrinsic-sizing:zero-if-extrinsic;min-intrinsic-sizing:bogus", 100},
 		{"no extrinsic size no compression", "min-intrinsic-sizing:zero-if-extrinsic", frameSizingTokenWidth},
 	} {
 		red, blue := frameSizingFlexOps(t, fmt.Sprintf(base, testCase.sRules))
 		if !tableNear(red.W, testCase.width) || !tableNear(blue.X, testCase.width) || !tableNear(blue.W, 100) {
-			t.Errorf("%s: red %+v blue %+v, want red width %.3f and blue at that edge width 100", testCase.name, red, blue, testCase.width)
+			t.Errorf("%s: red %+v blue %+v, want red width %.3f and blue at that edge width 100", testCase.name, red, blue,
+				testCase.width)
 		}
 	}
 }
@@ -113,7 +122,8 @@ func TestPrintMinIntrinsicSizingZeroIfExtrinsicFlex(t *testing.T) {
 func TestPrintMinIntrinsicSizingNotInherited(t *testing.T) {
 	t.Parallel()
 
-	const base = ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red;min-intrinsic-sizing:zero-if-scroll}.s{overflow-x:scroll%s}.b{flex:none;width:100pt;background:blue}"
+	const base = ".f{display:flex;width:200pt}.a{flex:1 1 auto;background:red;min-intrinsic-sizing:zero-if-scroll}.s{o" +
+		"verflow-x:scroll%s}.b{flex:none;width:100pt;background:blue}"
 
 	for _, testCase := range []struct {
 		name, decl string
@@ -167,9 +177,12 @@ func TestPrintFrameSizingNoEmbeddedDocumentNoEffect(t *testing.T) {
 		"frame-sizing:content-height",
 		"frame-sizing:content-width;frame-sizing:bogus",
 	} {
-		ops := printBoxOps(t, "iframe{width:100pt;height:50pt;background:red;"+declaration+"}", `<iframe src="x.html"></iframe>`, true)
+		ops := printBoxOps(t, "iframe{width:100pt;height:50pt;background:red;"+declaration+"}", `<iframe src="x.html"></i`+
+			`frame>`, true)
+
 		if len(ops.Fills) != 1 {
 			t.Errorf("%q: fills %v, want the single stated-size iframe fill", declaration, ops.Fills)
+
 			continue
 		}
 

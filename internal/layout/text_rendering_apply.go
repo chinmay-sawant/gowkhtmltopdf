@@ -82,6 +82,8 @@ func textRenderingHasShapingRequest(sty *ResolvedStyle) bool {
 // tags and before font-feature-settings in
 // fontShapingFeatureSettings, which is what makes the precedence in
 // the file comment hold for duplicate tags.
+//
+//nolint:cyclop // applyTextRenderingFeatures keeps its decision branches together
 func applyTextRenderingFeatures(sty *ResolvedStyle, put func(string, uint32)) {
 	if sty == nil {
 		return
@@ -125,14 +127,16 @@ func applyTextRenderingFeatures(sty *ResolvedStyle, put func(string, uint32)) {
 // textRenderingExplicitLigatureTags reports which of liga, clig, and
 // calt an explicit font-variant-ligatures value already decided. The
 // none token decides all three, matching appendVariantFeatureTags.
-func textRenderingExplicitLigatureTags(sty *ResolvedStyle) (ligaSet, cligSet, caltSet bool) {
+func textRenderingExplicitLigatureTags(sty *ResolvedStyle) (bool, bool, bool) {
+	var ligaSet, cligSet, caltSet bool
+
 	for _, tok := range strings.Fields(sty.FontVariantLigatures) {
 		switch tok {
 		case fontKerningNone:
 			return true, true, true
-		case "common-ligatures", "no-common-ligatures":
+		case commonLigaturesKeyword, noCommonLigaturesKeyword:
 			ligaSet, cligSet = true, true
-		case "contextual", "no-contextual":
+		case contextualKeyword, noContextualKeyword:
 			caltSet = true
 		}
 	}

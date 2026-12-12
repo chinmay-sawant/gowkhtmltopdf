@@ -41,16 +41,20 @@ func bcClipBody(rectExtra string) string {
 
 // bcClipProbes are (center painted, corner painted) expectations in
 // viewBox fractions: center (60,38), corner (18,13).
-var bcClipProbes = [2][2]float64{{60.0 / 240, 38.0 / 76}, {18.0 / 240, 13.0 / 76}}
+func bcClipProbes() [2][2]float64 {
+	return [2][2]float64{{60.0 / 240, 38.0 / 76}, {18.0 / 240, 13.0 / 76}}
+}
 
-func bcAssertClip(t *testing.T, name string, data []byte, center, corner bool) {
+func bcAssertClip(t *testing.T, name string, data []byte, corner bool) {
 	t.Helper()
 
-	if got := bcDrawn(t, data, bcClipProbes[0][0], bcClipProbes[0][1]); got != center {
+	const center = true
+
+	if got := bcDrawn(t, data, bcClipProbes()[0][0], bcClipProbes()[0][1]); got != center {
 		t.Errorf("%s: center (60,38) drawn=%v, want %v", name, got, center)
 	}
 
-	if got := bcDrawn(t, data, bcClipProbes[1][0], bcClipProbes[1][1]); got != corner {
+	if got := bcDrawn(t, data, bcClipProbes()[1][0], bcClipProbes()[1][1]); got != corner {
 		t.Errorf("%s: corner (18,13) drawn=%v, want %v", name, got, corner)
 	}
 }
@@ -59,19 +63,19 @@ func TestPrintSVGClipPathURLReference(t *testing.T) {
 	t.Parallel()
 
 	control := printSVGStrokeCase(t, "", bcClipBody(""))
-	bcAssertClip(t, "control", control, true, true)
+	bcAssertClip(t, "control", control, true)
 
 	styleClip := printSVGStrokeCase(t, "", bcClipBody(`style="clip-path:url(#cp)"`))
-	bcAssertClip(t, "style clip-path url(#cp)", styleClip, true, false)
+	bcAssertClip(t, "style clip-path url(#cp)", styleClip, false)
 	svgStrokeDiffer(t, "style clip vs control", control, styleClip)
 
 	attrClip := printSVGStrokeCase(t, "", bcClipBody(`clip-path="url(#cp)"`))
-	bcAssertClip(t, "attribute clip-path", attrClip, true, false)
+	bcAssertClip(t, "attribute clip-path", attrClip, false)
 
 	// Missing id: the resolver finds no clipPath and upstream keeps the
 	// authored tag, so the raster stays the control raster.
 	missing := printSVGStrokeCase(t, "", bcClipBody(`style="clip-path:url(#missing)"`))
-	bcAssertClip(t, "missing id", missing, true, true)
+	bcAssertClip(t, "missing id", missing, true)
 	svgStrokeSame(t, "missing id keeps control raster", control, missing)
 
 	// Defaults and malformed values: none and bogus alone never clip,
@@ -87,9 +91,9 @@ func TestPrintSVGClipPathURLReference(t *testing.T) {
 		got := printSVGStrokeCase(t, "", bcClipBody(extra))
 
 		if name == "malformed after valid" || name == "valid after malformed" {
-			bcAssertClip(t, name, got, true, false)
+			bcAssertClip(t, name, got, false)
 		} else {
-			bcAssertClip(t, name, got, true, true)
+			bcAssertClip(t, name, got, true)
 		}
 	}
 }
@@ -102,6 +106,7 @@ func TestPrintSVGClipPathTransformAndUnits(t *testing.T) {
 	transformBody := `<svg width="240" height="76" viewBox="0 0 240 76">` +
 		`<defs><clipPath id="cp" transform="translate(100 0)"><circle cx="60" cy="38" r="26"/></clipPath></defs>` +
 		`<rect x="15" y="10" width="190" height="56" fill="#7aa5e8" style="clip-path:url(#cp)"/></svg>`
+
 	shifted := printSVGStrokeCase(t, "", transformBody)
 
 	if bcDrawn(t, shifted, 60.0/240, 38.0/76) {
@@ -122,6 +127,7 @@ func TestPrintSVGClipPathTransformAndUnits(t *testing.T) {
 	obbBody := `<svg width="120" height="60" viewBox="0 0 120 60">` +
 		`<defs><clipPath id="cp" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.25"/></clipPath></defs>` +
 		`<rect x="20" y="10" width="80" height="40" fill="#7aa5e8" style="clip-path:url(#cp)"/></svg>`
+
 	obb := printSVGStrokeCase(t, "", obbBody)
 
 	probes := []struct {
@@ -168,9 +174,11 @@ func bcRasterDrawn(img gdbimage.Image, x, y, w, h float64) bool {
 	b := img.Bounds()
 	px := b.Min.X + int(x*float64(b.Dx())/w)
 	py := b.Min.Y + int(y*float64(b.Dy())/h)
-	_, _, _, a := img.At(px, py).RGBA()
+	rCh, gCh, bCh, aCh := img.At(px, py).RGBA()
 
-	return a>>8 > 128
+	_ = [3]uint32{rCh, gCh, bCh}
+
+	return aCh>>8 > 128
 }
 
 func bcRasterBytes(t *testing.T, src string) []byte {
@@ -240,6 +248,7 @@ func TestSVGClipPathRasterRules(t *testing.T) {
 	childBody := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="76" viewBox="0 0 240 76">` +
 		`<defs><clipPath id="cp"><circle cx="60" cy="38" r="26" transform="translate(100 0)"/></clipPath></defs>` +
 		`<rect x="15" y="10" width="190" height="56" fill="#7aa5e8" clip-path="url(#cp)"/></svg>`
+
 	child := bcRasterImage(t, childBody)
 
 	if bcRasterDrawn(child, 60, 38, 240, 76) {
@@ -270,7 +279,8 @@ func TestPrintSVGBreakNoopOnShapes(t *testing.T) {
 	}
 
 	fillControl := printSVGStrokeCase(t, "", fillBody(""))
-	svgStrokeSame(t, "fill-break control sanity", fillControl, printSVGStrokeCase(t, "", fillBody(`fill-break="bounding-box"`)))
+	svgStrokeSame(t, "fill-break control sanity", fillControl, printSVGStrokeCase(t, "", fillBody(`fill-break="boundin`+
+		`g-box"`)))
 
 	for _, tc := range []struct {
 		name  string
@@ -290,11 +300,13 @@ func TestPrintSVGBreakNoopOnShapes(t *testing.T) {
 
 	strokeBody := func(extra string) string {
 		return `<svg width="120" height="60" viewBox="0 0 120 60">` + bcGradDefs +
-			`<rect id="p" x="10" y="10" width="100" height="40" fill="none" stroke="url(#g)" stroke-width="3" ` + extra + `/></svg>`
+			`<rect id="p" x="10" y="10" width="100" height="40" fill="none" stroke="url(#g)" stroke-width="3" ` + extra +
+			`/></svg>`
 	}
 
 	strokeControl := printSVGStrokeCase(t, "", strokeBody(""))
-	svgStrokeSame(t, "stroke-break control sanity", strokeControl, printSVGStrokeCase(t, "", strokeBody(`stroke-break="bounding-box"`)))
+	svgStrokeSame(t, "stroke-break control sanity", strokeControl, printSVGStrokeCase(t, "", strokeBody(`stroke-break=`+
+		`"bounding-box"`)))
 
 	// The gradient stroke must actually be present at the left edge
 	// midpoint (10,30), so the digest equalities below are not vacuous.

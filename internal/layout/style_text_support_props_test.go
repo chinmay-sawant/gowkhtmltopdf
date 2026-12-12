@@ -16,7 +16,7 @@ func TestApplyTextSupportPropsUnicodeBidi(t *testing.T) {
 	t.Parallel()
 
 	for _, val := range []string{"normal", "embed", "isolate", "bidi-override", "isolate-override", "plaintext"} {
-		sty, handled := applySupportProp("unicode-bidi", val, 12)
+		sty, handled := applySupportProp(unicodeBidiProperty, val, 12)
 		if !handled {
 			t.Fatalf("unicode-bidi %q: handled = false, want true", val)
 		}
@@ -26,13 +26,13 @@ func TestApplyTextSupportPropsUnicodeBidi(t *testing.T) {
 		}
 	}
 
-	sty, handled := applySupportProp("unicode-bidi", "BIDI-OVERRIDE", 12)
+	sty, handled := applySupportProp(unicodeBidiProperty, "BIDI-OVERRIDE", 12)
 	if !handled || sty.UnicodeBidi != "bidi-override" {
 		t.Fatalf("case-insensitive value: handled=%v UnicodeBidi=%q", handled, sty.UnicodeBidi)
 	}
 
 	// Malformed keeps the initial value.
-	sty, _ = applySupportProp("unicode-bidi", "sideways", 12)
+	sty, _ = applySupportProp(unicodeBidiProperty, "sideways", 12)
 	if sty.UnicodeBidi != "normal" {
 		t.Fatalf("malformed UnicodeBidi = %q, want initial normal", sty.UnicodeBidi)
 	}
@@ -162,11 +162,11 @@ func TestApplyTextSupportPropsTextDecorationSkipShorthand(t *testing.T) {
 		skipSpaces string
 		skipInk    string
 	}{
-		"objects":        {columnSpanAll, textDecorationSkipStartEnd, overflowAuto},
-		"box-decoration": {columnSpanAll, textDecorationSkipStartEnd, overflowAuto},
-		"spaces":         {cssDisplayNone, columnSpanAll, overflowAuto},
-		"edges":          {cssDisplayNone, textDecorationSkipStartEnd, overflowAuto},
-		"ink":            {cssDisplayNone, textDecorationSkipStartEnd, overflowAuto},
+		"objects":          {columnSpanAll, textDecorationSkipStartEnd, overflowAuto},
+		"box-decoration":   {columnSpanAll, textDecorationSkipStartEnd, overflowAuto},
+		RubyOverhangSpaces: {cssDisplayNone, columnSpanAll, overflowAuto},
+		"edges":            {cssDisplayNone, textDecorationSkipStartEnd, overflowAuto},
+		"ink":              {cssDisplayNone, textDecorationSkipStartEnd, overflowAuto},
 	}
 	for val, want := range legacy {
 		sty, handled := applySupportProp("text-decoration-skip", val, 12)
@@ -221,18 +221,17 @@ func TestApplyTextSupportPropsTextDecorationSkipLonghands(t *testing.T) {
 		}
 	}
 
-	//nolint:dupword // duplicate tokens must be rejected
 	sty, _ = applySupportProp("text-decoration-skip-self", "skip-underline skip-underline", 12)
 	if sty.TextDecorationSkipSelf != "auto" {
 		t.Fatalf("duplicate skip-self left %q, want initial auto", sty.TextDecorationSkipSelf)
 	}
 
 	spacesCases := map[string]string{
-		"none":      "none",
-		"all":       "all",
-		"start":     "start",
-		"end":       "end",
-		"end start": textDecorationSkipStartEnd,
+		"none":              "none",
+		"all":               "all",
+		RubyAlignStart:      RubyAlignStart,
+		namedFlowKeywordEnd: namedFlowKeywordEnd,
+		"end start":         textDecorationSkipStartEnd,
 	}
 	for val, want := range spacesCases {
 		sty, handled := applySupportProp("text-decoration-skip-spaces", val, 12)
@@ -241,7 +240,6 @@ func TestApplyTextSupportPropsTextDecorationSkipLonghands(t *testing.T) {
 		}
 	}
 
-	//nolint:dupword // duplicate tokens must be rejected
 	sty, _ = applySupportProp("text-decoration-skip-spaces", "start start", 12)
 	if sty.TextDecorationSkipSpaces != textDecorationSkipStartEnd {
 		t.Fatalf("duplicate skip-spaces left %q, want initial start end", sty.TextDecorationSkipSpaces)

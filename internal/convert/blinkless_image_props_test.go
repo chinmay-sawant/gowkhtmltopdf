@@ -33,12 +33,14 @@ func printReplacedImagePDF(t *testing.T, rules, body string) (*pdf.PageOps, []by
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
 
 	raw := runPDF(t, req)
 	ops, err := pdf.ParsePageOps(raw)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,11 +114,11 @@ func TestPrintReplacedImageOrientation(t *testing.T) {
 	body := replacedLogoBody(t)
 
 	for _, testCase := range []struct {
-		label              string
-		decl               string
-		wantW, wantH       float64
-		wantPayload        [2]int
-		checkPayload       bool
+		label        string
+		decl         string
+		wantW, wantH float64
+		wantPayload  [2]int
+		checkPayload bool
 	}{
 		{"none keeps landscape axes", "image-orientation:none", 120, 36, [2]int{160, 48}, true},
 		{"90deg swaps axes", "image-orientation:90deg", 36, 120, [2]int{48, 160}, true},
@@ -211,10 +213,10 @@ func TestPrintReplacedImageObjectFit(t *testing.T) {
 	const box = "img{display:block;width:240pt;height:144pt;"
 
 	for _, testCase := range []struct {
-		label                         string
-		decl                          string
-		wantW, wantH, wantX, wantTop  float64
-		wantPayload                   [2]int
+		label                        string
+		decl                         string
+		wantW, wantH, wantX, wantTop float64
+		wantPayload                  [2]int
 	}{
 		{"fill stretches to the box", "object-fit:fill", 240, 144, 0, 0, [2]int{160, 48}},
 		{"contain letterboxes", "object-fit:contain", 240, 72, 0, 36, [2]int{160, 48}},
@@ -253,11 +255,20 @@ func TestPrintReplacedImageObjectFit(t *testing.T) {
 		}
 	})
 
+	replacedCheckObjectFitInline(t, body)
+}
+
+// replacedCheckObjectFitInline pins the inline (non-replaced element)
+// object-fit cases: contain sizes the paint rect, cover clips to the box.
+func replacedCheckObjectFitInline(t *testing.T, body string) {
+	t.Helper()
+
 	t.Run("inline contain sizes the paint rect", func(t *testing.T) {
 		t.Parallel()
 
 		ops, _ := printReplacedImagePDF(t,
 			"img{width:240pt;height:144pt;object-fit:contain}", body)
+
 		img := replacedOneImage(t, ops)
 
 		if !replacedNear(img.W, 240) || !replacedNear(img.H, 72) {
@@ -270,6 +281,7 @@ func TestPrintReplacedImageObjectFit(t *testing.T) {
 
 		ops, raw := printReplacedImagePDF(t,
 			"img{width:240pt;height:144pt;object-fit:cover}", body)
+
 		img := replacedOneImage(t, ops)
 
 		if !replacedNear(img.W, 240) || !replacedNear(img.H, 144) || !replacedNear(img.X, 0) {
@@ -290,9 +302,9 @@ func TestPrintReplacedImageObjectPosition(t *testing.T) {
 	const base = "img{display:block;width:240pt;height:144pt;object-fit:none;"
 
 	for _, testCase := range []struct {
-		label                        string
-		decl                         string
-		wantX, wantTop               float64
+		label          string
+		decl           string
+		wantX, wantTop float64
 	}{
 		{"left top", "object-position:left top", 0, 0},
 		{"right bottom", "object-position:right bottom", 120, 108},
@@ -324,7 +336,8 @@ func TestPrintReplacedImageObjectPosition(t *testing.T) {
 		_, top := replacedTopLeft(ops, img)
 
 		if !replacedNear(img.X, 120) || !replacedNear(top, 108) {
-			t.Errorf("bogus declaration displaced the earlier right bottom winner; got x=%.2f top=%.2f, want 120/108", img.X, top)
+			t.Errorf("bogus declaration displaced the earlier right bottom winner; got x=%.2f top=%.2f, want 120/108", img.X,
+				top)
 		}
 	})
 }
@@ -403,22 +416,10 @@ func TestPrintReplacedImageObjectViewBox(t *testing.T) {
 
 var replacedInterpolateRe = regexp.MustCompile(`/Interpolate (true|false)`)
 
-func TestPrintReplacedImageRendering(t *testing.T) {
-	t.Parallel()
-
-	body := replacedLogoBody(t)
-
-	const box = "img{width:60pt;height:60pt;"
-
-	for _, decl := range []string{"", "image-rendering:auto;", "image-rendering:optimizeQuality;",
-		"image-rendering:optimizeSpeed;", "image-rendering:pixelated;"} {
-		ops, _ := printReplacedImagePDF(t, box+decl+"}", body)
-		img := replacedOneImage(t, ops)
-
-		if !replacedNear(img.W, 60) || !replacedNear(img.H, 60) {
-			t.Errorf("decl %q: image %.2fx%.2f, want 60x60", decl, img.W, img.H)
-		}
-	}
+// replacedCheckRenderingPDFEffect pins the /Interpolate entry
+// per image-rendering declaration.
+func replacedCheckRenderingPDFEffect(t *testing.T, box, body string) {
+	t.Helper()
 
 	t.Run("pdf effect", func(t *testing.T) {
 		t.Parallel()
@@ -436,7 +437,8 @@ func TestPrintReplacedImageRendering(t *testing.T) {
 			{"optimizeSpeed sets Interpolate false", box + "image-rendering:optimizeSpeed;}", body, "false"},
 			{"lowercase optimizespeed sets Interpolate false", box + "image-rendering:optimizespeed;}", body, "false"},
 			{"pixelated is refused and omits Interpolate", box + "image-rendering:pixelated;}", body, ""},
-			{"malformed preserves earlier optimizeSpeed", box + "image-rendering:optimizeSpeed;image-rendering:bogus;}", body, "false"},
+			{"malformed preserves earlier optimizeSpeed", box + "image-rendering:optimizeSpeed;image-rendering:bogus;}", body,
+				"false"},
 		} {
 			t.Run(testCase.label, func(t *testing.T) {
 				t.Parallel()
@@ -455,6 +457,26 @@ func TestPrintReplacedImageRendering(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestPrintReplacedImageRendering(t *testing.T) {
+	t.Parallel()
+
+	body := replacedLogoBody(t)
+
+	const box = "img{width:60pt;height:60pt;"
+
+	for _, decl := range []string{"", "image-rendering:auto;", "image-rendering:optimizeQuality;",
+		"image-rendering:optimizeSpeed;", "image-rendering:pixelated;"} {
+		ops, _ := printReplacedImagePDF(t, box+decl+"}", body)
+		img := replacedOneImage(t, ops)
+
+		if !replacedNear(img.W, 60) || !replacedNear(img.H, 60) {
+			t.Errorf("decl %q: image %.2fx%.2f, want 60x60", decl, img.W, img.H)
+		}
+	}
+
+	replacedCheckRenderingPDFEffect(t, box, body)
 
 	t.Run("inherits optimizeSpeed from parent", func(t *testing.T) {
 		t.Parallel()

@@ -3,11 +3,8 @@ package convert
 import (
 	"bytes"
 	"compress/zlib"
-	"encoding/base64"
 	"fmt"
-	"image"
 	"image/color"
-	"image/png"
 	"io"
 	"math"
 	"slices"
@@ -52,20 +49,7 @@ func maskBorderCaseAlphaURL(t *testing.T) string {
 		{{B: 255, A: 64}, {R: 255, B: 255, A: 255}, {R: 128, B: 255, A: 32}},
 	}
 
-	img := image.NewRGBA(image.Rect(0, 0, 12, 12))
-
-	for y := range 12 {
-		for x := range 12 {
-			img.SetRGBA(x, y, regions[y/4][x/4])
-		}
-	}
-
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
-		t.Fatal(err)
-	}
-
-	return "url(data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes()) + ")"
+	return borderImageCaseURLFromRegions(t, regions)
 }
 
 // maskBorderCaseRules wraps declarations for a border-box at the page
@@ -100,12 +84,14 @@ func maskBorderCaseOps(t *testing.T, rules string) (*pdf.PageOps, []byte) {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body><div></div></body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
 
 	raw := runPDF(t, req)
 	ops, err := pdf.ParsePageOps(raw)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,6 +128,36 @@ func maskBorderCaseFrameDims() [][2]int {
 	return [][2]int{{4, 4}, {4, 4}, {4, 4}, {4, 4}, {4, 4}, {4, 4}, {4, 4}, {4, 4}}
 }
 
+// maskBorderCaseAlphaByte returns the first decoded payload byte for
+// a DeviceGray image dict, and whether the dict is DeviceGray at all.
+func maskBorderCaseAlphaByte(t *testing.T, dict string, data []byte) (byte, bool) {
+	t.Helper()
+
+	if !strings.Contains(dict, "/DeviceGray") {
+		return 0, false
+	}
+
+	if strings.Contains(dict, "/FlateDecode") {
+		reader, err := zlib.NewReader(bytes.NewReader(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		data, err = io.ReadAll(reader)
+		_ = reader.Close()
+
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if len(data) == 0 {
+		t.Fatal("SMask payload too short")
+	}
+
+	return data[0], true
+}
+
 // maskBorderCaseAlphas returns the sorted first bytes of every DeviceGray
 // (SMask) image payload in the PDF: the alpha of each cropped slice's
 // first pixel. Solid alpha regions make the byte exact.
@@ -149,6 +165,7 @@ func maskBorderCaseAlphas(t *testing.T, raw []byte) []byte {
 	t.Helper()
 
 	lengthRE := borderImageCaseLengthRE
+
 	var out []byte
 
 	for search := 0; ; {
@@ -159,6 +176,7 @@ func maskBorderCaseAlphas(t *testing.T, raw []byte) []byte {
 
 		start := search + idx
 		dictEnd := bytes.Index(raw[start:], []byte(">>"))
+
 		if dictEnd < 0 {
 			t.Fatal("image dict without end")
 		}
@@ -172,6 +190,7 @@ func maskBorderCaseAlphas(t *testing.T, raw []byte) []byte {
 
 		dataStart := start + streamMark + len("\nstream\n")
 		match := lengthRE.FindStringSubmatch(dict)
+
 		if match == nil {
 			t.Fatalf("image dict %q lacks /Length", dict)
 		}
@@ -183,25 +202,8 @@ func maskBorderCaseAlphas(t *testing.T, raw []byte) []byte {
 
 		data := raw[dataStart : dataStart+length]
 
-		if strings.Contains(dict, "/DeviceGray") {
-			if strings.Contains(dict, "/FlateDecode") {
-				reader, err := zlib.NewReader(bytes.NewReader(data))
-				if err != nil {
-					t.Fatal(err)
-				}
-
-				data, err = io.ReadAll(reader)
-				_ = reader.Close()
-				if err != nil {
-					t.Fatal(err)
-				}
-			}
-
-			if len(data) == 0 {
-				t.Fatal("SMask payload too short")
-			}
-
-			out = append(out, data[0])
+		if alpha, ok := maskBorderCaseAlphaByte(t, dict, data); ok {
+			out = append(out, alpha)
 		}
 
 		search = dataStart + length
@@ -234,6 +236,7 @@ func TestPrintMaskBorderControlCore(t *testing.T) {
 
 		decl := "border-image-source:" + maskBorderCaseAlphaURL(t) +
 			";border-image-slice:4;border-image-width:auto;border-image-repeat:stretch;"
+
 		ops, raw := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseUnequalBorders(), decl))
 
@@ -244,12 +247,21 @@ func TestPrintMaskBorderControlCore(t *testing.T) {
 		maskBorderCaseAssertAlphas(t, raw, maskBorderCaseCornerAlphas())
 
 		colors := borderImageCaseCornerColors(t, raw)
+
 		for _, edge := range [][3]byte{{255, 128, 0}, {0, 200, 0}, {0, 200, 200}, {255, 0, 255}} {
 			if !colors[edge] {
 				t.Errorf("opaque edge color %v missing from payloads %v", edge, colors)
 			}
 		}
 	})
+
+	maskBorderCaseCheckControlTail(t)
+}
+
+// maskBorderCaseCheckControlTail pins outset sizes and the
+// fill center painting.
+func maskBorderCaseCheckControlTail(t *testing.T) {
+	t.Helper()
 
 	t.Run("outset-two-sizes", func(t *testing.T) {
 		t.Parallel()
@@ -266,8 +278,10 @@ func TestPrintMaskBorderControlCore(t *testing.T) {
 				t.Parallel()
 
 				decl := fmt.Sprintf(
-					"border-image-source:%s;border-image-slice:4;border-image-width:12pt;border-image-outset:%gpt;border-image-repeat:stretch;",
+					"border-image-source:%s;border-image-slice:4;border-image-width:12pt;border-image-outset:%gpt;border-image-rep"+
+						"eat:stretch;",
 					maskBorderCaseAlphaURL(t), testCase.outset)
+
 				ops, _ := maskBorderCaseOps(t,
 					maskBorderCaseRules(testCase.boxW, testCase.boxH, maskBorderCaseSolidBorders(), decl))
 
@@ -283,8 +297,10 @@ func TestPrintMaskBorderControlCore(t *testing.T) {
 
 		decl := "border-image-source:" + maskBorderCaseAlphaURL(t) +
 			";border-image-slice:4 fill;border-image-width:12pt;border-image-repeat:stretch;"
+
 		ops, raw := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
+
 		pageH := ops.MediaBoxes[0][3]
 
 		thick := [4]float64{12, 12, 12, 12}
@@ -370,6 +386,7 @@ func TestPrintMaskBorderSlice(t *testing.T) {
 			decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
 				";mask-border-slice:" + testCase.slice +
 				";mask-border-width:12pt;mask-border-repeat:stretch;"
+
 			ops, raw := maskBorderCaseOps(t,
 				maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
 
@@ -385,8 +402,10 @@ func TestPrintMaskBorderSlice(t *testing.T) {
 
 		decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
 			";mask-border-slice:4 fill;mask-border-width:12pt;mask-border-repeat:stretch;"
+
 		ops, raw := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
+
 		pageH := ops.MediaBoxes[0][3]
 
 		thick := [4]float64{12, 12, 12, 12}
@@ -421,6 +440,7 @@ func TestPrintMaskBorderWidth(t *testing.T) {
 			decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
 				";mask-border-slice:4;mask-border-width:" + testCase.width +
 				";mask-border-repeat:stretch;"
+
 			ops, _ := maskBorderCaseOps(t,
 				maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
 
@@ -435,6 +455,7 @@ func TestPrintMaskBorderWidth(t *testing.T) {
 
 		decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
 			";mask-border-slice:4;mask-border-repeat:stretch;"
+
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseUnequalBorders(), decl))
 
@@ -461,7 +482,9 @@ func TestPrintMaskBorderOutset(t *testing.T) {
 			t.Parallel()
 
 			decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
-				fmt.Sprintf(";mask-border-slice:4;mask-border-width:12pt;mask-border-outset:%gpt;mask-border-repeat:stretch;", testCase.outset)
+				fmt.Sprintf(";mask-border-slice:4;mask-border-width:12pt;mask-border-outset:%gpt;mask-border-repeat:stretch;",
+					testCase.outset)
+
 			ops, _ := maskBorderCaseOps(t,
 				maskBorderCaseRules(testCase.boxW, testCase.boxH, maskBorderCaseSolidBorders(), decl))
 
@@ -493,6 +516,7 @@ func TestPrintMaskBorderRepeat(t *testing.T) {
 
 			decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
 				";mask-border-slice:4;mask-border-width:12pt;mask-border-repeat:" + repeat + ";"
+
 			ops, raw := maskBorderCaseOps(t,
 				maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
 
@@ -500,7 +524,7 @@ func TestPrintMaskBorderRepeat(t *testing.T) {
 			// and space identically (borderImageCaseRepeatWant): corner
 			// cells plus aspect-kept edge tiles.
 			borderImageCaseAssertImages(t, ops.Images,
-				borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, 12))
+				borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW))
 			maskBorderCaseAssertAlphas(t, raw, maskBorderCaseCornerAlphas())
 		})
 	}
@@ -622,70 +646,72 @@ func TestPrintMaskBorderShorthand(t *testing.T) {
 	})
 }
 
+// maskBorderCaseBase builds the canonical mask-border declaration
+// skipping the named piece.
+func maskBorderCaseBase(t *testing.T, skip string) string {
+	t.Helper()
+
+	t.Helper()
+
+	parts := map[string]string{
+		"source": "mask-border-source:" + maskBorderCaseAlphaURL(t) + ";",
+		"slice":  "mask-border-slice:4;",
+		"width":  "mask-border-width:12pt;",
+		"outset": "mask-border-outset:0;",
+		"repeat": "mask-border-repeat:stretch;",
+	}
+
+	order := []string{"source", "slice", "width", "outset", "repeat"}
+
+	var decl strings.Builder
+
+	for _, key := range order {
+		if key != skip {
+			decl.WriteString(parts[key])
+		}
+	}
+
+	return decl.String()
+}
+
+// maskBorderCaseAssertFrame pins the stretch frame for a
+// uniform thickness and outset expand.
+func maskBorderCaseAssertFrame(t *testing.T, ops *pdf.PageOps, thick float64, expand float64) {
+	t.Helper()
+
+	th := [4]float64{thick, thick, thick, thick}
+	borderImageCaseAssertImages(t, ops.Images,
+		maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, th, expand))
+}
+
 func TestPrintMaskBorderWebkitAliases(t *testing.T) {
 	t.Parallel()
-
-	src := func(t *testing.T) string {
-		t.Helper()
-
-		return maskBorderCaseAlphaURL(t)
-	}
-
-	base := func(t *testing.T, skip string) string {
-		t.Helper()
-
-		parts := map[string]string{
-			"source": "mask-border-source:" + src(t) + ";",
-			"slice":  "mask-border-slice:4;",
-			"width":  "mask-border-width:12pt;",
-			"outset": "mask-border-outset:0;",
-			"repeat": "mask-border-repeat:stretch;",
-		}
-		order := []string{"source", "slice", "width", "outset", "repeat"}
-		var decl strings.Builder
-
-		for _, key := range order {
-			if key != skip {
-				decl.WriteString(parts[key])
-			}
-		}
-
-		return decl.String()
-	}
-
-	assertFrame := func(t *testing.T, ops *pdf.PageOps, thick float64, expand float64) {
-		t.Helper()
-
-		th := [4]float64{thick, thick, thick, thick}
-		borderImageCaseAssertImages(t, ops.Images,
-			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, th, expand))
-	}
 
 	t.Run("shorthand-alias", func(t *testing.T) {
 		t.Parallel()
 
-		decl := "-webkit-mask-box-image:" + src(t) + " 4 / 12pt / 0 stretch;"
+		decl := "-webkit-mask-box-image:" + maskBorderCaseAlphaURL(t) + " 4 / 12pt / 0 stretch;"
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		assertFrame(t, ops, 12, 0)
+		maskBorderCaseAssertFrame(t, ops, 12, 0)
 	})
 
 	t.Run("source-alias", func(t *testing.T) {
 		t.Parallel()
 
-		decl := base(t, "source") + "-webkit-mask-box-image-source:" + src(t) + ";"
+		decl := maskBorderCaseBase(t, "source") + "-webkit-mask-box-image-source:" + maskBorderCaseAlphaURL(t) + ";"
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		assertFrame(t, ops, 12, 0)
+		maskBorderCaseAssertFrame(t, ops, 12, 0)
 	})
 
 	t.Run("slice-alias", func(t *testing.T) {
 		t.Parallel()
 
-		decl := base(t, "slice") + "-webkit-mask-box-image-slice:2;"
+		decl := maskBorderCaseBase(t, "slice") + "-webkit-mask-box-image-slice:2;"
 		ops, raw := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		assertFrame(t, ops, 12, 0)
+		maskBorderCaseAssertFrame(t, ops, 12, 0)
 		borderImageCaseAssertDims(t, raw,
 			[][2]int{{2, 2}, {2, 2}, {2, 2}, {2, 2}, {8, 2}, {8, 2}, {2, 8}, {2, 8}})
 	})
@@ -693,67 +719,78 @@ func TestPrintMaskBorderWebkitAliases(t *testing.T) {
 	t.Run("width-alias", func(t *testing.T) {
 		t.Parallel()
 
-		decl := base(t, "width") + "-webkit-mask-box-image-width:6pt;"
+		decl := maskBorderCaseBase(t, "width") + "-webkit-mask-box-image-width:6pt;"
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		assertFrame(t, ops, 6, 0)
+		maskBorderCaseAssertFrame(t, ops, 6, 0)
 	})
 
 	t.Run("outset-alias", func(t *testing.T) {
 		t.Parallel()
 
-		decl := base(t, "outset") + "-webkit-mask-box-image-outset:6pt;"
+		decl := maskBorderCaseBase(t, "outset") + "-webkit-mask-box-image-outset:6pt;"
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		assertFrame(t, ops, 12, 6)
+		maskBorderCaseAssertFrame(t, ops, 12, 6)
 	})
+
+	maskBorderCaseCheckWebkitTail(t)
+}
+
+// maskBorderCaseCheckWebkitTail pins repeat alias and the
+// alias/canonical later-wins orders.
+func maskBorderCaseCheckWebkitTail(t *testing.T) {
+	t.Helper()
 
 	t.Run("repeat-alias", func(t *testing.T) {
 		t.Parallel()
 
-		decl := base(t, "repeat") + "-webkit-mask-box-image-repeat:repeat;"
+		decl := maskBorderCaseBase(t, "repeat") + "-webkit-mask-box-image-repeat:repeat;"
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
 		borderImageCaseAssertImages(t, ops.Images,
-			borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, 12))
+			borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW))
 	})
 
 	t.Run("alias-then-canonical-later-wins", func(t *testing.T) {
 		t.Parallel()
 
-		decl := base(t, "width") +
+		decl := maskBorderCaseBase(t, "width") +
 			"-webkit-mask-box-image-width:6pt;mask-border-width:18pt;"
+
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		assertFrame(t, ops, 18, 0)
+		maskBorderCaseAssertFrame(t, ops, 18, 0)
 	})
 
 	t.Run("canonical-then-alias-later-wins", func(t *testing.T) {
 		t.Parallel()
 
-		decl := base(t, "width") +
+		decl := maskBorderCaseBase(t, "width") +
 			"mask-border-width:18pt;-webkit-mask-box-image-width:6pt;"
+
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		assertFrame(t, ops, 6, 0)
+		maskBorderCaseAssertFrame(t, ops, 6, 0)
 	})
 }
 
-func TestPrintMaskBorderMalformed(t *testing.T) {
-	t.Parallel()
+// maskBorderMalformedCase is one malformed mask-border row.
+type maskBorderMalformedCase struct {
+	name        string
+	valid       string
+	bogus       string
+	thick       float64
+	expand      float64
+	sliceDims   [][2]int
+	repeatTiles bool
+}
 
-	// Each case puts one bogus declaration after a valid one for the
-	// same property (or shorthand). The valid geometry must survive:
-	// validMaskBorderCascadeValue gates the cascade and
-	// applyMaskBorderProps re-gates the apply path.
-	for _, testCase := range []struct {
-		name          string
-		valid         string
-		bogus         string
-		thick, expand float64
-		sliceDims     [][2]int
-		repeatTiles   bool
-	}{
+// maskBorderMalformedCases returns the malformed table.
+func maskBorderMalformedCases(t *testing.T) []maskBorderMalformedCase {
+	t.Helper()
+
+	return []maskBorderMalformedCase{
 		{
 			name:  "slice-bogus",
 			valid: "mask-border-slice:2;",
@@ -793,7 +830,17 @@ func TestPrintMaskBorderMalformed(t *testing.T) {
 			thick: 12, expand: 0,
 			sliceDims: maskBorderCaseFrameDims(),
 		},
-	} {
+	}
+}
+
+func TestPrintMaskBorderMalformed(t *testing.T) {
+	t.Parallel()
+
+	// Each case puts one bogus declaration after a valid one for the
+	// same property (or shorthand). The valid geometry must survive:
+	// validMaskBorderCascadeValue gates the cascade and
+	// applyMaskBorderProps re-gates the apply path.
+	for _, testCase := range maskBorderMalformedCases(t) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -811,7 +858,7 @@ func TestPrintMaskBorderMalformed(t *testing.T) {
 
 			if testCase.repeatTiles {
 				borderImageCaseAssertImages(t, ops.Images,
-					borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, 12))
+					borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW))
 			} else {
 				thick := [4]float64{testCase.thick, testCase.thick, testCase.thick, testCase.thick}
 				borderImageCaseAssertImages(t, ops.Images,
@@ -841,6 +888,7 @@ func TestPrintMaskBorderMalformed(t *testing.T) {
 
 		decl := "mask-border:" + maskBorderCaseAlphaURL(t) + " 4 / 12pt / 0 stretch;" +
 			"mask-border:bogus bogus;"
+
 		ops, _ := maskBorderCaseOps(t,
 			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
 

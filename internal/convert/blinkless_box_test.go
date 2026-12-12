@@ -15,6 +15,7 @@ func printBoxOps(t *testing.T, rules, body string, background bool) *pdf.PageOps
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = background
 	req.Global.SmartShrinking = false
@@ -36,6 +37,7 @@ func boxFill(t *testing.T, rules string) pdf.FillRect {
 
 	ops := printBoxOps(t, "main{width:120pt;padding:1pt}div{background:red}"+rules,
 		"<main><div></div></main>", true)
+
 	if len(ops.Fills) != 1 {
 		t.Fatalf("%s: fills %v", rules, ops.Fills)
 	}
@@ -202,6 +204,7 @@ func TestPrintMarginTrim(t *testing.T) {
 	t.Parallel()
 
 	const base = "main{width:120pt;padding:1pt}div{height:20pt;margin:5pt 0 7pt;background:red}"
+
 	control := boxFill(t, base)
 	trimmed := boxFill(t, base+"main{margin-trim:block}")
 

@@ -82,12 +82,12 @@ func TestFixture60BackgroundImagesStayWithTheirRows(t *testing.T) {
 			continue
 		}
 
-		if paintOp.Text == "background-image" {
+		if paintOp.Text == backgroundImageProp {
 			bgImageY = paintOp.Y
 			bgImagePage = int(paintOp.Y / contentH)
 		}
 
-		if paintOp.Text == "align-content" {
+		if paintOp.Text == alignContentProperty {
 			alignY = paintOp.Y
 			alignPage = int(paintOp.Y / contentH)
 		}

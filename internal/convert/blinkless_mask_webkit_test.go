@@ -45,43 +45,37 @@ import (
 func maskWebkitUniformPNG(t *testing.T, c color.NRGBA) string {
 	t.Helper()
 
-	return maskLayerPNG(t, 8, 8, c, c)
+	return maskLayerPNG(t, c, c)
 }
 
-func TestBlinklessWebkitMaskAliasesMatchStandard(t *testing.T) {
-	t.Parallel()
+// maskWebkitSamplesOf renders one declaration and returns the
+// observable digest tuple: sampled alphas and page ops.
+func maskWebkitSamplesOf(t *testing.T, maskRed, maskA, maskB, decl string) (float64, float64, *pdf.PageOps) {
+	t.Helper()
 
-	maskA := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
-		color.NRGBA{R: 255, G: 255, B: 255, A: 0})
-	maskB := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 0},
-		color.NRGBA{R: 255, G: 255, B: 255, A: 128})
-	maskRed := maskWebkitUniformPNG(t, color.NRGBA{R: 255, A: 255})
+	decl = strings.NewReplacer("$Red", maskRed, "$A", maskA, "$B", maskB).Replace(decl)
+	raw, pageOps := maskLayerRender(t, maskLayerBase+"div.m{"+decl+"}", maskLayerBody)
 
-	control := maskLayerControl(t)
-
-	// samplesOf renders one declaration and returns the observable
-	// digest tuple: fills, sibling text position, sampled alphas.
-	samplesOf := func(decl string) (left, right float64, ops *pdf.PageOps) {
-		t.Helper()
-
-		decl = strings.NewReplacer("$Red", maskRed, "$A", maskA, "$B", maskB).Replace(decl)
-		raw, pageOps := maskLayerRender(t, maskLayerBase+"div.m{"+decl+"}", maskLayerBody)
-
-		if !strings.Contains(string(raw), "/SMask") {
-			t.Fatalf("%s: no soft mask emitted", decl)
-		}
-
-		left, right = maskGraySamples(t, raw)
-
-		return left, right, pageOps
+	if !strings.Contains(string(raw), "/SMask") {
+		t.Fatalf("%s: no soft mask emitted", decl)
 	}
 
-	cases := []struct {
-		name     string
-		standard string
-		webkit   string
-		shared   string // declarations identical in both spellings
-	}{
+	left, right := maskGraySamples(t, raw)
+
+	return left, right, pageOps
+}
+
+// maskWebkitAliasCase is one webkit-alias match row.
+type maskWebkitAliasCase struct {
+	name     string
+	standard string
+	webkit   string
+	shared   string // declarations identical in both spellings
+}
+
+// maskWebkitAliasCases returns the webkit-alias match table.
+func maskWebkitAliasCases() []maskWebkitAliasCase {
+	return []maskWebkitAliasCase{
 		{
 			name:     "101.5.12 mask-clip",
 			standard: "mask-clip:padding-box;",
@@ -111,12 +105,27 @@ func TestBlinklessWebkitMaskAliasesMatchStandard(t *testing.T) {
 			standard: "mask-size:60px 40px;",
 			webkit:   "-webkit-mask-size:60px 40px;",
 			shared:   "mask-image:url($A);mask-repeat:no-repeat;",
-		},
-	}
+		}}
+}
+
+func TestBlinklessWebkitMaskAliasesMatchStandard(t *testing.T) {
+	t.Parallel()
+
+	maskA := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
+		color.NRGBA{R: 255, G: 255, B: 255, A: 0})
+
+	maskB := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 0},
+		color.NRGBA{R: 255, G: 255, B: 255, A: 128})
+
+	maskRed := maskWebkitUniformPNG(t, color.NRGBA{R: 255, A: 255})
+
+	control := maskLayerControl(t)
+
+	cases := maskWebkitAliasCases()
 
 	for _, tc := range cases {
-		stdL, stdR, stdOps := samplesOf(tc.shared + tc.standard)
-		webL, webR, webOps := samplesOf(tc.shared + tc.webkit)
+		stdL, stdR, stdOps := maskWebkitSamplesOf(t, maskRed, maskA, maskB, tc.shared+tc.standard)
+		webL, webR, webOps := maskWebkitSamplesOf(t, maskRed, maskA, maskB, tc.shared+tc.webkit)
 
 		if stdL != webL || stdR != webR {
 			t.Errorf("%s: standard samples %.3f,%.3f != webkit %.3f,%.3f",
@@ -142,10 +151,12 @@ func TestBlinklessWebkitMaskAliasesMatchStandard(t *testing.T) {
 func TestBlinklessWebkitMaskAliasReverseOrderAgrees(t *testing.T) {
 	t.Parallel()
 
-	maskA := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
+	maskA := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
 		color.NRGBA{R: 255, G: 255, B: 255, A: 0})
-	maskB := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 0},
+
+	maskB := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 0},
 		color.NRGBA{R: 255, G: 255, B: 255, A: 128})
+
 	maskRed := maskWebkitUniformPNG(t, color.NRGBA{R: 255, A: 255})
 
 	control := maskLayerControl(t)
@@ -196,10 +207,12 @@ func TestBlinklessWebkitMaskAliasReverseOrderAgrees(t *testing.T) {
 func TestBlinklessWebkitMaskMalformedPreservesWinner(t *testing.T) {
 	t.Parallel()
 
-	maskA := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
+	maskA := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
 		color.NRGBA{R: 255, G: 255, B: 255, A: 0})
-	maskB := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 0},
+
+	maskB := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 0},
 		color.NRGBA{R: 255, G: 255, B: 255, A: 128})
+
 	maskRed := maskWebkitUniformPNG(t, color.NRGBA{R: 255, A: 255})
 
 	cases := []struct {
@@ -260,10 +273,12 @@ func TestBlinklessMaskTypeRasterResolution(t *testing.T) {
 
 	redHalf := maskWebkitUniformPNG(t, color.NRGBA{R: 255, A: 128})
 	whiteHalf := maskWebkitUniformPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 128})
-	maskA := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
+	maskA := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
 		color.NRGBA{R: 255, G: 255, B: 255, A: 0})
-	maskB := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 128},
+
+	maskB := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 128},
 		color.NRGBA{R: 255, G: 255, B: 255, A: 128})
+
 	redOpaque := maskWebkitUniformPNG(t, color.NRGBA{R: 255, A: 255})
 
 	control := maskLayerControl(t)
@@ -274,8 +289,10 @@ func TestBlinklessMaskTypeRasterResolution(t *testing.T) {
 	assertMaskLayerHard(t, "mask-image:url($Red);mask-type:luminance;", maskA, maskB, redOpaque, control, 1, 1)
 	assertMaskLayerHard(t, "mask-image:url($Red);mask-type:alpha;", maskA, maskB, redOpaque, control, 1, 1)
 	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:luminance;", maskA, maskB, redOpaque, control, 0.2126, 0.2126)
-	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:alpha;mask-type:luminance;", maskA, maskB, redOpaque, control, 1, 1)
-	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:luminance;mask-type:alpha;", maskA, maskB, redOpaque, control, 0.2126, 0.2126)
+	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:alpha;mask-type:luminance;", maskA, maskB, redOpaque, control,
+		1, 1)
+	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:luminance;mask-type:alpha;", maskA, maskB, redOpaque, control,
+		0.2126, 0.2126)
 	// Malformed mask-type stores nothing: raster stays alpha.
 	assertMaskLayerHard(t, "mask-image:url($Red);mask-type:bogus;", maskA, maskB, redOpaque, control, 1, 1)
 	assertMaskLayerHard(t, "mask-image:url($Red);mask-type:match-source;", maskA, maskB, redOpaque, control, 1, 1)
@@ -284,7 +301,8 @@ func TestBlinklessMaskTypeRasterResolution(t *testing.T) {
 
 	// Half-transparent red discriminates alpha from luminance.
 	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:alpha;", maskA, maskB, redHalf, control, half, half)
-	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:luminance;", maskA, maskB, redHalf, control, 0.2126*half, 0.2126*half)
+	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:luminance;", maskA, maskB, redHalf, control, 0.2126*half,
+		0.2126*half)
 
 	// Half-transparent white coincides under both modes.
 	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:alpha;", maskA, maskB, whiteHalf, control, half, half)
@@ -312,6 +330,7 @@ func TestBlinklessSVGMaskTypeElementBaseline(t *testing.T) {
 			`<defs>` + maskOpen + `<rect width="48" height="48" fill="white"/></mask></defs>` +
 			`<rect width="96" height="48" fill="#008040" mask="url(#m)"/></svg>` +
 			`<div>Mask end</div>`
+
 		rules := "body{font:12pt sans-serif}"
 
 		raw, ops := maskLayerRender(t, rules, body)

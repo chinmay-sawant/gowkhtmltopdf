@@ -52,6 +52,10 @@ const (
 	strokeAlignEpsilon      = 1e-6
 	strokeAlignMaxDashes    = 20000
 	strokeAlignDefaultMiter = 4.0
+	strokeAlignInner        = "inner"
+	strokeAlignOuter        = "outer"
+	saLineTag               = "line"
+	saPolylineTag           = "polyline"
 )
 
 // emulateStrokeAlign rewrites closed shapes that ask for an inner or
@@ -72,41 +76,12 @@ func emulateStrokeAlign(data []byte) []byte {
 			break
 		}
 
-		rel := bytes.IndexByte(data[pos:], '<')
-		if rel < 0 {
+		var done bool
+
+		flush, pos, changed, done = saEmulateStep(data, &out, flush, pos, changed)
+		if done {
 			break
 		}
-
-		start := pos + rel
-
-		end, ok := emulateTagEnd101(data, start)
-		if !ok {
-			break
-		}
-
-		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-		if isClose {
-			pos = end + 1
-
-			continue
-		}
-
-		replacement, rewritten := strokeAlignRewriteSafe(rawName, attrs, selfClose)
-		if !rewritten {
-			pos = end + 1
-
-			continue
-		}
-
-		if !changed {
-			out.Grow(len(data) + len(data)/4 + 64)
-		}
-
-		out.Write(data[flush:start])
-		out.WriteString(replacement)
-		flush = end + 1
-		pos = flush
-		changed = true
 	}
 
 	if !changed {
@@ -118,56 +93,130 @@ func emulateStrokeAlign(data []byte) []byte {
 	return out.Bytes()
 }
 
+func saEmulateStep(data []byte, out *bytes.Buffer, flush, pos int, changed bool) (int, int, bool, bool) {
+	const growSlack = 64
+
+	rel := bytes.IndexByte(data[pos:], '<')
+	if rel < 0 {
+		return flush, pos, changed, true
+	}
+
+	start := pos + rel
+
+	end, ok := emulateTagEnd101(data, start)
+	if !ok {
+		return flush, pos, changed, true
+	}
+
+	rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
+	if isClose {
+		return flush, end + 1, changed, false
+	}
+
+	replacement, rewritten := strokeAlignRewriteSafe(rawName, attrs, selfClose)
+	if !rewritten {
+		return flush, end + 1, changed, false
+	}
+
+	if !changed {
+		out.Grow(len(data) + len(data)/4 + growSlack)
+	}
+
+	out.Write(data[flush:start])
+	out.WriteString(replacement)
+
+	changed = true
+
+	return end + 1, end + 1, changed, false
+}
+
 // strokeAlignRewriteSafe turns a canvas panic into a skipped shape.
-func strokeAlignRewriteSafe(rawName string, attrs []emulateAttr, selfClose bool) (out string, ok bool) {
+func strokeAlignRewriteSafe(rawName string, attrs []emulateAttr, selfClose bool) (string, bool) {
+	var out string
+
+	var rewrittenOK bool
+
 	defer func() {
 		if recover() != nil {
-			out, ok = "", false
+			out, rewrittenOK = "", false
 		}
 	}()
 
-	return strokeAlignRewrite(rawName, attrs, selfClose)
+	out, rewrittenOK = strokeAlignRewrite(rawName, attrs, selfClose)
+
+	return out, rewrittenOK
 }
 
 func strokeAlignRewrite(rawName string, attrs []emulateAttr, selfClose bool) (string, bool) {
-	if !selfClose {
+	lower, align, stroke, okGuards := saRewriteGuards(rawName, attrs, selfClose)
+	if !okGuards {
 		return "", false
+	}
+
+	shape, area, okArea := saSettledArea(lower, attrs, stroke)
+	if !okArea {
+		return "", false
+	}
+
+	region, okRegion := saAlignedRegion(shape, area, stroke, align)
+	if !okRegion {
+		return "", false
+	}
+
+	return strokeAlignEmit(rawName, attrs, stroke, region)
+}
+
+func saIsLeafShape(lower string) bool {
+	switch lower {
+	case bcRectTag, bcCircleTag, bcEllipseTag, saLineTag, saPolylineTag, bcPolygonTag, bcPathTag:
+		return true
+	}
+
+	return false
+}
+
+func saRewriteGuards(rawName string, attrs []emulateAttr, selfClose bool) (string, string, strokeAlignStroke, bool) {
+	var stroke strokeAlignStroke
+
+	if !selfClose {
+		return "", "", stroke, false
 	}
 
 	lower := strings.ToLower(rawName)
-
-	switch lower {
-	case "rect", "circle", "ellipse", "line", "polyline", "polygon", "path":
-	default:
-		return "", false
+	if !saIsLeafShape(lower) {
+		return "", "", stroke, false
 	}
 
 	if strokeAlignRaw(attrs, "clip-path") != "" || strokeAlignRaw(attrs, "paint-order") != "" {
-		return "", false
+		return "", "", stroke, false
 	}
 
 	align := strokeAlignReadAlign(attrs)
 	if align == "" {
-		return "", false
+		return "", "", stroke, false
 	}
 
-	stroke := strokeAlignReadStroke(attrs)
+	stroke = strokeAlignReadStroke(attrs)
 	if !stroke.visible() {
-		return "", false
+		return "", "", stroke, false
 	}
 
 	paintLower := strings.ToLower(stroke.paint)
 	if strings.HasPrefix(paintLower, "url(") || strings.HasPrefix(paintLower, "context-") {
-		return "", false
+		return "", "", stroke, false
 	}
 
+	return lower, align, stroke, true
+}
+
+func saSettledArea(lower string, attrs []emulateAttr, stroke strokeAlignStroke) (*canvas.Path, *canvas.Path, bool) {
 	shape := strokeAlignShape(lower, attrs)
 	if shape == nil || shape.Empty() || !strokeAlignAllClosed(shape) {
-		return "", false
+		return nil, nil, false
 	}
 
 	if len(stroke.dashes) > 0 && !stroke.butt {
-		return "", false
+		return nil, nil, false
 	}
 
 	rule := canvas.NonZero
@@ -177,38 +226,44 @@ func strokeAlignRewrite(rawName string, attrs []emulateAttr, selfClose bool) (st
 
 	area := strokeAlignSafe(func() *canvas.Path { return shape.Settle(rule) })
 	if area == nil || area.Empty() {
-		return "", false
+		return nil, nil, false
 	}
 
+	return shape, area, true
+}
+
+func saAlignedRegion(shape, area *canvas.Path, stroke strokeAlignStroke, align string) (*canvas.Path, bool) {
 	centerline, ok := strokeAlignCenterline(shape, stroke)
 	if !ok || centerline == nil {
-		return "", false
+		return nil, false
 	}
 
 	region := strokeAlignSafe(func() *canvas.Path {
 		return centerline.Stroke(stroke.width*strokeAlignDouble, stroke.capper, stroke.joiner, canvas.Tolerance)
 	})
 	if region == nil {
-		return "", false
+		return nil, false
 	}
 
 	switch align {
-	case "inner":
+	case strokeAlignInner:
 		region = strokeAlignSafe(func() *canvas.Path { return region.And(area) })
-	case "outer":
+	case strokeAlignOuter:
 		region = strokeAlignSafe(func() *canvas.Path { return region.Not(area) })
 	}
 
 	if region == nil {
-		return "", false
+		return nil, false
 	}
 
-	return strokeAlignEmit(rawName, attrs, stroke, region)
+	return region, true
 }
 
 // strokeAlignEmit writes the base tag (fill and markers, no stroke)
 // followed by the stroke region as a filled path.
-func strokeAlignEmit(rawName string, attrs []emulateAttr, stroke strokeAlignStroke, region *canvas.Path) (string, bool) {
+func strokeAlignEmit(rawName string, attrs []emulateAttr,
+	stroke strokeAlignStroke, region *canvas.Path,
+) (string, bool) {
 	fillPaint := strokeAlignPaintToken(strokeAlignRaw(attrs, "fill"))
 	if fillPaint == "" {
 		fillPaint = "black"
@@ -246,7 +301,7 @@ func strokeAlignEmit(rawName string, attrs []emulateAttr, stroke strokeAlignStro
 			set = append(set, [2]string{"fill-opacity", stroke.opaque})
 		}
 
-		out.WriteString(strokeAlignTag("path", attrs, strokeAlignStrokeDrop(), set))
+		out.WriteString(strokeAlignTag(bcPathTag, attrs, strokeAlignStrokeDrop(), set))
 	}
 
 	if out.Len() == 0 {
@@ -291,7 +346,7 @@ func strokeAlignTag(name string, attrs []emulateAttr, drop []string, set [][2]st
 
 		value := attr.value
 
-		if low == "style" {
+		if low == ftailStyleName {
 			value = strokeAlignStripStyle(value, dropAll)
 			if value == "" {
 				continue
@@ -311,9 +366,10 @@ func strokeAlignTag(name string, attrs []emulateAttr, drop []string, set [][2]st
 }
 
 func strokeAlignStripStyle(style string, drop []string) string {
-	var kept []string
+	decls := strings.Split(style, ";")
+	kept := make([]string, 0, len(decls))
 
-	for _, decl := range strings.Split(style, ";") {
+	for _, decl := range decls {
 		name, value, ok := strings.Cut(decl, ":")
 		if !ok || strokeAlignContains(drop, strings.ToLower(strings.TrimSpace(name))) {
 			continue
@@ -341,29 +397,29 @@ func strokeAlignContains(list []string, want string) bool {
 func strokeAlignReadAlign(attrs []emulateAttr) string {
 	switch strokeAlignValidProp(attrs, "stroke-align", func(value string) bool {
 		switch value {
-		case "center", "inset", "outset":
+		case ftPosCenter, "inset", "outset":
 			return true
 		}
 
 		return false
 	}) {
 	case "inset":
-		return "inner"
+		return strokeAlignInner
 	case "outset":
-		return "outer"
-	case "center":
+		return strokeAlignOuter
+	case ftPosCenter:
 		return ""
 	}
 
 	alignment := strokeAlignValidProp(attrs, "stroke-alignment", func(value string) bool {
 		switch value {
-		case "center", "inner", "outer":
+		case ftPosCenter, strokeAlignInner, strokeAlignOuter:
 			return true
 		}
 
 		return false
 	})
-	if alignment == "inner" || alignment == "outer" {
+	if alignment == strokeAlignInner || alignment == strokeAlignOuter {
 		return alignment
 	}
 
@@ -375,7 +431,7 @@ func strokeAlignReadAlign(attrs []emulateAttr) string {
 // valid value), then from the attribute of the same name. It returns
 // the lowercased valid value, or "".
 func strokeAlignValidProp(attrs []emulateAttr, name string, valid func(string) bool) string {
-	if style, ok := emulateGetAttr101(attrs, "style"); ok {
+	if style, ok := emulateGetAttr101(attrs, ftailStyleName); ok {
 		found := ""
 
 		for _, decl := range strings.Split(style, ";") {
@@ -406,7 +462,7 @@ func strokeAlignValidProp(attrs []emulateAttr, name string, valid func(string) b
 // strokeAlignRaw reads a property from the last style declaration, then
 // from the attribute of the same name.
 func strokeAlignRaw(attrs []emulateAttr, name string) string {
-	if style, ok := emulateGetAttr101(attrs, "style"); ok {
+	if style, ok := emulateGetAttr101(attrs, ftailStyleName); ok {
 		found := ""
 
 		for _, decl := range strings.Split(style, ";") {
@@ -489,43 +545,70 @@ func strokeAlignLength(raw string) (float64, bool) {
 func strokeAlignShape(name string, attrs []emulateAttr) *canvas.Path {
 	index := strokeAlignAttrMap(attrs)
 
-	switch name {
-	case "line":
-		path := &canvas.Path{}
-		path.MoveTo(strokeAlignNum(index, "x1"), strokeAlignNum(index, "y1"))
-		path.LineTo(strokeAlignNum(index, "x2"), strokeAlignNum(index, "y2"))
+	if name == saLineTag {
+		return saLinePath(index)
+	}
 
-		return path
-	case "polyline":
+	if name == saPolylineTag {
 		return strokeAlignPoints(index["points"], false)
-	case "polygon":
+	}
+
+	if name == bcPolygonTag {
 		return strokeAlignPoints(index["points"], true)
-	case "path":
-		path, err := canvas.ParseSVGPath(index["d"])
-		if err != nil || path == nil || path.Empty() {
-			return nil
-		}
+	}
 
-		return path
-	case "rect":
+	if name == bcPathTag {
+		return saParsedPath(index)
+	}
+
+	if name == bcRectTag {
 		return strokeAlignRectPath(index)
-	case "circle":
-		radius := strokeAlignNum(index, "r")
-		if radius <= 0 {
-			return nil
-		}
+	}
 
-		return canvas.Circle(radius).Translate(strokeAlignNum(index, "cx"), strokeAlignNum(index, "cy"))
-	case "ellipse":
-		rx, ry := strokeAlignNum(index, "rx"), strokeAlignNum(index, "ry")
-		if rx <= 0 || ry <= 0 {
-			return nil
-		}
+	if name == bcCircleTag {
+		return saCirclePath(index)
+	}
 
-		return canvas.Ellipse(rx, ry).Translate(strokeAlignNum(index, "cx"), strokeAlignNum(index, "cy"))
+	if name == bcEllipseTag {
+		return saEllipsePath(index)
 	}
 
 	return nil
+}
+
+func saLinePath(index map[string]string) *canvas.Path {
+	path := &canvas.Path{}
+	path.MoveTo(strokeAlignNum(index, "x1"), strokeAlignNum(index, "y1"))
+	path.LineTo(strokeAlignNum(index, "x2"), strokeAlignNum(index, "y2"))
+
+	return path
+}
+
+func saParsedPath(index map[string]string) *canvas.Path {
+	path, err := canvas.ParseSVGPath(index["d"])
+	if err != nil || path == nil || path.Empty() {
+		return nil
+	}
+
+	return path
+}
+
+func saCirclePath(index map[string]string) *canvas.Path {
+	radius := strokeAlignNum(index, "r")
+	if radius <= 0 {
+		return nil
+	}
+
+	return canvas.Circle(radius).Translate(strokeAlignNum(index, "cx"), strokeAlignNum(index, "cy"))
+}
+
+func saEllipsePath(index map[string]string) *canvas.Path {
+	radiusX, radiusY := strokeAlignNum(index, "rx"), strokeAlignNum(index, "ry")
+	if radiusX <= 0 || radiusY <= 0 {
+		return nil
+	}
+
+	return canvas.Ellipse(radiusX, radiusY).Translate(strokeAlignNum(index, "cx"), strokeAlignNum(index, "cy"))
 }
 
 func strokeAlignRectPath(index map[string]string) *canvas.Path {
@@ -534,45 +617,41 @@ func strokeAlignRectPath(index map[string]string) *canvas.Path {
 		return nil
 	}
 
-	x, y := strokeAlignNum(index, "x"), strokeAlignNum(index, "y")
-	rx, ry := strokeAlignNum(index, "rx"), strokeAlignNum(index, "ry")
+	posX, posY := strokeAlignNum(index, "x"), strokeAlignNum(index, "y")
+	radiusX, radiusY := strokeAlignNum(index, "rx"), strokeAlignNum(index, "ry")
 
-	if rx <= 0 {
-		rx = ry
+	if radiusX <= 0 {
+		radiusX = radiusY
 	}
 
-	if rx > 0 {
-		radius := math.Min(rx, math.Min(width, height)/strokeAlignDouble)
+	if radiusX > 0 {
+		radius := math.Min(radiusX, math.Min(width, height)/strokeAlignDouble)
 
-		return canvas.RoundedRectangle(width, height, radius).Translate(x, y)
+		return canvas.RoundedRectangle(width, height, radius).Translate(posX, posY)
 	}
 
-	return canvas.Rectangle(width, height).Translate(x, y)
+	return canvas.Rectangle(width, height).Translate(posX, posY)
 }
 
 // strokeAlignPoints reads a points list strictly: a bad number gives nil.
 func strokeAlignPoints(points string, closed bool) *canvas.Path {
-	fields := strings.FieldsFunc(points, func(r rune) bool {
-		return r == ' ' || r == ',' || r == '\t' || r == '\n' || r == '\r'
-	})
+	fields := saSplitPointFields(points)
 	if len(fields) < 4 || len(fields)%2 != 0 {
 		return nil
 	}
 
 	path := &canvas.Path{}
 
-	for idx := 0; idx < len(fields); idx += 2 {
-		x, errX := strconv.ParseFloat(fields[idx], 64)
-		y, errY := strconv.ParseFloat(fields[idx+1], 64)
-
-		if errX != nil || errY != nil {
+	for idx := 0; idx < len(fields); idx += ftPairLen {
+		pointX, pointY, okPoint := saParsePoint(fields, idx)
+		if !okPoint {
 			return nil
 		}
 
 		if idx == 0 {
-			path.MoveTo(x, y)
+			path.MoveTo(pointX, pointY)
 		} else {
-			path.LineTo(x, y)
+			path.LineTo(pointX, pointY)
 		}
 	}
 
@@ -581,6 +660,23 @@ func strokeAlignPoints(points string, closed bool) *canvas.Path {
 	}
 
 	return path
+}
+
+func saSplitPointFields(points string) []string {
+	return strings.FieldsFunc(points, func(r rune) bool {
+		return r == ' ' || r == ',' || r == '\t' || r == '\n' || r == '\r'
+	})
+}
+
+func saParsePoint(fields []string, idx int) (float64, float64, bool) {
+	pointX, errX := strconv.ParseFloat(fields[idx], 64)
+	pointY, errY := strconv.ParseFloat(fields[idx+1], 64)
+
+	if errX != nil || errY != nil {
+		return 0, 0, false
+	}
+
+	return pointX, pointY, true
 }
 
 func strokeAlignAllClosed(path *canvas.Path) bool {
@@ -613,14 +709,18 @@ func strokeAlignNum(index map[string]string, key string) float64 {
 }
 
 // strokeAlignSafe runs fn and turns a canvas panic into a failed call.
-func strokeAlignSafe(fn func() *canvas.Path) (out *canvas.Path) {
+func strokeAlignSafe(pathFn func() *canvas.Path) *canvas.Path {
+	var out *canvas.Path
+
 	defer func() {
 		if recover() != nil {
 			out = nil
 		}
 	}()
 
-	return fn()
+	out = pathFn()
+
+	return out
 }
 
 // strokeAlignStroke is the stroke of one shape, as upstream
@@ -641,7 +741,16 @@ func (spec strokeAlignStroke) visible() bool {
 }
 
 func strokeAlignReadStroke(attrs []emulateAttr) strokeAlignStroke {
-	spec := strokeAlignStroke{width: 1, capper: canvas.ButtCap, butt: true}
+	spec := strokeAlignStroke{
+		paint:  "",
+		width:  1,
+		opaque: "",
+		capper: canvas.ButtCap,
+		joiner: nil,
+		butt:   true,
+		dashes: nil,
+		offset: 0,
+	}
 	spec.paint = strokeAlignPaintToken(strokeAlignRaw(attrs, "stroke"))
 
 	if raw := strokeAlignRaw(attrs, "stroke-width"); raw != "" {
@@ -652,13 +761,29 @@ func strokeAlignReadStroke(attrs []emulateAttr) strokeAlignStroke {
 
 	spec.opaque = strokeAlignRaw(attrs, "stroke-opacity")
 
+	saApplyCapper(attrs, &spec)
+
+	saApplyJoiner(attrs, &spec)
+
+	spec.dashes = strokeAlignDashArray(strokeAlignRaw(attrs, "stroke-dasharray"))
+
+	if raw := strokeAlignRaw(attrs, "stroke-dashoffset"); raw != "" {
+		spec.offset, _ = strokeAlignLength(raw)
+	}
+
+	return spec
+}
+
+func saApplyCapper(attrs []emulateAttr, spec *strokeAlignStroke) {
 	switch strings.ToLower(strokeAlignRaw(attrs, "stroke-linecap")) {
 	case "round":
 		spec.capper, spec.butt = canvas.RoundCap, false
 	case "square":
 		spec.capper, spec.butt = canvas.SquareCap, false
 	}
+}
 
+func saReadMiterLimit(attrs []emulateAttr) float64 {
 	limit := strokeAlignDefaultMiter
 
 	if raw := strokeAlignRaw(attrs, "stroke-miterlimit"); raw != "" {
@@ -666,6 +791,12 @@ func strokeAlignReadStroke(attrs []emulateAttr) strokeAlignStroke {
 			limit = num
 		}
 	}
+
+	return limit
+}
+
+func saApplyJoiner(attrs []emulateAttr, spec *strokeAlignStroke) {
+	limit := saReadMiterLimit(attrs)
 
 	switch strings.ToLower(strokeAlignRaw(attrs, "stroke-linejoin")) {
 	case "round":
@@ -679,14 +810,12 @@ func strokeAlignReadStroke(attrs []emulateAttr) strokeAlignStroke {
 	default:
 		spec.joiner = canvas.MiterJoiner{GapJoiner: canvas.BevelJoin, Limit: limit}
 	}
+}
 
-	spec.dashes = strokeAlignDashArray(strokeAlignRaw(attrs, "stroke-dasharray"))
-
-	if raw := strokeAlignRaw(attrs, "stroke-dashoffset"); raw != "" {
-		spec.offset, _ = strokeAlignLength(raw)
-	}
-
-	return spec
+func saDashFields(raw string) []string {
+	return strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ' ' || r == ',' || r == '\t'
+	})
 }
 
 // strokeAlignDashArray parses stroke-dasharray into an even-length
@@ -696,14 +825,12 @@ func strokeAlignDashArray(raw string) []float64 {
 		return nil
 	}
 
-	fields := strings.FieldsFunc(raw, func(r rune) bool {
-		return r == ' ' || r == ',' || r == '\t'
-	})
+	fields := saDashFields(raw)
 	if len(fields) == 0 {
 		return nil
 	}
 
-	list := make([]float64, 0, len(fields)*2)
+	list := make([]float64, 0, len(fields)*ftPairLen)
 	total := 0.0
 
 	for _, field := range fields {
@@ -776,114 +903,15 @@ func strokeAlignSubLength(sub *canvas.Path) float64 {
 }
 
 // strokeAlignIntervals lists the dash spans along a subpath, following
-// upstream paintExtIntervals.
+// upstream paintExtIntervals. It shares the sbIntervals implementation:
+// the dash caps and epsilon are the same values.
 func strokeAlignIntervals(length float64, dashes []float64, offset float64) [][2]float64 {
-	period := 0.0
-
-	for _, value := range dashes {
-		period += value
-	}
-
-	if period <= 0 || length <= 0 {
-		return nil
-	}
-
-	off := math.Mod(offset, period)
-	if off < 0 {
-		off += period
-	}
-
-	idx := 0
-
-	for off >= dashes[idx] && off > 0 {
-		off -= dashes[idx]
-		idx = (idx + 1) % len(dashes)
-	}
-
-	pos := -off
-
-	var spans [][2]float64
-
-	for steps := 0; pos < length; steps++ {
-		if steps > strokeAlignMaxDashes {
-			return nil
-		}
-
-		end := pos + dashes[idx]
-
-		if idx%2 == 0 {
-			lo, hi := math.Max(pos, 0), math.Min(end, length)
-			if hi-lo > strokeAlignEpsilon {
-				spans = append(spans, [2]float64{lo, hi})
-			}
-		}
-
-		pos = end
-		idx = (idx + 1) % len(dashes)
-	}
-
-	return spans
+	return sbIntervals(length, dashes, offset)
 }
 
 // strokeAlignDashPath cuts the dash spans out of one subpath. A closed
 // subpath whose last and first spans touch the seam gets them joined,
-// like the canvas dasher does.
+// like the canvas dasher does. It shares the sbDashPath implementation.
 func strokeAlignDashPath(sub *canvas.Path, spans [][2]float64, length float64) *canvas.Path {
-	if len(spans) == 0 {
-		return &canvas.Path{}
-	}
-
-	if len(spans) == 1 && spans[0][0] <= strokeAlignEpsilon && spans[0][1] >= length-strokeAlignEpsilon {
-		return sub
-	}
-
-	var cuts []float64
-
-	for _, span := range spans {
-		if span[0] > strokeAlignEpsilon {
-			cuts = append(cuts, span[0])
-		}
-
-		if span[1] < length-strokeAlignEpsilon {
-			cuts = append(cuts, span[1])
-		}
-	}
-
-	edges := append(append([]float64{0}, cuts...), length)
-	pieces := sub.SplitAt(cuts...)
-	isDash := make([]bool, len(pieces))
-
-	for idx := range pieces {
-		if idx+1 >= len(edges) {
-			break
-		}
-
-		mid := (edges[idx] + edges[idx+1]) / strokeAlignDouble
-
-		for _, span := range spans {
-			if span[0] <= mid && mid <= span[1] {
-				isDash[idx] = true
-
-				break
-			}
-		}
-	}
-
-	out := &canvas.Path{}
-	last := len(pieces) - 1
-	join := sub.Closed() && last > 0 && isDash[0] && isDash[last]
-
-	for idx, piece := range pieces {
-		if !isDash[idx] || (join && (idx == 0 || idx == last)) {
-			continue
-		}
-
-		out = out.Append(piece)
-	}
-
-	if join {
-		out = out.Append(pieces[last].Join(pieces[0]))
-	}
-
-	return out
+	return sbDashPath(sub, spans, length)
 }

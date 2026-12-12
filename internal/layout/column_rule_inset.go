@@ -58,7 +58,7 @@ func (e *engine) columnRuleLineSegment(
 
 	segment := [2]columnRuleEndpoint{
 		{pos: bounds[0], start: true, junction: topJunction, crossSize: edges.topCrossSize},
-		{pos: bounds[1], junction: bottomJunction, crossSize: edges.bottomCrossSize},
+		{pos: bounds[1], start: false, junction: bottomJunction, crossSize: edges.bottomCrossSize},
 	}
 
 	return e.columnRuleOffsetSegment(insets, segment, 0)
@@ -85,6 +85,8 @@ func (e *engine) columnRuleSpannerBandHeight(nodes []*html.Node, contentW float6
 // Both band edges are junction endpoints, so junction-start insets the
 // top of the band segment and junction-end insets the bottom. The
 // segment collapses to nothing when the insets meet or cross.
+//
+//nolint:cyclop // paintColumnRuleSpannerContinuation keeps its decision branches together
 func (e *engine) paintColumnRuleSpannerContinuation(
 	style ResolvedStyle, contentX, colW, gap float64, nCols int, bandTop, bandBottom float64,
 ) {
@@ -114,7 +116,7 @@ func (e *engine) paintColumnRuleSpannerContinuation(
 	crossSize := bandBottom - bandTop
 	segment := e.columnRuleOffsetSegment(insets, [2]columnRuleEndpoint{
 		{pos: bandTop, start: true, junction: true, crossSize: crossSize},
-		{pos: bandBottom, junction: true, crossSize: crossSize},
+		{pos: bandBottom, start: false, junction: true, crossSize: crossSize},
 	}, 0)
 
 	height := segment.end - segment.start
@@ -129,18 +131,18 @@ func (e *engine) paintColumnRuleSpannerContinuation(
 		col = style.Color
 	}
 
-	xs := make([]float64, 0, nCols)
+	xPositions := make([]float64, 0, nCols)
 
-	for i := 0; i < nCols-1; i++ {
-		xs = append(xs, contentX+float64(i+1)*(colW+gap)-gap/2)
+	for i := range nCols - 1 {
+		xPositions = append(xPositions, contentX+float64(i+1)*(colW+gap)-gap/2)
 	}
 
 	if columnRulePaintsEdges(style) {
 		right := contentX + float64(nCols)*colW + float64(nCols-1)*gap
-		xs = append([]float64{contentX}, append(xs, right)...)
+		xPositions = append([]float64{contentX}, append(xPositions, right)...)
 	}
 
-	for _, ruleX := range xs {
+	for _, ruleX := range xPositions {
 		e.emitBorderLine(ruleX, segment.start, 0, height, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
 	}
 }

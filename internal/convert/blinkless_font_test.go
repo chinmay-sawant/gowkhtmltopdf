@@ -8,6 +8,10 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const fontAgqx = "Agqx"
+
+const fontLiberationSans = "LiberationSans"
+
 // fontSelOps renders one A4 page through the sibling printBoxOps helper.
 func fontSelOps(t *testing.T, rules, body string) *pdf.PageOps {
 	t.Helper()
@@ -27,16 +31,14 @@ func fontSelRun(t *testing.T, ops *pdf.PageOps) pdf.TextRun {
 }
 
 // fontSelCheck asserts the exact embedded face, Tf size and shown text.
-func fontSelCheck(t *testing.T, rules, body, wantFont string, wantSize float64) pdf.TextRun {
+func fontSelCheck(t *testing.T, rules, body, wantFont string, wantSize float64) {
 	t.Helper()
 
 	run := fontSelRun(t, fontSelOps(t, rules, body))
-	if run.Text != "Agqx" || run.Font != wantFont || run.Size != wantSize {
+	if run.Text != fontAgqx || run.Font != wantFont || run.Size != wantSize {
 		t.Fatalf("rules %q: got text=%q font=%q size=%v, want Agqx %s %v",
 			rules, run.Text, run.Font, run.Size, wantFont, wantSize)
 	}
-
-	return run
 }
 
 // fontSelSemantic returns the exact extracted text of one rendered page.
@@ -45,6 +47,7 @@ func fontSelSemantic(t *testing.T, rules, body string) string {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 
@@ -66,6 +69,7 @@ func fontSelContent(t *testing.T, rules, body string) string {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 
@@ -74,6 +78,7 @@ func fontSelContent(t *testing.T, rules, body string) string {
 
 func fontSelLineCount(ops *pdf.PageOps) int {
 	lines := map[float64]bool{}
+
 	for _, run := range ops.Texts {
 		lines[math.Round(run.Y*10)/10] = true
 	}
@@ -83,6 +88,7 @@ func fontSelLineCount(ops *pdf.PageOps) int {
 
 func fontSelJoined(ops *pdf.PageOps) string {
 	parts := make([]string, 0, len(ops.Texts))
+
 	for _, run := range ops.Texts {
 		parts = append(parts, run.Text)
 	}
@@ -95,7 +101,7 @@ const fontSelBody = "<span>Agqx</span>"
 func TestPrintFontSelectionShorthand(t *testing.T) {
 	t.Parallel()
 
-	fontSelCheck(t, "span{font-size:12pt}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt}", fontSelBody, fontLiberationSans, 12)
 
 	// One shorthand sets style, weight, size, line-height and family at once.
 	fontSelCheck(t, "span{font:italic bold 20pt/24pt serif}", fontSelBody, "LiberationSerif-BoldItalic", 20)
@@ -104,7 +110,7 @@ func TestPrintFontSelectionShorthand(t *testing.T) {
 	// A longhand after the shorthand wins its own component only.
 	fontSelCheck(t, "span{font:italic bold 20pt/24pt serif;font-size:12pt}", fontSelBody, "LiberationSerif-BoldItalic", 12)
 
-	if got := fontSelSemantic(t, "span{font:italic bold 20pt/24pt serif}", fontSelBody); got != "Agqx" {
+	if got := fontSelSemantic(t, "span{font:italic bold 20pt/24pt serif}", fontSelBody); got != fontAgqx {
 		t.Fatalf("semantic text = %q, want Agqx", got)
 	}
 }
@@ -114,20 +120,20 @@ func TestPrintFontSelectionFamily(t *testing.T) {
 
 	fontSelCheck(t, "span{font-size:12pt;font-family:serif}", fontSelBody, "LiberationSerif", 12)
 	fontSelCheck(t, "span{font-size:12pt;font-family:monospace}", fontSelBody, "LiberationMono", 12)
-	fontSelCheck(t, "span{font-size:12pt;font-family:sans-serif}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt;font-family:sans-serif}", fontSelBody, fontLiberationSans, 12)
 
 	// Fallback: a missing preferred face drops to the next list entry.
 	fontSelCheck(t, "span{font-size:12pt;font-family:NoSuchFaceXYZ, serif}", fontSelBody, "LiberationSerif", 12)
 
 	// Fallback with no usable entry: the bundled sans face paints the text.
-	fontSelCheck(t, "span{font-size:12pt;font-family:NoSuchFaceXYZ}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt;font-family:NoSuchFaceXYZ}", fontSelBody, fontLiberationSans, 12)
 }
 
 func TestPrintFontSelectionSize(t *testing.T) {
 	t.Parallel()
 
-	fontSelCheck(t, "span{font-size:10pt}", fontSelBody, "LiberationSans", 10)
-	fontSelCheck(t, "span{font-size:20pt}", fontSelBody, "LiberationSans", 20)
+	fontSelCheck(t, "span{font-size:10pt}", fontSelBody, fontLiberationSans, 10)
+	fontSelCheck(t, "span{font-size:20pt}", fontSelBody, fontLiberationSans, 20)
 
 	const body = "<div><span>aaaa bbbb cccc</span></div>"
 
@@ -164,24 +170,32 @@ func TestPrintFontSelectionSizeAdjust(t *testing.T) {
 		t.Fatal("Liberation Sans must expose an x-height aspect")
 	}
 
-	fontSelCheck(t, "span{font-size:12pt}", fontSelBody, "LiberationSans", 12)
-	fontSelCheck(t, "span{font-size:12pt;font-size-adjust:none}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt}", fontSelBody, fontLiberationSans, 12)
+	fontSelCheck(t, "span{font-size:12pt;font-size-adjust:none}", fontSelBody, fontLiberationSans, 12)
 
 	adjusted := fontSelRun(t, fontSelOps(t, "span{font-size:12pt;font-size-adjust:0.25}", fontSelBody))
 
 	want := 12 * (0.25 / aspect)
-	if adjusted.Font != "LiberationSans" || adjusted.Text != "Agqx" || math.Abs(adjusted.Size-want) > 0.05 {
+	if adjusted.Font != fontLiberationSans || adjusted.Text != fontAgqx || math.Abs(adjusted.Size-want) > 0.05 {
 		t.Fatalf("adjusted run = %+v, want size %v from aspect %v", adjusted, want, aspect)
 	}
 
 	// The ex-height prefixed form means the same adjust number.
 	exHeight := fontSelRun(t, fontSelOps(t, "span{font-size:12pt;font-size-adjust:ex-height 0.25}", fontSelBody))
-	if exHeight.Font != "LiberationSans" || exHeight.Text != "Agqx" || math.Abs(exHeight.Size-want) > 0.05 {
+	if exHeight.Font != fontLiberationSans || exHeight.Text != fontAgqx || math.Abs(exHeight.Size-want) > 0.05 {
 		t.Fatalf("ex-height run = %+v, want size %v", exHeight, want)
 	}
 
 	// from-font keeps the specified size as the used size.
-	fontSelCheck(t, "span{font-size:12pt;font-size-adjust:from-font}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt;font-size-adjust:from-font}", fontSelBody, fontLiberationSans, 12)
+
+	fontSelCheckSizeAdjustWrap(t)
+}
+
+// fontSelCheckSizeAdjustWrap pins the wrap-point shift from the
+// smaller adjusted size in a narrow box.
+func fontSelCheckSizeAdjustWrap(t *testing.T) {
+	t.Helper()
 
 	// The smaller used size also moves the wrap point in a narrow box.
 	const body = "<div><span>aaaa bbbb cccc</span></div>"
@@ -201,7 +215,7 @@ func TestPrintFontSelectionSizeAdjust(t *testing.T) {
 func TestPrintFontSelectionStyle(t *testing.T) {
 	t.Parallel()
 
-	fontSelCheck(t, "span{font-size:12pt;font-style:normal}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt;font-style:normal}", fontSelBody, fontLiberationSans, 12)
 	fontSelCheck(t, "span{font-size:12pt;font-style:italic}", fontSelBody, "LiberationSans-Italic", 12)
 	fontSelCheck(t, "span{font-size:12pt;font-style:oblique}", fontSelBody, "LiberationSans-Italic", 12)
 	fontSelCheck(t, "span{font-size:12pt;font-style:italic;font-weight:700}", fontSelBody, "LiberationSans-BoldItalic", 12)
@@ -210,21 +224,23 @@ func TestPrintFontSelectionStyle(t *testing.T) {
 func TestPrintFontSelectionWeight(t *testing.T) {
 	t.Parallel()
 
-	fontSelCheck(t, "span{font-size:12pt;font-weight:normal}", fontSelBody, "LiberationSans", 12)
-	fontSelCheck(t, "span{font-size:12pt;font-weight:400}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt;font-weight:normal}", fontSelBody, fontLiberationSans, 12)
+	fontSelCheck(t, "span{font-size:12pt;font-weight:400}", fontSelBody, fontLiberationSans, 12)
 	fontSelCheck(t, "span{font-size:12pt;font-weight:bold}", fontSelBody, "LiberationSans-Bold", 12)
 	fontSelCheck(t, "span{font-size:12pt;font-weight:700}", fontSelBody, "LiberationSans-Bold", 12)
-	fontSelCheck(t, "span{font-size:12pt;font-weight:100}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt;font-weight:100}", fontSelBody, fontLiberationSans, 12)
 
 	// Inherited bold reaches the child; a child declaration overrides it.
 	fontSelCheck(t, "div{font-weight:700}span{font-size:12pt}", "<div><span>Agqx</span></div>", "LiberationSans-Bold", 12)
-	fontSelCheck(t, "div{font-weight:700}span{font-size:12pt;font-weight:400}", "<div><span>Agqx</span></div>", "LiberationSans", 12)
+	fontSelCheck(t, "div{font-weight:700}span{font-size:12pt;font-weight:400}", "<div><span>Agqx</span></div>",
+		fontLiberationSans, 12)
 }
 
 func TestPrintFontSelectionWidth(t *testing.T) {
 	t.Parallel()
 
 	const body = "<div><span>MMMM</span></div>"
+
 	const base = "div{width:160pt;text-align:right}span{font-size:16pt"
 
 	normal := fontSelRun(t, fontSelOps(t, base+"}", body))
@@ -241,7 +257,7 @@ func TestPrintFontSelectionWidth(t *testing.T) {
 		run := fontSelRun(t, fontSelOps(t, base+testCase.decl+"}", body))
 		width := 160 - run.X
 
-		if run.Text != "MMMM" || run.Font != "LiberationSans" || run.Size != 16 {
+		if run.Text != "MMMM" || run.Font != fontLiberationSans || run.Size != 16 {
 			t.Fatalf("%s: run = %+v", testCase.decl, run)
 		}
 
@@ -249,6 +265,14 @@ func TestPrintFontSelectionWidth(t *testing.T) {
 			t.Errorf("%s: width = %v, want %v x normal %v", testCase.decl, width, testCase.scale, normalW)
 		}
 	}
+
+	fontSelCheckWidthWrap(t, base, body, normalW)
+}
+
+// fontSelCheckWidthWrap pins the wrap-point shift and the painted
+// Tz scaling for condensed and expanded widths.
+func fontSelCheckWidthWrap(t *testing.T, base, body string, normalW float64) {
+	t.Helper()
 
 	// The scaled measure also moves the wrap point: at 90pt the normal
 	// text takes two lines and the condensed text fits on one.
@@ -296,10 +320,10 @@ func TestPrintFontSelectionMalformed(t *testing.T) {
 
 	// A bogus later value is gated out before the cascade, so the earlier
 	// valid winner still paints the text.
-	fontSelCheck(t, "span{font-size:20pt;font-size:bogus}", fontSelBody, "LiberationSans", 20)
+	fontSelCheck(t, "span{font-size:20pt;font-size:bogus}", fontSelBody, fontLiberationSans, 20)
 	fontSelCheck(t, "span{font-size:12pt;font-style:italic;font-style:bogus}", fontSelBody, "LiberationSans-Italic", 12)
 	fontSelCheck(t, "span{font-size:12pt;font-weight:700;font-weight:bogus}", fontSelBody, "LiberationSans-Bold", 12)
 
 	// A font shorthand with no size token is invalid and applies nothing.
-	fontSelCheck(t, "span{font-size:12pt;font:italic bold}", fontSelBody, "LiberationSans", 12)
+	fontSelCheck(t, "span{font-size:12pt;font:italic bold}", fontSelBody, fontLiberationSans, 12)
 }

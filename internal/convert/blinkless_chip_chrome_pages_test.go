@@ -11,12 +11,15 @@ import (
 // chipChromeCSS mirrors the probe chip rules in the gallery fixtures:
 // fixture 57 and 58 lines for .probe-page, .probe-grid, .probe and .badge.
 const chipChromeCSS = `
-.probe-page{position:relative;width:100%;padding-block:6mm 8mm;padding-inline:3mm;background-color:hsl(0, 0%, 100%);page-break-after:always}
+.probe-page{position:relative;width:100%;padding-block:6mm 8mm;padding-inline:3mm;background-color:hsl(0, 0%, 100%)` +
+	`;page-break-after:always}
 .probe-page:last-of-type{page-break-after:auto}
 .probe-grid{display:flex;flex-flow:row wrap;gap:3pt;align-items:stretch}
-.probe{flex:0 0 auto;min-width:88pt;max-width:120pt;padding:3pt 4pt;border:0.5pt solid hsl(210, 20%, 82%);border-radius:2pt;background:hsl(210, 40%, 98%);font-size:6.5pt;line-height:1.25}
+.probe{flex:0 0 auto;min-width:88pt;max-width:120pt;padding:3pt 4pt;border:0.5pt solid hsl(210, 20%, 82%);border-ra` +
+	`dius:2pt;background:hsl(210, 40%, 98%);font-size:6.5pt;line-height:1.25}
 .probe code{display:block;font-family:"Courier New",Courier,monospace;color:hsl(222, 50%, 25%);word-break:break-all}
-.probe .badge{display:inline-block;margin-block-start:1pt;font-size:5.5pt;text-transform:uppercase;letter-spacing:0.04em;padding:0 3pt;border-radius:2pt}
+.probe .badge{display:inline-block;margin-block-start:1pt;font-size:5.5pt;text-transform:uppercase;letter-spacing:0` +
+	`.04em;padding:0 3pt;border-radius:2pt}
 .badge.impl{background:hsl(150, 45%, 88%);color:hsl(150, 50%, 25%)}
 .v-maskbox{-webkit-mask-box-image:initial}
 .v-maskboxsrc{-webkit-mask-box-image-source:initial}
@@ -24,11 +27,11 @@ const chipChromeCSS = `
 .v-binone{border-image-source:none}
 `
 
-var (
-	chipChromeProbeFill  = [3]float64{0.973, 0.98, 0.988}
-	chipChromeBadgeFill  = [3]float64{0.827, 0.933, 0.878}
-	chipChromeBorderTone = [3]float64{0.784, 0.82, 0.855}
-)
+func chipChromeProbeFill() [3]float64 { return [3]float64{0.973, 0.98, 0.988} }
+
+func chipChromeBadgeFill() [3]float64 { return [3]float64{0.827, 0.933, 0.878} }
+
+func chipChromeBorderTone() [3]float64 { return [3]float64{0.784, 0.82, 0.855} }
 
 func chipChromeColorClose(got, want [3]float64) bool {
 	for i := range 3 {
@@ -43,23 +46,25 @@ func chipChromeColorClose(got, want [3]float64) bool {
 
 // chipChromePageCounts returns probe fills, badge fills and border strokes
 // on one 0-based page.
-func chipChromePageCounts(ops *pdf.PageOps, page int) (probeFills, badgeFills, borderStrokes int) {
+func chipChromePageCounts(ops *pdf.PageOps, page int) (int, int, int) {
+	var probeFills, badgeFills, borderStrokes int
+
 	for _, fill := range ops.Fills {
 		if fill.Page != page {
 			continue
 		}
 
-		if chipChromeColorClose(fill.Color, chipChromeProbeFill) {
+		if chipChromeColorClose(fill.Color, chipChromeProbeFill()) {
 			probeFills++
 		}
 
-		if chipChromeColorClose(fill.Color, chipChromeBadgeFill) {
+		if chipChromeColorClose(fill.Color, chipChromeBadgeFill()) {
 			badgeFills++
 		}
 	}
 
 	for _, stroke := range ops.Strokes {
-		if stroke.Page == page && chipChromeColorClose(stroke.Color, chipChromeBorderTone) {
+		if stroke.Page == page && chipChromeColorClose(stroke.Color, chipChromeBorderTone()) {
 			borderStrokes++
 		}
 	}
@@ -72,14 +77,15 @@ func chipChromeGrid(chips int, variant func(index int) string) string {
 
 	body.WriteString(`<div class="probe-grid">`)
 
-	for i := 0; i < chips; i++ {
+	for i := range chips {
 		extra := ""
 
 		if variant != nil {
 			extra = variant(i)
 		}
 
-		fmt.Fprintf(&body, `<div class="probe%s"><code>prop-%d</code><span class="badge impl">implemented</span></div>`, extra, i)
+		fmt.Fprintf(&body, `<div class="probe%s"><code>prop-%d</code><span class="badge impl">implemented</span></div>`,
+			extra, i)
 	}
 
 	body.WriteString(`</div>`)
@@ -93,6 +99,8 @@ func chipChromeGrid(chips int, variant func(index int) string) string {
 // declarations mean no image source, so the normal chip border must paint
 // on page 2 as well as page 1.
 func TestChipChromeOnLaterPages(t *testing.T) {
+	t.Parallel()
+
 	variants := []string{" v-maskbox", " v-maskboxsrc", " v-masknone", " v-binone"}
 
 	second := chipChromeGrid(59, func(index int) string {
@@ -126,6 +134,8 @@ func TestChipChromeOnLaterPages(t *testing.T) {
 // declaration. A none or wide-keyword source is no source, so the normal
 // border paints exactly as it does with no such declaration.
 func TestChipChromeNoneSourceKeepsBorder(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name  string
 		extra string

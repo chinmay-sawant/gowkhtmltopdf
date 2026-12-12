@@ -9,6 +9,10 @@ import (
 )
 
 const (
+	outsetKeyword = "outset"
+)
+
+const (
 	boxShadowProp       = "box-shadow"
 	insetKeyword        = "inset"
 	boxShadowMaxTokens  = 6 // inset + x y blur spread + color
@@ -288,7 +292,7 @@ func ParseBoxShadowInset(value string) (bool, bool) {
 	switch v {
 	case insetKeyword:
 		return true, true
-	case "outset", cssKeywordInitial, "":
+	case outsetKeyword, cssKeywordInitial, "":
 		return false, true
 	case cssDisplayNone:
 		return false, true

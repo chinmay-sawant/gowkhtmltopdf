@@ -36,6 +36,7 @@ func backdropPixelRender(t *testing.T, shapeDecl string) image.Image {
 	img, err := imageout.Render(root, imageout.RenderOptions{
 		Width: 200, Background: true, Images: clipDataURIImages,
 	})
+
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}

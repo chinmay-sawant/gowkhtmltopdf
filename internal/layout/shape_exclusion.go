@@ -185,7 +185,7 @@ func buildShapeExclusion(
 		return resolveEllipseExclusion(args, refX, refY, refW, refH, margin, sty.FontSize, scale)
 	case "inset":
 		return resolveInsetExclusion(args, refX, refY, refW, refH, margin, sty.FontSize, scale)
-	case "polygon":
+	case polygonKeyword:
 		return resolvePolygonExclusion(args, refX, refY, refW, refH, margin, sty.FontSize, scale)
 	default:
 		return nil
@@ -564,7 +564,7 @@ func resolveInsideShape(
 		return resolveEllipseExclusion(args, refX, refY, refW, refH, 0, sty.FontSize, scale)
 	case "inset":
 		return resolveInsetExclusion(args, refX, refY, refW, refH, 0, sty.FontSize, scale)
-	case "polygon":
+	case polygonKeyword:
 		return resolvePolygonExclusion(args, refX, refY, refW, refH, 0, sty.FontSize, scale)
 	default:
 		return nil
@@ -653,8 +653,8 @@ func shrinkInsideShape(shape *shapeExclusion, pad float64) {
 		shape.y1 -= pad
 	case shapeKindPolygon:
 		shape.polygonMargin = -pad
+	// No inside geometry to inset for mask/none; keep as-is.
 	case shapeKindMask, shapeKindNone:
-		// No inside geometry to inset; keep as-is.
 	}
 }
 

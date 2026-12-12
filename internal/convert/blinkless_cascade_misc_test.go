@@ -69,8 +69,11 @@ func TestPrintAllCascadeMiscTail(t *testing.T) {
 		const body = "<span>inkone</span>"
 
 		control := miscTailText(t, printBoxOps(t, "body{color:red;font-size:40pt;font-weight:bold}", body, true), "inkone")
-		reset := miscTailText(t, printBoxOps(t, "body{color:red;font-size:40pt;font-weight:bold}span{all:initial}", body, true), "inkone")
-		bogus := miscTailText(t, printBoxOps(t, "body{color:red;font-size:40pt}span{color:blue;all:bogus}", body, true), "inkone")
+		reset := miscTailText(t, printBoxOps(t, "body{color:red;font-size:40pt;font-weight:bold}span{all:initial}", body,
+			true), "inkone")
+
+		bogus := miscTailText(t, printBoxOps(t, "body{color:red;font-size:40pt}span{color:blue;all:bogus}", body, true),
+			"inkone")
 
 		if control.Color != [3]float64{1, 0, 0} || !tableNear(control.Size, 40) || !strings.Contains(control.Font, "Bold") {
 			t.Fatalf("control = %+v, want red 40pt bold", control)
@@ -85,6 +88,14 @@ func TestPrintAllCascadeMiscTail(t *testing.T) {
 		}
 	})
 
+	miscTailCheckDirectionSurvives(t)
+}
+
+// miscTailCheckDirectionSurvives pins direction surviving
+// all:initial and all:inherit.
+func miscTailCheckDirectionSurvives(t *testing.T) {
+	t.Helper()
+
 	t.Run("direction survives initial and inherit", func(t *testing.T) {
 		t.Parallel()
 
@@ -92,8 +103,10 @@ func TestPrintAllCascadeMiscTail(t *testing.T) {
 
 		ltr := miscTailText(t, printBoxOps(t,
 			".p{direction:ltr;width:200pt;font-size:10pt}.c{all:initial}", body, true), "inkdir")
+
 		rtlInitial := miscTailText(t, printBoxOps(t,
 			".p{direction:rtl;width:200pt;font-size:10pt}.c{all:initial}", body, true), "inkdir")
+
 		rtlInherit := miscTailText(t, printBoxOps(t,
 			".p{direction:rtl;width:200pt;font-size:10pt}.c{all:inherit}", body, true), "inkdir")
 
@@ -152,6 +165,15 @@ func TestPrintZIndexNegativeRootMisc(t *testing.T) {
 		}
 	})
 
+	miscTailCheckZIndexContainerNested(t, boxes, redRule, blueRule, white, yellow, redFill, blueFill)
+}
+
+// miscTailCheckZIndexContainerNested pins the container-background
+// and nested stacking paint orders.
+func miscTailCheckZIndexContainerNested(t *testing.T, boxes, redRule, blueRule string, white, yellow, redFill,
+	blueFill [3]float64) {
+	t.Helper()
+
 	t.Run("container background paints above negative child", func(t *testing.T) {
 		t.Parallel()
 
@@ -171,6 +193,8 @@ func TestPrintZIndexNegativeRootMisc(t *testing.T) {
 	})
 
 	t.Run("nested stacking contexts paint as a unit", func(t *testing.T) {
+		t.Parallel()
+
 		// Batch 7: stamp-time parent chains (cascade_contexts.go) make
 		// A(z:1) holding A1(z:999) paint as one unit before B(z:2).
 		// Full numeric proof lives in TestPrintNestedStackingContexts
@@ -197,6 +221,45 @@ func TestPrintZIndexNegativeRootMisc(t *testing.T) {
 // order-modified DOM order (normal when no kid sets order), not by row
 // geometry. Structure order is read back through the PDF/UA helpers in
 // blinkless_reading_test.go; paint order must not change.
+// readingFlowGrid builds the 2x2 grid fixture with optional
+// order on the first item.
+func readingFlowGrid(withOrder bool) (string, string) {
+	order := ""
+
+	if withOrder {
+		order = ";order:1"
+	}
+
+	rules := `.c{display:grid;grid-template-columns:30pt 30pt;grid-template-rows:10pt 10pt}` +
+		`.i1{grid-row:2;grid-column:2` + order + `}.i2{grid-row:1;grid-column:2}` +
+		`.i3{grid-row:2;grid-column:1}.i4{grid-row:1;grid-column:1}`
+
+	body := `<div class="c"><p class="i1">AAAPara</p><p class="i2">BBBPara</p><p class="i3">CCCPara</p><p class="i4">` +
+		`DDDPara</p></div>`
+
+	return rules, body
+}
+
+// readingFlowAssertAscending pins ascending MCIDs across
+// the paragraph groups in data.
+func readingFlowAssertAscending(t *testing.T, label string, data []byte) {
+	t.Helper()
+
+	t.Helper()
+
+	flat := []int{}
+
+	for _, group := range readingParagraphGroups(data) {
+		flat = append(flat, group...)
+	}
+
+	for idx, mcid := range flat {
+		if mcid != idx {
+			t.Fatalf("%s P groups = %v, want ascending MCIDs", label, readingParagraphGroups(data))
+		}
+	}
+}
+
 func TestPrintReadingFlowNormalGridOrderMisc(t *testing.T) {
 	t.Parallel()
 
@@ -204,7 +267,9 @@ func TestPrintReadingFlowNormalGridOrderMisc(t *testing.T) {
 		t.Parallel()
 
 		tokens := []string{"AAAPara", "BBBPara"}
+
 		const body = `<div class="c"><p>AAAPara</p><p>BBBPara</p></div>`
+
 		const container = `.c{display:flex;flex-direction:row-reverse}`
 
 		for _, variant := range []struct{ name, flow string }{
@@ -220,43 +285,14 @@ func TestPrintReadingFlowNormalGridOrderMisc(t *testing.T) {
 	// Source A B C D placed at A(2,2) order:1, B(1,2), C(2,1), D(1,1).
 	// Row geometry reads D B C A. Order-modified DOM reads B C D A.
 	// With no order values grid-order falls back to DOM order A B C D.
-	grid := func(withOrder bool) (string, string) {
-		order := ""
-		if withOrder {
-			order = ";order:1"
-		}
-
-		rules := `.c{display:grid;grid-template-columns:30pt 30pt;grid-template-rows:10pt 10pt}` +
-			`.i1{grid-row:2;grid-column:2` + order + `}.i2{grid-row:1;grid-column:2}` +
-			`.i3{grid-row:2;grid-column:1}.i4{grid-row:1;grid-column:1}`
-		body := `<div class="c"><p class="i1">AAAPara</p><p class="i2">BBBPara</p><p class="i3">CCCPara</p><p class="i4">DDDPara</p></div>`
-
-		return rules, body
-	}
-
-	assertAscending := func(t *testing.T, label string, data []byte) {
-		t.Helper()
-
-		flat := []int{}
-		for _, group := range readingParagraphGroups(data) {
-			flat = append(flat, group...)
-		}
-
-		for idx, mcid := range flat {
-			if mcid != idx {
-				t.Fatalf("%s P groups = %v, want ascending MCIDs", label, readingParagraphGroups(data))
-			}
-		}
-	}
-
 	t.Run("grid-order follows order-modified DOM order", func(t *testing.T) {
 		t.Parallel()
 
 		four := []string{"AAAPara", "BBBPara", "CCCPara", "DDDPara"}
-		rules, body := grid(true)
+		rules, body := readingFlowGrid(true)
 
 		control := readingUAPDF(t, rules+`.c{reading-flow:source-order}`, body)
-		assertAscending(t, "grid-order source control", control)
+		readingFlowAssertAscending(t, "grid-order source control", control)
 
 		readingWantReadingOrderRel(t, "grid-order with order:1 on first item", control,
 			readingUAPDF(t, rules+`.c{reading-flow:grid-order}`, body),
@@ -267,10 +303,10 @@ func TestPrintReadingFlowNormalGridOrderMisc(t *testing.T) {
 		t.Parallel()
 
 		four := []string{"AAAPara", "BBBPara", "CCCPara", "DDDPara"}
-		rules, body := grid(false)
+		rules, body := readingFlowGrid(false)
 
 		control := readingUAPDF(t, rules+`.c{reading-flow:normal}`, body)
-		assertAscending(t, "grid-order no-order control", control)
+		readingFlowAssertAscending(t, "grid-order no-order control", control)
 
 		readingWantReadingOrderRel(t, "grid-order with no order values", control,
 			readingUAPDF(t, rules+`.c{reading-flow:grid-order}`, body),
@@ -278,35 +314,32 @@ func TestPrintReadingFlowNormalGridOrderMisc(t *testing.T) {
 	})
 }
 
-// 100.1.2 background-attachment: batch 7 implements true fixed
-// semantics (page-box positioning per fragment page; see
-// blinkless_background_fixed_test.go). This pin keeps an offset
-// geometry where fixed and scroll differ numerically.
-func TestPrintBackgroundAttachmentFixedPageBoxMisc(t *testing.T) {
-	t.Parallel()
+// bgAttachPDF renders the attachment probe document for one
+// background-attachment declaration and returns its page ops.
+func bgAttachPDF(t *testing.T, decl string) *pdf.PageOps {
+	t.Helper()
 
-	attachPDF := func(t *testing.T, decl string) *pdf.PageOps {
-		t.Helper()
+	source := `<!DOCTYPE html><html><head><style>@page{size:200pt 200pt;margin:0}body{margin:0}` +
+		`.s{height:200pt}.t{width:80pt;height:40pt;margin:10pt;background-image:` + bgLayerURL(t) +
+		`;background-repeat:no-repeat;background-size:20pt 20pt;` + decl + `}` +
+		`</style></head><body><div class="s"></div><div class="t"></div></body></html>`
 
-		source := `<!DOCTYPE html><html><head><style>@page{size:200pt 200pt;margin:0}body{margin:0}` +
-			`.s{height:200pt}.t{width:80pt;height:40pt;margin:10pt;background-image:` + bgLayerURL(t) +
-			`;background-repeat:no-repeat;background-size:20pt 20pt;` + decl + `}` +
-			`</style></head><body><div class="s"></div><div class="t"></div></body></html>`
-		req, _ := newCommand(t, source, "")
-		req.Global.Background = true
-		req.Global.SmartShrinking = false
+	req, _ := newCommand(t, source, "")
+	req.Global.Background = true
+	req.Global.SmartShrinking = false
 
-		ops, err := pdf.ParsePageOps(runPDF(t, req))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		return ops
+	ops, err := pdf.ParsePageOps(runPDF(t, req))
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	scroll := attachPDF(t, "background-attachment:scroll")
-	fixed := attachPDF(t, "background-attachment:fixed")
-	malformed := attachPDF(t, "background-attachment:fixed;background-attachment:bogus")
+	return ops
+}
+
+// bgCheckScrollAttachment pins the scroll tile anchoring at
+// the element padding origin on page 2.
+func bgCheckScrollAttachment(t *testing.T, scroll *pdf.PageOps) {
+	t.Helper()
 
 	if scroll.Pages != 2 {
 		t.Fatalf("scroll pages = %d, want 2 (target alone on page 2)", scroll.Pages)
@@ -322,21 +355,45 @@ func TestPrintBackgroundAttachmentFixedPageBoxMisc(t *testing.T) {
 	// at the page origin, clipped to the element fragment:
 	// PDF (10,180) 10x10. Malformed after fixed keeps fixed.
 	wantScroll := scroll.Images
-	if len(wantScroll) != 1 || wantScroll[0].Page != 1 || wantScroll[0].X != 10 || wantScroll[0].Y != 170 || wantScroll[0].W != 20 || wantScroll[0].H != 20 {
+	if len(wantScroll) != 1 || wantScroll[0].Page != 1 || wantScroll[0].X != 10 || wantScroll[0].Y != 170 ||
+		wantScroll[0].W != 20 || wantScroll[0].H != 20 {
 		t.Fatalf("scroll images = %v, want page 2 tile (10,170) 20x20", wantScroll)
 	}
+}
 
-	if len(fixed.Images) != 1 || fixed.Images[0].Page != 1 || fixed.Images[0].X != 10 || fixed.Images[0].Y != 180 || fixed.Images[0].W != 10 || fixed.Images[0].H != 10 {
+// bgCheckFixedAttachment pins the fixed tile anchoring and
+// clipping at the page origin on the fragment page only.
+func bgCheckFixedAttachment(t *testing.T, fixed *pdf.PageOps) {
+	t.Helper()
+
+	if len(fixed.Images) != 1 || fixed.Images[0].Page != 1 || fixed.Images[0].X != 10 || fixed.Images[0].Y != 180 ||
+		fixed.Images[0].W != 10 || fixed.Images[0].H != 10 {
 		t.Fatalf("fixed images = %v, want page 2 tile (10,180) 10x10 clipped at the page origin", fixed.Images)
-	}
-
-	if !slices.Equal(malformed.Images, fixed.Images) {
-		t.Fatalf("malformed-after-fixed images = %v, want fixed images %v", malformed.Images, fixed.Images)
 	}
 
 	for _, img := range fixed.Images {
 		if img.Page != 1 {
 			t.Fatalf("fixed image %+v paints on page %d, want only the element fragment page (index 1)", img, img.Page)
 		}
+	}
+}
+
+// 100.1.2 background-attachment: batch 7 implements true fixed
+// semantics (page-box positioning per fragment page; see
+// blinkless_background_fixed_test.go). This pin keeps an offset
+// geometry where fixed and scroll differ numerically.
+func TestPrintBackgroundAttachmentFixedPageBoxMisc(t *testing.T) {
+	t.Parallel()
+
+	scroll := bgAttachPDF(t, "background-attachment:scroll")
+	fixed := bgAttachPDF(t, "background-attachment:fixed")
+	malformed := bgAttachPDF(t, "background-attachment:fixed;background-attachment:bogus")
+
+	bgCheckScrollAttachment(t, scroll)
+
+	bgCheckFixedAttachment(t, fixed)
+
+	if !slices.Equal(malformed.Images, fixed.Images) {
+		t.Fatalf("malformed-after-fixed images = %v, want fixed images %v", malformed.Images, fixed.Images)
 	}
 }

@@ -17,6 +17,7 @@ func baselineBytes(t *testing.T, rules, body string) []byte {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 
@@ -74,6 +75,7 @@ func TestPrintBaselineVerticalAlign(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{font-size:10pt;line-height:14pt}"
+
 	const body = `<p>base<span style="vertical-align:%s">mark</span></p>`
 
 	shift := func(decl, extra string) float64 {
@@ -106,6 +108,14 @@ func TestPrintBaselineVerticalAlign(t *testing.T) {
 		}
 	}
 
+	baselineCheckVerticalAlignAtomic(t)
+}
+
+// baselineCheckVerticalAlignAtomic pins atomic inline image
+// rise for baseline and super vertical-align.
+func baselineCheckVerticalAlignAtomic(t *testing.T) {
+	t.Helper()
+
 	// Atomic inline boxes use the same effective shift through
 	// alignedInlineTop and atomicInlineAlign. The rise is measured within
 	// the document, image bottom edge against the shared text baseline:
@@ -121,6 +131,7 @@ func TestPrintBaselineVerticalAlign(t *testing.T) {
 	imgRise := func(decl, extra string) float64 {
 		imgRules := "p{font-size:10pt;line-height:14pt}img{width:20pt;height:20pt}" + extra
 		ops := printBoxOps(t, imgRules, "<p>x"+strings.Replace(img, "%s", decl, 1)+"</p>", false)
+
 		if len(ops.Images) != 1 {
 			t.Fatalf("images %v", ops.Images)
 		}
@@ -147,6 +158,7 @@ func TestPrintBaselineDirection(t *testing.T) {
 	t.Parallel()
 
 	const body = `<div style="direction:%s">mark</div>`
+
 	const rules = "div{width:200pt;font-size:10pt}"
 
 	x := func(decl, extra string) float64 {
@@ -181,6 +193,7 @@ func TestPrintBaselineUnicodeBidi(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{font-size:12pt}"
+
 	const body = `<p><span style="direction:rtl;unicode-bidi:%s">ABC 123</span></p>`
 
 	text := func(decl, extra string) string {
@@ -265,6 +278,7 @@ func TestPrintBaselineWritingMode(t *testing.T) {
 	// Inline-level writing-mode on the span itself stacks the same way.
 	spanOps := printBoxOps(t, "span{font-size:10pt}",
 		`<p><span style="writing-mode:vertical-rl;text-orientation:upright">AB</span></p>`, false)
+
 	sa, sb := baselineRun(t, spanOps, "A"), baselineRun(t, spanOps, "B")
 
 	if math.Abs(sa.X-sb.X) > 0.01 || sb.Y >= sa.Y {
@@ -340,7 +354,8 @@ func TestPrintBaselineTextCombineUpright(t *testing.T) {
 		t.Errorf("over-cap Y=%g, want rotated %g", got, rotatedLong)
 	}
 
-	if got := y(`;text-combine-upright:digits 4`, "div{text-combine-upright:bogus}", "2026"); math.Abs(got-combined) > 0.01 {
+	if got := y(`;text-combine-upright:digits 4`, "div{text-combine-upright:bogus}",
+		"2026"); math.Abs(got-combined) > 0.01 {
 		t.Errorf("malformed combine Y=%g, want %g", got, combined)
 	}
 
@@ -356,6 +371,7 @@ func TestPrintBaselineDominantBaseline(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{font-size:16pt;line-height:20pt}"
+
 	const body = `<p>base<span style="dominant-baseline:%s">mark</span></p>`
 
 	shift := func(decl, extra string) float64 {
@@ -385,6 +401,7 @@ func TestPrintBaselineAlignmentBaseline(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{font-size:16pt;line-height:20pt}"
+
 	const body = `<p>base<span style="alignment-baseline:%s">mark</span></p>`
 
 	shift := func(decl, extra string) float64 {
@@ -414,6 +431,7 @@ func TestPrintBaselineBaselineShift(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{font-size:10pt;line-height:14pt}"
+
 	const body = `<p>base<span style="baseline-shift:%s">mark</span></p>`
 
 	shift := func(decl, extra string) float64 {
@@ -445,6 +463,7 @@ func TestPrintBaselineBaselineSource(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{font-size:10pt;line-height:14pt}"
+
 	const body = `<p>base<span style="display:inline-block;baseline-source:%s">one<br>two</span></p>`
 
 	offset := func(decl, extra string) float64 {

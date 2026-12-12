@@ -511,23 +511,23 @@ func svgGeomHas(node *html.Node, prop string, o *svgGeomOverrides) (string, bool
 // second return is false when the shape cannot be measured.
 func svgShapeLength(node *html.Node, o *svgGeomOverrides) (float64, bool) {
 	switch node.Name {
-	case "path":
+	case svgShapePathTag:
 		d := node.Attribute("d")
 		if o.hasD {
 			d = o.d
 		}
 
 		return svgPathDataLength(d)
-	case "line":
+	case namedFlowKeywordLine:
 		return math.Hypot(
 			svgGeomNum(node, "x2", "", false)-svgGeomNum(node, "x1", "", false),
 			svgGeomNum(node, "y2", "", false)-svgGeomNum(node, "y1", "", false),
 		), true
-	case "circle":
+	case listStyleCircle:
 		rRaw, hasR := svgGeomHas(node, "r", o)
 
 		return 2 * math.Pi * svgGeomNum(node, "r", rRaw, hasR), true
-	case "ellipse":
+	case shapeEllipseKeyword:
 		rxRaw, hasRx := svgGeomHas(node, "rx", o)
 		ryRaw, hasRy := svgGeomHas(node, "ry", o)
 		rx := svgGeomNum(node, "rx", rxRaw, hasRx)
@@ -539,7 +539,7 @@ func svgShapeLength(node *html.Node, o *svgGeomOverrides) (float64, bool) {
 		h := math.Pow(rx-ry, 2) / math.Pow(rx+ry, 2)
 
 		return math.Pi * (rx + ry) * (1 + 3*h/(10+math.Sqrt(4-3*h))), true
-	case "rect":
+	case objectViewBoxRectShape:
 		width := svgGeomNum(node, "width", "", false)
 		height := svgGeomNum(node, "height", "", false)
 		rxRaw, hasRx := svgGeomHas(node, "rx", o)
@@ -562,8 +562,8 @@ func svgShapeLength(node *html.Node, o *svgGeomOverrides) (float64, bool) {
 		corner = math.Min(corner, math.Min(width, height)/2)
 
 		return 2*(width-2*corner) + 2*(height-2*corner) + 2*math.Pi*corner, true
-	case "polygon", "polyline":
-		return svgPointsLength(node.Attribute("points"), node.Name == "polygon")
+	case polygonKeyword, "polyline":
+		return svgPointsLength(node.Attribute("points"), node.Name == polygonKeyword)
 	default:
 		return 0, false
 	}
@@ -686,7 +686,7 @@ func (e *engine) svgComputeOverrides(node *html.Node, rootScale float64) svgGeom
 			o.y, o.geomSet = v, o.geomSet|svgGeomBitY
 		}
 
-		if node.Name == "path" {
+		if node.Name == svgShapePathTag {
 			o.d, o.hasD = svgInlineValidValue(styleAttr, "d", svgGeomPathData)
 		}
 
@@ -952,15 +952,15 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 		}
 	}
 
-	if node.Parent != nil && strings.EqualFold(node.Parent.Name, "clipPath") && !written["clip-rule"] {
-		rule, ok := svgInlineValidValue(node.Attrs["style"], "clip-rule", svgClipRuleValue)
+	if node.Parent != nil && strings.EqualFold(node.Parent.Name, "clipPath") && !written[clipRuleProp] {
+		rule, ok := svgInlineValidValue(node.Attrs["style"], clipRuleProp, svgClipRuleValue)
 		if !ok && e.hasStyle(node) && e.stylePtr(node).ClipRule == "evenodd" {
 			rule, ok = "evenodd", true
 		}
 
 		if ok {
 			fmt.Fprintf(b, ` clip-rule="%s"`, escapeXML(rule))
-			written["clip-rule"] = true
+			written[clipRuleProp] = true
 		}
 	}
 
@@ -982,7 +982,7 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	// Upstream precedence (svg_paint_ext.go): ordinary stroke wins over
 	// stroke-image, which wins over stroke-color. StrokeColorOnly tells
 	// the last two apart inside the shared Stroke field.
-	if st.StrokeSet && !written["stroke"] &&
+	if st.StrokeSet && !written[strokeProperty] &&
 		!(st.StrokeColorOnly && svgStrokeImageAttr(st) != "") {
 		if st.StrokeOpacity == 0 && st.Stroke == [3]float64{} {
 			b.WriteString(` stroke="none"`)
@@ -993,7 +993,7 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	if st.StrokeWidthSet && st.StrokeWidth > 0 && !written["stroke-width"] {
 		fmt.Fprintf(b, ` stroke-width="%g"`, st.StrokeWidth*overrides.widthFactor)
 	}
-	if st.StrokeOpacity >= 0 && st.StrokeOpacity < 1 && !written["stroke-opacity"] {
+	if st.StrokeOpacity >= 0 && st.StrokeOpacity < 1 && !written[strokeOpacityProperty] {
 		fmt.Fprintf(b, ` stroke-opacity="%g"`, st.StrokeOpacity)
 	}
 
@@ -1019,19 +1019,19 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 		fmt.Fprintf(b, ` stroke-linejoin="%s"`, escapeXML(st.StrokeLineJoin))
 	}
 
-	if align := svgStrokeAlignmentValue(st); align != "" && !written["stroke-alignment"] && !written["stroke-align"] {
+	if align := svgStrokeAlignmentValue(st); align != "" && !written[strokeAlignmentProperty] && !written[strokeAlignProperty] {
 		fmt.Fprintf(b, ` stroke-alignment="%s"`, align)
 	}
 
-	if corner := svgStrokeDashCornerValue(st); corner != "" && !written["stroke-dash-corner"] {
+	if corner := svgStrokeDashCornerValue(st); corner != "" && !written[strokeDashCornerProperty] {
 		fmt.Fprintf(b, ` stroke-dash-corner="%s"`, escapeXML(corner))
 	}
 
-	if justify := svgStrokeDashJustifyValue(st); justify != "" && !written["stroke-dash-justify"] {
+	if justify := svgStrokeDashJustifyValue(st); justify != "" && !written[strokeDashJustifyProperty] {
 		fmt.Fprintf(b, ` stroke-dash-justify="%s"`, escapeXML(justify))
 	}
 
-	if !written["stroke"] && !(st.StrokeSet && !st.StrokeColorOnly) {
+	if !written[strokeProperty] && !(st.StrokeSet && !st.StrokeColorOnly) {
 		if attr := svgStrokeImageAttr(st); attr != "" {
 			fmt.Fprintf(b, ` stroke="%s"`, escapeXML(attr))
 		}
@@ -1045,15 +1045,15 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	}
 
 	nodeName := strings.ToLower(node.Name)
-	bake("fill-rule", st.FillRule)
-	bake("shape-rendering", st.ShapeRendering)
-	bake("color-interpolation", st.ColorInterpolation)
+	bake(fillRuleProperty, st.FillRule)
+	bake(shapeRenderingProperty, st.ShapeRendering)
+	bake(colorInterpolationProperty, st.ColorInterpolation)
 	// Undeclared color-interpolation-filters writes nothing, mirroring
 	// upstream layout_svg.go:481-489: declared sRGB/linearRGB bake, and
 	// the rasterizer reads a missing attribute as linearRGB. Baking the
 	// srgb initial unconditionally flipped the undeclared default to sRGB.
 	if st.ColorInterpolationFiltersSet {
-		bake("color-interpolation-filters", st.ColorInterpolationFilters)
+		bake(colorInterpolationFiltersProperty, st.ColorInterpolationFilters)
 	}
 	bake("paint-order", st.SVGPaintOrder)
 	bake("fill-break", st.FillBreak)
@@ -1061,15 +1061,15 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	bake("fill-position", st.FillPosition)
 	bake("fill-repeat", st.FillRepeat)
 	bake("fill-size", st.FillSize)
-	bake("stroke-origin", svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeOriginKey)))
-	bake("stroke-position", svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokePositionKey)))
-	bake("stroke-repeat", svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeRepeatKey)))
-	bake("stroke-size", svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeSizeKey)))
+	bake(strokeOriginProperty, svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeOriginKey)))
+	bake(strokePositionProperty, svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokePositionKey)))
+	bake(strokeRepeatProperty, svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeRepeatKey)))
+	bake(strokeSizeProperty, svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeSizeKey)))
 
 	if nodeName == "text" || nodeName == "tspan" || nodeName == "textpath" {
-		bake("text-anchor", st.TextAnchor)
+		bake(textAnchorProperty, st.TextAnchor)
 		bake("text-rendering", svgTextRenderingAttr(st))
-		bake("baseline-shift", svgBaselineShiftAttr(st))
+		bake(baselineShiftProp, svgBaselineShiftAttr(st))
 		if st.FontSize > 0 {
 			bake("font-size", strconv.FormatFloat(st.FontSize*96.0/72.0, 'g', -1, 64))
 		}
@@ -1080,15 +1080,15 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	}
 
 	if nodeName == "tref" {
-		bake("baseline-shift", svgBaselineShiftAttr(st))
+		bake(baselineShiftProp, svgBaselineShiftAttr(st))
 	}
 
 	if svgMarkedShapeName(nodeName) {
-		bake("marker-side", svgMarkerSideAttr(st))
+		bake(markerSideProp, svgMarkerSideAttr(st))
 	}
 
 	if nodeName == "text" {
-		bake("stroke-break", svgStrokeDraftValue(st, svgStrokeBreakKey))
+		bake(strokeBreakProperty, svgStrokeDraftValue(st, svgStrokeBreakKey))
 	}
 
 	if nodeName == "stop" {
@@ -1129,7 +1129,7 @@ func (e *engine) writeSVGGeomOverrides(b *bytes.Buffer, node *html.Node, written
 		written[prop] = true
 	}
 
-	if o.hasD && node.Name == "path" && !written["d"] {
+	if o.hasD && node.Name == svgShapePathTag && !written["d"] {
 		fmt.Fprintf(b, ` d="%s"`, escapeXML(o.d))
 		written["d"] = true
 	}
@@ -1203,12 +1203,12 @@ func splitSVGMarkerShape(b *bytes.Buffer, tagStart int) bool {
 
 	stroke := "#000000"
 
-	if v, ok := svgSegAttrValue(base, "stroke"); ok && !strings.EqualFold(v, "none") {
+	if v, ok := svgSegAttrValue(base, strokeProperty); ok && !strings.EqualFold(v, "none") {
 		stroke = v
 	}
 
 	ghost := base
-	for _, name := range []string{"id", "fill", "stroke", "stroke-dasharray"} {
+	for _, name := range []string{"id", "fill", strokeProperty, "stroke-dasharray"} {
 		ghost = svgStripSegAttr(ghost, name)
 	}
 

@@ -70,99 +70,140 @@ type offsetSpec struct {
 }
 
 const (
-	maxOffsetSegments   = 2048
-	maxOffsetPathBytes  = 64 << 10
-	offsetCurveSteps    = 24
-	offsetEllipseSteps  = 64
-	offsetMaxTokens     = 8
-	offsetNormBox       = 100.0
-	offsetHalf          = 0.5
-	offsetPathArgPair   = 2
-	offsetPathArgCubic  = 6
-	offsetPathArgQuad   = 4
-	offsetPathArgArc    = 7
-	offsetRayEpsilon    = 1e-9
-	offsetReflectFactor = 2
+	maxOffsetSegments    = 2048
+	maxOffsetPathBytes   = 64 << 10
+	offsetCurveSteps     = 24
+	offsetEllipseSteps   = 64
+	offsetMaxTokens      = 8
+	offsetNormBox        = 100.0
+	offsetHalf           = 0.5
+	offsetPathArgPair    = 2
+	offsetPathArgCubic   = 6
+	offsetPathArgQuad    = 4
+	offsetPathArgArc     = 7
+	offsetRayEpsilon     = 1e-9
+	offsetReflectFactor  = 2
+	offsetFourValueArgs  = 4
+	offsetPathBuilderCap = 64
 )
 
-func splitOffsetTokens(text string) []string {
-	var out []string
+func zeroOffsetLen() offsetLen {
+	return offsetLen{pt: 0, pct: 0, isPct: false}
+}
 
-	depth := 0
-	var quote byte
+func zeroOffsetPos() offsetPos {
+	return offsetPos{x: offsetAxis{frac: 0, off: 0}, y: offsetAxis{frac: 0, off: 0}}
+}
 
-	start := -1
+func zeroOffsetRotate() offsetRotate {
+	return offsetRotate{auto: false, reverse: false, angle: 0}
+}
 
-	flush := func(end int) {
-		if start >= 0 && end > start {
-			out = append(out, text[start:end])
+func zeroOffsetSpec() offsetSpec {
+	return offsetSpec{
+		hasPath: false, shape: 0, raw: "",
+		dist: zeroOffsetLen(), distSet: false,
+		rot: zeroOffsetRotate(), rotSet: false,
+		anchor: zeroOffsetPos(), anchorSet: false,
+		pos: zeroOffsetPos(), posSet: false,
+	}
+}
+
+// offsetTokenScanner walks offset shorthand text once, splitting on
+// top-level whitespace while keeping quoted and parenthesized runs whole.
+type offsetTokenScanner struct {
+	text  string
+	out   []string
+	depth int
+	quote byte
+	start int
+}
+
+func (scan *offsetTokenScanner) flush(end int) {
+	if scan.start >= 0 && end > scan.start {
+		scan.out = append(scan.out, scan.text[scan.start:end])
+	}
+
+	scan.start = -1
+}
+
+func (scan *offsetTokenScanner) markStart(idx int) {
+	if scan.start < 0 {
+		scan.start = idx
+	}
+}
+
+func (scan *offsetTokenScanner) stepQuoted(char byte) {
+	if char == scan.quote {
+		scan.quote = 0
+	}
+}
+
+func offsetTokenSeparator(char byte, depth int) bool {
+	return (char == ' ' || char == '\t' || char == '\n') && depth == 0
+}
+
+func (scan *offsetTokenScanner) stepPlain(idx int, char byte) {
+	switch {
+	case char == '\'' || char == '"':
+		scan.quote = char
+		scan.markStart(idx)
+	case char == '(':
+		scan.depth++
+		scan.markStart(idx)
+	case char == ')':
+		if scan.depth > 0 {
+			scan.depth--
 		}
 
-		start = -1
+		scan.markStart(idx)
+	case offsetTokenSeparator(char, scan.depth):
+		scan.flush(idx)
+	default:
+		scan.markStart(idx)
 	}
+}
+
+func (scan *offsetTokenScanner) step(idx int) {
+	char := scan.text[idx]
+
+	if scan.quote != 0 {
+		scan.stepQuoted(char)
+
+		return
+	}
+
+	scan.stepPlain(idx, char)
+}
+
+func splitOffsetTokens(text string) []string {
+	scan := &offsetTokenScanner{text: text, out: nil, depth: 0, quote: 0, start: -1}
 
 	for idx := range len(text) {
-		char := text[idx]
-
-		if quote != 0 {
-			if char == quote {
-				quote = 0
-			}
-
-			continue
-		}
-
-		switch {
-		case char == '\'' || char == '"':
-			quote = char
-
-			if start < 0 {
-				start = idx
-			}
-		case char == '(':
-			depth++
-
-			if start < 0 {
-				start = idx
-			}
-		case char == ')':
-			if depth > 0 {
-				depth--
-			}
-
-			if start < 0 {
-				start = idx
-			}
-		case (char == ' ' || char == '\t' || char == '\n') && depth == 0:
-			flush(idx)
-		default:
-			if start < 0 {
-				start = idx
-			}
-		}
+		scan.step(idx)
 	}
 
-	flush(len(text))
+	scan.flush(len(text))
 
-	return out
+	return scan.out
 }
 
 func parseOffsetLen(tok string, fontSize float64) (offsetLen, bool) {
 	tok = strings.TrimSpace(tok)
 	if tok == "" {
-		return offsetLen{}, false
+		return zeroOffsetLen(), false
 	}
 
-	pt, pct, isPct, ok := parseTransformLength(tok, fontSize)
+	lenPt, pct, isPct, ok := parseTransformLength(tok, fontSize)
 	if !ok {
-		return offsetLen{}, false
+		return zeroOffsetLen(), false
 	}
 
 	if isPct {
-		return offsetLen{pct: pct, isPct: true}, true
+		return offsetLen{pt: 0, pct: pct, isPct: true}, true
 	}
 
-	return offsetLen{pt: pt}, true
+	return offsetLen{pt: lenPt, pct: 0, isPct: false}, true
 }
 
 func parseOffsetAngleDeg(tok string) (float64, bool) {
@@ -210,111 +251,165 @@ func offsetTokAxis(tok string, fontSize float64) (offsetAxis, bool) {
 	return offsetLenAxis(lenVal), ok
 }
 
+func offsetTokenIsVertical(tok string) bool {
+	return tok == cssVerticalAlignTop || tok == cssVerticalAlignBottom
+}
+
+func offsetTokenIsHorizontal(tok string) bool {
+	return tok == floatLeft || tok == floatRight
+}
+
+func parseOffsetPositionSingle(tok string, fontSize float64) (offsetPos, bool) {
+	center := offsetAxisFrac(offsetHalf)
+
+	if offsetTokenIsVertical(tok) {
+		frac, _ := offsetKeywordFrac(tok)
+
+		return offsetPos{x: center, y: offsetAxisFrac(frac)}, true
+	}
+
+	axis, ok := offsetTokAxis(tok, fontSize)
+
+	return offsetPos{x: axis, y: center}, ok
+}
+
+func parseOffsetPositionPair(toks []string, fontSize float64) (offsetPos, bool) {
+	first, second := toks[0], toks[1]
+
+	if offsetTokenIsVertical(first) || offsetTokenIsHorizontal(second) {
+		first, second = second, first
+	}
+
+	if offsetTokenIsVertical(first) || offsetTokenIsHorizontal(second) {
+		return zeroOffsetPos(), false
+	}
+
+	xAxis, okX := offsetTokAxis(first, fontSize)
+	yAxis, okY := offsetTokAxis(second, fontSize)
+
+	return offsetPos{x: xAxis, y: yAxis}, okX && okY
+}
+
 func parseOffsetPositionTokens(toksIn []string, fontSize float64) (offsetPos, bool) {
 	toks := make([]string, len(toksIn))
 	for idx, tok := range toksIn {
 		toks[idx] = strings.ToLower(strings.TrimSpace(tok))
 	}
 
-	center := offsetAxisFrac(offsetHalf)
-
 	switch len(toks) {
 	case 1:
-		tok := toks[0]
-		if tok == cssVerticalAlignTop || tok == cssVerticalAlignBottom {
-			frac, _ := offsetKeywordFrac(tok)
-
-			return offsetPos{center, offsetAxisFrac(frac)}, true
-		}
-
-		axis, ok := offsetTokAxis(tok, fontSize)
-
-		return offsetPos{axis, center}, ok
+		return parseOffsetPositionSingle(toks[0], fontSize)
 	case maxTwoValueArgs:
-		first, second := toks[0], toks[1]
-
-		isVert := func(tok string) bool { return tok == cssVerticalAlignTop || tok == cssVerticalAlignBottom }
-		isHoriz := func(tok string) bool { return tok == floatLeft || tok == floatRight }
-
-		if isVert(first) || isHoriz(second) {
-			first, second = second, first
-		}
-
-		if isVert(first) || isHoriz(second) {
-			return offsetPos{}, false
-		}
-
-		xAxis, okX := offsetTokAxis(first, fontSize)
-		yAxis, okY := offsetTokAxis(second, fontSize)
-
-		return offsetPos{xAxis, yAxis}, okX && okY
-	case maxThreeValueArgs, 4:
+		return parseOffsetPositionPair(toks, fontSize)
+	case maxThreeValueArgs, offsetFourValueArgs:
 		return parseOffsetPositionEdges(toks, fontSize)
 	default:
-		return offsetPos{}, false
+		return zeroOffsetPos(), false
 	}
 }
 
+// offsetEdgeAxis resolves one edge keyword plus its optional following
+// offset token. hasOffset reports a consumed offset token; ok is false
+// when a consumed token does not parse as a length.
+func offsetEdgeAxis(keyword string, toks []string, idx int, fontSize float64) (offsetAxis, bool, bool) {
+	frac, _ := offsetKeywordFrac(keyword)
+	axis := offsetAxisFrac(frac)
+
+	if idx+1 >= len(toks) {
+		return axis, false, true
+	}
+
+	if _, nextIsKeyword := offsetKeywordFrac(toks[idx+1]); nextIsKeyword {
+		return axis, false, true
+	}
+
+	lenVal, ok := parseOffsetLen(toks[idx+1], fontSize)
+	if !ok {
+		return axis, false, false
+	}
+
+	sign := 1.0
+	if keyword == floatRight || keyword == cssVerticalAlignBottom {
+		sign = -1
+	}
+
+	if lenVal.isPct {
+		axis.frac += sign * lenVal.pct / oneHundred
+	} else {
+		axis.off = sign * lenVal.pt
+	}
+
+	return axis, true, true
+}
+
+// setOffsetEdgeAxis stores one resolved edge axis on its side of pos.
+// ok is false for a repeated side, a center carrying an offset, or a
+// center arriving after both sides are set.
+func setOffsetEdgeAxis(
+	pos offsetPos, keyword string, axis offsetAxis, hasOffset, seenX, seenY bool,
+) (offsetPos, bool, bool, bool) {
+	switch {
+	case keyword == floatLeft || keyword == floatRight:
+		if seenX {
+			return pos, false, seenX, seenY
+		}
+
+		pos.x, seenX = axis, true
+	case keyword == cssVerticalAlignTop || keyword == cssVerticalAlignBottom:
+		if seenY {
+			return pos, false, seenX, seenY
+		}
+
+		pos.y, seenY = axis, true
+	default: // center
+		return setOffsetEdgeCenter(pos, axis, hasOffset, seenX, seenY)
+	}
+
+	return pos, true, seenX, seenY
+}
+
+// setOffsetEdgeCenter stores a center edge on the first unset side.
+func setOffsetEdgeCenter(
+	pos offsetPos, axis offsetAxis, hasOffset, seenX, seenY bool,
+) (offsetPos, bool, bool, bool) {
+	if hasOffset || (seenX && seenY) {
+		return pos, false, seenX, seenY
+	}
+
+	if !seenX {
+		pos.x, seenX = axis, true
+	} else {
+		pos.y, seenY = axis, true
+	}
+
+	return pos, true, seenX, seenY
+}
+
 func parseOffsetPositionEdges(toks []string, fontSize float64) (offsetPos, bool) {
-	pos := offsetPos{offsetAxisFrac(offsetHalf), offsetAxisFrac(offsetHalf)}
+	pos := offsetPos{x: offsetAxisFrac(offsetHalf), y: offsetAxisFrac(offsetHalf)}
 	seenX, seenY := false, false
 
 	for idx := 0; idx < len(toks); idx++ {
-		kw := toks[idx]
-		frac, isKw := offsetKeywordFrac(kw)
-		if !isKw {
-			return offsetPos{}, false
+		keyword := toks[idx]
+
+		if _, isKeyword := offsetKeywordFrac(keyword); !isKeyword {
+			return zeroOffsetPos(), false
 		}
 
-		axis := offsetAxisFrac(frac)
-		hasOffset := false
-
-		if idx+1 < len(toks) {
-			if _, nextIsKw := offsetKeywordFrac(toks[idx+1]); !nextIsKw {
-				lenVal, ok := parseOffsetLen(toks[idx+1], fontSize)
-				if !ok {
-					return offsetPos{}, false
-				}
-
-				sign := 1.0
-				if kw == floatRight || kw == cssVerticalAlignBottom {
-					sign = -1
-				}
-
-				if lenVal.isPct {
-					axis.frac += sign * lenVal.pct / oneHundred
-				} else {
-					axis.off = sign * lenVal.pt
-				}
-
-				hasOffset = true
-				idx++
-			}
+		axis, hasOffset, ok := offsetEdgeAxis(keyword, toks, idx, fontSize)
+		if !ok {
+			return zeroOffsetPos(), false
 		}
 
-		switch {
-		case kw == floatLeft || kw == floatRight:
-			if seenX {
-				return offsetPos{}, false
-			}
+		if hasOffset {
+			idx++
+		}
 
-			pos.x, seenX = axis, true
-		case kw == cssVerticalAlignTop || kw == cssVerticalAlignBottom:
-			if seenY {
-				return offsetPos{}, false
-			}
+		var applied bool
 
-			pos.y, seenY = axis, true
-		default: // center
-			if hasOffset || (seenX && seenY) {
-				return offsetPos{}, false
-			}
-
-			if !seenX {
-				pos.x, seenX = axis, true
-			} else {
-				pos.y, seenY = axis, true
-			}
+		pos, applied, seenX, seenY = setOffsetEdgeAxis(pos, keyword, axis, hasOffset, seenX, seenY)
+		if !applied {
+			return zeroOffsetPos(), false
 		}
 	}
 
@@ -335,7 +430,7 @@ func parseOffsetRotateTokens(toks []string) (offsetRotate, bool) {
 		default:
 			deg, ok := parseOffsetAngleDeg(low)
 			if !ok || haveAngle {
-				return offsetRotate{}, false
+				return zeroOffsetRotate(), false
 			}
 
 			rot.angle, haveAngle = deg, true
@@ -348,7 +443,7 @@ func parseOffsetRotateTokens(toks []string) (offsetRotate, bool) {
 func parseOffsetDistanceValue(value string, fontSize float64) (offsetLen, bool) {
 	toks := splitOffsetTokens(strings.TrimSpace(value))
 	if len(toks) != 1 {
-		return offsetLen{}, false
+		return zeroOffsetLen(), false
 	}
 
 	return parseOffsetLen(toks[0], fontSize)
@@ -357,7 +452,7 @@ func parseOffsetDistanceValue(value string, fontSize float64) (offsetLen, bool) 
 func parseOffsetRotateValue(value string) (offsetRotate, bool) {
 	toks := splitOffsetTokens(strings.TrimSpace(value))
 	if len(toks) == 0 || len(toks) > 3 {
-		return offsetRotate{}, false
+		return zeroOffsetRotate(), false
 	}
 
 	return parseOffsetRotateTokens(toks)
@@ -366,11 +461,11 @@ func parseOffsetRotateValue(value string) (offsetRotate, bool) {
 func parseOffsetAnchorValue(value string, fontSize float64) (offsetPos, bool, bool) {
 	toks := splitOffsetTokens(strings.TrimSpace(value))
 	if len(toks) == 1 && strings.EqualFold(toks[0], "auto") {
-		return offsetPos{}, false, true
+		return zeroOffsetPos(), false, true
 	}
 
 	if len(toks) == 0 || len(toks) > 4 {
-		return offsetPos{}, false, false
+		return zeroOffsetPos(), false, false
 	}
 
 	pos, ok := parseOffsetPositionTokens(toks, fontSize)
@@ -383,12 +478,12 @@ func parseOffsetPositionValue(value string, fontSize float64) (offsetPos, bool, 
 	if len(toks) == 1 {
 		switch strings.ToLower(toks[0]) {
 		case "normal", "auto":
-			return offsetPos{}, false, true
+			return zeroOffsetPos(), false, true
 		}
 	}
 
 	if len(toks) == 0 || len(toks) > 4 {
-		return offsetPos{}, false, false
+		return zeroOffsetPos(), false, false
 	}
 
 	pos, ok := parseOffsetPositionTokens(toks, fontSize)
@@ -416,7 +511,7 @@ func offsetFuncArgs(tok, name string) (string, bool) {
 func parseOffsetPathValue(value string, fontSize float64) (offsetSpec, bool) {
 	toks := splitOffsetTokens(strings.TrimSpace(value))
 	if len(toks) == 0 || len(toks) > maxTwoValueArgs {
-		return offsetSpec{}, false
+		return zeroOffsetSpec(), false
 	}
 
 	spec, ok := parseOffsetPathTokens(toks, fontSize)
@@ -424,9 +519,35 @@ func parseOffsetPathValue(value string, fontSize float64) (offsetSpec, bool) {
 	return spec, ok
 }
 
+// applyOffsetPathToken folds one path-value token (a shape function or
+// a coordinate box) into spec. ok is false for a second shape, a second
+// box, or an unparseable shape token.
+func applyOffsetPathToken(
+	spec offsetSpec, tok string, haveShape, haveBox bool,
+) (offsetSpec, bool, bool, bool) {
+	switch {
+	case offsetCoordBox(tok) && !haveBox:
+		return spec, haveShape, true, true
+	case !haveShape:
+		shape, raw, ok := parseOffsetShapeToken(tok)
+		if !ok {
+			return spec, haveShape, haveBox, false
+		}
+
+		spec.shape, spec.raw, spec.hasPath, haveShape = shape, raw, true, true
+
+		return spec, haveShape, haveBox, true
+	default:
+		return spec, haveShape, haveBox, false
+	}
+}
+
 func parseOffsetPathTokens(toks []string, fontSize float64) (offsetSpec, bool) {
 	if len(toks) == 1 && strings.EqualFold(toks[0], cssDisplayNone) {
-		return offsetSpec{shape: offsetShapeNone}, true
+		spec := zeroOffsetSpec()
+		spec.shape = offsetShapeNone
+
+		return spec, true
 	}
 
 	var spec offsetSpec
@@ -434,28 +555,21 @@ func parseOffsetPathTokens(toks []string, fontSize float64) (offsetSpec, bool) {
 	haveShape, haveBox := false, false
 
 	for _, tok := range toks {
-		switch {
-		case offsetCoordBox(tok) && !haveBox:
-			haveBox = true
-		case !haveShape:
-			shape, raw, ok := parseOffsetShapeToken(tok)
-			if !ok {
-				return offsetSpec{}, false
-			}
-
-			spec.shape, spec.raw, spec.hasPath, haveShape = shape, raw, true, true
-		default:
-			return offsetSpec{}, false
+		nextSpec, nextShape, nextBox, tokenOK := applyOffsetPathToken(spec, tok, haveShape, haveBox)
+		if !tokenOK {
+			return zeroOffsetSpec(), false
 		}
+
+		spec, haveShape, haveBox = nextSpec, nextShape, nextBox
 	}
 
 	if !haveShape && !haveBox {
-		return offsetSpec{}, false
+		return zeroOffsetSpec(), false
 	}
 
 	if haveShape {
 		if _, _, _, _, _, ok := buildOffsetSegs(spec, offsetNormBox, offsetNormBox, fontSize, 0, 0); !ok {
-			return offsetSpec{}, false
+			return zeroOffsetSpec(), false
 		}
 	}
 
@@ -486,68 +600,72 @@ func parseOffsetShapeToken(tok string) (int, string, bool) {
 	return offsetShapeNone, "", false
 }
 
-func parseOffsetShorthand(value string, fontSize float64) (offsetSpec, bool) {
+// parseOffsetShorthandAnchor splits the shorthand at its anchor slash
+// and folds a valid anchor part into spec. ok is false for a bad anchor.
+func parseOffsetShorthandAnchor(value string, fontSize float64) (offsetSpec, string, bool) {
 	var spec offsetSpec
 
 	head, anchorText, hasAnchor := strings.Cut(value, "/")
-	if hasAnchor {
-		anchor, set, ok := parseOffsetAnchorValue(anchorText, fontSize)
-		if !ok {
-			return spec, false
-		}
-
-		spec.anchor, spec.anchorSet = anchor, set
+	if !hasAnchor {
+		return spec, head, true
 	}
 
-	toks := splitOffsetTokens(strings.TrimSpace(head))
-	if len(toks) == 0 || len(toks) > offsetMaxTokens {
-		return spec, false
+	anchor, set, ok := parseOffsetAnchorValue(anchorText, fontSize)
+	if !ok {
+		return spec, head, false
 	}
 
-	pathAt := -1
+	spec.anchor, spec.anchorSet = anchor, set
 
+	return spec, head, true
+}
+
+// offsetPathTokenIndex returns the index of the first path-shaped
+// token (none, a coordinate box, or a function), or -1 when absent.
+func offsetPathTokenIndex(toks []string) int {
 	for idx, tok := range toks {
 		low := strings.ToLower(tok)
 		if low == cssDisplayNone || offsetCoordBox(low) || strings.Contains(tok, "(") {
-			pathAt = idx
-
-			break
+			return idx
 		}
 	}
 
-	posToks := toks
-	if pathAt >= 0 {
-		posToks = toks[:pathAt]
+	return -1
+}
+
+// applyOffsetShorthandPosition folds leading position tokens into spec.
+func applyOffsetShorthandPosition(spec *offsetSpec, posToks []string, fontSize float64) bool {
+	if len(posToks) == 0 {
+		return true
 	}
 
-	if len(posToks) > 0 {
-		pos, set, ok := parseOffsetPositionValue(strings.Join(posToks, " "), fontSize)
-		if !ok {
-			return spec, false
-		}
-
-		spec.pos, spec.posSet = pos, set
-	}
-
-	if pathAt < 0 {
-		return spec, len(posToks) > 0
-	}
-
-	count := 1
-	if pathAt+1 < len(toks) && offsetCoordBox(toks[pathAt+1]) && !offsetCoordBox(toks[pathAt]) {
-		count = maxTwoValueArgs
-	}
-
-	pathSpec, ok := parseOffsetPathTokens(toks[pathAt:pathAt+count], fontSize)
+	pos, set, ok := parseOffsetPositionValue(strings.Join(posToks, " "), fontSize)
 	if !ok {
-		return spec, false
+		return false
 	}
 
-	spec.hasPath, spec.shape, spec.raw = pathSpec.hasPath, pathSpec.shape, pathSpec.raw
+	spec.pos, spec.posSet = pos, set
 
-	var rotToks []string
+	return true
+}
 
-	for _, tok := range toks[pathAt+count:] {
+// offsetShorthandPathCount is how many tokens the path part spans: the
+// path token alone, or it plus a following coordinate box when the
+// path token is not itself a box.
+func offsetShorthandPathCount(toks []string, pathAt int) int {
+	if pathAt+1 < len(toks) && offsetCoordBox(toks[pathAt+1]) && !offsetCoordBox(toks[pathAt]) {
+		return maxTwoValueArgs
+	}
+
+	return 1
+}
+
+// applyOffsetShorthandTail folds tokens after the path part into spec:
+// the first length becomes the distance, the rest must parse as rotate.
+func applyOffsetShorthandTail(spec *offsetSpec, tailToks []string, fontSize float64) bool {
+	rotToks := make([]string, 0, len(tailToks))
+
+	for _, tok := range tailToks {
 		if lenVal, isLen := parseOffsetLen(tok, fontSize); isLen && !spec.distSet {
 			spec.dist, spec.distSet = lenVal, true
 
@@ -557,13 +675,57 @@ func parseOffsetShorthand(value string, fontSize float64) (offsetSpec, bool) {
 		rotToks = append(rotToks, tok)
 	}
 
-	if len(rotToks) > 0 {
-		rot, rotOK := parseOffsetRotateTokens(rotToks)
-		if !rotOK {
-			return spec, false
-		}
+	if len(rotToks) == 0 {
+		return true
+	}
 
-		spec.rot, spec.rotSet = rot, true
+	rot, rotOK := parseOffsetRotateTokens(rotToks)
+	if !rotOK {
+		return false
+	}
+
+	spec.rot, spec.rotSet = rot, true
+
+	return true
+}
+
+func parseOffsetShorthand(value string, fontSize float64) (offsetSpec, bool) {
+	spec, head, ok := parseOffsetShorthandAnchor(value, fontSize)
+	if !ok {
+		return spec, false
+	}
+
+	toks := splitOffsetTokens(strings.TrimSpace(head))
+	if len(toks) == 0 || len(toks) > offsetMaxTokens {
+		return spec, false
+	}
+
+	pathAt := offsetPathTokenIndex(toks)
+
+	posToks := toks
+	if pathAt >= 0 {
+		posToks = toks[:pathAt]
+	}
+
+	if !applyOffsetShorthandPosition(&spec, posToks, fontSize) {
+		return spec, false
+	}
+
+	if pathAt < 0 {
+		return spec, len(posToks) > 0
+	}
+
+	count := offsetShorthandPathCount(toks, pathAt)
+
+	pathSpec, pathOK := parseOffsetPathTokens(toks[pathAt:pathAt+count], fontSize)
+	if !pathOK {
+		return spec, false
+	}
+
+	spec.hasPath, spec.shape, spec.raw = pathSpec.hasPath, pathSpec.shape, pathSpec.raw
+
+	if !applyOffsetShorthandTail(&spec, toks[pathAt+count:], fontSize) {
+		return spec, false
 	}
 
 	return spec, true
@@ -584,19 +746,22 @@ type offsetPathBuilder struct {
 }
 
 func newOffsetPathBuilder() *offsetPathBuilder {
-	return &offsetPathBuilder{segs: make([]offsetSeg, 0, 64), ok: true}
+	return &offsetPathBuilder{
+		segs: make([]offsetSeg, 0, offsetPathBuilderCap), total: 0, closed: false,
+		cx: 0, cy: 0, sx: 0, sy: 0, startX: 0, startY: 0, began: false, ok: true,
+	}
 }
 
-func (b *offsetPathBuilder) moveTo(x, y float64) {
-	b.cx, b.cy, b.sx, b.sy = x, y, x, y
+func (b *offsetPathBuilder) moveTo(pointX, pointY float64) {
+	b.cx, b.cy, b.sx, b.sy = pointX, pointY, pointX, pointY
 
 	if !b.began {
-		b.startX, b.startY = x, y
+		b.startX, b.startY = pointX, pointY
 		b.began = true
 	}
 }
 
-func (b *offsetPathBuilder) lineTo(x, y float64) {
+func (b *offsetPathBuilder) lineTo(pointX, pointY float64) {
 	if !b.ok {
 		return
 	}
@@ -607,10 +772,10 @@ func (b *offsetPathBuilder) lineTo(x, y float64) {
 		return
 	}
 
-	length := math.Hypot(x-b.cx, y-b.cy)
-	b.segs = append(b.segs, offsetSeg{b.cx, b.cy, x, y, length})
+	length := math.Hypot(pointX-b.cx, pointY-b.cy)
+	b.segs = append(b.segs, offsetSeg{b.cx, b.cy, pointX, pointY, length})
 	b.total += length
-	b.cx, b.cy = x, y
+	b.cx, b.cy = pointX, pointY
 }
 
 func (b *offsetPathBuilder) cubic(c1x, c1y, c2x, c2y, endX, endY float64) {
@@ -670,6 +835,25 @@ func (scan *offsetPathScanner) digits() bool {
 	return seen
 }
 
+// scanExponent consumes a trailing exponent when digits follow it.
+// A bare 'e' rolls back to the saved position.
+func (scan *offsetPathScanner) scanExponent() {
+	if scan.pos >= len(scan.text) || (scan.text[scan.pos] != 'e' && scan.text[scan.pos] != 'E') {
+		return
+	}
+
+	save := scan.pos
+	scan.pos++
+
+	if scan.pos < len(scan.text) && (scan.text[scan.pos] == '+' || scan.text[scan.pos] == '-') {
+		scan.pos++
+	}
+
+	if !scan.digits() {
+		scan.pos = save
+	}
+}
+
 func (scan *offsetPathScanner) number() (float64, bool) {
 	scan.skip()
 
@@ -695,18 +879,7 @@ func (scan *offsetPathScanner) number() (float64, bool) {
 		return 0, false
 	}
 
-	if scan.pos < len(scan.text) && (scan.text[scan.pos] == 'e' || scan.text[scan.pos] == 'E') {
-		save := scan.pos
-		scan.pos++
-
-		if scan.pos < len(scan.text) && (scan.text[scan.pos] == '+' || scan.text[scan.pos] == '-') {
-			scan.pos++
-		}
-
-		if !scan.digits() {
-			scan.pos = save
-		}
-	}
+	scan.scanExponent()
 
 	value, err := strconv.ParseFloat(scan.text[start:scan.pos], 64)
 
@@ -732,110 +905,191 @@ func offsetPathArgCount(cmd byte) (int, bool) {
 	}
 }
 
+// svgPathState carries the reflection bookkeeping of one SVG path
+// flattening pass: the previous curve control point and command kind.
+type svgPathState struct {
+	builder  *offsetPathBuilder
+	ctrlX    float64
+	ctrlY    float64
+	lastKind byte
+	seenMove bool
+}
+
+// offsetCurveCommand reports whether an uppercase SVG path command
+// draws a beziers curve (C, S, Q, T).
+func offsetCurveCommand(upper byte) bool {
+	return upper == 'C' || upper == 'S' || upper == 'Q' || upper == 'T'
+}
+
+// apply folds one parsed SVG path command into the builder. rel marks a
+// lowercase command; cmd is rewritten after a moveto so following
+// coordinate pairs read as lineto.
+func (state *svgPathState) apply(upper byte, args []float64, rel bool, cmd *byte) {
+	offX, offY := 0.0, 0.0
+
+	if rel {
+		offX, offY = state.builder.cx, state.builder.cy
+	}
+
+	if offsetCurveCommand(upper) {
+		state.applyCurve(upper, args, offX, offY)
+	} else {
+		state.applySimple(upper, args, offX, offY, rel, cmd)
+	}
+
+	if upper != 'C' && upper != 'S' && upper != 'Q' && upper != 'T' {
+		state.lastKind = upper
+	}
+}
+
+// applySimple folds a moveto, lineto, hv, arc, or close command.
+func (state *svgPathState) applySimple(upper byte, args []float64, offX, offY float64, rel bool, cmd *byte) {
+	switch upper {
+	case 'M':
+		state.builder.moveTo(offX+args[0], offY+args[1])
+
+		state.seenMove = true
+
+		if rel {
+			*cmd = 'l'
+		} else {
+			*cmd = 'L'
+		}
+	case 'L':
+		state.builder.lineTo(offX+args[0], offY+args[1])
+	case 'H':
+		state.builder.lineTo(offX+args[0], state.builder.cy)
+	case 'V':
+		state.builder.lineTo(state.builder.cx, offY+args[0])
+	case 'A':
+		// Arc endpoints only: a straight chord to the arc end point.
+		state.builder.lineTo(offX+args[5], offY+args[6])
+	case 'Z':
+		state.builder.close()
+	}
+}
+
+// applyCurve folds a cubic or quadratic command, reflecting the
+// previous control point for the smooth S and T forms.
+func (state *svgPathState) applyCurve(upper byte, args []float64, offX, offY float64) {
+	switch upper {
+	case 'C':
+		state.builder.cubic(
+			offX+args[0], offY+args[1], offX+args[2], offY+args[3], offX+args[4], offY+args[5],
+		)
+
+		state.ctrlX, state.ctrlY, state.lastKind = offX+args[2], offY+args[3], 'C'
+	case 'S':
+		c1x, c1y := state.builder.cx, state.builder.cy
+		if state.lastKind == 'C' {
+			c1x, c1y = offsetReflectFactor*state.builder.cx-state.ctrlX,
+				offsetReflectFactor*state.builder.cy-state.ctrlY
+		}
+
+		state.builder.cubic(c1x, c1y, offX+args[0], offY+args[1], offX+args[2], offY+args[3])
+		state.ctrlX, state.ctrlY, state.lastKind = offX+args[0], offY+args[1], 'C'
+	case 'Q':
+		state.builder.quad(offX+args[0], offY+args[1], offX+args[2], offY+args[3])
+		state.ctrlX, state.ctrlY, state.lastKind = offX+args[0], offY+args[1], 'Q'
+	case 'T':
+		cx2, cy2 := state.builder.cx, state.builder.cy
+		if state.lastKind == 'Q' {
+			cx2, cy2 = offsetReflectFactor*state.builder.cx-state.ctrlX,
+				offsetReflectFactor*state.builder.cy-state.ctrlY
+		}
+
+		state.builder.quad(cx2, cy2, offX+args[0], offY+args[1])
+		state.ctrlX, state.ctrlY, state.lastKind = cx2, cy2, 'Q'
+	}
+}
+
+func svgPathIsLetter(char byte) bool {
+	return (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z')
+}
+
+// svgPathCloseRepeat reports whether numbered arguments may not
+// follow: no command yet, or a close command.
+func svgPathCloseRepeat(cmd byte) bool {
+	return cmd == 0 || cmd == 'Z' || cmd == 'z'
+}
+
+func svgPathUpper(cmd byte) byte {
+	if cmd >= 'a' && cmd <= 'z' {
+		return cmd - 'a' + 'A'
+	}
+
+	return cmd
+}
+
+// svgPathCommandCount returns the argument count for an uppercase
+// command, valid only when the command is known and a moveto has been
+// seen, or the command is the moveto itself.
+func svgPathCommandCount(upper byte, seenMove bool) (int, bool) {
+	count, known := offsetPathArgCount(upper)
+	if !known || (!seenMove && upper != 'M') {
+		return 0, false
+	}
+
+	return count, true
+}
+
+// readSVGPathArgs reads count scaled numbers from scan.
+func readSVGPathArgs(scan *offsetPathScanner, count int, scale float64) ([]float64, bool) {
+	args := make([]float64, count)
+
+	for idx := range count {
+		value, ok := scan.number()
+		if !ok {
+			return nil, false
+		}
+
+		args[idx] = value * scale
+	}
+
+	return args, true
+}
+
 func buildSVGPathSegs(data string, scale float64) (*offsetPathBuilder, bool) {
 	builder := newOffsetPathBuilder()
 	scan := &offsetPathScanner{text: data} //nolint:exhaustruct // pos starts at 0
+
 	var cmd byte
 
-	ctrlX, ctrlY := 0.0, 0.0
-	var lastKind byte
-
-	seenMove := false
+	state := &svgPathState{builder: builder, ctrlX: 0, ctrlY: 0, lastKind: 0, seenMove: false}
 
 	for {
 		scan.skip()
+
 		if scan.pos >= len(scan.text) {
 			break
 		}
 
 		char := scan.text[scan.pos]
-		if (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') {
+		if svgPathIsLetter(char) {
 			cmd = char
 			scan.pos++
-		} else if cmd == 0 || cmd == 'Z' || cmd == 'z' {
+		} else if svgPathCloseRepeat(cmd) {
 			// Numbers cannot repeat a close command.
 			return nil, false
 		}
 
-		upper := cmd
-		if upper >= 'a' && upper <= 'z' {
-			upper -= 'a' - 'A'
-		}
+		upper := svgPathUpper(cmd)
 
-		count, known := offsetPathArgCount(upper)
-		if !known || (!seenMove && upper != 'M') {
+		count, known := svgPathCommandCount(upper, state.seenMove)
+		if !known {
 			return nil, false
 		}
 
-		args := make([]float64, count)
-
-		for idx := range count {
-			value, ok := scan.number()
-			if !ok {
-				return nil, false
-			}
-
-			args[idx] = value * scale
+		args, argsOK := readSVGPathArgs(scan, count, scale)
+		if !argsOK {
+			return nil, false
 		}
 
 		rel := cmd >= 'a' && cmd <= 'z'
-		offX, offY := 0.0, 0.0
-
-		if rel {
-			offX, offY = builder.cx, builder.cy
-		}
-
-		switch upper {
-		case 'M':
-			builder.moveTo(offX+args[0], offY+args[1])
-			seenMove = true
-
-			if rel {
-				cmd = 'l'
-			} else {
-				cmd = 'L'
-			}
-		case 'L':
-			builder.lineTo(offX+args[0], offY+args[1])
-		case 'H':
-			builder.lineTo(offX+args[0], builder.cy)
-		case 'V':
-			builder.lineTo(builder.cx, offY+args[0])
-		case 'C':
-			builder.cubic(offX+args[0], offY+args[1], offX+args[2], offY+args[3], offX+args[4], offY+args[5])
-			ctrlX, ctrlY, lastKind = offX+args[2], offY+args[3], 'C'
-		case 'S':
-			c1x, c1y := builder.cx, builder.cy
-			if lastKind == 'C' {
-				c1x, c1y = offsetReflectFactor*builder.cx-ctrlX, offsetReflectFactor*builder.cy-ctrlY
-			}
-
-			builder.cubic(c1x, c1y, offX+args[0], offY+args[1], offX+args[2], offY+args[3])
-			ctrlX, ctrlY, lastKind = offX+args[0], offY+args[1], 'C'
-		case 'Q':
-			builder.quad(offX+args[0], offY+args[1], offX+args[2], offY+args[3])
-			ctrlX, ctrlY, lastKind = offX+args[0], offY+args[1], 'Q'
-		case 'T':
-			cx2, cy2 := builder.cx, builder.cy
-			if lastKind == 'Q' {
-				cx2, cy2 = offsetReflectFactor*builder.cx-ctrlX, offsetReflectFactor*builder.cy-ctrlY
-			}
-
-			builder.quad(cx2, cy2, offX+args[0], offY+args[1])
-			ctrlX, ctrlY, lastKind = cx2, cy2, 'Q'
-		case 'A':
-			// Arc endpoints only: a straight chord to the arc end point.
-			builder.lineTo(offX+args[5], offY+args[6])
-		case 'Z':
-			builder.close()
-		}
-
-		if upper != 'C' && upper != 'S' && upper != 'Q' && upper != 'T' {
-			lastKind = upper
-		}
+		state.apply(upper, args, rel, &cmd)
 	}
 
-	if !seenMove || !builder.ok {
+	if !state.seenMove || !builder.ok {
 		return nil, false
 	}
 
@@ -885,140 +1139,18 @@ func offsetRaySpan(fromX, fromY, angleDeg, width, height float64) float64 {
 	return span
 }
 
-func buildOffsetSegs(spec offsetSpec, refW, refH, fontSize, startX, startY float64) ([]offsetSeg, float64, bool, float64, float64, bool) {
+func buildOffsetSegs(
+	spec offsetSpec, refW, refH, fontSize, startX, startY float64,
+) ([]offsetSeg, float64, bool, float64, float64, bool) {
 	switch spec.shape {
 	case offsetShapePath:
-		body := spec.raw
-
-		if head, rest, ok := strings.Cut(body, ","); ok {
-			switch strings.ToLower(strings.TrimSpace(head)) {
-			case "nonzero", "evenodd":
-				body = rest
-			}
-		}
-
-		body = strings.TrimSpace(body)
-		if len(body) < 3 || (body[0] != '\'' && body[0] != '"') || body[len(body)-1] != body[0] {
-			return nil, 0, false, 0, 0, false
-		}
-
-		builder, ok := buildSVGPathSegs(body[1:len(body)-1], pxToPt(1))
-		if !ok {
-			return nil, 0, false, 0, 0, false
-		}
-
-		return builder.segs, builder.total, builder.closed, builder.startX, builder.startY, true
+		return buildOffsetPathShapeSegs(spec)
 	case offsetShapeRay:
-		toks := splitOffsetTokens(spec.raw)
-		if len(toks) == 0 {
-			return nil, 0, false, 0, 0, false
-		}
-
-		angle, ok := parseOffsetAngleDeg(toks[0])
-		if !ok {
-			return nil, 0, false, 0, 0, false
-		}
-
-		originX, originY := startX, startY
-
-		for idx, tok := range toks[1:] {
-			switch strings.ToLower(tok) {
-			case "closest-side", "closest-corner", "farthest-side", "farthest-corner", "sides", "contain":
-			case "at":
-				pos, posOK := parseOffsetPositionTokens(toks[idx+2:], fontSize)
-				if !posOK {
-					return nil, 0, false, 0, 0, false
-				}
-
-				originX, originY = pos.x.at(refW), pos.y.at(refH)
-			default:
-				return nil, 0, false, 0, 0, false
-			}
-		}
-
-		span := offsetRaySpan(originX, originY, angle, refW, refH)
-		rad := angle * math.Pi / degreesInHalfCircle
-		endX, endY := originX+math.Sin(rad)*span, originY-math.Cos(rad)*span
-		length := math.Hypot(endX-originX, endY-originY)
-
-		return []offsetSeg{{originX, originY, endX, endY, length}}, length, false, originX, originY, true
+		return buildOffsetRaySegs(spec, refW, refH, fontSize, startX, startY)
 	case offsetShapePolygon:
-		parts := strings.Split(spec.raw, ",")
-
-		if len(parts) > 0 {
-			switch strings.ToLower(strings.TrimSpace(parts[0])) {
-			case "nonzero", "evenodd":
-				parts = parts[1:]
-			}
-		}
-
-		if len(parts) == 0 {
-			return nil, 0, false, 0, 0, false
-		}
-
-		pts := make([][2]float64, 0, len(parts))
-
-		for _, part := range parts {
-			coords := strings.Fields(part)
-			if len(coords) != maxTwoValueArgs {
-				return nil, 0, false, 0, 0, false
-			}
-
-			xLen, okX := parseOffsetLen(coords[0], fontSize)
-			yLen, okY := parseOffsetLen(coords[1], fontSize)
-			if !okX || !okY {
-				return nil, 0, false, 0, 0, false
-			}
-
-			pts = append(pts, [2]float64{xLen.at(refW), yLen.at(refH)})
-		}
-
-		segs, total, sx, sy, ok := offsetSegsFromPoints(pts, true)
-
-		return segs, total, true, sx, sy, ok
+		return buildOffsetPolygonSegs(spec, refW, refH, fontSize)
 	case offsetShapeInset:
-		toks := splitOffsetTokens(spec.raw)
-
-		for idx, tok := range toks {
-			if strings.EqualFold(tok, "round") {
-				toks = toks[:idx]
-
-				break
-			}
-		}
-
-		if len(toks) == 0 || len(toks) > 4 {
-			return nil, 0, false, 0, 0, false
-		}
-
-		edge := func(side int, size float64) float64 {
-			idx := 0
-
-			switch side {
-			case 1:
-				idx = min(1, len(toks)-1)
-			case 2:
-				if len(toks) > 2 {
-					idx = 2
-				}
-			case 3:
-				if len(toks) > 3 {
-					idx = 3
-				} else {
-					idx = min(1, len(toks)-1)
-				}
-			}
-
-			lenVal, _ := parseOffsetLen(toks[idx], fontSize)
-
-			return lenVal.at(size)
-		}
-
-		top, right, bottom, left := edge(0, refH), edge(1, refW), edge(2, refH), edge(3, refW)
-		pts := [][2]float64{{left, top}, {refW - right, top}, {refW - right, refH - bottom}, {left, refH - bottom}}
-		segs, total, sx, sy, ok := offsetSegsFromPoints(pts, true)
-
-		return segs, total, true, sx, sy, ok
+		return buildOffsetInsetSegs(spec, refW, refH, fontSize)
 	case offsetShapeCircle, offsetShapeEllipse:
 		return buildRoundOffsetSegs(spec, refW, refH, fontSize)
 	default:
@@ -1026,8 +1158,172 @@ func buildOffsetSegs(spec offsetSpec, refW, refH, fontSize, startX, startY float
 	}
 }
 
-func buildRoundOffsetSegs(spec offsetSpec, refW, refH, fontSize float64) ([]offsetSeg, float64, bool, float64, float64, bool) {
+func buildOffsetPathShapeSegs(
+	spec offsetSpec,
+) ([]offsetSeg, float64, bool, float64, float64, bool) {
+	body := spec.raw
+
+	if head, rest, ok := strings.Cut(body, ","); ok {
+		switch strings.ToLower(strings.TrimSpace(head)) {
+		case "nonzero", "evenodd":
+			body = rest
+		}
+	}
+
+	body = strings.TrimSpace(body)
+	if len(body) < 3 || (body[0] != '\'' && body[0] != '"') || body[len(body)-1] != body[0] {
+		return nil, 0, false, 0, 0, false
+	}
+
+	builder, ok := buildSVGPathSegs(body[1:len(body)-1], pxToPt(1))
+	if !ok {
+		return nil, 0, false, 0, 0, false
+	}
+
+	return builder.segs, builder.total, builder.closed, builder.startX, builder.startY, true
+}
+
+func buildOffsetRaySegs(
+	spec offsetSpec, refW, refH, fontSize, startX, startY float64,
+) ([]offsetSeg, float64, bool, float64, float64, bool) {
 	toks := splitOffsetTokens(spec.raw)
+	if len(toks) == 0 {
+		return nil, 0, false, 0, 0, false
+	}
+
+	angle, ok := parseOffsetAngleDeg(toks[0])
+	if !ok {
+		return nil, 0, false, 0, 0, false
+	}
+
+	originX, originY := startX, startY
+
+	for idx, tok := range toks[1:] {
+		switch strings.ToLower(tok) {
+		case "closest-side", "closest-corner", "farthest-side", "farthest-corner", "sides", "contain":
+		case "at":
+			pos, posOK := parseOffsetPositionTokens(toks[idx+2:], fontSize)
+			if !posOK {
+				return nil, 0, false, 0, 0, false
+			}
+
+			originX, originY = pos.x.at(refW), pos.y.at(refH)
+		default:
+			return nil, 0, false, 0, 0, false
+		}
+	}
+
+	span := offsetRaySpan(originX, originY, angle, refW, refH)
+	rad := angle * math.Pi / degreesInHalfCircle
+	endX, endY := originX+math.Sin(rad)*span, originY-math.Cos(rad)*span
+	length := math.Hypot(endX-originX, endY-originY)
+
+	return []offsetSeg{{originX, originY, endX, endY, length}}, length, false, originX, originY, true
+}
+
+func buildOffsetPolygonSegs(
+	spec offsetSpec, refW, refH, fontSize float64,
+) ([]offsetSeg, float64, bool, float64, float64, bool) {
+	parts := strings.Split(spec.raw, ",")
+
+	if len(parts) > 0 {
+		switch strings.ToLower(strings.TrimSpace(parts[0])) {
+		case "nonzero", "evenodd":
+			parts = parts[1:]
+		}
+	}
+
+	if len(parts) == 0 {
+		return nil, 0, false, 0, 0, false
+	}
+
+	pts := make([][2]float64, 0, len(parts))
+
+	for _, part := range parts {
+		coords := strings.Fields(part)
+		if len(coords) != maxTwoValueArgs {
+			return nil, 0, false, 0, 0, false
+		}
+
+		xLen, okX := parseOffsetLen(coords[0], fontSize)
+		yLen, okY := parseOffsetLen(coords[1], fontSize)
+
+		if !okX || !okY {
+			return nil, 0, false, 0, 0, false
+		}
+
+		pts = append(pts, [2]float64{xLen.at(refW), yLen.at(refH)})
+	}
+
+	segs, total, sx, sy, ok := offsetSegsFromPoints(pts, true)
+
+	return segs, total, true, sx, sy, ok
+}
+
+// offsetInsetEdgeIndex picks the token index for one inset side: side
+// 0 uses the first token, side 1 the second (falling back to the
+// first), side 2 the third when present, side 3 the fourth when
+// present and otherwise the second-or-first fallback.
+func offsetInsetEdgeIndex(side, count int) int {
+	switch side {
+	case 1:
+		return min(1, count-1)
+	case two:
+		if count > two {
+			return two
+		}
+
+		return 0
+	case three:
+		if count > three {
+			return three
+		}
+
+		return min(1, count-1)
+	default:
+		return 0
+	}
+}
+
+func offsetInsetEdge(toks []string, side int, size, fontSize float64) float64 {
+	idx := offsetInsetEdgeIndex(side, len(toks))
+	lenVal, _ := parseOffsetLen(toks[idx], fontSize)
+
+	return lenVal.at(size)
+}
+
+func buildOffsetInsetSegs(
+	spec offsetSpec, refW, refH, fontSize float64,
+) ([]offsetSeg, float64, bool, float64, float64, bool) {
+	toks := splitOffsetTokens(spec.raw)
+
+	for idx, tok := range toks {
+		if strings.EqualFold(tok, "round") {
+			toks = toks[:idx]
+
+			break
+		}
+	}
+
+	if len(toks) == 0 || len(toks) > offsetFourValueArgs {
+		return nil, 0, false, 0, 0, false
+	}
+
+	top := offsetInsetEdge(toks, 0, refH, fontSize)
+	right := offsetInsetEdge(toks, 1, refW, fontSize)
+	bottom := offsetInsetEdge(toks, two, refH, fontSize)
+	left := offsetInsetEdge(toks, three, refW, fontSize)
+	pts := [][2]float64{{left, top}, {refW - right, top}, {refW - right, refH - bottom}, {left, refH - bottom}}
+	segs, total, sx, sy, ok := offsetSegsFromPoints(pts, true)
+
+	return segs, total, true, sx, sy, ok
+}
+
+// offsetRoundCenter splits round-shape tokens at the "at" keyword and
+// resolves the center position (the reference box center when absent).
+func offsetRoundCenter(
+	toks []string, refW, refH, fontSize float64,
+) ([]string, float64, float64, bool) {
 	radiiToks := toks
 	ctrX, ctrY := refW*offsetHalf, refH*offsetHalf
 
@@ -1037,7 +1333,7 @@ func buildRoundOffsetSegs(spec offsetSpec, refW, refH, fontSize float64) ([]offs
 
 			pos, ok := parseOffsetPositionTokens(toks[idx+1:], fontSize)
 			if !ok {
-				return nil, 0, false, 0, 0, false
+				return nil, 0, 0, false
 			}
 
 			ctrX, ctrY = pos.x.at(refW), pos.y.at(refH)
@@ -1046,16 +1342,14 @@ func buildRoundOffsetSegs(spec offsetSpec, refW, refH, fontSize float64) ([]offs
 		}
 	}
 
-	isEllipse := spec.shape == offsetShapeEllipse
-	maxRadii := 1
-	if isEllipse {
-		maxRadii = maxTwoValueArgs
-	}
+	return radiiToks, ctrX, ctrY, true
+}
 
-	if len(radiiToks) > maxRadii {
-		return nil, 0, false, 0, 0, false
-	}
-
+// offsetRoundAxes returns the percentage bases and the closest and
+// farthest radii for a circle or ellipse centered at (ctrX, ctrY).
+func offsetRoundAxes(
+	isEllipse bool, refW, refH, ctrX, ctrY float64,
+) ([maxTwoValueArgs]float64, [maxTwoValueArgs]float64, [maxTwoValueArgs]float64) {
 	var refs, closest, farthest [maxTwoValueArgs]float64
 
 	if isEllipse {
@@ -1069,6 +1363,14 @@ func buildRoundOffsetSegs(spec offsetSpec, refW, refH, fontSize float64) ([]offs
 		refs[1], closest[1], farthest[1] = refs[0], closest[0], farthest[0]
 	}
 
+	return refs, closest, farthest
+}
+
+// offsetRoundRadii resolves radius tokens against the axes. ok is
+// false for an unparseable or negative length token.
+func offsetRoundRadii(
+	radiiToks []string, refs, closest, farthest [maxTwoValueArgs]float64, fontSize float64,
+) ([maxTwoValueArgs]float64, bool) {
 	resolved := [maxTwoValueArgs]float64{closest[0], closest[1]}
 
 	for idx, tok := range radiiToks {
@@ -1080,11 +1382,42 @@ func buildRoundOffsetSegs(spec offsetSpec, refW, refH, fontSize float64) ([]offs
 		default:
 			lenVal, ok := parseOffsetLen(tok, fontSize)
 			if !ok || (!lenVal.isPct && lenVal.pt < 0) || (lenVal.isPct && lenVal.pct < 0) {
-				return nil, 0, false, 0, 0, false
+				return resolved, false
 			}
 
 			resolved[idx] = lenVal.at(refs[idx])
 		}
+	}
+
+	return resolved, true
+}
+
+func buildRoundOffsetSegs(
+	spec offsetSpec, refW, refH, fontSize float64,
+) ([]offsetSeg, float64, bool, float64, float64, bool) {
+	toks := splitOffsetTokens(spec.raw)
+
+	radiiToks, ctrX, ctrY, centerOK := offsetRoundCenter(toks, refW, refH, fontSize)
+	if !centerOK {
+		return nil, 0, false, 0, 0, false
+	}
+
+	isEllipse := spec.shape == offsetShapeEllipse
+	maxRadii := 1
+
+	if isEllipse {
+		maxRadii = maxTwoValueArgs
+	}
+
+	if len(radiiToks) > maxRadii {
+		return nil, 0, false, 0, 0, false
+	}
+
+	refs, closest, farthest := offsetRoundAxes(isEllipse, refW, refH, ctrX, ctrY)
+
+	resolved, resolvedOK := offsetRoundRadii(radiiToks, refs, closest, farthest, fontSize)
+	if !resolvedOK {
+		return nil, 0, false, 0, 0, false
 	}
 
 	if !isEllipse {
@@ -1106,7 +1439,9 @@ func buildRoundOffsetSegs(spec offsetSpec, refW, refH, fontSize float64) ([]offs
 	return segs, total, true, sx, sy, true
 }
 
-func sampleOffsetPath(segs []offsetSeg, total float64, closed bool, startX, startY, dist float64) (float64, float64, float64) {
+func sampleOffsetPath(
+	segs []offsetSeg, total float64, closed bool, startX, startY, dist float64,
+) (float64, float64, float64) {
 	if len(segs) == 0 || total <= 0 {
 		return startX, startY, 0
 	}
@@ -1146,6 +1481,95 @@ func sampleOffsetPath(segs []offsetSeg, total float64, closed bool, startX, star
 // the element border box; originX/originY is its transform origin. Longhands
 // override the shorthand fieldwise. ok=false means no active path (none,
 // unset, or malformed) and the caller keeps its existing transform.
+// applyOffsetPathLonghands folds the offset-path and offset-distance
+// longhands into spec. ok is false for a malformed non-empty value.
+func applyOffsetPathLonghands(spec *offsetSpec, pathValue, distanceValue string, fontSize float64) bool {
+	if strings.TrimSpace(pathValue) != "" {
+		parsed, ok := parseOffsetPathValue(pathValue, fontSize)
+		if !ok {
+			return false
+		}
+
+		spec.hasPath, spec.shape, spec.raw = parsed.hasPath, parsed.shape, parsed.raw
+	}
+
+	if strings.TrimSpace(distanceValue) != "" {
+		lenVal, ok := parseOffsetDistanceValue(distanceValue, fontSize)
+		if !ok {
+			return false
+		}
+
+		spec.dist, spec.distSet = lenVal, true
+	}
+
+	return true
+}
+
+// applyOffsetRotateLonghands folds the offset-rotate, offset-position
+// and offset-anchor longhands into spec, in the original order.
+func applyOffsetRotateLonghands(
+	spec *offsetSpec, rotateValue, positionValue, anchorValue string, fontSize float64,
+) bool {
+	if strings.TrimSpace(rotateValue) != "" {
+		rot, ok := parseOffsetRotateValue(rotateValue)
+		if !ok {
+			return false
+		}
+
+		spec.rot, spec.rotSet = rot, true
+	}
+
+	if strings.TrimSpace(positionValue) != "" {
+		pos, set, ok := parseOffsetPositionValue(positionValue, fontSize)
+		if !ok {
+			return false
+		}
+
+		spec.pos, spec.posSet = pos, set
+	}
+
+	if strings.TrimSpace(anchorValue) != "" {
+		anchor, set, ok := parseOffsetAnchorValue(anchorValue, fontSize)
+		if !ok {
+			return false
+		}
+
+		spec.anchor, spec.anchorSet = anchor, set
+	}
+
+	return true
+}
+
+// offsetMatrixAngle resolves the final heading: the path heading, or
+// the rotate angle (plus heading, plus a half turn for reverse).
+func offsetMatrixAngle(spec offsetSpec, heading float64) float64 {
+	angle := heading
+	if spec.rotSet {
+		angle = spec.rot.angle
+		if spec.rot.auto {
+			angle += heading
+			if spec.rot.reverse {
+				angle += degreesInHalfCircle
+			}
+		}
+	}
+
+	return angle
+}
+
+// offsetMatrixAnchor resolves the anchor point: the transform origin,
+// or the border-box corner the anchor position lands on.
+func offsetMatrixAnchor(
+	spec offsetSpec, boxX, boxY, boxW, boxH, originX, originY float64,
+) (float64, float64) {
+	anchorX, anchorY := originX, originY
+	if spec.anchorSet {
+		anchorX, anchorY = boxX+spec.anchor.x.at(boxW), boxY+spec.anchor.y.at(boxH)
+	}
+
+	return anchorX, anchorY
+}
+
 func ResolveOffsetMatrix(
 	shorthand, pathValue, distanceValue, rotateValue, anchorValue, positionValue string,
 	fontSize, refX, refY, refW, refH, boxX, boxY, boxW, boxH, originX, originY float64,
@@ -1161,49 +1585,12 @@ func ResolveOffsetMatrix(
 		spec = parsed
 	}
 
-	if strings.TrimSpace(pathValue) != "" {
-		parsed, ok := parseOffsetPathValue(pathValue, fontSize)
-		if !ok {
-			return IdentityMatrix(), false
-		}
-
-		spec.hasPath, spec.shape, spec.raw = parsed.hasPath, parsed.shape, parsed.raw
+	if !applyOffsetPathLonghands(&spec, pathValue, distanceValue, fontSize) {
+		return IdentityMatrix(), false
 	}
 
-	if strings.TrimSpace(distanceValue) != "" {
-		lenVal, ok := parseOffsetDistanceValue(distanceValue, fontSize)
-		if !ok {
-			return IdentityMatrix(), false
-		}
-
-		spec.dist, spec.distSet = lenVal, true
-	}
-
-	if strings.TrimSpace(rotateValue) != "" {
-		rot, ok := parseOffsetRotateValue(rotateValue)
-		if !ok {
-			return IdentityMatrix(), false
-		}
-
-		spec.rot, spec.rotSet = rot, true
-	}
-
-	if strings.TrimSpace(positionValue) != "" {
-		pos, set, ok := parseOffsetPositionValue(positionValue, fontSize)
-		if !ok {
-			return IdentityMatrix(), false
-		}
-
-		spec.pos, spec.posSet = pos, set
-	}
-
-	if strings.TrimSpace(anchorValue) != "" {
-		anchor, set, ok := parseOffsetAnchorValue(anchorValue, fontSize)
-		if !ok {
-			return IdentityMatrix(), false
-		}
-
-		spec.anchor, spec.anchorSet = anchor, set
+	if !applyOffsetRotateLonghands(&spec, rotateValue, positionValue, anchorValue, fontSize) {
+		return IdentityMatrix(), false
 	}
 
 	if !spec.hasPath {
@@ -1227,21 +1614,8 @@ func ResolveOffsetMatrix(
 
 	pathX, pathY, heading := sampleOffsetPath(segs, total, closed, segStartX, segStartY, dist)
 
-	angle := heading
-	if spec.rotSet {
-		angle = spec.rot.angle
-		if spec.rot.auto {
-			angle += heading
-			if spec.rot.reverse {
-				angle += degreesInHalfCircle
-			}
-		}
-	}
-
-	anchorX, anchorY := originX, originY
-	if spec.anchorSet {
-		anchorX, anchorY = boxX+spec.anchor.x.at(boxW), boxY+spec.anchor.y.at(boxH)
-	}
+	angle := offsetMatrixAngle(spec, heading)
+	anchorX, anchorY := offsetMatrixAnchor(spec, boxX, boxY, boxW, boxH, originX, originY)
 
 	pointX, pointY := refX+pathX, refY+pathY
 

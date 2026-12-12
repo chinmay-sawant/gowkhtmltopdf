@@ -32,8 +32,9 @@ func bgLayerURL(t *testing.T) string {
 	t.Helper()
 
 	img := image.NewRGBA(image.Rect(0, 0, 40, 20))
-	for y := 0; y < 20; y++ {
-		for x := 0; x < 40; x++ {
+
+	for y := range 20 {
+		for x := range 40 {
 			if x < 20 {
 				img.Set(x, y, color.RGBA{R: 255, A: 255})
 			} else {
@@ -43,6 +44,7 @@ func bgLayerURL(t *testing.T) string {
 	}
 
 	var buf bytes.Buffer
+
 	if err := png.Encode(&buf, img); err != nil {
 		t.Fatal(err)
 	}
@@ -75,6 +77,7 @@ func bgLayerPDF(t *testing.T, rules string) []byte {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` +
 		rules + `</style></head><body><div></div></body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -217,6 +220,14 @@ func TestPrintBackgroundLayerShorthand(t *testing.T) {
 		wantBgImage(t, ops, 5, 5, 20, 20)
 	})
 
+	bgCheckShorthandRepeatPosition(t, rule, url)
+}
+
+// bgCheckShorthandRepeatPosition pins shorthand repeat/position
+// tokens moving the tile.
+func bgCheckShorthandRepeatPosition(t *testing.T, rule func(decls string) string, url string) {
+	t.Helper()
+
 	// Repeat and position tokens inside the shorthand are parsed by
 	// ExpandBackgroundShorthand (style_cascade.go) and applied by
 	// applyBackgroundShorthand (style_paint_props.go): no-repeat keeps
@@ -261,6 +272,14 @@ func TestPrintBackgroundLayerOriginClip(t *testing.T) {
 			"background-origin:content-box;background-origin:bogus"))
 		wantBgImage(t, ops, 45, 15, 20, 20)
 	})
+
+	bgCheckLayerClip(t)
+}
+
+// bgCheckLayerClip pins oversize tile clipping per clip value
+// and the malformed clip preservation.
+func bgCheckLayerClip(t *testing.T) {
+	t.Helper()
 
 	// Oversize tile: 200x100 from the padding origin. Each clip value
 	// cuts a different edge box.
@@ -363,6 +382,7 @@ func TestPrintBackgroundLayerShorthandParser(t *testing.T) {
 
 	parsed, ok := layout.ParseBackgroundShorthand(
 		`red url("x.png") no-repeat right bottom / 20pt 20pt fixed content-box multiply`)
+
 	if !ok {
 		t.Fatal("shorthand did not parse")
 	}
@@ -388,8 +408,18 @@ func TestPrintBackgroundLayerShorthandParser(t *testing.T) {
 		t.Fatalf("layer = %+v, want %+v", layer, want)
 	}
 
+	backgroundCheckShorthandLayers(t)
+	backgroundCheckPositionSplit(t)
+}
+
+// backgroundCheckShorthandLayers pins the two-layer shorthand
+// expansion joined per property.
+func backgroundCheckShorthandLayers(t *testing.T) {
+	t.Helper()
+
 	decls, ok := layout.ExpandBackgroundShorthand(
 		`linear-gradient(red, blue) round center / cover, url("b.png") space 10pt 20%`)
+
 	if !ok {
 		t.Fatal("two-layer shorthand did not parse")
 	}
@@ -405,12 +435,19 @@ func TestPrintBackgroundLayerShorthandParser(t *testing.T) {
 		byProp["background-position"] != "center, 10pt 20%" {
 		t.Fatalf("decls = %v", byProp)
 	}
+}
+
+// backgroundCheckPositionSplit pins the four-value position split
+// and bogus shorthand token rejection.
+func backgroundCheckPositionSplit(t *testing.T) {
+	t.Helper()
 
 	if _, _, ok := layout.ParseBackgroundPosition("right 10pt bottom 12pt"); !ok {
 		t.Fatal("four-value position did not parse")
 	}
 
-	if x, y, ok := layout.ParseBackgroundPosition("right 10pt bottom 12pt"); !ok || x != "right 10pt" || y != "bottom 12pt" {
+	if x, y, ok := layout.ParseBackgroundPosition("right 10pt bottom 12pt"); !ok || x != "right 10pt" ||
+		y != "bottom 12pt" {
 		t.Fatalf("four-value split = %q %q %v, want right/bottom pairs", x, y, ok)
 	}
 
@@ -460,19 +497,23 @@ func TestPrintBackgroundLayerSize(t *testing.T) {
 	})
 }
 
+// bgLayerCount renders one background-repeat declaration.
+func bgLayerCount(t *testing.T, decl string) *pdf.PageOps {
+	t.Helper()
+
+	return bgLayerOps(t, bgLayerRules(t, decl))
+}
+
 func TestPrintBackgroundLayerRepeat(t *testing.T) {
 	t.Parallel()
 
 	// 20pt tiles over the 150x90 border clip from a (5,5) anchor:
 	// 9 columns by 6 rows with clipped corner tiles.
-	count := func(decl string) *pdf.PageOps {
-		return bgLayerOps(t, bgLayerRules(t, decl))
-	}
 
 	t.Run("no-repeat paints one tile", func(t *testing.T) {
 		t.Parallel()
 
-		ops := count("")
+		ops := bgLayerCount(t, "")
 		if len(ops.Images) != 1 {
 			t.Fatalf("tiles=%d, want 1", len(ops.Images))
 		}
@@ -481,7 +522,7 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 	t.Run("repeat tiles both axes", func(t *testing.T) {
 		t.Parallel()
 
-		ops := count("background-repeat:repeat")
+		ops := bgLayerCount(t, "background-repeat:repeat")
 		if len(ops.Images) != 54 {
 			t.Fatalf("tiles=%d, want 54", len(ops.Images))
 		}
@@ -493,19 +534,26 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 	t.Run("repeat-x and two-value forms", func(t *testing.T) {
 		t.Parallel()
 
-		byShorthand := count("background-repeat:repeat-x")
-		twoValue := count("background-repeat:repeat no-repeat")
+		byShorthand := bgLayerCount(t, "background-repeat:repeat-x")
+		twoValue := bgLayerCount(t, "background-repeat:repeat no-repeat")
 
 		if len(byShorthand.Images) != 9 || !slices.Equal(byShorthand.Images, twoValue.Images) {
 			t.Fatalf("repeat-x tiles=%v two-value=%v", byShorthand.Images, twoValue.Images)
 		}
 	})
 
+	bgCheckRepeatTail(t)
+}
+
+// bgCheckRepeatTail pins repeat-y forms and axis longhands.
+func bgCheckRepeatTail(t *testing.T) {
+	t.Helper()
+
 	t.Run("repeat-y and two-value forms", func(t *testing.T) {
 		t.Parallel()
 
-		byShorthand := count("background-repeat:repeat-y")
-		twoValue := count("background-repeat:no-repeat repeat")
+		byShorthand := bgLayerCount(t, "background-repeat:repeat-y")
+		twoValue := bgLayerCount(t, "background-repeat:no-repeat repeat")
 
 		if len(byShorthand.Images) != 6 || !slices.Equal(byShorthand.Images, twoValue.Images) {
 			t.Fatalf("repeat-y tiles=%v two-value=%v", byShorthand.Images, twoValue.Images)
@@ -530,12 +578,30 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 			t.Run(testCase.name, func(t *testing.T) {
 				t.Parallel()
 
-				if got := len(count(testCase.decl).Images); got != testCase.want {
+				if got := len(bgLayerCount(t, testCase.decl).Images); got != testCase.want {
 					t.Fatalf("tiles=%d, want %d", got, testCase.want)
 				}
 			})
 		}
 	})
+
+	bgCheckRepeatLogicalOversize(t)
+}
+
+// bgCheckRepeatLogicalOversize pins logical longhands under
+// vertical writing mode and oversize tile anchoring.
+func bgCheckRepeatLogicalOversize(t *testing.T) {
+	t.Helper()
+
+	bgCheckRepeatLogical(t)
+	bgCheckRepeatSpaceRound(t)
+	bgCheckRepeatSpaceGapsOversize(t)
+}
+
+// bgCheckRepeatLogical pins logical longhands and malformed
+// axis/repeat preservation.
+func bgCheckRepeatLogical(t *testing.T) {
+	t.Helper()
 
 	t.Run("logical longhands follow writing mode", func(t *testing.T) {
 		t.Parallel()
@@ -555,7 +621,7 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 			t.Run(testCase.name, func(t *testing.T) {
 				t.Parallel()
 
-				if got := len(count(testCase.decl).Images); got != testCase.want {
+				if got := len(bgLayerCount(t, testCase.decl).Images); got != testCase.want {
 					t.Fatalf("tiles=%d, want %d", got, testCase.want)
 				}
 			})
@@ -571,7 +637,7 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 			"background-repeat:no-repeat;background-repeat-inline:bogus",
 			"background-repeat:no-repeat;background-repeat-block:bogus",
 		} {
-			if got := len(count(decl).Images); got != 1 {
+			if got := len(bgLayerCount(t, decl).Images); got != 1 {
 				t.Fatalf("%s: tiles=%d, want 1", decl, got)
 			}
 		}
@@ -580,10 +646,16 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 	t.Run("malformed repeat shorthand preserves earlier no-repeat", func(t *testing.T) {
 		t.Parallel()
 
-		if got := len(count("background-repeat:no-repeat;background-repeat:bogus").Images); got != 1 {
+		if got := len(bgLayerCount(t, "background-repeat:no-repeat;background-repeat:bogus").Images); got != 1 {
 			t.Fatalf("tiles=%d, want 1", got)
 		}
 	})
+}
+
+// bgCheckRepeatSpaceRound pins space distribution and round
+// rescaling.
+func bgCheckRepeatSpaceRound(t *testing.T) {
+	t.Helper()
 
 	// Space distributes whole natural-size tiles over the padding-box
 	// positioning area (140x80 at (5,5)): 7 across and 4 down of 20pt
@@ -592,7 +664,7 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 	t.Run("space distributes whole tiles", func(t *testing.T) {
 		t.Parallel()
 
-		ops := count("background-repeat:space")
+		ops := bgLayerCount(t, "background-repeat:space")
 		if len(ops.Images) != 28 {
 			t.Fatalf("space: tiles=%d, want 28 (7x4)", len(ops.Images))
 		}
@@ -604,7 +676,7 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 	t.Run("round rescales tiles to integer count", func(t *testing.T) {
 		t.Parallel()
 
-		ops := count("background-repeat:round")
+		ops := bgLayerCount(t, "background-repeat:round")
 		if len(ops.Images) != 28 {
 			t.Fatalf("round: tiles=%d, want 28 (7x4)", len(ops.Images))
 		}
@@ -619,7 +691,7 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 	t.Run("round rescales 30pt tiles to 28pt", func(t *testing.T) {
 		t.Parallel()
 
-		ops := count("background-size:30pt 20pt;background-repeat:round")
+		ops := bgLayerCount(t, "background-size:30pt 20pt;background-repeat:round")
 		if len(ops.Images) != 20 {
 			t.Fatalf("round 30pt: tiles=%d, want 20 (5x4)", len(ops.Images))
 		}
@@ -627,11 +699,17 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 		wantBgImage(t, ops, 5, 5, 28, 20)
 		wantBgImage(t, ops, 117, 5, 28, 20)
 	})
+}
+
+// bgCheckRepeatSpaceGapsOversize pins space gaps and oversize
+// tile anchoring.
+func bgCheckRepeatSpaceGapsOversize(t *testing.T) {
+	t.Helper()
 
 	t.Run("space gaps 30pt tiles edge to edge", func(t *testing.T) {
 		t.Parallel()
 
-		ops := count("background-size:30pt 20pt;background-repeat:space")
+		ops := bgLayerCount(t, "background-size:30pt 20pt;background-repeat:space")
 		if len(ops.Images) != 16 {
 			t.Fatalf("space 30pt: tiles=%d, want 16 (4x4)", len(ops.Images))
 		}
@@ -646,14 +724,14 @@ func TestPrintBackgroundLayerRepeat(t *testing.T) {
 	t.Run("oversize tile space anchors and round rescales", func(t *testing.T) {
 		t.Parallel()
 
-		space := count("background-size:200pt 20pt;background-repeat:space")
+		space := bgLayerCount(t, "background-size:200pt 20pt;background-repeat:space")
 		if len(space.Images) != 4 {
 			t.Fatalf("space oversize: tiles=%d, want 4 (1x4)", len(space.Images))
 		}
 
 		wantBgImage(t, space, 5, 5, 145, 20)
 
-		round := count("background-size:200pt 20pt;background-repeat:round")
+		round := bgLayerCount(t, "background-size:200pt 20pt;background-repeat:round")
 		if len(round.Images) != 4 {
 			t.Fatalf("round oversize: tiles=%d, want 4 (1x4)", len(round.Images))
 		}
@@ -710,6 +788,14 @@ func TestPrintBackgroundLayerBlend(t *testing.T) {
 			t.Fatalf("two-layer images=%d, want 2", len(ops.Images))
 		}
 	})
+
+	bgCheckBlendMalformedNormal(t, rule, base)
+}
+
+// bgCheckBlendMalformedNormal pins malformed blend preservation
+// and the normal control carrying no blend state.
+func bgCheckBlendMalformedNormal(t *testing.T, rule func(decls string) string, base string) {
+	t.Helper()
 
 	t.Run("malformed blend preserves earlier multiply", func(t *testing.T) {
 		t.Parallel()

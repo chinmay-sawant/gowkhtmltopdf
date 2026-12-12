@@ -10,6 +10,8 @@ import (
 // cascade picks a winner, so a bad later declaration leaves the earlier
 // valid one in force. Accepted sets delegate to the existing font parsers.
 // var() and CSS-wide keywords pass through unchanged.
+//
+//nolint:gocyclo,cyclop,funlen // validFontCascadeValue keeps its decision branches together
 func validFontCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -22,7 +24,7 @@ func validFontCascadeValue(prop, value string) bool {
 
 	switch prop {
 	case "font-style":
-		return val == contentNormal || val == "italic" || val == "oblique"
+		return val == contentNormal || val == cssFontStyleItalic || val == cssFontStyleOblique
 	case "font-weight":
 		if val == contentNormal || val == cssFontWeightBold || val == "bolder" || val == "lighter" {
 			return true
@@ -108,11 +110,11 @@ func validFontCascadeValue(prop, value string) bool {
 }
 
 func validFontSizeValue(val string) bool {
-	if _, ok := fontSizeKeyword(val, 16); ok {
+	if _, ok := fontSizeKeyword(val, containValidateFontSize); ok {
 		return true
 	}
 
-	if _, parsed := clampLength(val, 16, 0); parsed {
+	if _, parsed := clampLength(val, containValidateFontSize, 0); parsed {
 		return true
 	}
 
@@ -127,7 +129,7 @@ func validFontSizeValue(val string) bool {
 func validFontShorthandGate(val string) bool {
 	for _, page := range strings.Fields(val) {
 		switch page {
-		case "italic", "oblique", "bold", contentNormal:
+		case cssFontStyleItalic, cssFontStyleOblique, "bold", contentNormal:
 			continue
 		}
 
@@ -185,7 +187,7 @@ func validFontSynthesisShorthandGate(val string) bool {
 
 	for _, tok := range tokens {
 		switch tok {
-		case "weight", "style", fontVariantCapsSmall, "position":
+		case "weight", "style", fontVariantCapsSmall, propPosition:
 		default:
 			return false
 		}

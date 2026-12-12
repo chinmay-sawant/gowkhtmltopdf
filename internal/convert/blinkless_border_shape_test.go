@@ -27,7 +27,7 @@ func bwShapeClose(got, want float64) bool { return math.Abs(got-want) <= 0.01 }
 func bwShapeEndpoints(ops *pdf.PageOps) [][2]float64 {
 	pageTop := ops.MediaBoxes[0][3]
 
-	var points [][2]float64
+	points := make([][2]float64, 0, 2*len(ops.Strokes))
 
 	for _, seg := range ops.Strokes {
 		points = append(points,
@@ -79,7 +79,20 @@ func TestPrintBorderShapeEllipsePaintsOutline(t *testing.T) {
 		t.Error("ellipse paint equals the rectangular control")
 	}
 
-	points := bwShapeEndpoints(got)
+	bwCheckEllipsePoints(t, bwShapeEndpoints(got))
+
+	if len(got.Fills) != 1 || !bwShapeClose(got.Fills[0].W, 120) || !bwShapeClose(got.Fills[0].H, 60) {
+		t.Errorf("ellipse fill = %v, want one fill spanning the 120x60 box (ellipse extents touch every edge)", got.Fills)
+	}
+
+	bwCheckEllipseInvalidShapes(t, base, control)
+	bwCheckEllipseNonUniform(t, base)
+}
+
+// bwCheckEllipsePoints pins ellipse vertices: corners absent,
+// edge midpoints present.
+func bwCheckEllipsePoints(t *testing.T, points [][2]float64) {
+	t.Helper()
 
 	for _, corner := range [][2]float64{{0, 0}, {120, 0}, {0, 60}, {120, 60}} {
 		if bwShapeNearPoint(points, corner[0], corner[1], 6) {
@@ -92,10 +105,12 @@ func TestPrintBorderShapeEllipsePaintsOutline(t *testing.T) {
 			t.Errorf("ellipse stroke has no vertex at edge midpoint %v", mid)
 		}
 	}
+}
 
-	if len(got.Fills) != 1 || !bwShapeClose(got.Fills[0].W, 120) || !bwShapeClose(got.Fills[0].H, 60) {
-		t.Errorf("ellipse fill = %v, want one fill spanning the 120x60 box (ellipse extents touch every edge)", got.Fills)
-	}
+// bwCheckEllipseInvalidShapes pins invalid border-shape values to
+// the rectangular control paint.
+func bwCheckEllipseInvalidShapes(t *testing.T, base string, control *pdf.PageOps) {
+	t.Helper()
 
 	for _, decl := range []string{
 		"border-shape:none;",
@@ -111,10 +126,16 @@ func TestPrintBorderShapeEllipsePaintsOutline(t *testing.T) {
 				decl, kept.Strokes, kept.Fills, control.Strokes, control.Fills)
 		}
 	}
+}
+
+// bwCheckEllipseNonUniform pins non-uniform border widths keeping
+// the rectangular sides under border-shape.
+func bwCheckEllipseNonUniform(t *testing.T, base string) {
+	t.Helper()
 
 	// Non-uniform border widths keep the rectangular sides: the stroke
 	// replacement requires one uniform border.
-	const wideBase = base + "border-top-width:9pt;"
+	wideBase := base + "border-top-width:9pt;"
 
 	wideControl := printBoxOps(t, wideBase+"}", "<div></div>", true)
 	wideGot := printBoxOps(t, wideBase+"border-shape:ellipse(50% 50%);}", "<div></div>", true)
@@ -122,6 +143,47 @@ func TestPrintBorderShapeEllipsePaintsOutline(t *testing.T) {
 	if !slices.Equal(wideGot.Strokes, wideControl.Strokes) {
 		t.Errorf("non-uniform border-shape strokes = %v, want the rectangular sides %v",
 			wideGot.Strokes, wideControl.Strokes)
+	}
+}
+
+// bwCheckBoundaryRunEndpoints pins every boundary run endpoint
+// inside the 50x20 child box at the origin.
+func bwCheckBoundaryRunEndpoints(t *testing.T, runs []pdf.StrokeSegment, pageTop float64) {
+	t.Helper()
+
+	for _, seg := range runs {
+		for _, end := range [][2]float64{
+			{seg.X1, pageTop - seg.Y1},
+			{seg.X2, pageTop - seg.Y2},
+		} {
+			if end[0] < -1 || end[0] > 51 || end[1] < -1 || end[1] > 21 {
+				t.Errorf("boundary run endpoint %v leaves the 50x20 child box at the origin", end)
+			}
+		}
+	}
+}
+
+// bwCheckBoundaryControlSides pins the rectangular control sides
+// still painting under the boundary runs.
+func bwCheckBoundaryControlSides(t *testing.T, control, got *pdf.PageOps) {
+	t.Helper()
+
+	// The ordinary rectangular border still paints under the runs: the
+	// axis-aligned child sides from the control are all still present.
+	for _, seg := range control.Strokes {
+		found := false
+
+		for _, cand := range got.Strokes {
+			if cand == seg {
+				found = true
+
+				break
+			}
+		}
+
+		if !found {
+			t.Errorf("parent run replaced control side %v", seg)
+		}
 	}
 }
 
@@ -151,6 +213,7 @@ func TestPrintBorderBoundaryParentPaintsCurve(t *testing.T) {
 
 	const rules = "section{box-sizing:border-box;width:150pt;height:60pt;border-radius:50%;background:#eeeeee}" +
 		"div{box-sizing:border-box;width:50pt;height:20pt;border:4pt solid #ff0000;"
+
 	const body = "<section><div></div></section>"
 
 	control := printBoxOps(t, rules+"}", body, true)
@@ -166,38 +229,11 @@ func TestPrintBorderBoundaryParentPaintsCurve(t *testing.T) {
 		t.Fatal("border-boundary:parent in the parent corner painted no curve run")
 	}
 
-	t.Logf("boundary diagonal run segments=%d control strokes=%d total strokes=%d", len(runs), len(control.Strokes), len(got.Strokes))
+	t.Logf("boundary diagonal run segments=%d control strokes=%d total strokes=%d", len(runs), len(control.Strokes),
+		len(got.Strokes))
 
-	pageTop := got.MediaBoxes[0][3]
-
-	for _, seg := range runs {
-		for _, end := range [][2]float64{
-			{seg.X1, pageTop - seg.Y1},
-			{seg.X2, pageTop - seg.Y2},
-		} {
-			if end[0] < -1 || end[0] > 51 || end[1] < -1 || end[1] > 21 {
-				t.Errorf("boundary run endpoint %v leaves the 50x20 child box at the origin", end)
-			}
-		}
-	}
-
-	// The ordinary rectangular border still paints under the runs: the
-	// axis-aligned child sides from the control are all still present.
-	for _, seg := range control.Strokes {
-		found := false
-
-		for _, cand := range got.Strokes {
-			if cand == seg {
-				found = true
-
-				break
-			}
-		}
-
-		if !found {
-			t.Errorf("parent run replaced control side %v", seg)
-		}
-	}
+	bwCheckBoundaryRunEndpoints(t, runs, got.MediaBoxes[0][3])
+	bwCheckBoundaryControlSides(t, control, got)
 
 	for _, decl := range []string{
 		"border-boundary:none;",
@@ -223,9 +259,9 @@ func TestPrintBorderBoundaryParentPaintsCurve(t *testing.T) {
 		"div{box-sizing:border-box;width:30pt;height:10pt;margin-left:60pt;margin-top:25pt;" +
 		"border:4pt solid #ff0000;border-boundary:parent;}"
 
-	clear := printBoxOps(t, clearRules, body, true)
+	clearOps := printBoxOps(t, clearRules, body, true)
 
-	if diagonals := bwBoundaryDiagonal(clear); len(diagonals) != 0 {
+	if diagonals := bwBoundaryDiagonal(clearOps); len(diagonals) != 0 {
 		t.Errorf("clear child boundary runs = %v, want none", diagonals)
 	}
 }

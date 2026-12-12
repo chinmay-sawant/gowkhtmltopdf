@@ -116,6 +116,7 @@ func TestPageSelectorLeftoverDoesNotApply(t *testing.T) {
 	sheet, err := css.Parse(`@page { margin: 10mm }
 @page chapter:first { margin: 40mm }
 @page chapter, cover { margin: 50mm }`)
+
 	if err != nil {
 		t.Fatalf("css.Parse: %v", err)
 	}

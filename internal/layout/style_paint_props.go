@@ -8,7 +8,7 @@ import (
 
 const (
 	currentColorKeyword = "currentcolor"
-	propContent         = "content"
+	propContent         = fieldSizingContent
 )
 
 func isCurrentColor(value string) bool {
@@ -73,7 +73,7 @@ func applySVGPresentationProps(style *ResolvedStyle, prop, value string, fsize f
 			style.FillOpacity = opacity
 			style.FillOpacitySet = true
 		}
-	case "stroke":
+	case strokeProperty:
 		if color, parsed := parseUsedColor(value, style.Color); parsed {
 			style.Stroke = color
 			style.StrokeSet = true
@@ -84,17 +84,17 @@ func applySVGPresentationProps(style *ResolvedStyle, prop, value string, fsize f
 			style.StrokeWidth = width
 			style.StrokeWidthSet = true
 		}
-	case "stroke-opacity":
+	case strokeOpacityProperty:
 		if opacity, parsed := parseOpacityValue(value); parsed {
 			style.StrokeOpacity = opacity
 		}
 	case "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin",
-		"stroke-miterlimit", "fill-rule", "clip-rule", "color-interpolation",
-		"color-interpolation-filters", "shape-rendering", "text-anchor",
-		"dominant-baseline", "alignment-baseline", "clip-path", "clip",
+		"stroke-miterlimit", fillRuleProperty, clipRuleProp, colorInterpolationProperty,
+		colorInterpolationFiltersProperty, shapeRenderingProperty, textAnchorProperty,
+		dominantBaselineProperty, alignmentBaselineProperty, "clip-path", overflowClip,
 		"overflow-clip-margin", "scroll-margin", "scroll-margin-top", "scroll-margin-right",
-		"scroll-margin-bottom", "scroll-margin-left", "ruby-align", "ruby-position",
-		"ruby-merge", "ruby-overhang":
+		"scroll-margin-bottom", "scroll-margin-left", rubyAlignProp, rubyPositionProp,
+		rubyMergeProp, rubyOverhangProp:
 		return applyLeftoversProps(style, prop, value, fsize)
 	default:
 		return false
@@ -338,6 +338,7 @@ func applyCornerRadiusPercent(style *ResolvedStyle, destX, destY *float64, token
 	return true
 }
 
+//nolint:cyclop // applyBackgroundShorthand keeps its decision branches together
 func applyBackgroundShorthand(style *ResolvedStyle, value string) {
 	applyBackgroundImageValue(style, value)
 
@@ -345,6 +346,7 @@ func applyBackgroundShorthand(style *ResolvedStyle, value string) {
 		style.BGColor = [4]float64{float64(r) / 255, float64(g) / 255, float64(b) / 255, a}
 	}
 
+	//nolint:nestif // the nested guard belongs with the block it protects
 	if parsed, ok := ParseBackgroundShorthand(value); ok && len(parsed.Layers) == 1 {
 		layer := parsed.Layers[0]
 

@@ -58,6 +58,7 @@ func renderInlineSVGMask(t *testing.T, decl, maskAttrs, content string) []byte {
 	raw, ops := maskLayerRender(t, maskLayerBase+"div.m{"+decl+"}", body)
 
 	foundFill := false
+
 	for _, fill := range ops.Fills {
 		if fill.Color == [3]float64{1, 0, 0} && fill.W == 96 && fill.H == 48 {
 			foundFill = true
@@ -137,9 +138,11 @@ func TestBlinklessSVGMaskElementModes(t *testing.T) {
 			"mask-image:url(#m);mask-type:alpha" + svgMaskTileDecl, `mask-type="luminance"`, svgMaskHalvesWhiteBlack, 1, 1},
 		// Explicit mask-mode beats both CSS mask-type and element.
 		{"mask-mode luminance over css alpha and element alpha",
-			"mask-image:url(#m);mask-type:alpha;mask-mode:luminance" + svgMaskTileDecl, `mask-type="alpha"`, svgMaskHalvesWhiteBlack, 1, 0},
+			"mask-image:url(#m);mask-type:alpha;mask-mode:luminance" + svgMaskTileDecl, `mask-type="alpha"`,
+			svgMaskHalvesWhiteBlack, 1, 0},
 		{"mask-mode alpha over css luminance and element luminance",
-			"mask-image:url(#m);mask-type:luminance;mask-mode:alpha" + svgMaskTileDecl, `mask-type="luminance"`, svgMaskHalvesWhiteBlack, 1, 1},
+			"mask-image:url(#m);mask-type:luminance;mask-mode:alpha" + svgMaskTileDecl, `mask-type="luminance"`,
+			svgMaskHalvesWhiteBlack, 1, 1},
 		// Opaque red discriminates the sampling mode itself.
 		{"element alpha on opaque red",
 			"mask-image:url(#m)" + svgMaskTileDecl, `mask-type="alpha"`, svgMaskSolidRed, 1, 1},
@@ -156,17 +159,18 @@ func TestBlinklessSVGMaskElementModes(t *testing.T) {
 		{"element style alpha over attribute luminance on opaque red",
 			"mask-image:url(#m)" + svgMaskTileDecl, `mask-type="luminance" style="mask-type:alpha"`, svgMaskSolidRed, 1, 1},
 		{"element style luminance over attribute alpha on opaque red",
-			"mask-image:url(#m)" + svgMaskTileDecl, `mask-type="alpha" style="mask-type:luminance"`, svgMaskSolidRed, 0.2126, 0.2126},
+			"mask-image:url(#m)" + svgMaskTileDecl, `mask-type="alpha" style="mask-type:luminance"`, svgMaskSolidRed, 0.2126,
+			0.2126},
 		// maskContentUnits objectBoundingBox: content authored in
 		// the unit box, element default luminance.
 		{"maskContentUnits objectBoundingBox unit halves",
 			"mask-image:url(#m)" + svgMaskTileDecl, `maskContentUnits="objectBoundingBox"`, svgMaskHalvesUnit, 1, 0},
 	}
 
-	// Subtests stay sequential: the renders are cheap, and one at a
-	// time keeps the sampled assertions deterministic.
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			assertInlineSVGMaskSamples(t, tc.decl, tc.maskAttrs, tc.content, tc.wantLeft, tc.wantRight)
 		})
 	}
@@ -197,6 +201,7 @@ func TestBlinklessSVGMaskElementExternalDataURI(t *testing.T) {
 
 	external := `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48" viewBox="0 0 96 48">` +
 		`<defs><mask id="m">` + svgMaskHalvesWhiteBlack + `</mask></defs></svg>`
+
 	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(external))
 
 	decl := "mask-image:url(" + uri + "#m)" + svgMaskTileDecl
@@ -216,6 +221,31 @@ func TestBlinklessSVGMaskElementExternalDataURI(t *testing.T) {
 	}
 }
 
+// svgMaskAlphaAt samples the alpha byte of a decoded PNG at (x, y).
+func svgMaskAlphaAt(t *testing.T, pngBytes []byte, x, y int) uint32 {
+	t.Helper()
+
+	img, err := png.Decode(bytes.NewReader(pngBytes))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rCh, gCh, bCh, aCh := img.At(x, y).RGBA()
+
+	_ = [3]uint32{rCh, gCh, bCh}
+
+	return aCh >> 8
+}
+
+// svgMaskCheckSample pins the red sample at (2, 24) inside [lo, hi].
+func svgMaskCheckSample(t *testing.T, pngBytes []byte, label, want string, lo, hi uint32) {
+	t.Helper()
+
+	if got := svgMaskAlphaAt(t, pngBytes, 2, 24); got < lo || got > hi {
+		t.Errorf("%s red sample = %d, want %s", label, got, want)
+	}
+}
+
 // TestSVGMaskRasterizeDirectModes checks the local RasterizeMask
 // port directly: sampled alpha bytes for opaque red under alpha
 // (255) and luminance (54, 0.2126*255), match-source resolution
@@ -226,19 +256,6 @@ func TestSVGMaskRasterizeDirectModes(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48" viewBox="0 0 96 48">` +
 		`<defs><mask id="m" mask-type="luminance">` + svgMaskSolidRed + `</mask></defs></svg>`)
 
-	alphaAt := func(t *testing.T, pngBytes []byte, x, y int) uint8 {
-		t.Helper()
-
-		img, err := png.Decode(bytes.NewReader(pngBytes))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		_, _, _, a := img.At(x, y).RGBA()
-
-		return uint8(a >> 8)
-	}
-
 	pngBytes, w, h, err := svg.RasterizeMask(source, "m", 96, 48, "alpha")
 	if err != nil {
 		t.Fatal(err)
@@ -248,27 +265,21 @@ func TestSVGMaskRasterizeDirectModes(t *testing.T) {
 		t.Fatalf("alpha mode logical size = %dx%d, want 96x48", w, h)
 	}
 
-	if got := alphaAt(t, pngBytes, 2, 24); got != 255 {
-		t.Errorf("alpha mode red sample = %d, want 255", got)
-	}
+	svgMaskCheckSample(t, pngBytes, "alpha mode", "255", 255, 255)
 
 	pngBytes, _, _, err = svg.RasterizeMask(source, "m", 96, 48, "match-source")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if got := alphaAt(t, pngBytes, 2, 24); got < 53 || got > 55 {
-		t.Errorf("match-source (element luminance) red sample = %d, want about 54", got)
-	}
+	svgMaskCheckSample(t, pngBytes, "match-source (element luminance)", "about 54", 53, 55)
 
 	pngBytes, _, _, err = svg.RasterizeMask(source, "m", 96, 48, "luminance")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if got := alphaAt(t, pngBytes, 2, 24); got < 53 || got > 55 {
-		t.Errorf("luminance mode red sample = %d, want about 54", got)
-	}
+	svgMaskCheckSample(t, pngBytes, "luminance mode", "about 54", 53, 55)
 
 	if _, _, _, err := svg.RasterizeMask(source, "nope", 96, 48, "alpha"); !errors.Is(err, svg.ErrMaskNotFound) {
 		t.Errorf("missing id error = %v, want ErrMaskNotFound", err)

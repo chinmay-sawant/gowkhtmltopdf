@@ -18,6 +18,7 @@ func TestImportStylesheet(t *testing.T) {
 
 	htmlDoc := `<html><head><link rel="stylesheet" href="a.css"></head>` +
 		`<body><p class="from-a from-b">x</p></body></html>`
+
 	cmd, dir := newCommand(t, htmlDoc, filepath.Join(t.TempDir(), "out.pdf"))
 	writeImportCSS(t, dir, "a.css", `@import url("b.css");
 .from-a { color: #ff0000 }`)

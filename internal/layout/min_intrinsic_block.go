@@ -39,6 +39,14 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 )
 
+const (
+	preserveBreaksKeyword = "preserve-breaks"
+)
+
+const (
+	breakSpacesKeyword = "break-spaces"
+)
+
 // minIntrinsicCompressedBlock reports whether style
 // min-intrinsic-sizing compresses this box block-axis (physical
 // height, horizontal writing mode) min-content contribution:
@@ -49,6 +57,8 @@ import (
 // explicit content-based heights, and vertical writing modes never
 // compress. Percentage heights sit in the percent fields, so they
 // never satisfy the absolute extrinsic check.
+//
+//nolint:cyclop // minIntrinsicCompressedBlock keeps its decision branches together
 func minIntrinsicCompressedBlock(style ResolvedStyle) bool {
 	if style.Display == cssDisplayInline {
 		return false
@@ -63,17 +73,17 @@ func minIntrinsicCompressedBlock(style ResolvedStyle) bool {
 	}
 
 	text := draftPropValue(&style, draftMinIntrinsicSizingKey)
-	if text == "" || text == "legacy" {
+	if text == "" || text == legacyDraftKeyword {
 		return false
 	}
 
 	for _, token := range strings.Fields(text) {
 		switch token {
-		case "zero-if-scroll":
+		case zeroIfScrollValue:
 			if flexAutoMinSizeIsZero(style.OverflowY) {
 				return true
 			}
-		case "zero-if-extrinsic":
+		case zeroIfExtrinsicValue:
 			if style.Height >= 0 || style.MaxHeight >= 0 {
 				return true
 			}
@@ -246,6 +256,8 @@ func (e *engine) blockAxisHeightAdjusted(style ResolvedStyle, height float64) fl
 // ancestor this walk may sum children through: horizontal writing,
 // block-level display, no percentage heights, floats, out-of-flow
 // positioning, multicol, or size containment.
+//
+//nolint:cyclop // isBlockAxisSpineStyle keeps its decision branches together
 func isBlockAxisSpineStyle(style ResolvedStyle) bool {
 	if isVerticalWritingMode(style.WritingMode) {
 		return false
@@ -299,6 +311,8 @@ func isBlockAxisBlockChild(node *html.Node, style ResolvedStyle) bool {
 // segment). Vertical margins on a block child bail out, because
 // margin collapsing between blocks is flow state this sum cannot
 // restate.
+//
+//nolint:cyclop // blockSpineChildrenHeight keeps its decision branches together
 func (e *engine) blockSpineChildrenHeight(node *html.Node, style ResolvedStyle) (float64, bool) {
 	contentH := 0.0
 	kids := node.Children
@@ -306,6 +320,7 @@ func (e *engine) blockSpineChildrenHeight(node *html.Node, style ResolvedStyle) 
 	for idx := 0; idx < len(kids); {
 		kid := kids[idx]
 
+		//nolint:nestif // the nested guard belongs with the block it protects
 		if kid.Type == html.ElementNode {
 			childStyle := e.stylePtr(kid)
 			if childStyle.Display == cssDisplayNone {
@@ -363,7 +378,11 @@ type blockAxisRunItem struct {
 // tallest line height in it, raised to the parent strut; empty
 // segments between breaks take the parent line height. It returns
 // the index just past the run.
-func (e *engine) blockAxisInlineRunHeight(kids []*html.Node, start int, parentStyle ResolvedStyle) (float64, int, bool) {
+//
+//nolint:cyclop,funlen // blockAxisInlineRunHeight keeps its decision branches together
+func (e *engine) blockAxisInlineRunHeight(
+	kids []*html.Node, start int, parentStyle ResolvedStyle,
+) (float64, int, bool) {
 	segments := [][]blockAxisRunItem{{}}
 	endedWithBreak := false
 
@@ -465,6 +484,7 @@ func (e *engine) blockAxisSegmentLineHeight(segment []blockAxisRunItem) (float64
 	return lineH, ink, true
 }
 
+//nolint:cyclop // blockAxisInlineItemMeasure keeps its decision branches together
 func (e *engine) blockAxisInlineItemMeasure(node *html.Node, style ResolvedStyle) (float64, bool, bool) {
 	switch node.Type {
 	case html.TextNode:
@@ -487,7 +507,7 @@ func (e *engine) blockAxisInlineItemMeasure(node *html.Node, style ResolvedStyle
 		}
 
 		switch node.Name {
-		case cssTagImg, cssTagSVG, "video", "canvas", "input", "iframe":
+		case cssTagImg, cssTagSVG, "video", "canvas", "input", iframeElementName:
 			return 0, false, false
 		}
 
@@ -519,6 +539,8 @@ func (e *engine) blockAxisInlineItemMeasure(node *html.Node, style ResolvedStyle
 		}
 
 		return lineH, ink, true
+	case html.NodeUnknown, html.CommentNode, html.DoctypeNode:
+		return 0, false, true
 	default:
 		return 0, false, true
 	}
@@ -531,7 +553,7 @@ func blockAxisPreservesBreaks(style ResolvedStyle) bool {
 	}
 
 	switch style.WhiteSpaceCollapse {
-	case "preserve-breaks", "break-spaces":
+	case preserveBreaksKeyword, breakSpacesKeyword:
 		return true
 	default:
 		return false

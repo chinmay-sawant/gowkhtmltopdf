@@ -45,7 +45,7 @@ import "strings"
 func siStrokeOriginBox(origin string, bounds TileRect, strokeWidth float64) TileRect {
 	switch strings.ToLower(strings.TrimSpace(origin)) {
 	case "stroke-box", "border-box":
-		half := strokeWidth / 2
+		half := strokeWidth / strokeAlignDouble
 
 		return TileRect{X0: bounds.X0 - half, Y0: bounds.Y0 - half, X1: bounds.X1 + half, Y1: bounds.Y1 + half}
 	default:
@@ -56,7 +56,7 @@ func siStrokeOriginBox(origin string, bounds TileRect, strokeWidth float64) Tile
 // siStrokeCoverBox is the area stroke tiles must reach: the stroke
 // box at double width (upstream paint_ext_emit.go:268).
 func siStrokeCoverBox(bounds TileRect, strokeWidth float64) TileRect {
-	return siStrokeOriginBox("stroke-box", bounds, strokeWidth*2)
+	return siStrokeOriginBox("stroke-box", bounds, strokeWidth*strokeAlignDouble)
 }
 
 // siStrokeOriginPosition reads the first comma layer of
@@ -64,7 +64,7 @@ func siStrokeCoverBox(bounds TileRect, strokeWidth float64) TileRect {
 // (style declaration first, then attribute), lower-cased. Upstream
 // paintExtReadTile (paint_ext_tile.go:36-46) reads the same first
 // layer.
-func siStrokeOriginPosition(attrs []emulateAttr) (origin, position string) {
+func siStrokeOriginPosition(attrs []emulateAttr) (string, string) {
 	first := func(name string) string {
 		value, _, _ := strings.Cut(strokeAlignRaw(attrs, name), ",")
 

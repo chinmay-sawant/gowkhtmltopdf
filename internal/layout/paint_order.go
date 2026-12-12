@@ -39,6 +39,7 @@ func paintOrderSubset(ops []Op, idxs []int) []int {
 // subsets order by the same nesting as the whole display list.
 func sortPaintIndices(ops []Op, idxs []int) {
 	order := buildStackOrder(ops)
+
 	sort.SliceStable(idxs, func(i, j int) bool {
 		return paintOrderBefore(order, ops, idxs[i], idxs[j])
 	})

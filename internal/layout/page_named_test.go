@@ -19,7 +19,7 @@ func TestPageNameInherits(t *testing.T) {
 		.own { page: cover }
 	`)}, "print", testViewport, 800)
 
-	inner := styleByClass(t, styles, "inner")
+	inner := styleByClass(t, styles, svgLineJoinInnerKeyword)
 	if inner.PageName != chapterPageName {
 		t.Fatalf("inner PageName = %q, want chapter (used-value inherit)", inner.PageName)
 	}

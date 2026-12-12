@@ -109,9 +109,11 @@ func spanWords(words []string) string {
 	return b.String()
 }
 
-var justifyWords = []string{
-	"alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf",
-	"hotel", "india", "juliet", "kilo", "lorem", "ipsum",
+func justifyWordList() []string {
+	return []string{
+		"alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf",
+		"hotel", "india", "juliet", "kilo", "lorem", "ipsum",
+	}
 }
 
 // 98.5.2 letter-spacing. Consumer: measureTextFace adds LetterSpacing once
@@ -120,6 +122,7 @@ func TestPrintTextSpacingLetterSpacing(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>hello" + probeSpan + "</p>"
+
 	const base = "p{margin:0;font-size:12pt;white-space:nowrap}" + probeRules
 
 	plain := probeX(t, base, body)
@@ -131,7 +134,9 @@ func TestPrintTextSpacingLetterSpacing(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := probeX(t, base+"p{letter-spacing:3pt;letter-spacing:bogus}", body)
+
 		if !nearX(bogus, wide, 0.1) {
 			t.Errorf("letter-spacing bogus X=%v, want wide %v", bogus, wide)
 		}
@@ -144,6 +149,7 @@ func TestPrintTextSpacingWordSpacing(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>hello world" + probeSpan + "</p>"
+
 	const base = "p{margin:0;font-size:12pt;white-space:nowrap}" + probeRules
 
 	plain := probeX(t, base, body)
@@ -159,7 +165,9 @@ func TestPrintTextSpacingWordSpacing(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := probeX(t, base+"p{word-spacing:4pt;word-spacing:bogus}", body)
+
 		if !nearX(bogus, wide, 0.1) {
 			t.Errorf("word-spacing bogus X=%v, want wide %v", bogus, wide)
 		}
@@ -174,6 +182,7 @@ func TestPrintTextSpacingTabSize(t *testing.T) {
 	const base = "pre{margin:0;font-size:12pt;white-space:pre}" + probeRules
 
 	t.Run("tab advances by tab-size", func(t *testing.T) {
+		t.Parallel()
 		spaceW := probeX(t, base, "<pre>a b"+probeSpan+"</pre>") -
 			probeX(t, base, "<pre>ab"+probeSpan+"</pre>")
 
@@ -191,6 +200,7 @@ func TestPrintTextSpacingTabSize(t *testing.T) {
 	})
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		want := probeX(t, base+"pre{tab-size:2}", "<pre>a\tb"+probeSpan+"</pre>")
 		bogus := probeX(t, base+"pre{tab-size:2;tab-size:bogus}", "<pre>a\tb"+probeSpan+"</pre>")
 
@@ -207,6 +217,7 @@ func TestPrintTextSpacingTextAlign(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>hello</p>"
+
 	const base = "p{margin:0;width:200pt;font-size:12pt}"
 
 	left := firstLineX(t, spacingOps(t, base+"p{text-align:left}", body))
@@ -218,7 +229,9 @@ func TestPrintTextSpacingTextAlign(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := firstLineX(t, spacingOps(t, base+"p{text-align:center;text-align:bogus}", body))
+
 		if !nearX(bogus, center, 0.1) {
 			t.Errorf("text-align bogus X=%v, want center %v", bogus, center)
 		}
@@ -227,7 +240,8 @@ func TestPrintTextSpacingTextAlign(t *testing.T) {
 	// Justify stretches a wrapped (non-last) first line: each word after the
 	// first sits further right than in the left-aligned twin at width 220pt.
 	const jbase = "p{margin:0;width:220pt;font-size:12pt}"
-	jbody := "<p>" + spanWords(justifyWords) + "</p>"
+
+	jbody := "<p>" + spanWords(justifyWordList()) + "</p>"
 
 	leftLine := lineRuns(spacingOps(t, jbase+"p{text-align:left}", jbody))[0]
 	justLine := lineRuns(spacingOps(t, jbase+"p{text-align:justify}", jbody))[0]
@@ -251,6 +265,7 @@ func TestPrintTextSpacingTextAlignAll(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>hello</p>"
+
 	const base = "p{margin:0;width:200pt;font-size:12pt}"
 
 	center := firstLineX(t, spacingOps(t, base+"p{text-align:center}", body))
@@ -261,7 +276,9 @@ func TestPrintTextSpacingTextAlignAll(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := firstLineX(t, spacingOps(t, base+"p{text-align-all:center;text-align-all:bogus}", body))
+
 		if !nearX(bogus, all, 0.1) {
 			t.Errorf("text-align-all bogus X=%v, want %v", bogus, all)
 		}
@@ -274,7 +291,9 @@ func TestPrintTextSpacingTextAlignLast(t *testing.T) {
 	t.Parallel()
 
 	const prose = "The quick brown fox jumps over the lazy dog"
+
 	const body = "<p>" + prose + "</p>"
+
 	const base = "p{margin:0;width:112.5pt;font-size:12pt;text-align:left}"
 
 	control := lineRuns(spacingOps(t, base, body))
@@ -296,6 +315,7 @@ func TestPrintTextSpacingTextAlignLast(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := lineRuns(spacingOps(t, base+"p{text-align-last:center;text-align-last:bogus}", body))
 
 		if len(bogus) != len(changed) || !nearX(bogus[len(bogus)-1][0].X, lastCh, 0.1) {
@@ -311,6 +331,7 @@ func TestPrintTextSpacingTextAutospace(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>漢A" + probeSpan + "</p>"
+
 	const base = "p{margin:0;font-size:16pt;white-space:nowrap}" + probeRules
 
 	plain := probeX(t, base+"p{text-autospace:no-autospace}", body)
@@ -321,7 +342,9 @@ func TestPrintTextSpacingTextAutospace(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := probeX(t, base+"p{text-autospace:ideograph-alpha;text-autospace:bogus}", body)
+
 		if !nearX(bogus, spaced, 0.1) {
 			t.Errorf("text-autospace bogus X=%v, want spaced %v", bogus, spaced)
 		}
@@ -339,6 +362,7 @@ func TestPrintTextSpacingTextGroupAlign(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>Hi</p>"
+
 	const base = "p{margin:0;width:200pt;font-size:12pt}"
 
 	center := firstLineX(t, spacingOps(t, base+"p{text-align:center}", body))
@@ -361,7 +385,9 @@ func TestPrintTextSpacingTextGroupAlign(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := firstLineX(t, spacingOps(t, base+"p{text-group-align:center;text-group-align:bogus}", body))
+
 		if !nearX(bogus, groupC, 0.1) {
 			t.Errorf("text-group-align bogus X=%v, want %v", bogus, groupC)
 		}
@@ -374,6 +400,7 @@ func TestPrintTextSpacingTextIndent(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>hello<br>world</p>"
+
 	const base = "p{margin:0;font-size:12pt}"
 
 	control := lineRuns(spacingOps(t, base, body))
@@ -392,18 +419,68 @@ func TestPrintTextSpacingTextIndent(t *testing.T) {
 	}
 
 	t.Run("second line back to edge", func(t *testing.T) {
+		t.Parallel()
+
 		if !nearX(indented[1][0].X, 0, 0.1) {
 			t.Errorf("second line X=%v, want 0 (indent is first-line only)", indented[1][0].X)
 		}
 	})
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := lineRuns(spacingOps(t, base+"p{text-indent:24pt;text-indent:bogus}", body))
 
 		if len(bogus) != 2 || !nearX(bogus[0][0].X, 24, 0.1) {
 			t.Errorf("text-indent bogus clobbered winner: lines=%v", bogus)
 		}
 	})
+}
+
+func spacingCheckTrailingTrim(t *testing.T) {
+	t.Helper()
+
+	// textSpacingTrimTrailing (inline_text_spacing.go) hangs a
+	// trailing fullwidth closing mark by half its advance. On a
+	// right-aligned line the mark's origin moves right by that
+	// half advance: trim-both trims the end, trim-start does not.
+	const trailBase = "p{margin:0;width:120pt;font-size:16pt;text-align:right}"
+
+	const trailBody = `<p>hello<span style="color:red">」</span></p>`
+
+	closeX := func(rules string) float64 {
+		t.Helper()
+
+		// The fullwidth mark may not extract back to U+300D, so
+		// take the last run of the line (the red span) by place.
+		lines := lineRuns(spacingOps(t, rules, trailBody))
+		if len(lines) != 1 || len(lines[0]) == 0 {
+			t.Fatalf("want one line with runs for %q, got %v", rules, lines)
+		}
+
+		return lines[0][len(lines[0])-1].X
+	}
+
+	control := closeX(trailBase + "p{text-spacing-trim:space-all}")
+	trimmed := closeX(trailBase + "p{text-spacing-trim:trim-both}")
+	startOnly := closeX(trailBase + "p{text-spacing-trim:trim-start}")
+
+	adv := 120 - control
+	if adv <= 1 {
+		t.Fatalf("control closing mark X=%v, want a fullwidth advance inside 120pt", control)
+	}
+
+	if delta := trimmed - control; !nearX(delta, adv/2, 1.5) {
+		t.Errorf("trim-both trailing delta = %v, want half advance %v", delta, adv/2)
+	}
+
+	if !nearX(startOnly, control, 0.1) {
+		t.Errorf("trim-start should not trim the end: X=%v, want control %v", startOnly, control)
+	}
+
+	bogus := closeX(trailBase + "p{text-spacing-trim:trim-both;text-spacing-trim:bogus}")
+	if !nearX(bogus, trimmed, 0.1) {
+		t.Errorf("text-spacing-trim bogus X=%v, want trim-both %v", bogus, trimmed)
+	}
 }
 
 // 98.5.12 text-spacing-trim. Consumer: textSpacingTrimLeading
@@ -413,6 +490,7 @@ func TestPrintTextSpacingTextSpacingTrim(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>「hello</p>"
+
 	const base = "p{margin:0;font-size:16pt}"
 
 	plain := firstLineX(t, spacingOps(t, base+"p{text-spacing-trim:space-all}", body))
@@ -428,54 +506,18 @@ func TestPrintTextSpacingTextSpacingTrim(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := firstLineX(t, spacingOps(t, base+"p{text-spacing-trim:trim-start;text-spacing-trim:bogus}", body))
+
 		if !nearX(bogus, trim, 0.1) {
 			t.Errorf("text-spacing-trim bogus X=%v, want trim-start %v", bogus, trim)
 		}
 	})
 
 	t.Run("trailing trim", func(t *testing.T) {
-		// textSpacingTrimTrailing (inline_text_spacing.go) hangs a
-		// trailing fullwidth closing mark by half its advance. On a
-		// right-aligned line the mark's origin moves right by that
-		// half advance: trim-both trims the end, trim-start does not.
-		const trailBase = "p{margin:0;width:120pt;font-size:16pt;text-align:right}"
-		const trailBody = `<p>hello<span style="color:red">」</span></p>`
+		t.Parallel()
 
-		closeX := func(rules string) float64 {
-			t.Helper()
-
-			// The fullwidth mark may not extract back to U+300D, so
-			// take the last run of the line (the red span) by place.
-			lines := lineRuns(spacingOps(t, rules, trailBody))
-			if len(lines) != 1 || len(lines[0]) == 0 {
-				t.Fatalf("want one line with runs for %q, got %v", rules, lines)
-			}
-
-			return lines[0][len(lines[0])-1].X
-		}
-
-		control := closeX(trailBase + "p{text-spacing-trim:space-all}")
-		trimmed := closeX(trailBase + "p{text-spacing-trim:trim-both}")
-		startOnly := closeX(trailBase + "p{text-spacing-trim:trim-start}")
-
-		adv := 120 - control
-		if adv <= 1 {
-			t.Fatalf("control closing mark X=%v, want a fullwidth advance inside 120pt", control)
-		}
-
-		if delta := trimmed - control; !nearX(delta, adv/2, 1.5) {
-			t.Errorf("trim-both trailing delta = %v, want half advance %v", delta, adv/2)
-		}
-
-		if !nearX(startOnly, control, 0.1) {
-			t.Errorf("trim-start should not trim the end: X=%v, want control %v", startOnly, control)
-		}
-
-		bogus := closeX(trailBase + "p{text-spacing-trim:trim-both;text-spacing-trim:bogus}")
-		if !nearX(bogus, trimmed, 0.1) {
-			t.Errorf("text-spacing-trim bogus X=%v, want trim-both %v", bogus, trimmed)
-		}
+		spacingCheckTrailingTrim(t)
 	})
 }
 
@@ -486,6 +528,7 @@ func TestPrintTextSpacingTextSpacing(t *testing.T) {
 	t.Parallel()
 
 	const body = "<p>「hello</p>"
+
 	const base = "p{margin:0;font-size:16pt}"
 
 	viaTrim := firstLineX(t, spacingOps(t, base+"p{text-spacing-trim:trim-start}", body))
@@ -496,11 +539,63 @@ func TestPrintTextSpacingTextSpacing(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := firstLineX(t, spacingOps(t, base+"p{text-spacing:trim-start;text-spacing:bogus}", body))
+
 		if !nearX(bogus, viaShort, 0.1) {
 			t.Errorf("text-spacing bogus X=%v, want trim-start %v", bogus, viaShort)
 		}
 	})
+}
+
+func spacingCheckHangingTrailing(t *testing.T) {
+	t.Helper()
+
+	// hangingPunctuationTrailingWidth (inline_hyphenation.go)
+	// subtracts the trailing mark advance from the aligned
+	// width. On a right-aligned line the closing quote in its
+	// own span then starts where the line used to end.
+	const trailBase = "p{margin:0;width:120pt;font-size:14pt;text-align:right}"
+
+	const trailBody = `<p>Hi<span style="color:red">"</span></p>`
+
+	quoteX := func(rules string) float64 {
+		t.Helper()
+
+		for _, run := range spacingOps(t, rules, trailBody).Texts {
+			if run.Text == `"` {
+				return run.X
+			}
+		}
+
+		t.Fatalf("no quote run for %q", rules)
+
+		return 0
+	}
+
+	control := quoteX(trailBase + "p{hanging-punctuation:none}")
+	adv := 120 - control
+
+	if adv <= 0.5 {
+		t.Fatalf("control quote X=%v, want quote advance inside 120pt", control)
+	}
+
+	for _, kw := range []string{"last", "allow-end", "force-end"} {
+		got := quoteX(trailBase + "p{hanging-punctuation:" + kw + "}")
+		if delta := got - control; !nearX(delta, adv, 0.6) {
+			t.Errorf("hanging-punctuation:%s delta = %v, want quote advance %v", kw, delta, adv)
+		}
+	}
+
+	firstOnly := quoteX(trailBase + "p{hanging-punctuation:first}")
+	if !nearX(firstOnly, control, 0.1) {
+		t.Errorf("hanging-punctuation:first should not hang the end: X=%v, want control %v", firstOnly, control)
+	}
+
+	bogus := quoteX(trailBase + "p{hanging-punctuation:last;hanging-punctuation:bogus}")
+	if delta := bogus - control; !nearX(delta, adv, 0.6) {
+		t.Errorf("hanging-punctuation bogus delta = %v, want last preserved %v", delta, adv)
+	}
 }
 
 // 98.5.1 hanging-punctuation. Consumer: hangingPunctuationFirstWidth for the
@@ -509,6 +604,7 @@ func TestPrintTextSpacingHangingPunctuation(t *testing.T) {
 	t.Parallel()
 
 	const body = `<p>"Hi</p>`
+
 	const base = "p{margin:0;width:120pt;font-size:14pt}"
 
 	plain := firstLineX(t, spacingOps(t, base+"p{hanging-punctuation:none}", body))
@@ -519,57 +615,18 @@ func TestPrintTextSpacingHangingPunctuation(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := firstLineX(t, spacingOps(t, base+"p{hanging-punctuation:first;hanging-punctuation:bogus}", body))
+
 		if !nearX(bogus, hang, 0.1) {
 			t.Errorf("hanging-punctuation bogus X=%v, want first %v", bogus, hang)
 		}
 	})
 
 	t.Run("last and allow-end", func(t *testing.T) {
-		// hangingPunctuationTrailingWidth (inline_hyphenation.go)
-		// subtracts the trailing mark advance from the aligned
-		// width. On a right-aligned line the closing quote in its
-		// own span then starts where the line used to end.
-		const trailBase = "p{margin:0;width:120pt;font-size:14pt;text-align:right}"
-		const trailBody = `<p>Hi<span style="color:red">"</span></p>`
+		t.Parallel()
 
-		quoteX := func(rules string) float64 {
-			t.Helper()
-
-			for _, run := range spacingOps(t, rules, trailBody).Texts {
-				if run.Text == `"` {
-					return run.X
-				}
-			}
-
-			t.Fatalf("no quote run for %q", rules)
-
-			return 0
-		}
-
-		control := quoteX(trailBase + "p{hanging-punctuation:none}")
-		adv := 120 - control
-
-		if adv <= 0.5 {
-			t.Fatalf("control quote X=%v, want quote advance inside 120pt", control)
-		}
-
-		for _, kw := range []string{"last", "allow-end", "force-end"} {
-			got := quoteX(trailBase + "p{hanging-punctuation:" + kw + "}")
-			if delta := got - control; !nearX(delta, adv, 0.6) {
-				t.Errorf("hanging-punctuation:%s delta = %v, want quote advance %v", kw, delta, adv)
-			}
-		}
-
-		firstOnly := quoteX(trailBase + "p{hanging-punctuation:first}")
-		if !nearX(firstOnly, control, 0.1) {
-			t.Errorf("hanging-punctuation:first should not hang the end: X=%v, want control %v", firstOnly, control)
-		}
-
-		bogus := quoteX(trailBase + "p{hanging-punctuation:last;hanging-punctuation:bogus}")
-		if delta := bogus - control; !nearX(delta, adv, 0.6) {
-			t.Errorf("hanging-punctuation bogus delta = %v, want last preserved %v", delta, adv)
-		}
+		spacingCheckHangingTrailing(t)
 	})
 }
 
@@ -610,7 +667,10 @@ func TestPrintTextSpacingTextTransform(t *testing.T) {
 	}
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
-		bogusDoc, err := pdf.ParseSemantic(spacingPDF(t, base+"p{text-transform:uppercase;text-transform:bogus}", "<p>hello</p>"))
+		t.Parallel()
+		bogusDoc, err := pdf.ParseSemantic(
+			spacingPDF(t, base+"p{text-transform:uppercase;text-transform:bogus}", "<p>hello</p>"))
+
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -630,7 +690,7 @@ func TestPrintTextSpacingTextJustify(t *testing.T) {
 
 	const jbase = "p{margin:0;width:220pt;font-size:12pt;text-align:justify}"
 
-	words := spanWords(justifyWords)
+	words := spanWords(justifyWordList())
 	def := lineRuns(spacingOps(t, jbase, "<p>"+words+"</p>"))[0]
 	iw := lineRuns(spacingOps(t, jbase+"p{text-justify:inter-word}", "<p>"+words+"</p>"))[0]
 
@@ -644,6 +704,7 @@ func TestPrintTextSpacingTextJustify(t *testing.T) {
 	}
 
 	t.Run("none disables justification", func(t *testing.T) {
+		t.Parallel()
 		left := lineRuns(spacingOps(t, "p{margin:0;width:220pt;font-size:12pt;text-align:left}", "<p>"+words+"</p>"))[0]
 		none := lineRuns(spacingOps(t, jbase+"p{text-justify:none}", "<p>"+words+"</p>"))[0]
 
@@ -661,6 +722,7 @@ func TestPrintTextSpacingTextJustify(t *testing.T) {
 	})
 
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogusLine := lineRuns(spacingOps(t, jbase+"p{text-justify:inter-word;text-justify:bogus}", "<p>"+words+"</p>"))[0]
 
 		if len(bogusLine) != len(def) || !nearX(bogusLine[2].X, def[2].X, 0.1) {
@@ -669,25 +731,83 @@ func TestPrintTextSpacingTextJustify(t *testing.T) {
 	})
 }
 
-// 98.5.14 word-space-transform. Consumer: transformWordSpaceText in textItem
-// (internal/layout/inline_word_space.go, inline_collect.go) plus collectWbr.
-// Known subset gap: a separator at a text edge against a forced break still
-// expands (upstream wordSpaceKept guard not ported), so this row is Partial.
-func TestPrintTextSpacingWordSpaceTransform(t *testing.T) {
-	t.Parallel()
+func spacingCheckSeparatorBesideBreak(t *testing.T) {
+	t.Helper()
 
-	const base = "p{margin:0;font-size:16pt;white-space:nowrap}" + probeRules
-	const zwspBody = "<p>A\u200bB" + probeSpan + "</p>"
+	// guardWordSpaceItems (inline_text_spacing.go) keeps an edge
+	// separator against a forced break as U+200B instead of
+	// expanding it. Right alignment makes the kept width
+	// observable: the guarded first line starts where the none
+	// twin starts, one space width right of an expanded line.
+	const edgeBase = "p{margin:0;width:120pt;font-size:16pt;white-space:nowrap;text-align:right}"
 
-	joined := func(rules, body string) string {
-		var b strings.Builder
+	const edgeBody = "<p>A\u200b<br>B</p>"
 
-		for _, run := range spacingOps(t, rules, body).Texts {
-			b.WriteString(run.Text)
+	firstLine := func(rules, body string) (string, float64) {
+		t.Helper()
+
+		lines := lineRuns(spacingOps(t, rules, body))
+		if len(lines) != 2 {
+			t.Fatalf("want 2 lines, got %d for %q / %q", len(lines), rules, body)
 		}
 
-		return b.String()
+		var text strings.Builder
+
+		for _, run := range lines[0] {
+			text.WriteString(run.Text)
+		}
+
+		return text.String(), lines[0][0].X
 	}
+
+	spaceText, guardX := firstLine(edgeBase+"p{word-space-transform:space}", edgeBody)
+	noneText, noneX := firstLine(edgeBase+"p{word-space-transform:none}", edgeBody)
+
+	if spaceText == "A " {
+		t.Errorf("guarded first line text %q expanded the edge separator", spaceText)
+	}
+
+	if noneText != "A\u200b" {
+		t.Logf("none twin first line %q (extraction may drop U+200B)", noneText)
+	}
+
+	if !nearX(guardX, noneX, 0.6) {
+		t.Errorf("guarded first line X=%v, want none twin %v (separator kept, not expanded)", guardX, noneX)
+	}
+
+	// Lead edge after a break: U+200B extraction is unreliable
+	// (see the none twin above), so compare the second line
+	// start against the none twin on a right-aligned line. An
+	// expanded separator would sit one space width left of it.
+	leadX := func(rules string) float64 {
+		t.Helper()
+
+		lines := lineRuns(spacingOps(t, rules, "<p>A<br>\u200bB</p>"))
+		if len(lines) != 2 {
+			t.Fatalf("lead edge lines = %d, want 2 for %q", len(lines), rules)
+		}
+
+		return lines[1][0].X
+	}
+
+	leadGuardX := leadX(edgeBase + "p{word-space-transform:space}")
+	leadNoneX := leadX(edgeBase + "p{word-space-transform:none}")
+
+	if !nearX(leadGuardX, leadNoneX, 0.6) {
+		t.Errorf("lead edge second line X=%v, want none twin %v (separator kept)", leadGuardX, leadNoneX)
+	}
+}
+
+func spacingCheckSpaceText(t *testing.T, got, what, want string) {
+	t.Helper()
+
+	if !strings.ContainsRune(got, ' ') || strings.ContainsRune(got, '\u200b') {
+		t.Errorf("%s text = %q, want %s", what, got, want)
+	}
+}
+
+func spacingWordSpaceProbe(t *testing.T, base, zwspBody string, joined func(string, string) string) float64 {
+	t.Helper()
 
 	spaceW := probeX(t, base, "<p>A B"+probeSpan+"</p>") -
 		probeX(t, base, "<p>AB"+probeSpan+"</p>")
@@ -700,10 +820,7 @@ func TestPrintTextSpacingWordSpaceTransform(t *testing.T) {
 		t.Errorf("word-space-transform:space delta = %v, want one space width %v", delta, spaceW)
 	}
 
-	if got := joined(base+"p{word-space-transform:space}", zwspBody); !strings.ContainsRune(got, ' ') ||
-		strings.ContainsRune(got, '\u200b') {
-		t.Errorf("space text = %q, want U+0020 and no U+200B", got)
-	}
+	spacingCheckSpaceText(t, joined(base+"p{word-space-transform:space}", zwspBody), "space", "U+0020 and no U+200B")
 
 	if ideoX <= noneX+spaceW {
 		t.Errorf("ideographic-space probe X=%v, want wider than space probe %v", ideoX, spaceX)
@@ -712,10 +829,8 @@ func TestPrintTextSpacingWordSpaceTransform(t *testing.T) {
 	// Extraction caveat: in this font/extractor the ideographic space reads
 	// back as U+0020 ("A BZz"), so the discriminating evidence for this
 	// keyword is the wider probe above plus no surviving U+200B.
-	if got := joined(base+"p{word-space-transform:ideographic-space}", zwspBody); !strings.ContainsRune(got, ' ') ||
-		strings.ContainsRune(got, '\u200b') {
-		t.Errorf("ideographic-space text = %q, want space form and no U+200B", got)
-	}
+	spacingCheckSpaceText(t, joined(base+"p{word-space-transform:ideographic-space}", zwspBody),
+		"ideographic-space", "space form and no U+200B")
 
 	// wbr behaves like the zero-width separator under space.
 	const wbrBody = "<p>A<wbr>B" + probeSpan + "</p>"
@@ -727,81 +842,53 @@ func TestPrintTextSpacingWordSpaceTransform(t *testing.T) {
 		t.Errorf("wbr under space delta = %v, want one space width %v", delta, spaceW)
 	}
 
+	return spaceX
+}
+
+// 98.5.14 word-space-transform. Consumer: transformWordSpaceText in textItem
+// (internal/layout/inline_word_space.go, inline_collect.go) plus collectWbr.
+// Known subset gap: a separator at a text edge against a forced break still
+// expands (upstream wordSpaceKept guard not ported), so this row is Partial.
+func TestPrintTextSpacingWordSpaceTransform(t *testing.T) {
+	t.Parallel()
+
+	const base = "p{margin:0;font-size:16pt;white-space:nowrap}" + probeRules
+
+	const zwspBody = "<p>A\u200bB" + probeSpan + "</p>"
+
+	joined := func(rules, body string) string {
+		var b strings.Builder
+
+		for _, run := range spacingOps(t, rules, body).Texts {
+			b.WriteString(run.Text)
+		}
+
+		return b.String()
+	}
+
+	spaceX := spacingWordSpaceProbe(t, base, zwspBody, joined)
+
 	t.Run("malformed preserves winner", func(t *testing.T) {
+		t.Parallel()
 		bogus := probeX(t, base+"p{word-space-transform:space;word-space-transform:bogus}", zwspBody)
+
 		if !nearX(bogus, spaceX, 0.1) {
 			t.Errorf("word-space-transform bogus X=%v, want space %v", bogus, spaceX)
 		}
 	})
 
 	t.Run("inherited", func(t *testing.T) {
+		t.Parallel()
 		kid := probeX(t, "div{word-space-transform:space}"+base, "<div><p>A\u200bB"+probeSpan+"</p></div>")
+
 		if !nearX(kid, spaceX, 0.1) {
 			t.Errorf("inherited space X=%v, want %v", kid, spaceX)
 		}
 	})
 
 	t.Run("separator beside forced break stays", func(t *testing.T) {
-		// guardWordSpaceItems (inline_text_spacing.go) keeps an edge
-		// separator against a forced break as U+200B instead of
-		// expanding it. Right alignment makes the kept width
-		// observable: the guarded first line starts where the none
-		// twin starts, one space width right of an expanded line.
-		const edgeBase = "p{margin:0;width:120pt;font-size:16pt;white-space:nowrap;text-align:right}"
-		const edgeBody = "<p>A\u200b<br>B</p>"
+		t.Parallel()
 
-		firstLine := func(rules, body string) (string, float64) {
-			t.Helper()
-
-			lines := lineRuns(spacingOps(t, rules, body))
-			if len(lines) != 2 {
-				t.Fatalf("want 2 lines, got %d for %q / %q", len(lines), rules, body)
-			}
-
-			var text strings.Builder
-
-			for _, run := range lines[0] {
-				text.WriteString(run.Text)
-			}
-
-			return text.String(), lines[0][0].X
-		}
-
-		spaceText, guardX := firstLine(edgeBase+"p{word-space-transform:space}", edgeBody)
-		noneText, noneX := firstLine(edgeBase+"p{word-space-transform:none}", edgeBody)
-
-		if spaceText == "A " {
-			t.Errorf("guarded first line text %q expanded the edge separator", spaceText)
-		}
-
-		if noneText != "A\u200b" {
-			t.Logf("none twin first line %q (extraction may drop U+200B)", noneText)
-		}
-
-		if !nearX(guardX, noneX, 0.6) {
-			t.Errorf("guarded first line X=%v, want none twin %v (separator kept, not expanded)", guardX, noneX)
-		}
-
-		// Lead edge after a break: U+200B extraction is unreliable
-		// (see the none twin above), so compare the second line
-		// start against the none twin on a right-aligned line. An
-		// expanded separator would sit one space width left of it.
-		leadX := func(rules string) float64 {
-			t.Helper()
-
-			lines := lineRuns(spacingOps(t, rules, "<p>A<br>\u200bB</p>"))
-			if len(lines) != 2 {
-				t.Fatalf("lead edge lines = %d, want 2 for %q", len(lines), rules)
-			}
-
-			return lines[1][0].X
-		}
-
-		leadGuardX := leadX(edgeBase + "p{word-space-transform:space}")
-		leadNoneX := leadX(edgeBase + "p{word-space-transform:none}")
-
-		if !nearX(leadGuardX, leadNoneX, 0.6) {
-			t.Errorf("lead edge second line X=%v, want none twin %v (separator kept)", leadGuardX, leadNoneX)
-		}
+		spacingCheckSeparatorBesideBreak(t)
 	})
 }

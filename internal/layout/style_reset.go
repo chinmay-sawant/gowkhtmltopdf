@@ -43,7 +43,7 @@ func (candidate cascadeWin) beats(current cascadeWin) bool {
 }
 
 func resetsProperty(prop string) bool {
-	return prop != "direction" && prop != "unicode-bidi" && !strings.HasPrefix(prop, "--")
+	return prop != directionProperty && prop != unicodeBidiProperty && !strings.HasPrefix(prop, "--")
 }
 
 // Remove earlier declarations now so a later declaration in the same rule
@@ -61,6 +61,8 @@ func resetsProperty(prop string) bool {
 // which reinstalls the best retained lower-layer loser for each property
 // this reset deleted. Retention is bounded: the loser table is built only
 // when a pre-scan of the element's declarations sees all:revert-layer.
+//
+//nolint:cyclop // applyReset keeps its decision branches together
 func applyReset(wins map[string]cascadeWin, reset cascadeWin) {
 	reset.value = resetValue(reset.value)
 	if reset.value == "" {

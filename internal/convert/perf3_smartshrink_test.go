@@ -18,6 +18,7 @@ func TestSmartShrinkNoRelayoutWhenWithinTenthPoint(t *testing.T) {
 		obj:  &settings.PdfObject{Page: "inline"},
 		geom: hfGeom{contentW: 100},
 	}
+
 	render := objectRenderContext{
 		global: settings.PdfGlobal{SmartShrinking: true},
 		obj:    state.obj,
@@ -55,6 +56,7 @@ func TestSmartShrinkRelayoutsWhenMaxContentXOverflows(t *testing.T) {
 		obj:  &settings.PdfObject{Page: "inline"},
 		geom: hfGeom{contentW: 100},
 	}
+
 	render := objectRenderContext{
 		global: settings.PdfGlobal{SmartShrinking: true},
 		obj:    state.obj,

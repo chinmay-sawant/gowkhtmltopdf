@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -36,11 +37,11 @@ import (
 // and evenodd cuts it out.
 const clipStarPolygon = "polygon(50% 10%, 73.5% 82.4%, 12% 37.6%, 88% 37.6%, 26.5% 82.4%)"
 
-var (
-	clipRed   = [3]float64{1, 0, 0}
-	clipLime  = [3]float64{0, 1, 0}
-	clipRedPx = color.NRGBA{R: 255, A: 255}
-)
+func clipRed() [3]float64 { return [3]float64{1, 0, 0} }
+
+func clipLime() [3]float64 { return [3]float64{0, 1, 0} }
+
+func clipRedPx() color.NRGBA { return color.NRGBA{R: 255, A: 255} }
 
 func clipNear(a, b float64) bool { return math.Abs(a-b) <= 0.02 }
 
@@ -51,6 +52,7 @@ func printClipOps(t *testing.T, rules, body string) *pdf.PageOps {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body style="margin:0">` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -108,11 +110,12 @@ func clipRedDataURI(t *testing.T) string {
 
 	for y := range 40 {
 		for x := range 40 {
-			img.SetNRGBA(x, y, clipRedPx)
+			img.SetNRGBA(x, y, clipRedPx())
 		}
 	}
 
 	var buf bytes.Buffer
+
 	if err := png.Encode(&buf, img); err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +143,12 @@ func clipDataURIImages(src string) ([]byte, error) {
 		return nil, errClipNotDataURI
 	}
 
-	return base64.StdEncoding.DecodeString(rest[comma+1:])
+	data, err := base64.StdEncoding.DecodeString(rest[comma+1:])
+	if err != nil {
+		return nil, fmt.Errorf("decode base64 data URI: %w", err)
+	}
+
+	return data, nil
 }
 
 // clipRenderImage rasterizes one HTML document through imageout.
@@ -155,6 +163,7 @@ func clipRenderImage(t *testing.T, source string) image.Image {
 	img, err := imageout.Render(root, imageout.RenderOptions{
 		Width: 200, Background: true, Images: clipDataURIImages,
 	})
+
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
@@ -181,9 +190,10 @@ func clipImgStarRed(t *testing.T, style string) bool {
 	src := clipRedDataURI(t)
 	source := `<html><head><style>body{margin:0}</style></head><body style="margin:0">` +
 		`<img src="` + src + `" style="display:block;width:40px;height:40px;` + style + `"></body></html>`
+
 	img := clipRenderImage(t, source)
 
-	return clipPixel(t, img, 20, 20) == clipRedPx
+	return clipPixel(t, img, 20, 20) == clipRedPx()
 }
 
 func TestPrintClipPathBasicShapes(t *testing.T) {
@@ -220,11 +230,11 @@ func TestPrintClipPathBasicShapes(t *testing.T) {
 				centerY = 35
 			}
 
-			if got := clipPixel(t, img, centerX, centerY) == clipRedPx; got != tc.centerRed {
+			if got := clipPixel(t, img, centerX, centerY) == clipRedPx(); got != tc.centerRed {
 				t.Errorf("inside point (%d,%d) red=%v, want %v", centerX, centerY, got, tc.centerRed)
 			}
 
-			if got := clipPixel(t, img, 1, 1) == clipRedPx; got != tc.cornerRed {
+			if got := clipPixel(t, img, 1, 1) == clipRedPx(); got != tc.cornerRed {
 				t.Errorf("corner (1,1) red=%v, want %v", got, tc.cornerRed)
 			}
 		})
@@ -270,7 +280,7 @@ func TestPrintClipRuleStar(t *testing.T) {
 			clipStarPolygon + `;clip-rule:evenodd"></body></html>`
 		img := clipRenderImage(t, source)
 
-		if got := clipPixel(t, img, 20, 8); got != clipRedPx {
+		if got := clipPixel(t, img, 20, 8); got != clipRedPx() {
 			t.Errorf("top arm pixel (20,8) = %v, want red", got)
 		}
 	})
@@ -284,7 +294,7 @@ func TestPrintClipRuleStar(t *testing.T) {
 			`" style="display:block;width:40px;height:40px;clip-path:` + clipStarPolygon + `"></div></body></html>`
 		img := clipRenderImage(t, source)
 
-		if got := clipPixel(t, img, 20, 20); got == clipRedPx {
+		if got := clipPixel(t, img, 20, 20); got == clipRedPx() {
 			t.Errorf("inherited evenodd kept star center %v painted, want hole", got)
 		}
 	})
@@ -308,10 +318,11 @@ func TestPrintClipRuleBackground(t *testing.T) {
 
 			style := "width:40px;height:40px;background-image:url(" + src +
 				");background-size:40px 40px;clip-path:" + clipStarPolygon + ";clip-rule:" + tc.rule
-			source := `<html><head><style>body{margin:0}</style></head><body style="margin:0"><div style="` + style + `"></div></body></html>`
+			source := `<html><head><style>body{margin:0}</style></head><body style="margin:0"><div style="` + style +
+				`"></div></body></html>`
 			img := clipRenderImage(t, source)
 
-			if got := clipPixel(t, img, 20, 20) == clipRedPx; got != tc.centerRed {
+			if got := clipPixel(t, img, 20, 20) == clipRedPx(); got != tc.centerRed {
 				t.Errorf("background star center red=%v, want %v", got, tc.centerRed)
 			}
 		})
@@ -338,17 +349,18 @@ func TestPrintClipPathURLReference(t *testing.T) {
 		`<img src="` + src + `" style="display:block;width:40px;height:40px;clip-path:url(#star)">` +
 		`<svg width="0" height="0"><defs><clipPath id="star">` +
 		`<polygon points="20,4 29.4,33 4.8,15 35.2,15 10.6,33"/></clipPath></defs></svg></body></html>`
+
 	img := clipRenderImage(t, source)
 
-	if got := clipPixel(t, img, 20, 20); got != clipRedPx {
+	if got := clipPixel(t, img, 20, 20); got != clipRedPx() {
 		t.Errorf("url(#star) star center = %v, want red (nonzero default keeps the double-wound centre)", got)
 	}
 
-	if got := clipPixel(t, img, 1, 1); got == clipRedPx {
+	if got := clipPixel(t, img, 1, 1); got == clipRedPx() {
 		t.Errorf("url(#star) kept corner %v painted, want clipped bare", got)
 	}
 
-	if got := clipPixel(t, img, 20, 8); got != clipRedPx {
+	if got := clipPixel(t, img, 20, 8); got != clipRedPx() {
 		t.Errorf("url(#star) top arm (20,8) = %v, want red", got)
 	}
 }
@@ -388,13 +400,13 @@ func TestPrintClipRectAbspos(t *testing.T) {
 			ops := printClipOps(t, clipBoxRulesWithDecl(tc.decl), body)
 
 			if tc.wantRed {
-				clipWantFill(t, tc.name, ops, clipRed, tc.want)
-			} else if _, found := clipFindFill(t, ops, clipRed); found {
+				clipWantFill(t, tc.name, ops, clipRed(), tc.want)
+			} else if _, found := clipFindFill(t, ops, clipRed()); found {
 				t.Errorf("%s: red fill survived an empty rect, fills=%v", tc.name, ops.Fills)
 			}
 
 			// The following sibling stays fully visible in every case.
-			clipWantFill(t, tc.name+" sibling", ops, clipLime, sibling)
+			clipWantFill(t, tc.name+" sibling", ops, clipLime(), sibling)
 		})
 	}
 }
@@ -427,12 +439,12 @@ func TestPrintClipRectIgnoredWhenNotAbspos(t *testing.T) {
 				return printClipOps(t, rules+"}.next{width:30pt;height:20pt;background:lime}", body)
 			}
 
-			control, ok := clipFindFill(t, base(""), clipRed)
+			control, ok := clipFindFill(t, base(""), clipRed())
 			if !ok {
 				t.Fatalf("%s control: red fill missing", position)
 			}
 
-			got, ok := clipFindFill(t, base("clip:rect(10pt, 50pt, 40pt, 15pt)"), clipRed)
+			got, ok := clipFindFill(t, base("clip:rect(10pt, 50pt, 40pt, 15pt)"), clipRed())
 			if !ok || got != control {
 				t.Errorf("%s: clipped fill %+v (found=%v), want control %+v", position, got, ok, control)
 			}
@@ -466,9 +478,9 @@ func TestPrintClipSiblingSecondPage(t *testing.T) {
 				t.Fatalf("pages = %d, want 2; fills=%v", ops.Pages, ops.Fills)
 			}
 
-			clipWantFill(t, tc.name, ops, clipRed, tc.want)
+			clipWantFill(t, tc.name, ops, clipRed(), tc.want)
 
-			next, ok := clipFindFill(t, ops, clipLime)
+			next, ok := clipFindFill(t, ops, clipLime())
 			if !ok || next.page != 1 || !clipNear(next.w, 30) || !clipNear(next.h, 20) {
 				t.Errorf("%s: following sibling on page two = %+v (found=%v), want page 1 at 30x20",
 					tc.name, next, ok)

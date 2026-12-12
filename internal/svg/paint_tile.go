@@ -24,9 +24,29 @@ import (
 // bytes are not involved: a gradient paint has no decoded tile image.
 
 const (
-	ftMaxTiles    = 400
-	ftTileEpsilon = 1e-6
-	ftPTToUser    = 96.0 / 72.0
+	ftMaxTiles            = 400
+	ftTileEpsilon         = 1e-6
+	ftPTToUser            = 96.0 / 72.0
+	ftPairLen             = 2
+	ftHalf                = 0.5
+	ftBufferGrowSlack     = 64
+	ftRepeatRound         = "round"
+	ftRepeatSpace         = "space"
+	ftSizeCover           = "cover"
+	ftSizeContain         = "contain"
+	ftPosTop              = "top"
+	ftPosBottom           = "bottom"
+	ftPosLeft             = "left"
+	ftPosRight            = "right"
+	ftPosCenter           = "center"
+	ftRepeatMode          = "repeat"
+	ftNoRepeatMode        = "no-repeat"
+	ftLinearGradientLower = "lineargradient"
+	ftRadialGradientLower = "radialgradient"
+	ftStopTagLower        = "stop"
+	ftRadialCloseTag      = "</radialGradient>"
+	ftLinearCloseTag      = "</linearGradient>"
+	ftTileCompareEpsilon  = ftTileEpsilon * 1000
 )
 
 // TileRect is an axis-aligned rectangle in SVG user units.
@@ -96,7 +116,7 @@ func FillOriginBox(origin string, fillBox TileRect, strokeWidth float64) TileRec
 		return fillBox
 	}
 
-	half := strokeWidth / 2
+	half := strokeWidth / ftTwoF
 
 	return TileRect{X0: fillBox.X0 - half, Y0: fillBox.Y0 - half, X1: fillBox.X1 + half, Y1: fillBox.Y1 + half}
 }
@@ -111,7 +131,7 @@ func FillOriginBox(origin string, fillBox TileRect, strokeWidth float64) TileRec
 // its own box there.
 func FillBreakPlacement(mode string, fragments []TileRect, index int) (TileRect, bool) {
 	if index < 0 || index >= len(fragments) {
-		return TileRect{}, false
+		return TileRect{X0: 0, Y0: 0, X1: 0, Y1: 0}, false
 	}
 
 	switch strings.ToLower(strings.TrimSpace(mode)) {
@@ -122,6 +142,7 @@ func FillBreakPlacement(mode string, fragments []TileRect, index int) (TileRect,
 
 		for i, frag := range fragments {
 			total += frag.W()
+
 			if i < index {
 				offset += frag.W()
 			}
@@ -144,51 +165,91 @@ func FillBreakPlacement(mode string, fragments []TileRect, index int) (TileRect,
 // TileRects lays the tiles out. box is the origin box and cover the area
 // the paint has to reach. ok is false for a value it cannot honor or for
 // a layout of more than ftMaxTiles tiles.
+func ftTileAxisStarts(modes [ftPairLen]string, boxDims, tileDims, positions, boxStarts [ftPairLen]float64,
+	coverSpans [ftPairLen][ftPairLen]float64) [][]float64 {
+	startsAxes := make([][]float64, 0, ftPairLen)
+
+	for axisIdx := range ftPairLen {
+		axisStarts := ftAxisStarts(modes[axisIdx], boxStarts[axisIdx], boxDims[axisIdx],
+			tileDims[axisIdx], boxStarts[axisIdx]+positions[axisIdx],
+			coverSpans[axisIdx][0], coverSpans[axisIdx][1])
+		startsAxes = append(startsAxes, axisStarts)
+	}
+
+	return startsAxes
+}
+
+func ftTileCountsOK(startsAxes [][]float64) bool {
+	return len(startsAxes[0]) != 0 && len(startsAxes[1]) != 0 &&
+		len(startsAxes[0])*len(startsAxes[1]) <= ftMaxTiles
+}
+
 func TileRects(spec FillTileSpec, box, cover TileRect, nat NaturalTileSize) ([]TileRect, bool) {
-	boxW, boxH := box.W(), box.H()
-	if boxW <= ftTileEpsilon || boxH <= ftTileEpsilon {
+	boxDims := [ftPairLen]float64{box.W(), box.H()}
+	if boxDims[0] <= ftTileEpsilon || boxDims[1] <= ftTileEpsilon {
 		return nil, false
 	}
 
-	tileW, tileH, ok := ftTileSize(spec.Size, boxW, boxH, nat)
-	if !ok {
+	sizeW, sizeH, sizeOK := ftTileSize(spec.Size, boxDims[0], boxDims[1], nat)
+	if !sizeOK {
 		return nil, false
 	}
 
-	modeX, modeY, ok := ftRepeatModes(spec.Repeat)
-	if !ok {
+	modeX, modeY, modesOK := ftRepeatModes(spec.Repeat)
+	if !modesOK {
 		return nil, false
 	}
 
-	if modeX == "round" {
-		tileW = boxW / math.Max(1, math.Round(boxW/tileW))
+	var tileDims [ftPairLen]float64
+
+	var modes [ftPairLen]string
+
+	var positions [ftPairLen]float64
+
+	tileDims[0], tileDims[1] = sizeW, sizeH
+	modes[0], modes[1] = modeX, modeY
+
+	for axisIdx := range ftPairLen {
+		tileDims[axisIdx] = ftRoundTileSize(modes[axisIdx], boxDims[axisIdx], tileDims[axisIdx])
 	}
 
-	if modeY == "round" {
-		tileH = boxH / math.Max(1, math.Round(boxH/tileH))
-	}
-
-	posX, posY, ok := ftTilePosition(spec.Position, boxW-tileW, boxH-tileH)
-	if !ok {
+	posX, posY, positionOK := ftTilePosition(spec.Position, boxDims[0]-tileDims[0], boxDims[1]-tileDims[1])
+	if !positionOK {
 		return nil, false
 	}
 
-	xs := ftAxisStarts(modeX, box.X0, boxW, tileW, box.X0+posX, cover.X0, cover.X1)
-	ys := ftAxisStarts(modeY, box.Y0, boxH, tileH, box.Y0+posY, cover.Y0, cover.Y1)
+	positions[0], positions[1] = posX, posY
 
-	if len(xs) == 0 || len(ys) == 0 || len(xs)*len(ys) > ftMaxTiles {
+	boxStarts := [ftPairLen]float64{box.X0, box.Y0}
+	coverSpans := [ftPairLen][ftPairLen]float64{{cover.X0, cover.X1}, {cover.Y0, cover.Y1}}
+
+	startsAxes := ftTileAxisStarts(modes, boxDims, tileDims, positions, boxStarts, coverSpans)
+
+	if !ftTileCountsOK(startsAxes) {
 		return nil, false
 	}
 
-	rects := make([]TileRect, 0, len(xs)*len(ys))
+	return ftTileGridRects(startsAxes[0], startsAxes[1], tileDims[0], tileDims[1]), true
+}
 
-	for _, y := range ys {
-		for _, x := range xs {
-			rects = append(rects, TileRect{X0: x, Y0: y, X1: x + tileW, Y1: y + tileH})
+func ftRoundTileSize(mode string, boxLen, tileLen float64) float64 {
+	if mode != ftRepeatRound {
+		return tileLen
+	}
+
+	return boxLen / math.Max(1, math.Round(boxLen/tileLen))
+}
+
+func ftTileGridRects(startsX, startsY []float64, tileW, tileH float64) []TileRect {
+	rects := make([]TileRect, 0, len(startsX)*len(startsY))
+
+	for _, startY := range startsY {
+		for _, startX := range startsX {
+			rects = append(rects, TileRect{X0: startX, Y0: startY, X1: startX + tileW, Y1: startY + tileH})
 		}
 	}
 
-	return rects, true
+	return rects
 }
 
 func ftTileSize(raw string, boxW, boxH float64, nat NaturalTileSize) (float64, float64, bool) {
@@ -196,83 +257,111 @@ func ftTileSize(raw string, boxW, boxH float64, nat NaturalTileSize) (float64, f
 	hasNat := nat.W > ftTileEpsilon && nat.H > ftTileEpsilon
 
 	if len(fields) == 0 {
-		if hasNat {
-			return nat.W, nat.H, true
-		}
+		return ftEmptyTileSize(boxW, boxH, nat, hasNat)
+	}
 
+	if fields[0] == ftSizeCover || fields[0] == ftSizeContain {
+		return ftCoverTileSize(fields[0], len(fields), boxW, boxH, nat, hasNat)
+	}
+
+	if len(fields) > ftPairLen {
+		return 0, 0, false
+	}
+
+	boxDims := [ftPairLen]float64{boxW, boxH}
+
+	var parsedDims [ftPairLen]float64
+
+	var autoFlags [ftPairLen]bool
+
+	var dimOKs [ftPairLen]bool
+
+	autoFlags[1] = true
+	dimOKs[1] = true
+
+	for idx, token := range fields {
+		parsedDims[idx], autoFlags[idx], dimOKs[idx] = ftTileDim(token, boxDims[idx])
+	}
+
+	if !dimOKs[0] || !dimOKs[1] {
+		return 0, 0, false
+	}
+
+	width, height := ftResolveAutoTile(parsedDims[0], parsedDims[1], autoFlags[0], autoFlags[1], boxW, boxH, nat, hasNat)
+
+	return width, height, ftTileSizeValid(width, height)
+}
+
+func ftEmptyTileSize(boxW, boxH float64, nat NaturalTileSize, hasNat bool) (float64, float64, bool) {
+	if hasNat {
+		return nat.W, nat.H, true
+	}
+
+	return boxW, boxH, true
+}
+
+func ftTileDim(token string, full float64) (float64, bool, bool) {
+	if token == "auto" {
+		return 0, true, true
+	}
+
+	if strings.HasSuffix(token, "%") {
+		pct, err := strconv.ParseFloat(strings.TrimSuffix(token, "%"), 64)
+
+		return full * pct / ftPercentDiv, false, err == nil && ftFinite(pct) && pct >= 0
+	}
+
+	size, sizeOK := ftLength(token)
+
+	return size, false, sizeOK && ftFinite(size) && size >= 0
+}
+
+func ftTileSizeValid(width, height float64) bool {
+	return ftFinite(width) && ftFinite(height) && width > ftTileEpsilon && height > ftTileEpsilon
+}
+
+func ftCoverTileSize(mode string, fieldCount int, boxW, boxH float64,
+	nat NaturalTileSize, hasNat bool) (float64, float64, bool) {
+	if fieldCount != 1 {
+		return 0, 0, false
+	}
+
+	if !hasNat {
 		return boxW, boxH, true
 	}
 
-	if fields[0] == "cover" || fields[0] == "contain" {
-		if len(fields) != 1 {
-			return 0, 0, false
-		}
-
-		if !hasNat {
-			return boxW, boxH, true
-		}
-
-		scale := math.Min(boxW/nat.W, boxH/nat.H)
-		if fields[0] == "cover" {
-			scale = math.Max(boxW/nat.W, boxH/nat.H)
-		}
-
-		return nat.W * scale, nat.H * scale, true
+	scale := math.Min(boxW/nat.W, boxH/nat.H)
+	if mode == ftSizeCover {
+		scale = math.Max(boxW/nat.W, boxH/nat.H)
 	}
 
-	if len(fields) > 2 {
-		return 0, 0, false
-	}
+	return nat.W * scale, nat.H * scale, true
+}
 
-	dim := func(token string, full float64) (float64, bool, bool) {
-		if token == "auto" {
-			return 0, true, true
-		}
-
-		if strings.HasSuffix(token, "%") {
-			pct, err := strconv.ParseFloat(strings.TrimSuffix(token, "%"), 64)
-
-			return full * pct / ftPercentDiv, false, err == nil && ftFinite(pct) && pct >= 0
-		}
-
-		size, ok := ftLength(token)
-
-		return size, false, ok && ftFinite(size) && size >= 0
-	}
-
-	width, autoW, okW := dim(fields[0], boxW)
-
-	height, autoH, okH := 0.0, true, true
-	if len(fields) == 2 {
-		height, autoH, okH = dim(fields[1], boxH)
-	}
-
-	if !okW || !okH {
-		return 0, 0, false
-	}
-
+func ftResolveAutoTile(width, height float64, autoW, autoH bool,
+	boxW, boxH float64, nat NaturalTileSize, hasNat bool) (float64, float64) {
 	switch {
 	case autoW && autoH:
 		if hasNat {
-			width, height = nat.W, nat.H
-		} else {
-			width, height = boxW, boxH
+			return nat.W, nat.H
 		}
+
+		return boxW, boxH
 	case autoW:
 		if hasNat {
-			width = height * nat.W / nat.H
-		} else {
-			width = boxW
+			return height * nat.W / nat.H, height
 		}
+
+		return boxW, height
 	case autoH:
 		if hasNat {
-			height = width * nat.H / nat.W
-		} else {
-			height = boxH
+			return width, width * nat.H / nat.W
 		}
-	}
 
-	return width, height, ftFinite(width) && ftFinite(height) && width > ftTileEpsilon && height > ftTileEpsilon
+		return width, boxH
+	default:
+		return width, height
+	}
 }
 
 func ftFinite(v float64) bool {
@@ -306,52 +395,49 @@ func ftLength(token string) (float64, bool) {
 func ftRepeatModes(raw string) (string, string, bool) {
 	fields := strings.Fields(strings.ToLower(strings.TrimSpace(raw)))
 	valid := func(mode string) bool {
-		return mode == "repeat" || mode == "space" || mode == "round" || mode == "no-repeat"
+		return mode == ftRepeatMode || mode == ftRepeatSpace || mode == ftRepeatRound || mode == ftNoRepeatMode
 	}
 
 	switch len(fields) {
 	case 0:
-		return "repeat", "repeat", true
+		return ftRepeatMode, ftRepeatMode, true
 	case 1:
 		switch fields[0] {
 		case "repeat-x":
-			return "repeat", "no-repeat", true
+			return ftRepeatMode, ftNoRepeatMode, true
 		case "repeat-y":
-			return "no-repeat", "repeat", true
+			return ftNoRepeatMode, ftRepeatMode, true
 		}
 
 		return fields[0], fields[0], valid(fields[0])
-	case 2:
+	case ftPairLen:
 		return fields[0], fields[1], valid(fields[0]) && valid(fields[1])
 	}
 
 	return "", "", false
 }
 
-func ftAxisStarts(mode string, boxLo, boxLen, tile, start, coverLo, coverHi float64) []float64 {
-	switch mode {
-	case "no-repeat":
+func ftAxisSpaceStarts(boxLo, boxLen, tile, start float64) []float64 {
+	count := math.Floor(boxLen/tile + ftTileEpsilon)
+	if count < ftPairLen {
 		return []float64{start}
-	case "space":
-		count := math.Floor(boxLen/tile + ftTileEpsilon)
-		if count < 2 {
-			return []float64{start}
-		}
-
-		if count > ftMaxTiles {
-			return nil
-		}
-
-		gap := (boxLen - count*tile) / (count - 1)
-		out := make([]float64, 0, int(count))
-
-		for idx := 0.0; idx < count; idx++ {
-			out = append(out, boxLo+idx*(tile+gap))
-		}
-
-		return out
 	}
 
+	if count > ftMaxTiles {
+		return nil
+	}
+
+	gap := (boxLen - count*tile) / (count - 1)
+	out := make([]float64, 0, int(count))
+
+	for idx := 0.0; idx < count; idx++ {
+		out = append(out, boxLo+idx*(tile+gap))
+	}
+
+	return out
+}
+
+func ftAxisRepeatStarts(tile, start, coverLo, coverHi float64) []float64 {
 	first := math.Floor((coverLo - start) / tile)
 	last := math.Ceil((coverHi - start) / tile)
 
@@ -368,6 +454,17 @@ func ftAxisStarts(mode string, boxLo, boxLen, tile, start, coverLo, coverHi floa
 	return out
 }
 
+func ftAxisStarts(mode string, boxLo, boxLen, tile, start, coverLo, coverHi float64) []float64 {
+	switch mode {
+	case ftNoRepeatMode:
+		return []float64{start}
+	case ftRepeatSpace:
+		return ftAxisSpaceStarts(boxLo, boxLen, tile, start)
+	default:
+		return ftAxisRepeatStarts(tile, start, coverLo, coverHi)
+	}
+}
+
 type ftPosItem struct {
 	keyword string
 	offset  string
@@ -379,20 +476,23 @@ func ftTilePosition(raw string, freeX, freeY float64) (float64, float64, bool) {
 		return 0, 0, true
 	}
 
-	var items []ftPosItem
+	items := []ftPosItem{}
 
-	for idx := 0; idx < len(tokens); idx++ {
-		item := ftPosItem{}
+	for idx := 0; idx < len(tokens); {
+		token := tokens[idx]
+		idx++
 
-		if ftPosKeyword(tokens[idx]) {
-			item.keyword = tokens[idx]
+		item := ftPosItem{keyword: "", offset: ""}
 
-			if idx+1 < len(tokens) && !ftPosKeyword(tokens[idx+1]) {
-				item.offset = tokens[idx+1]
+		if ftPosKeyword(token) {
+			item.keyword = token
+
+			if idx < len(tokens) && !ftPosKeyword(tokens[idx]) {
+				item.offset = tokens[idx]
 				idx++
 			}
 		} else {
-			item.offset = tokens[idx]
+			item.offset = token
 		}
 
 		items = append(items, item)
@@ -403,15 +503,15 @@ func ftTilePosition(raw string, freeX, freeY float64) (float64, float64, bool) {
 		return 0, 0, false
 	}
 
-	posX, okX := ftPosResolve(*xItem, freeX, "left", "right")
-	posY, okY := ftPosResolve(*yItem, freeY, "top", "bottom")
+	posX, okX := ftPosResolve(*xItem, freeX, ftPosLeft, ftPosRight)
+	posY, okY := ftPosResolve(*yItem, freeY, ftPosTop, ftPosBottom)
 
 	return posX, posY, okX && okY
 }
 
 func ftPosKeyword(token string) bool {
 	switch token {
-	case "left", "right", "top", "bottom", "center":
+	case ftPosLeft, ftPosRight, ftPosTop, ftPosBottom, ftPosCenter:
 		return true
 	}
 
@@ -419,25 +519,25 @@ func ftPosKeyword(token string) bool {
 }
 
 func ftPosAxes(items []ftPosItem) (*ftPosItem, *ftPosItem) {
-	centered := &ftPosItem{keyword: "center"}
+	centered := &ftPosItem{keyword: ftPosCenter, offset: ""}
 
 	switch len(items) {
 	case 1:
 		item := &items[0]
 
 		switch item.keyword {
-		case "top", "bottom":
+		case ftPosTop, ftPosBottom:
 			return centered, item
-		case "center":
+		case ftPosCenter:
 			return centered, centered
 		}
 
 		return item, centered
-	case 2:
+	case ftPairLen:
 		first, second := &items[0], &items[1]
 
-		if first.keyword == "top" || first.keyword == "bottom" ||
-			second.keyword == "left" || second.keyword == "right" {
+		if first.keyword == ftPosTop || first.keyword == ftPosBottom ||
+			second.keyword == ftPosLeft || second.keyword == ftPosRight {
 			first, second = second, first
 		}
 
@@ -447,31 +547,31 @@ func ftPosAxes(items []ftPosItem) (*ftPosItem, *ftPosItem) {
 	return nil, nil
 }
 
-func ftPosResolve(item ftPosItem, free float64, near, far string) (float64, bool) {
-	amount := func() (float64, bool, bool) {
-		if item.offset == "" {
-			return 0, false, true
-		}
-
-		if strings.HasSuffix(item.offset, "%") {
-			pct, err := strconv.ParseFloat(strings.TrimSuffix(item.offset, "%"), 64)
-
-			return pct / ftPercentDiv, true, err == nil && ftFinite(pct)
-		}
-
-		value, ok := ftLength(item.offset)
-
-		return value, false, ok && ftFinite(value)
+func ftPosAmount(item ftPosItem) (float64, bool, bool) {
+	if item.offset == "" {
+		return 0, false, true
 	}
 
-	value, percent, ok := amount()
-	if !ok {
+	if strings.HasSuffix(item.offset, "%") {
+		pct, err := strconv.ParseFloat(strings.TrimSuffix(item.offset, "%"), 64)
+
+		return pct / ftPercentDiv, true, err == nil && ftFinite(pct)
+	}
+
+	value, lengthOK := ftLength(item.offset)
+
+	return value, false, lengthOK && ftFinite(value)
+}
+
+func ftPosResolve(item ftPosItem, free float64, near, far string) (float64, bool) {
+	value, percent, amountOK := ftPosAmount(item)
+	if !amountOK {
 		return 0, false
 	}
 
 	switch item.keyword {
-	case "center":
-		return free / 2, true
+	case ftPosCenter:
+		return free / ftTwoF, true
 	case far:
 		switch {
 		case item.offset == "":
@@ -522,40 +622,70 @@ func ftCollectGradients(data []byte) map[string]*ftGradient {
 
 		start := pos + rel
 
-		end, ok := ftTagEnd(data, start)
-		if !ok {
+		end, tagOK := ftTagEnd(data, start)
+		if !tagOK {
 			break
 		}
 
 		pos = end + 1
 
 		if bytes.HasPrefix(data[start:], []byte("</")) {
-			if open != nil && strings.EqualFold(strings.TrimSpace(string(data[start+2:end])), openName) {
-				open = nil
-			}
+			open, openName = ftCloseCollectedGradient(open, openName, data, start, end)
 
 			continue
 		}
 
 		name, attrs, selfClose := ftParseTag(data, start, end)
-
-		switch {
-		case (name == "lineargradient" || name == "radialgradient") && !selfClose:
-			index := ftAttrMap(attrs)
-			open, openName = nil, ""
-
-			if id := index["id"]; id != "" && index["href"] == "" && index["xlink:href"] == "" &&
-				!strings.EqualFold(strings.TrimSpace(index["gradientunits"]), "userspaceonuse") {
-				open = &ftGradient{radial: name == "radialgradient", attrs: index}
-				openName = name
-				grads[id] = open
-			}
-		case open != nil && name == "stop":
-			open.stops = append(open.stops, string(data[start:end+1]))
-		}
+		open, openName = ftNoteCollectedTag(name, attrs, selfClose, data, start, end, open, openName, grads)
 	}
 
 	return grads
+}
+
+func ftCloseCollectedGradient(open *ftGradient, openName string,
+	data []byte, start, end int) (*ftGradient, string) {
+	if open != nil && strings.EqualFold(strings.TrimSpace(string(data[start+2:end])), openName) {
+		return nil, openName
+	}
+
+	return open, openName
+}
+
+func ftNoteCollectedTag(name string, attrs []ftAttr, selfClose bool,
+	data []byte, start, end int, open *ftGradient, openName string,
+	grads map[string]*ftGradient) (*ftGradient, string) {
+	switch {
+	case (name == ftLinearGradientLower || name == ftRadialGradientLower) && !selfClose:
+		index := ftAttrMap(attrs)
+		open, openName = nil, ""
+
+		if gradID, openable := ftOpenableGradientID(index); openable {
+			open = &ftGradient{radial: name == ftRadialGradientLower, attrs: index, stops: nil}
+			openName = name
+			grads[gradID] = open
+		}
+	case open != nil && name == ftStopTagLower:
+		open.stops = append(open.stops, string(data[start:end+1]))
+	}
+
+	return open, openName
+}
+
+func ftOpenableGradientID(index map[string]string) (string, bool) {
+	gradID := index["id"]
+	if gradID == "" {
+		return "", false
+	}
+
+	if index["href"] != "" || index["xlink:href"] != "" {
+		return "", false
+	}
+
+	if strings.EqualFold(strings.TrimSpace(index["gradientunits"]), "userspaceonuse") {
+		return "", false
+	}
+
+	return gradID, true
 }
 
 func ftPercentCoord(raw string, def float64) (float64, bool) {
@@ -577,55 +707,116 @@ func ftPercentCoord(raw string, def float64) (float64, bool) {
 // while the piece it paints has bounds piece. next is the copy counter
 // owned by the EmulateSVGFillTiles call.
 func ftMapGradient(grad *ftGradient, tile, piece TileRect, next int) (string, string, bool) {
+	return ftMapGradientWithID(grad, tile, piece, "ft-tile-"+strconv.Itoa(next))
+}
+
+func ftMapGradientWithID(grad *ftGradient, tile, piece TileRect, gradientID string) (string, string, bool) {
 	if piece.W() <= ftTileEpsilon || piece.H() <= ftTileEpsilon {
 		return "", "", false
 	}
 
-	pctX := func(f float64) string {
-		return strconv.FormatFloat((tile.X0+f*tile.W()-piece.X0)/piece.W()*100, 'g', 8, 64) + "%"
-	}
-	pctY := func(f float64) string {
-		return strconv.FormatFloat((tile.Y0+f*tile.H()-piece.Y0)/piece.H()*100, 'g', 8, 64) + "%"
-	}
-	pctR := func(f float64) string {
-		return strconv.FormatFloat(f*math.Max(tile.W(), tile.H())/math.Max(piece.W(), piece.H())*100, 'g', 8, 64) + "%"
-	}
+	pctX := func(fraction float64) string {
+		percent := (tile.X0 + fraction*tile.W() - piece.X0) / piece.W() * ftPercentDiv
 
-	id := "ft-tile-" + strconv.Itoa(next)
+		return strconv.FormatFloat(percent, 'g', 8, 64) + "%"
+	}
+	pctY := func(fraction float64) string {
+		percent := (tile.Y0 + fraction*tile.H() - piece.Y0) / piece.H() * ftPercentDiv
+
+		return strconv.FormatFloat(percent, 'g', 8, 64) + "%"
+	}
+	pctR := func(fraction float64) string {
+		percent := fraction * math.Max(tile.W(), tile.H()) / math.Max(piece.W(), piece.H()) * ftPercentDiv
+
+		return strconv.FormatFloat(percent, 'g', 8, 64) + "%"
+	}
 
 	var head, tail string
 
 	if grad.radial {
-		cx, okCx := ftPercentCoord(grad.attrs["cx"], 0.5)
-		cy, okCy := ftPercentCoord(grad.attrs["cy"], 0.5)
-		rad, okR := ftPercentCoord(grad.attrs["r"], 0.5)
-		fx, okFx := ftPercentCoord(grad.attrs["fx"], cx)
-		fy, okFy := ftPercentCoord(grad.attrs["fy"], cy)
-		fr, okFr := ftPercentCoord(grad.attrs["fr"], 0)
-
-		if !(okCx && okCy && okR && okFx && okFy && okFr) {
+		radialHead, headOK := ftRadialGradientHead(grad, gradientID, pctX, pctY, pctR)
+		if !headOK {
 			return "", "", false
 		}
 
-		head = `<radialGradient id="` + id + `" cx="` + pctX(cx) + `" cy="` + pctY(cy) + `" r="` + pctR(rad) +
-			`" fx="` + pctX(fx) + `" fy="` + pctY(fy) + `" fr="` + pctR(fr) + `">`
-		tail = "</radialGradient>"
+		head, tail = radialHead, ftRadialCloseTag
 	} else {
-		x1, ok1 := ftPercentCoord(grad.attrs["x1"], 0)
-		y1, ok2 := ftPercentCoord(grad.attrs["y1"], 0)
-		x2, ok3 := ftPercentCoord(grad.attrs["x2"], 1)
-		y2, ok4 := ftPercentCoord(grad.attrs["y2"], 0)
-
-		if !(ok1 && ok2 && ok3 && ok4) {
+		linearHead, headOK := ftLinearGradientHead(grad, gradientID, pctX, pctY)
+		if !headOK {
 			return "", "", false
 		}
 
-		head = `<linearGradient id="` + id + `" x1="` + pctX(x1) + `" y1="` + pctY(y1) +
-			`" x2="` + pctX(x2) + `" y2="` + pctY(y2) + `">`
-		tail = "</linearGradient>"
+		head, tail = linearHead, ftLinearCloseTag
 	}
 
-	return "<defs>" + head + strings.Join(grad.stops, "") + tail + "</defs>", "url(#" + id + ")", true
+	return "<defs>" + head + strings.Join(grad.stops, "") + tail + "</defs>", "url(#" + gradientID + ")", true
+}
+
+func ftRadialGradientHead(grad *ftGradient, gradientID string,
+	pctX, pctY, pctR func(float64) string) (string, bool) {
+	centerX, centerOK := ftPercentCoord(grad.attrs["cx"], ftHalf)
+	if !centerOK {
+		return "", false
+	}
+
+	centerY, centerYOK := ftPercentCoord(grad.attrs["cy"], ftHalf)
+	if !centerYOK {
+		return "", false
+	}
+
+	radius, radiusOK := ftPercentCoord(grad.attrs["r"], ftHalf)
+	if !radiusOK {
+		return "", false
+	}
+
+	focalX, focalXOK := ftPercentCoord(grad.attrs["fx"], centerX)
+	if !focalXOK {
+		return "", false
+	}
+
+	focalY, focalYOK := ftPercentCoord(grad.attrs["fy"], centerY)
+	if !focalYOK {
+		return "", false
+	}
+
+	focalRadius, focalRadiusOK := ftPercentCoord(grad.attrs["fr"], 0)
+	if !focalRadiusOK {
+		return "", false
+	}
+
+	head := `<radialGradient id="` + gradientID + `" cx="` + pctX(centerX) + `" cy="` + pctY(centerY) +
+		`" r="` + pctR(radius) +
+		`" fx="` + pctX(focalX) + `" fy="` + pctY(focalY) + `" fr="` + pctR(focalRadius) + `">`
+
+	return head, true
+}
+
+func ftLinearGradientHead(grad *ftGradient, gradientID string,
+	pctX, pctY func(float64) string) (string, bool) {
+	startX, startXOK := ftPercentCoord(grad.attrs["x1"], 0)
+	if !startXOK {
+		return "", false
+	}
+
+	startY, startYOK := ftPercentCoord(grad.attrs["y1"], 0)
+	if !startYOK {
+		return "", false
+	}
+
+	endX, endXOK := ftPercentCoord(grad.attrs["x2"], 1)
+	if !endXOK {
+		return "", false
+	}
+
+	endY, endYOK := ftPercentCoord(grad.attrs["y2"], 0)
+	if !endYOK {
+		return "", false
+	}
+
+	head := `<linearGradient id="` + gradientID + `" x1="` + pctX(startX) + `" y1="` + pctY(startY) +
+		`" x2="` + pctX(endX) + `" y2="` + pctY(endY) + `">`
+
+	return head, true
 }
 
 func ftTileSpecOf(index map[string]string) FillTileSpec {
@@ -649,9 +840,13 @@ func ftTileSpecOf(index map[string]string) FillTileSpec {
 // piece per tile, each with its own gradient copy. It returns data
 // unchanged when nothing rewrites. This is the raster hook entry point
 // for tiling; call it together with EmulateSVGFilters before parsing.
+func ftFillTilesMayRewrite(data []byte) bool {
+	return bytesContainsFold(data, []byte("fill-repeat")) || bytesContainsFold(data, []byte("fill-size")) ||
+		bytesContainsFold(data, []byte("fill-position")) || bytesContainsFold(data, []byte("fill-origin"))
+}
+
 func EmulateSVGFillTiles(data []byte) []byte {
-	if !bytesContainsFold(data, []byte("fill-repeat")) && !bytesContainsFold(data, []byte("fill-size")) &&
-		!bytesContainsFold(data, []byte("fill-position")) && !bytesContainsFold(data, []byte("fill-origin")) {
+	if !ftFillTilesMayRewrite(data) {
 		return data
 	}
 
@@ -679,8 +874,8 @@ func EmulateSVGFillTiles(data []byte) []byte {
 
 		start := pos + rel
 
-		end, ok := ftTagEnd(data, start)
-		if !ok {
+		end, tagOK := ftTagEnd(data, start)
+		if !tagOK {
 			break
 		}
 
@@ -695,8 +890,10 @@ func EmulateSVGFillTiles(data []byte) []byte {
 
 		next = usedNext
 		changed = true
+
 		out.Write(data[flush:start])
 		out.WriteString(replaced)
+
 		flush = end + 1
 		pos = flush
 	}
@@ -712,73 +909,68 @@ func EmulateSVGFillTiles(data []byte) []byte {
 
 func ftTileRectTag(name string, attrs []ftAttr, selfClose bool,
 	grads map[string]*ftGradient, next int) (string, int, bool) {
-	if !selfClose || name != "rect" {
+	if !selfClose || name != ftailRectTag {
 		return "", next, false
 	}
 
 	index := ftAttrMap(attrs)
 
-	// Rounded corners and a visible stroke keep the authored tag: pieces
-	// are sharp rects without stroke here.
-	if ftNum(index, "rx") != 0 || ftNum(index, "ry") != 0 {
-		return "", next, false
-	}
-
-	if stroke := strings.TrimSpace(ftFirstStyleOrAttr(index, "stroke")); stroke != "" &&
-		!strings.EqualFold(stroke, "none") {
-		return "", next, false
-	}
-
-	spec := ftTileSpecOf(index)
-	if !spec.Active() {
-		return "", next, false
-	}
-
-	paint := ftFirstStyleOrAttr(index, "fill")
-	if paint == "" {
-		paint = ftFirstStyleOrAttr(index, "fill-image")
-	}
-
-	fields := strings.Fields(paint)
-	if len(fields) == 0 {
-		return "", next, false
-	}
-
-	grad := grads[ftPaintID(fields[0])]
-	if grad == nil || len(grad.stops) == 0 {
+	grad, spec, baseOK := ftTileRectBase(index, grads)
+	if !baseOK {
 		return "", next, false
 	}
 
 	boxX, boxY := ftNum(index, "x"), ftNum(index, "y")
 	boxW, boxH := ftNum(index, "width"), ftNum(index, "height")
+
 	if boxW <= 0 || boxH <= 0 {
 		return "", next, false
 	}
 
 	rectBox := TileRect{X0: boxX, Y0: boxY, X1: boxX + boxW, Y1: boxY + boxH}
 
+	rects, rectsOK := ftTileRectsForRect(spec, rectBox, index)
+	if !rectsOK {
+		return "", next, false
+	}
+
+	var builder strings.Builder
+
+	next = ftWriteTileRectPieces(&builder, rectBox, grad, rects, index, next)
+
+	if builder.Len() == 0 {
+		return "", next, false
+	}
+
+	return builder.String(), next, true
+}
+
+func ftTileRectsForRect(spec FillTileSpec, rectBox TileRect, index map[string]string) ([]TileRect, bool) {
 	// One shape is one fragment, so every fill-break mode places the
 	// paint on the shape box itself; the call keeps that rule in one
 	// place for a future multi-fragment path.
-	placeBox, ok := FillBreakPlacement(spec.Break, []TileRect{rectBox}, 0)
-	if !ok {
-		return "", next, false
+	placeBox, placementOK := FillBreakPlacement(spec.Break, []TileRect{rectBox}, 0)
+	if !placementOK {
+		return nil, false
 	}
 
 	strokeWidth := ftStrokeWidthOf(index)
 	originBox := FillOriginBox(spec.Origin, placeBox, strokeWidth)
 
-	rects, ok := TileRects(spec, originBox, rectBox, NaturalTileSize{})
-	if !ok {
-		return "", next, false
+	rects, tilesOK := TileRects(spec, originBox, rectBox, NaturalTileSize{W: 0, H: 0})
+	if !tilesOK {
+		return nil, false
 	}
 
 	if len(rects) == 1 && ftSameRect(rects[0], rectBox) {
-		return "", next, false
+		return nil, false
 	}
 
-	var b strings.Builder
+	return rects, true
+}
 
+func ftWriteTileRectPieces(builder *strings.Builder, rectBox TileRect, grad *ftGradient,
+	rects []TileRect, index map[string]string, next int) int {
 	for _, tile := range rects {
 		piece, hit := rectBox.Intersect(tile)
 		if !hit {
@@ -792,39 +984,77 @@ func ftTileRectTag(name string, attrs []ftAttr, selfClose bool,
 			continue
 		}
 
-		b.WriteString(defs)
-		b.WriteString(`<rect x="`)
-		b.WriteString(ftNumText(piece.X0))
-		b.WriteString(`" y="`)
-		b.WriteString(ftNumText(piece.Y0))
-		b.WriteString(`" width="`)
-		b.WriteString(ftNumText(piece.W()))
-		b.WriteString(`" height="`)
-		b.WriteString(ftNumText(piece.H()))
-		b.WriteString(`" fill="`)
-		b.WriteString(ref)
-		b.WriteByte('"')
-
-		if opacity := strings.TrimSpace(index["fill-opacity"]); opacity != "" {
-			b.WriteString(` fill-opacity="`)
-			b.WriteString(opacity)
-			b.WriteByte('"')
-		}
-
-		if transform := index["transform"]; transform != "" {
-			b.WriteString(` transform="`)
-			b.WriteString(transform)
-			b.WriteByte('"')
-		}
-
-		b.WriteString("/>")
+		builder.WriteString(defs)
+		ftWriteTileRectPiece(builder, piece, ref, index)
 	}
 
-	if b.Len() == 0 {
-		return "", next, false
+	return next
+}
+
+func ftTileRectBase(index map[string]string,
+	grads map[string]*ftGradient) (*ftGradient, FillTileSpec, bool) {
+	emptySpec := FillTileSpec{Origin: "", Repeat: "", Size: "", Position: "", Break: ""}
+
+	// Rounded corners and a visible stroke keep the authored tag: pieces
+	// are sharp rects without stroke here.
+	if ftNum(index, "rx") != 0 || ftNum(index, "ry") != 0 {
+		return nil, emptySpec, false
 	}
 
-	return b.String(), next, true
+	if stroke := strings.TrimSpace(ftFirstStyleOrAttr(index, "stroke")); stroke != "" &&
+		!strings.EqualFold(stroke, "none") {
+		return nil, emptySpec, false
+	}
+
+	spec := ftTileSpecOf(index)
+	if !spec.Active() {
+		return nil, emptySpec, false
+	}
+
+	paint := ftFirstStyleOrAttr(index, "fill")
+	if paint == "" {
+		paint = ftFirstStyleOrAttr(index, "fill-image")
+	}
+
+	fields := strings.Fields(paint)
+	if len(fields) == 0 {
+		return nil, emptySpec, false
+	}
+
+	grad := grads[ftPaintID(fields[0])]
+	if grad == nil || len(grad.stops) == 0 {
+		return nil, emptySpec, false
+	}
+
+	return grad, spec, true
+}
+
+func ftWriteTileRectPiece(builder *strings.Builder, piece TileRect, ref string, index map[string]string) {
+	builder.WriteString(`<rect x="`)
+	builder.WriteString(ftNumText(piece.X0))
+	builder.WriteString(`" y="`)
+	builder.WriteString(ftNumText(piece.Y0))
+	builder.WriteString(`" width="`)
+	builder.WriteString(ftNumText(piece.W()))
+	builder.WriteString(`" height="`)
+	builder.WriteString(ftNumText(piece.H()))
+	builder.WriteString(`" fill="`)
+	builder.WriteString(ref)
+	builder.WriteByte('"')
+
+	if opacity := strings.TrimSpace(index["fill-opacity"]); opacity != "" {
+		builder.WriteString(` fill-opacity="`)
+		builder.WriteString(opacity)
+		builder.WriteByte('"')
+	}
+
+	if transform := index["transform"]; transform != "" {
+		builder.WriteString(` transform="`)
+		builder.WriteString(transform)
+		builder.WriteByte('"')
+	}
+
+	builder.WriteString("/>")
 }
 
 func ftStrokeWidthOf(index map[string]string) float64 {
@@ -841,8 +1071,6 @@ func ftStrokeWidthOf(index map[string]string) float64 {
 }
 
 func ftSameRect(a, b TileRect) bool {
-	eps := ftTileEpsilon * 1000
-
-	return math.Abs(a.X0-b.X0) < eps && math.Abs(a.Y0-b.Y0) < eps &&
-		math.Abs(a.X1-b.X1) < eps && math.Abs(a.Y1-b.Y1) < eps
+	return math.Abs(a.X0-b.X0) < ftTileCompareEpsilon && math.Abs(a.Y0-b.Y0) < ftTileCompareEpsilon &&
+		math.Abs(a.X1-b.X1) < ftTileCompareEpsilon && math.Abs(a.Y1-b.Y1) < ftTileCompareEpsilon
 }

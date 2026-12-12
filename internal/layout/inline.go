@@ -10,7 +10,7 @@ const (
 	cssTagA                      = "a"
 	cssTagBR                     = "br"
 	cssTagImg                    = "img"
-	cssDisplayInline             = "inline"
+	cssDisplayInline             = floatRefInline
 	cssDisplayInlineBlock        = "inline-block"
 	cssDisplayNone               = "none"
 	cssWhiteSpaceNowrap          = "nowrap"
@@ -140,6 +140,7 @@ func (e *engine) applyWhiteSpaceTrim(items []inlineItem, blockStyle *ResolvedSty
 
 	wantBefore := whiteSpaceTrimHas(trim, "discard-before") || whiteSpaceTrimHas(trim, "discard-inner")
 	wantAfter := whiteSpaceTrimHas(trim, "discard-after") || whiteSpaceTrimHas(trim, "discard-inner")
+
 	if !wantBefore && !wantAfter {
 		return items
 	}
@@ -290,7 +291,7 @@ func (e *engine) inflowPseudoImage(
 // baseline on the box. When floats is non-nil, each line re-queries exclusion
 // at its canvas Y so text widens again after a float ends mid-paragraph.
 //
-//nolint:cyclop,gocognit,gocyclo,funlen,mnd,wsl // hot path: per-line wrap against float exclusion zones
+//nolint:cyclop,gocognit,gocyclo,funlen,mnd,wsl,maintidx // hot path: per-line wrap against float exclusion zones
 func (e *engine) layoutInlineFloats(
 	boxNode *box, nodes []*html.Node, contentW, contentX, lineY float64,
 	floats *floatState, firstRun bool,
@@ -417,11 +418,12 @@ func (e *engine) layoutInlineFloats(
 			if idx >= segEnd {
 				segEnd = inlineSegmentEnd(items, idx)
 
-				if balanceCanApply(floats, clampLimit, blockStyle) {
+				switch {
+				case balanceCanApply(floats, clampLimit, blockStyle):
 					segW = e.balanceSegmentWidth(items, idx, lineW)
-				} else if prettyCanApply(floats, clampLimit, blockStyle) {
+				case prettyCanApply(floats, clampLimit, blockStyle):
 					segW = prettyLineWidth(items[idx:segEnd], lineW, pxToPt(1)*e.scale)
-				} else {
+				default:
 					segW = avoidShortLineWidth(items[idx:segEnd], lineW, pxToPt(1)*e.scale)
 				}
 			}
@@ -1174,8 +1176,8 @@ func hidesPaint(style *ResolvedStyle) bool {
 // so text-align:justify leaves the last line start-aligned). firstLine gates
 // text-box-trim on the block's first line box.
 //
-//nolint:cyclop // line emission and alignment dispatch
-func (e *engine) emitLine( //nolint:funlen
+//nolint:cyclop,funlen,gocognit,gocyclo // line emission and alignment dispatch
+func (e *engine) emitLine(
 	boxNode *box, items []inlineItem, start, end int,
 	availW, startX, lineY float64, lastLine, firstLine bool,
 ) float64 {
@@ -1359,7 +1361,7 @@ type inlineBlendScope struct {
 // mix-blend-mode must be scoped while their text and decorations are emitted.
 // popInlineBlend restores the previous blend mode, group, and owner.
 //
-//nolint:goconst // CSS isolation keyword and scope assignment are explicit
+//nolint:goconst,cyclop // CSS isolation keyword and scope assignment are explicit
 func (e *engine) pushInlineBlend(style *ResolvedStyle) inlineBlendScope {
 	scope := inlineBlendScope{
 		prevBlend: e.blendMode,
@@ -1390,7 +1392,7 @@ func (e *engine) pushInlineBlend(style *ResolvedStyle) inlineBlendScope {
 	e.nextGroupID++
 	e.blendGroup = &BlendGroup{
 		ID: e.nextGroupID, Mode: mode, Isolate: true, Parent: e.blendGroup,
-		BackdropFilter: style.BackdropFilter,
+		BackdropFilter: style.BackdropFilter, Mask: nil, maskSpec: nil, maskRect: [4]float64{},
 	}
 	e.blendGroupOwner = style
 
@@ -1452,8 +1454,8 @@ func hasInlineSizing(line []inlineItem) bool {
 // block + trimStart/trimEnd apply CSS text-box-trim / text-box-edge on the
 // first and last line of a block container.
 //
-//nolint:cyclop // line metrics combine inline item classes and chrome
-func (e *engine) lineMetrics( //nolint:funlen
+//nolint:cyclop,funlen,gocognit // line metrics combine inline item classes and chrome
+func (e *engine) lineMetrics(
 	line []inlineItem, lineY float64, block *ResolvedStyle, trimStart, trimEnd bool,
 ) (float64, float64) {
 	maxAscent, maxDescent := 0.0, 0.0
@@ -1609,7 +1611,9 @@ func (e *engine) lineOriginAndGap(
 // ("word [1]"), and apostrophes ("Roth 's") on wiki print pages.
 //
 //nolint:cyclop // text justification spacing
-func (e *engine) justifyGapOf(line []inlineItem, availW, totalW float64, lastLine bool, blockStyle *ResolvedStyle) float64 {
+func (e *engine) justifyGapOf(
+	line []inlineItem, availW, totalW float64, lastLine bool, blockStyle *ResolvedStyle,
+) float64 {
 	mode := textJustifyMode(blockStyle)
 	if mode == textJustifyNone || mode == textJustifyInterCharacter {
 		return 0

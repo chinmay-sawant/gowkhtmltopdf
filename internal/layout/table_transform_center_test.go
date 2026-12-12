@@ -21,7 +21,7 @@ func TestTableCellTransformedChipStaysInStage(t *testing.T) {
 	}{
 		{name: "rotate", style: "rotate:12deg", label: "rot"},
 		{name: "scale", style: "scale:1.15", label: "sc"},
-		{name: "transform", style: "transform:rotate(8deg) translate(4px,2px)", label: "xf"},
+		{name: transformProperty, style: "transform:rotate(8deg) translate(4px,2px)", label: "xf"},
 		{name: "transform-box", style: "transform-box:border-box;transform:rotate(8deg)", label: "box"},
 		{name: "transform-origin", style: "transform-origin:left bottom;transform:rotate(10deg)", label: "orig"},
 		{name: "translate", style: "translate:10px 4px", label: "mv"},

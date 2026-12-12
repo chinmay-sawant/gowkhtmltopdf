@@ -6,6 +6,11 @@ import (
 	"strings"
 )
 
+const (
+	minContentKeyword = "min-content"
+	maxContentKeyword = "max-content"
+)
+
 // --- Track parsing (minmax / fr / intrinsic) --------------------------------
 
 // trackSizeKind names one CSS grid track sizing keyword. trackUnknown is the
@@ -308,9 +313,9 @@ func parseTrackSize(tok string) gridTrackSize {
 	switch lower {
 	case overflowAuto:
 		return gridTrackSize{kind: trackAuto} //nolint:exhaustruct // intentional zero fields
-	case "min-content":
+	case minContentKeyword:
 		return gridTrackSize{kind: trackMinContent} //nolint:exhaustruct // intentional zero fields
-	case "max-content":
+	case maxContentKeyword:
 		return gridTrackSize{kind: trackMaxContent} //nolint:exhaustruct // intentional zero fields
 	}
 
@@ -360,6 +365,7 @@ func validGridTrackListValue(value string) bool {
 	return true
 }
 
+//nolint:cyclop // validGridTrackToken keeps its decision branches together
 func validGridTrackToken(tok string) bool {
 	tok = strings.TrimSpace(tok)
 	if tok == "" {
@@ -369,7 +375,7 @@ func validGridTrackToken(tok string) bool {
 	lower := strings.ToLower(tok)
 
 	switch lower {
-	case overflowAuto, "min-content", "max-content", "masonry":
+	case overflowAuto, minContentKeyword, maxContentKeyword, "masonry":
 		return true
 	}
 
@@ -412,7 +418,7 @@ func validGridTrackSizeToken(tok string) bool {
 	lower := strings.ToLower(tok)
 
 	switch lower {
-	case overflowAuto, "min-content", "max-content":
+	case overflowAuto, minContentKeyword, maxContentKeyword:
 		return true
 	}
 

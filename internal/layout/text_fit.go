@@ -6,6 +6,10 @@ import (
 	"strings"
 )
 
+const (
+	textFitGrowKeyword = "grow"
+)
+
 // text-fit scaling, ported from the Blinkless module (text_fit.go and the
 // declared_shapes.go grammar) and adapted to flat ResolvedStyle fields and
 // collected inline items. The normalized declared value lives in
@@ -36,7 +40,7 @@ func parseTextFit(value string) (textFitSpec, bool) {
 		return textFitSpec{grow: false, shrink: false, limit: 0}, false
 	}
 
-	spec := textFitSpec{grow: fields[0] == "grow", shrink: fields[0] == "shrink", limit: 0}
+	spec := textFitSpec{grow: fields[0] == textFitGrowKeyword, shrink: fields[0] == "shrink", limit: 0}
 	if !spec.grow && !spec.shrink {
 		return textFitSpec{grow: false, shrink: false, limit: 0}, false
 	}
@@ -44,7 +48,7 @@ func parseTextFit(value string) (textFitSpec, bool) {
 	last := fields[len(fields)-1]
 	if strings.HasSuffix(last, "%") {
 		if number, err := strconv.ParseFloat(strings.TrimSuffix(last, "%"), 64); err == nil && number > 0 {
-			spec.limit = number / 100
+			spec.limit = number / percentScaleFactor
 		}
 	}
 
@@ -79,7 +83,7 @@ func normalizeTextFit(text string) (string, bool) {
 		return "", false
 	}
 
-	if fields[0] != "none" && fields[0] != "grow" && fields[0] != "shrink" {
+	if fields[0] != "none" && fields[0] != textFitGrowKeyword && fields[0] != "shrink" {
 		return "", false
 	}
 
@@ -120,6 +124,8 @@ func textFitNumberUnit(token string) (float64, string, bool) {
 // contentW. It returns 1 when the declaration asks for no change. The loop
 // follows the upstream textFitSize search translated from an absolute size
 // to a multiplier, applied per item so mixed item sizes keep their ratio.
+//
+//nolint:cyclop // textFitScale keeps its decision branches together
 func (e *engine) textFitScale(spec textFitSpec, items []inlineItem, contentW float64) float64 {
 	scale := 1.0
 
@@ -178,6 +184,8 @@ func (e *engine) textFitItemsWidth(items []inlineItem, scale float64) float64 {
 // cloned style so shared resolved styles are never mutated. A block holding
 // images, block boxes, forced breaks or vertical writing runs keeps its
 // declared font size.
+//
+//nolint:cyclop // applyTextFit keeps its decision branches together
 func (e *engine) applyTextFit(items []inlineItem, blockStyle *ResolvedStyle, contentW float64) {
 	if len(items) == 0 || blockStyle == nil || contentW <= 0 {
 		return

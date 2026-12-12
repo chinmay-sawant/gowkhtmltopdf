@@ -75,45 +75,52 @@ func srStrokeTileRects(spec FillTileSpec, box, cover TileRect, nat NaturalTileSi
 		return nil, false
 	}
 
-	tileW, tileH, ok := srTileSize(spec.Size, boxW, boxH, nat)
-	if !ok {
+	tileW, tileH, sizeOK := srTileSize(spec.Size, boxW, boxH, nat)
+	if !sizeOK {
 		return nil, false
 	}
 
-	modeX, modeY, ok := srRepeatModes(spec.Repeat)
-	if !ok {
+	modeX, modeY, modesOK := srRepeatModes(spec.Repeat)
+	if !modesOK {
 		return nil, false
 	}
 
-	if modeX == "round" {
-		tileW = boxW / math.Max(1, math.Round(boxW/tileW))
-	}
+	tileW = srRoundTileSize(modeX, boxW, tileW)
+	tileH = srRoundTileSize(modeY, boxH, tileH)
 
-	if modeY == "round" {
-		tileH = boxH / math.Max(1, math.Round(boxH/tileH))
-	}
-
-	posX, posY, ok := srTilePosition(spec.Position, boxW-tileW, boxH-tileH)
-	if !ok {
+	posX, posY, positionOK := srTilePosition(spec.Position, boxW-tileW, boxH-tileH)
+	if !positionOK {
 		return nil, false
 	}
 
-	xs := srAxisStarts(modeX, box.X0, boxW, tileW, box.X0+posX, cover.X0, cover.X1)
-	ys := srAxisStarts(modeY, box.Y0, boxH, tileH, box.Y0+posY, cover.Y0, cover.Y1)
+	startsX := srAxisStarts(modeX, box.X0, boxW, tileW, box.X0+posX, cover.X0, cover.X1)
+	startsY := srAxisStarts(modeY, box.Y0, boxH, tileH, box.Y0+posY, cover.Y0, cover.Y1)
 
-	if len(xs) == 0 || len(ys) == 0 || len(xs)*len(ys) > ftMaxTiles {
+	if len(startsX) == 0 || len(startsY) == 0 || len(startsX)*len(startsY) > ftMaxTiles {
 		return nil, false
 	}
 
-	rects := make([]TileRect, 0, len(xs)*len(ys))
+	return srTileGridRects(startsX, startsY, tileW, tileH), true
+}
 
-	for _, y := range ys {
-		for _, x := range xs {
-			rects = append(rects, TileRect{X0: x, Y0: y, X1: x + tileW, Y1: y + tileH})
+func srRoundTileSize(mode string, boxLen, tileLen float64) float64 {
+	if mode != ftRepeatRound {
+		return tileLen
+	}
+
+	return boxLen / math.Max(1, math.Round(boxLen/tileLen))
+}
+
+func srTileGridRects(startsX, startsY []float64, tileW, tileH float64) []TileRect {
+	rects := make([]TileRect, 0, len(startsX)*len(startsY))
+
+	for _, startY := range startsY {
+		for _, startX := range startsX {
+			rects = append(rects, TileRect{X0: startX, Y0: startY, X1: startX + tileW, Y1: startY + tileH})
 		}
 	}
 
-	return rects, true
+	return rects
 }
 
 // srTileSize reads a stroke-size value. Without an intrinsic size auto
@@ -123,83 +130,109 @@ func srTileSize(raw string, boxW, boxH float64, nat NaturalTileSize) (float64, f
 	hasNat := nat.W > ftTileEpsilon && nat.H > ftTileEpsilon
 
 	if len(fields) == 0 {
-		if hasNat {
-			return nat.W, nat.H, true
-		}
-
-		return boxW, boxH, true
+		return srEmptyTileSize(boxW, boxH, nat, hasNat)
 	}
 
-	if fields[0] == "cover" || fields[0] == "contain" {
-		if len(fields) != 1 {
-			return 0, 0, false
-		}
-
-		if !hasNat {
-			return boxW, boxH, true
-		}
-
-		scale := math.Min(boxW/nat.W, boxH/nat.H)
-		if fields[0] == "cover" {
-			scale = math.Max(boxW/nat.W, boxH/nat.H)
-		}
-
-		return nat.W * scale, nat.H * scale, true
+	if fields[0] == ftSizeCover || fields[0] == ftSizeContain {
+		return srCoverTileSize(fields[0], len(fields), boxW, boxH, nat, hasNat)
 	}
 
-	if len(fields) > 2 {
+	return srAutoTileSize(fields, boxW, boxH, nat, hasNat)
+}
+
+func srAutoTileSize(fields []string, boxW, boxH float64, nat NaturalTileSize, hasNat bool) (float64, float64, bool) {
+	if len(fields) > ftPairLen {
 		return 0, 0, false
 	}
 
-	dim := func(token string, full float64) (float64, bool, bool) {
-		if token == "auto" {
-			return 0, true, true
-		}
-
-		if strings.HasSuffix(token, "%") {
-			pct, err := strconv.ParseFloat(strings.TrimSuffix(token, "%"), 64)
-
-			return full * pct / 100, false, err == nil && ftFinite(pct) && pct >= 0
-		}
-
-		size, ok := srStrokeLength(token)
-
-		return size, false, ok && ftFinite(size) && size >= 0
-	}
-
-	width, autoW, okW := dim(fields[0], boxW)
+	width, autoW, okW := srTileDim(fields[0], boxW)
 
 	height, autoH, okH := 0.0, true, true
-	if len(fields) == 2 {
-		height, autoH, okH = dim(fields[1], boxH)
+	if len(fields) == ftPairLen {
+		height, autoH, okH = srTileDim(fields[1], boxH)
 	}
 
 	if !okW || !okH {
 		return 0, 0, false
 	}
 
+	width, height = srResolveAutoTile(width, height, autoW, autoH, boxW, boxH, nat, hasNat)
+
+	return width, height, srTileSizeValid(width, height)
+}
+
+func srEmptyTileSize(boxW, boxH float64, nat NaturalTileSize, hasNat bool) (float64, float64, bool) {
+	if hasNat {
+		return nat.W, nat.H, true
+	}
+
+	return boxW, boxH, true
+}
+
+func srTileDim(token string, full float64) (float64, bool, bool) {
+	if token == "auto" {
+		return 0, true, true
+	}
+
+	if strings.HasSuffix(token, "%") {
+		pct, err := strconv.ParseFloat(strings.TrimSuffix(token, "%"), 64)
+
+		return full * pct / ftPercentDiv, false, err == nil && ftFinite(pct) && pct >= 0
+	}
+
+	size, sizeOK := srStrokeLength(token)
+
+	return size, false, sizeOK && ftFinite(size) && size >= 0
+}
+
+func srTileSizeValid(width, height float64) bool {
+	return ftFinite(width) && ftFinite(height) && width > ftTileEpsilon && height > ftTileEpsilon
+}
+
+func srCoverTileSize(mode string, fieldCount int, boxW, boxH float64,
+	nat NaturalTileSize, hasNat bool,
+) (float64, float64, bool) {
+	if fieldCount != 1 {
+		return 0, 0, false
+	}
+
+	if !hasNat {
+		return boxW, boxH, true
+	}
+
+	scale := math.Min(boxW/nat.W, boxH/nat.H)
+	if mode == ftSizeCover {
+		scale = math.Max(boxW/nat.W, boxH/nat.H)
+	}
+
+	return nat.W * scale, nat.H * scale, true
+}
+
+func srResolveAutoTile(width, height float64, autoW, autoH bool,
+	boxW, boxH float64, nat NaturalTileSize, hasNat bool,
+) (float64, float64) {
 	switch {
 	case autoW && autoH:
 		if hasNat {
-			width, height = nat.W, nat.H
-		} else {
-			width, height = boxW, boxH
+			return nat.W, nat.H
 		}
+
+		return boxW, boxH
 	case autoW:
 		if hasNat {
-			width = height * nat.W / nat.H
-		} else {
-			width = boxW
+			return height * nat.W / nat.H, height
 		}
+
+		return boxW, height
 	case autoH:
 		if hasNat {
-			height = width * nat.H / nat.W
-		} else {
-			height = boxH
+			return width, width * nat.H / nat.W
 		}
-	}
 
-	return width, height, ftFinite(width) && ftFinite(height) && width > ftTileEpsilon && height > ftTileEpsilon
+		return width, boxH
+	default:
+		return width, height
+	}
 }
 
 // srRepeatModes reads a stroke-repeat value into one mode per axis:
@@ -207,22 +240,22 @@ func srTileSize(raw string, boxW, boxH float64, nat NaturalTileSize) (float64, f
 func srRepeatModes(raw string) (string, string, bool) {
 	fields := strings.Fields(strings.ToLower(strings.TrimSpace(raw)))
 	valid := func(mode string) bool {
-		return mode == "repeat" || mode == "space" || mode == "round" || mode == "no-repeat"
+		return mode == ftRepeatMode || mode == ftRepeatSpace || mode == ftRepeatRound || mode == ftNoRepeatMode
 	}
 
 	switch len(fields) {
 	case 0:
-		return "repeat", "repeat", true
+		return ftRepeatMode, ftRepeatMode, true
 	case 1:
 		switch fields[0] {
 		case "repeat-x":
-			return "repeat", "no-repeat", true
+			return ftRepeatMode, ftNoRepeatMode, true
 		case "repeat-y":
-			return "no-repeat", "repeat", true
+			return ftNoRepeatMode, ftRepeatMode, true
 		}
 
 		return fields[0], fields[0], valid(fields[0])
-	case 2:
+	case ftPairLen:
 		return fields[0], fields[1], valid(fields[0]) && valid(fields[1])
 	}
 
@@ -238,26 +271,10 @@ func srRepeatModes(raw string) (string, string, bool) {
 // it tiles like repeat. Nil means more than ftMaxTiles on the axis.
 func srAxisStarts(mode string, boxLo, boxLen, tile, start, coverLo, coverHi float64) []float64 {
 	switch mode {
-	case "no-repeat":
+	case ftNoRepeatMode:
 		return []float64{start}
-	case "space":
-		count := math.Floor(boxLen/tile + ftTileEpsilon)
-		if count < 2 {
-			return []float64{start}
-		}
-
-		if count > ftMaxTiles {
-			return nil
-		}
-
-		gap := (boxLen - count*tile) / (count - 1)
-		out := make([]float64, 0, int(count))
-
-		for idx := 0.0; idx < count; idx++ {
-			out = append(out, boxLo+idx*(tile+gap))
-		}
-
-		return out
+	case ftRepeatSpace:
+		return srSpaceStarts(boxLo, boxLen, tile, start)
 	}
 
 	first := math.Floor((coverLo - start) / tile)
@@ -271,6 +288,26 @@ func srAxisStarts(mode string, boxLo, boxLen, tile, start, coverLo, coverHi floa
 
 	for idx := first; idx < last; idx++ {
 		out = append(out, start+idx*tile)
+	}
+
+	return out
+}
+
+func srSpaceStarts(boxLo, boxLen, tile, start float64) []float64 {
+	count := math.Floor(boxLen/tile + ftTileEpsilon)
+	if count < ftPairLen {
+		return []float64{start}
+	}
+
+	if count > ftMaxTiles {
+		return nil
+	}
+
+	gap := (boxLen - count*tile) / (count - 1)
+	out := make([]float64, 0, int(count))
+
+	for idx := 0.0; idx < count; idx++ {
+		out = append(out, boxLo+idx*(tile+gap))
 	}
 
 	return out
@@ -292,7 +329,7 @@ func srTilePosition(raw string, freeX, freeY float64) (float64, float64, bool) {
 	var items []srPosItem
 
 	for idx := 0; idx < len(tokens); idx++ {
-		item := srPosItem{}
+		item := srPosItem{keyword: "", offset: ""}
 
 		if srPosKeyword(tokens[idx]) {
 			item.keyword = tokens[idx]
@@ -313,15 +350,15 @@ func srTilePosition(raw string, freeX, freeY float64) (float64, float64, bool) {
 		return 0, 0, false
 	}
 
-	posX, okX := srPosResolve(*xItem, freeX, "left", "right")
-	posY, okY := srPosResolve(*yItem, freeY, "top", "bottom")
+	posX, okX := srPosResolve(*xItem, freeX, ftPosLeft, ftPosRight)
+	posY, okY := srPosResolve(*yItem, freeY, ftPosTop, ftPosBottom)
 
 	return posX, posY, okX && okY
 }
 
 func srPosKeyword(token string) bool {
 	switch token {
-	case "left", "right", "top", "bottom", "center":
+	case ftPosLeft, ftPosRight, ftPosTop, ftPosBottom, ftPosCenter:
 		return true
 	}
 
@@ -329,25 +366,25 @@ func srPosKeyword(token string) bool {
 }
 
 func srPosAxes(items []srPosItem) (*srPosItem, *srPosItem) {
-	centered := &srPosItem{keyword: "center"}
+	centered := &srPosItem{keyword: ftPosCenter, offset: ""}
 
 	switch len(items) {
 	case 1:
 		item := &items[0]
 
 		switch item.keyword {
-		case "top", "bottom":
+		case ftPosTop, ftPosBottom:
 			return centered, item
-		case "center":
+		case ftPosCenter:
 			return centered, centered
 		}
 
 		return item, centered
-	case 2:
+	case ftPairLen:
 		first, second := &items[0], &items[1]
 
-		if first.keyword == "top" || first.keyword == "bottom" ||
-			second.keyword == "left" || second.keyword == "right" {
+		if first.keyword == ftPosTop || first.keyword == ftPosBottom ||
+			second.keyword == ftPosLeft || second.keyword == ftPosRight {
 			first, second = second, first
 		}
 
@@ -357,28 +394,31 @@ func srPosAxes(items []srPosItem) (*srPosItem, *srPosItem) {
 	return nil, nil
 }
 
-func srPosResolve(item srPosItem, free float64, near, far string) (float64, bool) {
-	value, percent, ok := 0.0, false, true
-
-	if item.offset != "" {
-		if strings.HasSuffix(item.offset, "%") {
-			pct, err := strconv.ParseFloat(strings.TrimSuffix(item.offset, "%"), 64)
-
-			value, percent, ok = pct/100, true, err == nil && ftFinite(pct)
-		} else {
-			length, okLength := srStrokeLength(item.offset)
-
-			value, ok = length, okLength && ftFinite(length)
-		}
+func srPosAmount(item srPosItem) (float64, bool, bool) {
+	if item.offset == "" {
+		return 0, false, true
 	}
 
-	if !ok {
+	if strings.HasSuffix(item.offset, "%") {
+		pct, err := strconv.ParseFloat(strings.TrimSuffix(item.offset, "%"), 64)
+
+		return pct / ftPercentDiv, true, err == nil && ftFinite(pct)
+	}
+
+	length, lengthOK := srStrokeLength(item.offset)
+
+	return length, false, lengthOK && ftFinite(length)
+}
+
+func srPosResolve(item srPosItem, free float64, near, far string) (float64, bool) {
+	value, percent, amountOK := srPosAmount(item)
+	if !amountOK {
 		return 0, false
 	}
 
 	switch item.keyword {
-	case "center":
-		return free / 2, true
+	case ftPosCenter:
+		return free / ftTwoF, true
 	case far:
 		switch {
 		case item.offset == "":

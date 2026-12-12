@@ -76,16 +76,17 @@ func applyLeftoversProps(style *ResolvedStyle, prop, value string, fsize float64
 				style.HasTransform = true
 			}
 		}
-	case "dominant-baseline":
+	case dominantBaselineProperty:
 		switch normalized := strings.ToLower(strings.TrimSpace(value)); normalized {
-		case "auto", "alphabetic", "hanging", "ideographic", "middle", "central",
-			"mathematical", "text-before-edge", "text-after-edge":
+		case "auto", initialLetterAlignAlpha, initialLetterAlignHanging, initialLetterAlignIdeo, cssVerticalAlignMiddle, baselineCentral,
+			baselineMath, baselineBeforeEdge, baselineAfterEdge:
 			style.DominantBaseline = normalized
 		}
-	case "alignment-baseline":
+	case alignmentBaselineProperty:
 		switch normalized := strings.ToLower(strings.TrimSpace(value)); normalized {
-		case "auto", "baseline", "alphabetic", "hanging", "ideographic", "middle", "central",
-			"mathematical", "text-before-edge", "text-after-edge", "before-edge", "after-edge":
+		case "auto", namedFlowKeywordBaseline, initialLetterAlignAlpha, initialLetterAlignHanging,
+			initialLetterAlignIdeo, cssVerticalAlignMiddle, baselineCentral,
+			baselineMath, baselineBeforeEdge, baselineAfterEdge, "before-edge", "after-edge":
 			style.AlignmentBaseline = normalized
 		}
 

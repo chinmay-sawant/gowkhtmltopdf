@@ -22,28 +22,22 @@ import (
 // X with width W is 1 - (x - X + 0.5) / W within 0.03.
 
 const maskPlaceGradient = "linear-gradient(to right, rgba(255,255,255,1), rgba(255,255,255,0))"
+
 const maskPlaceGradientDown = "linear-gradient(to bottom, rgba(255,255,255,1), rgba(255,255,255,0))"
 
 const maskPlaceChromeBase = ".m{width:96pt;height:48pt;background:red;border:12pt solid black;padding:12pt}"
 
-// maskPlaceGray extracts the unique DeviceGray soft-mask raster.
-func maskPlaceGray(t *testing.T, raw []byte) (width, height int, gray []byte) {
+// maskPlaceGrayDims parses the mask image width, height and stream
+// length from its dictionary match indices.
+func maskPlaceGrayDims(t *testing.T, text string, match []int) (int, int, int) {
 	t.Helper()
-
-	text := string(raw)
-	matches := maskGrayImageRE.FindAllStringSubmatchIndex(text, -1)
-	if len(matches) != 1 {
-		t.Fatalf("want exactly one DeviceGray mask image, got %d", len(matches))
-	}
-
-	match := matches[0]
 
 	width, err := strconv.Atoi(text[match[2]:match[3]])
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	height, err = strconv.Atoi(text[match[4]:match[5]])
+	height, err := strconv.Atoi(text[match[4]:match[5]])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,6 +51,29 @@ func maskPlaceGray(t *testing.T, raw []byte) (width, height int, gray []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	return width, height, length
+}
+
+// maskPlaceGray extracts the unique DeviceGray soft-mask raster.
+func maskPlaceGray(t *testing.T, raw []byte) (int, int, []byte) {
+	t.Helper()
+
+	var (
+		width, height int
+		gray          []byte
+	)
+
+	text := string(raw)
+	matches := maskGrayImageRE.FindAllStringSubmatchIndex(text, -1)
+
+	if len(matches) != 1 {
+		t.Fatalf("want exactly one DeviceGray mask image, got %d", len(matches))
+	}
+
+	match := matches[0]
+
+	width, height, length := maskPlaceGrayDims(t, text, match)
 
 	streamAt := bytes.Index(raw[match[1]:], []byte("\nstream\n"))
 	if streamAt < 0 {
@@ -107,17 +124,21 @@ func assertMaskAlpha(t *testing.T, label string, got, want float64) {
 }
 
 var (
-	maskFormBBoxRE = regexp.MustCompile(`/BBox \[([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)\] /Group << /S /Transparency /CS /DeviceGray >>`)
-	maskFormCMRE   = regexp.MustCompile(`([\d.]+) 0 0 ([\d.]+) ([-\d.]+) ([-\d.]+) cm\n/Im0 Do`)
+	maskFormBBoxRE = regexp.MustCompile(`/BBox \[([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)\] /Group << /S /Transparency ` +
+		`/CS /DeviceGray >>`)
+	maskFormCMRE = regexp.MustCompile(`([\d.]+) 0 0 ([\d.]+) ([-\d.]+) ([-\d.]+) cm\n/Im0 Do`)
 )
 
 // maskPlaceFormBBox returns the soft-mask form BBox and its image
 // cm matrix as printed in the PDF streams.
-func maskPlaceFormBBox(t *testing.T, raw []byte) (bbox [4]float64, cm [4]float64) {
+func maskPlaceFormBBox(t *testing.T, raw []byte) ([4]float64, [4]float64) {
 	t.Helper()
+
+	var bbox, cm [4]float64
 
 	text := string(raw)
 	match := maskFormBBoxRE.FindStringSubmatch(text)
+
 	if match == nil {
 		t.Fatalf("soft-mask form BBox not found")
 	}
@@ -168,6 +189,13 @@ func assertMaskFormPlace(t *testing.T, label string, raw []byte, wantW, wantH fl
 	if bbox[0] != 0 {
 		t.Errorf("%s: form BBox x0 = %v, want 0 at the canvas origin", label, bbox[0])
 	}
+
+	assertMaskFormCM(t, label, bbox, cm, wantW, wantH)
+}
+
+// assertMaskFormCM pins the form cm scale and x against the BBox.
+func assertMaskFormCM(t *testing.T, label string, bbox, cm [4]float64, wantW, wantH float64) {
+	t.Helper()
 
 	if diff := cm[0] - wantW; diff < -0.01 || diff > 0.01 {
 		t.Errorf("%s: form cm width %.2f, want %.2f", label, cm[0], wantW)

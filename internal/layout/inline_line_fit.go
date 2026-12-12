@@ -7,6 +7,10 @@ package layout
 import "strings"
 
 const (
+	lineFitEdgeProp = "line-fit-edge"
+)
+
+const (
 	lineFitEdgeLeading = "leading"
 	lineFitEdgeText    = "text"
 )
@@ -16,7 +20,7 @@ func applyLineFitEdgeProps(
 	style *ResolvedStyle, prop, value string, _ float64, _ *styleContext,
 	parent *ResolvedStyle, hasParent bool,
 ) bool {
-	if prop != "line-fit-edge" {
+	if prop != lineFitEdgeProp {
 		return false
 	}
 

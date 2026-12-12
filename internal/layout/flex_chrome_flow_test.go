@@ -5,7 +5,7 @@ import "testing"
 // TestChromeFlexRowWrap converts the line-assignment part of the
 // test/chrome wrapping cases into direct box geometry.
 //
-//nolint:wsl,varnamelen // fixture assertions use short item labels
+//nolint:wsl // fixture assertions use short item labels
 func TestChromeFlexRowWrap(t *testing.T) {
 	t.Parallel()
 
@@ -53,8 +53,6 @@ body { margin: 0 }
 
 // TestChromeFlexReverseFlow converts row-reverse and column-reverse placement
 // from the Chrome direction and flow cases into exact main-axis positions.
-//
-//nolint:varnamelen // fixture assertions use short item labels
 func TestChromeFlexReverseFlow(t *testing.T) {
 	t.Parallel()
 
@@ -114,7 +112,7 @@ body { margin: 0 }
 // TestChromeFlexMultilineAlignContent converts the two-line align-content
 // behavior from the Chrome multiline cases into exact cross-axis positions.
 //
-//nolint:wsl,varnamelen // fixture assertions use short item labels
+//nolint:wsl // fixture assertions use short item labels
 func TestChromeFlexMultilineAlignContent(t *testing.T) {
 	t.Parallel()
 
@@ -170,7 +168,7 @@ body { margin: 0 }
 // order inside each line, so the first item of a line starts at the right
 // (main-start of row-reverse).
 //
-//nolint:cyclop,funlen,varnamelen // wrap-reverse geometry keeps short item labels
+//nolint:cyclop,funlen // wrap-reverse geometry keeps short item labels
 func TestChromeFlexMultilineWrapReverse(t *testing.T) {
 	t.Parallel()
 
@@ -280,8 +278,6 @@ body { margin: 0 }
 // the cross-axis stretch hands each item the full 600pt instead of the 100pt
 // line width (internal/layout/flex.go:1528 flowFlexColumn has no wrap path;
 // internal/layout/flex.go:1616 flexColumnHeights packs a single line).
-//
-//nolint:varnamelen // fixture assertions use short item labels
 func TestChromeFlexAlignContentWrappedColumns(t *testing.T) {
 	t.Parallel()
 
@@ -291,9 +287,9 @@ func TestChromeFlexAlignContentWrappedColumns(t *testing.T) {
 		wantA float64
 		wantB float64
 	}{
-		{wrap: "wrap", align: "flex-start", wantA: 0, wantB: 100},
-		{wrap: "wrap", align: "center", wantA: 200, wantB: 300},
-		{wrap: "wrap", align: "flex-end", wantA: 400, wantB: 500},
+		{wrap: columnWrapWrap, align: "flex-start", wantA: 0, wantB: 100},
+		{wrap: columnWrapWrap, align: "center", wantA: 200, wantB: 300},
+		{wrap: columnWrapWrap, align: "flex-end", wantA: 400, wantB: 500},
 		{wrap: "wrap-reverse", align: "flex-start", wantA: 500, wantB: 400},
 	} {
 		t.Run(tc.wrap+"-"+tc.align, func(t *testing.T) {
@@ -356,8 +352,6 @@ body { margin: 0 }
 // y = 0, side by side on the cross axis at x = 0 and x = 50. Chromium's
 // reference (flex-column-reverse-multiline-item-position-ref.html) pins the
 // same 200x80 container with .short at (0,40) and .tall at (50,0).
-//
-//nolint:varnamelen // fixture assertions use short item labels
 func TestChromeFlexColumnReverseMultiline(t *testing.T) {
 	t.Parallel()
 

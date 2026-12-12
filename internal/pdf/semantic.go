@@ -23,7 +23,8 @@ var (
 	// arrays (shaped runs; every literal/hex string inside extracts in
 	// order, adjustment numbers add no characters).
 	semanticContentRE = regexp.MustCompile(
-		`(?s)(\((?:\\.|[^\\)])*\))\s*Tj|<([0-9A-Fa-f]*)>\s*Tj|/([A-Za-z][A-Za-z0-9_]*)\s+Do|\[((?:\\.|[^\[\]\\]|<[^>]*>)*)\]\s*TJ`,
+		`(?s)(\((?:\\.|[^\\)])*\))\s*Tj|<([0-9A-Fa-f]*)>\s*Tj|` +
+			`/([A-Za-z][A-Za-z0-9_]*)\s+Do|\[((?:\\.|[^\[\]\\]|<[^>]*>)*)\]\s*TJ`,
 	)
 	semanticDestRE = regexp.MustCompile(`/Dest\s*\[\s*(\d+)\s+0\s+R`)
 )
@@ -618,10 +619,10 @@ func extractSemanticText(stream []byte, resources string, objects map[int]semant
 func semanticTJArrayText(content string) string {
 	var text strings.Builder
 
-	for i := 0; i < len(content); {
-		switch content[i] {
+	for idx := 0; idx < len(content); {
+		switch content[idx] {
 		case '(':
-			end := i + 1
+			end := idx + 1
 			for end < len(content) {
 				if content[end] == '\\' {
 					end++
@@ -635,24 +636,25 @@ func semanticTJArrayText(content string) string {
 
 				if content[end] == ')' {
 					end++
+
 					break
 				}
 
 				end++
 			}
 
-			text.WriteString(decodePDFLiteral(content[i:end]))
-			i = end
+			text.WriteString(decodePDFLiteral(content[idx:end]))
+			idx = end
 		case '<':
-			end := strings.IndexByte(content[i:], '>')
+			end := strings.IndexByte(content[idx:], '>')
 			if end < 0 {
 				return text.String()
 			}
 
-			text.WriteString(decodePDFHex(content[i+1 : i+end]))
-			i += end + 1
+			text.WriteString(decodePDFHex(content[idx+1 : idx+end]))
+			idx += end + 1
 		default:
-			i++
+			idx++
 		}
 	}
 

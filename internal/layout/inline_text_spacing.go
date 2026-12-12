@@ -9,6 +9,15 @@ import (
 )
 
 const (
+	trimAllKeyword = "trim-all"
+)
+
+const (
+	spaceAllKeyword    = "space-all"
+	spaceOrTrimKeyword = "space-or-trim"
+)
+
+const (
 	// autospaceGapEm is the lite inter-script gap for ideograph-alpha (1/8 em).
 	autospaceGapEm = 0.125
 	// softHyphenRune is Unicode SOFT HYPHEN (U+00AD).
@@ -96,19 +105,22 @@ func isLatinAlphaRune(r rune) bool {
 
 // textSpacingTrimLeading returns how much to hang/trim at the start of a line
 // for text-spacing-trim (lite: leading fullwidth punctuation only).
+//
+//nolint:cyclop // textSpacingTrimLeading keeps its decision branches together
 func (e *engine) textSpacingTrimLeading(style *ResolvedStyle, text string) float64 {
 	if style == nil || text == "" {
 		return 0
 	}
 
 	trim := style.TextSpacingTrim
-	if trim == "" || trim == "space-all" || trim == contentNormal {
+	if trim == "" || trim == spaceAllKeyword || trim == contentNormal {
 		return 0
 	}
 
 	// trim-all carries the leading side too (text_lines_tail.go holds
 	// the rune set); trim-both already trimmed both ends.
-	if trim != textBoxTrimStartKeyword && trim != textBoxTrimBothKeyword && trim != "space-or-trim" && trim != "trim-all" {
+	if trim != textBoxTrimStartKeyword && trim != textBoxTrimBothKeyword &&
+		trim != spaceOrTrimKeyword && trim != trimAllKeyword {
 		return 0
 	}
 
@@ -131,7 +143,7 @@ func (e *engine) textSpacingTrimTrailing(style *ResolvedStyle, text string) floa
 	}
 
 	switch style.TextSpacingTrim {
-	case textBoxTrimBothKeyword, "trim-all", "space-or-trim":
+	case textBoxTrimBothKeyword, trimAllKeyword, spaceOrTrimKeyword:
 	default:
 		return 0
 	}
@@ -168,6 +180,8 @@ func isFullwidthClosePunct(r rune) bool {
 // display:block, which splits inline runs at br elements before
 // collection. One string is built per item, only when an edge
 // separator is actually protected; width is then re-measured.
+//
+//nolint:cyclop // guardWordSpaceItems keeps its decision branches together
 func (e *engine) guardWordSpaceItems(items []inlineItem, runLeadBreak, runTrailBreak bool) {
 	for idx := range items {
 		item := &items[idx]
@@ -182,6 +196,7 @@ func (e *engine) guardWordSpaceItems(items []inlineItem, runLeadBreak, runTrailB
 
 		leadBreak := wordSpaceBreakBeforeItem(items, idx) || (idx == 0 && runLeadBreak)
 		trailBreak := wordSpaceBreakAfterItem(items, idx) || (idx == len(items)-1 && runTrailBreak)
+
 		if !leadBreak && !trailBreak {
 			continue
 		}
@@ -416,6 +431,8 @@ func wordSpaceItemSignificant(item inlineItem) bool {
 // protectWordSpaceEdges swaps a protected edge separator for U+200B.
 // An edge counts as a separator when it is U+200B or the replacement
 // rune textItem already wrote for it.
+//
+//nolint:cyclop // protectWordSpaceEdges keeps its decision branches together
 func protectWordSpaceEdges(text string, repl rune, keepLead, keepTrail bool) (string, bool) {
 	if text == "" || repl == 0 || (!keepLead && !keepTrail) {
 		return text, false
@@ -426,6 +443,7 @@ func protectWordSpaceEdges(text string, repl rune, keepLead, keepTrail bool) (st
 
 	replaceLead := keepLead && wordSpaceEdgeIsSeparator(lead, repl)
 	replaceTrail := keepTrail && wordSpaceEdgeIsSeparator(trail, repl)
+
 	if !replaceLead && !replaceTrail {
 		return text, false
 	}

@@ -9,6 +9,10 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const (
+	alpha16MaxValue = 65535
+)
+
 // GroupMark values flag display-list operations that only delimit a blend
 // group. A position:sticky or pagination pass may deactivate a marker's Kind,
 // so painters must test the mark, not the op kind.
@@ -153,14 +157,14 @@ func (e *engine) softMaskForStyle(style ResolvedStyle) (*pdf.SoftMask, *maskPlac
 // maskLayerSample samples one decoded layer at canvas point (x, y),
 // nearest-neighbour scaled from the layer's own raster. A nil image
 // (missing or undecodable layer) samples fully transparent.
-func maskLayerSample(img image.Image, mode string, x, y, canvasW, canvasH int) float64 {
+func maskLayerSample(img image.Image, mode string, posX, posY, canvasW, canvasH int) float64 {
 	if img == nil {
 		return 0
 	}
 
 	bounds := img.Bounds()
-	srcX := bounds.Min.X + min(bounds.Dx()-1, x*bounds.Dx()/max(canvasW, 1))
-	srcY := bounds.Min.Y + min(bounds.Dy()-1, y*bounds.Dy()/max(canvasH, 1))
+	srcX := bounds.Min.X + min(bounds.Dx()-1, posX*bounds.Dx()/max(canvasW, 1))
+	srcY := bounds.Min.Y + min(bounds.Dy()-1, posY*bounds.Dy()/max(canvasH, 1))
 
 	red, green, blue, alpha := img.At(srcX, srcY).RGBA()
 	if alpha == 0 {
@@ -174,5 +178,6 @@ func maskLayerSample(img image.Image, mode string, x, y, canvasW, canvasH int) f
 		return clampMaskAlpha(float64(channel) / float64(alpha))
 	}
 
-	return maskSampleAlpha(mode, unpremultiply(red), unpremultiply(green), unpremultiply(blue), float64(alpha)/65535)
+	return maskSampleAlpha(mode, unpremultiply(red), unpremultiply(green),
+		unpremultiply(blue), float64(alpha)/alpha16MaxValue)
 }

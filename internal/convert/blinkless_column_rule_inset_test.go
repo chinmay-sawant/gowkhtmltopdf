@@ -45,7 +45,8 @@ func TestPrintColumnRuleBreakSpannerContinuation(t *testing.T) {
 		{"normal equals control", ";column-rule-break:normal", [][2]float64{{0, 48}, {60, 96}}},
 		{"none paints no band segment", ";column-rule-break:none", [][2]float64{{0, 48}, {60, 96}}},
 		{"intersection crosses the band", ";column-rule-break:intersection", [][2]float64{{0, 48}, {48, 60}, {60, 96}}},
-		{"intersection with junction insets", ";column-rule-break:intersection;column-rule-inset-junction:3pt", [][2]float64{{0, 45}, {51, 57}, {63, 96}}},
+		{"intersection with junction insets", ";column-rule-break:intersection;column-rule-inset-junction:3pt",
+			[][2]float64{{0, 45}, {51, 57}, {63, 96}}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -78,7 +79,8 @@ func TestPrintColumnRuleInsetJunctionSpanner(t *testing.T) {
 		{"junction pair start end", ";column-rule-inset-junction:8pt 4pt", [][2]float64{{0, 44}, {68, 96}}},
 		{"junction-end percent of band", ";column-rule-inset-junction-end:50%", [][2]float64{{0, 42}, {60, 96}}},
 		{"junction-start percent of band", ";column-rule-inset-junction-start:50%", [][2]float64{{0, 48}, {66, 96}}},
-		{"junction-end overlap-join extends", ";column-rule-inset-junction-end:overlap-join", [][2]float64{{0, 54}, {60, 96}}},
+		{"junction-end overlap-join extends", ";column-rule-inset-junction-end:overlap-join", [][2]float64{{0, 54}, {60,
+			96}}},
 		{"junction zero equals control", ";column-rule-inset-junction:0pt", [][2]float64{{0, 48}, {60, 96}}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -92,6 +94,7 @@ func TestPrintColumnRuleInsetJunctionSpanner(t *testing.T) {
 	// [12 48], so junction-start alone moves its top end.
 	body := `<div class=mc><h2 class=sp>SPANHEAD</h2>` +
 		`<p>P1</p><p>P2</p><p>P3</p><p>P4</p><p>P5</p><p>P6</p></div>`
+
 	rules := mc2Base + ".mc{column-count:2" + cr2Rule + "}.sp{column-span:all}"
 
 	cr2WantRule(t, mc2Ops(t, "A4", rules, body), 110, [2]float64{12, 48})

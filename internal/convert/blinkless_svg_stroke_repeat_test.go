@@ -89,6 +89,7 @@ func TestPrintSVGStrokeRepeatSpaceRound(t *testing.T) {
 
 	space := printSVGStrokeCase(t,
 		"#r{stroke-image:url(#g);stroke-repeat:space;stroke-size:10px 10px}", strokeImagePlainBody)
+
 	repeat10 := printSVGStrokeCase(t,
 		"#r{stroke-image:url(#g);stroke-size:10px 10px}", strokeImagePlainBody)
 
@@ -101,6 +102,7 @@ func TestPrintSVGStrokeRepeatSpaceRound(t *testing.T) {
 
 	round := printSVGStrokeCase(t,
 		"#r{stroke-image:url(#g);stroke-repeat:round;stroke-size:14px 14px}", strokeImagePlainBody)
+
 	repeat14 := printSVGStrokeCase(t,
 		"#r{stroke-image:url(#g);stroke-size:14px 14px}", strokeImagePlainBody)
 
@@ -176,6 +178,7 @@ func TestPrintSVGStrokeRepeatSizeMalformed(t *testing.T) {
 	px12 := printSVGStrokeCase(t, "#r{stroke-image:url(#g);stroke-size:12px 12px}", strokeImagePlainBody)
 	noRepeat := printSVGStrokeCase(t,
 		"#r{stroke-image:url(#g);stroke-repeat:no-repeat;stroke-size:12px 12px}", strokeImagePlainBody)
+
 	untiled := printSVGStrokeCase(t, "#r{stroke-image:url(#g)}", strokeImagePlainBody)
 
 	svgStrokeSame(t, "malformed stroke-repeat keeps no-repeat", noRepeat,
@@ -204,8 +207,10 @@ func TestPrintSVGStrokeRepeatSizeMalformed(t *testing.T) {
 	// stroke paints untiled across the bounds.
 	authoredBody := `<svg width="64" height="40" viewBox="0 0 64 40">` + strokeImageGradient +
 		`<rect id="r" x="8" y="8" width="48" height="24" fill="none" stroke="url(#g)" stroke-width="6"/></svg>`
+
 	attrBogusBody := `<svg width="64" height="40" viewBox="0 0 64 40">` + strokeImageGradient +
-		`<rect id="r" x="8" y="8" width="48" height="24" fill="none" stroke="url(#g)" stroke-width="6" stroke-size="12px 12px" stroke-repeat="bogus"/></svg>`
+		`<rect id="r" x="8" y="8" width="48" height="24" fill="none" stroke="url(#g)" stroke-width="6" stroke-size="12px ` +
+		`12px" stroke-repeat="bogus"/></svg>`
 
 	svgStrokeSame(t, "bogus stroke-repeat attribute paints untiled like authored stroke",
 		printSVGStrokeCase(t, "#r{}", authoredBody),

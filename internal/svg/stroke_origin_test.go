@@ -18,33 +18,39 @@ import (
 // (a 6 unit shift). Upstream: blinkless paint_ext_tile.go:52-60
 // (origin box) and tilelayout.Position (free space offsets).
 
-func siOriginStarts(t *testing.T, spec FillTileSpec, bounds TileRect) (xs, ys []float64) {
+func siOriginStarts(t *testing.T, spec FillTileSpec, bounds TileRect) ([]float64, []float64) {
 	t.Helper()
 
 	box := siStrokeOriginBox(spec.Origin, bounds, 6)
+
 	rects, ok := srStrokeTileRects(spec, box, siStrokeCoverBox(bounds, 6), NaturalTileSize{})
+
 	if !ok {
 		t.Fatalf("tile layout failed for spec %+v box %+v", spec, box)
 	}
+
+	var startsX, startsY []float64
 
 	seenX, seenY := map[float64]bool{}, map[float64]bool{}
 
 	for _, r := range rects {
 		if !seenX[r.X0] {
 			seenX[r.X0] = true
-			xs = append(xs, r.X0)
+
+			startsX = append(startsX, r.X0)
 		}
 
 		if !seenY[r.Y0] {
 			seenY[r.Y0] = true
-			ys = append(ys, r.Y0)
+
+			startsY = append(startsY, r.Y0)
 		}
 	}
 
-	sort.Float64s(xs)
-	sort.Float64s(ys)
+	sort.Float64s(startsX)
+	sort.Float64s(startsY)
 
-	return xs, ys
+	return startsX, startsY
 }
 
 func siOriginHas(values []float64, want float64) bool {
@@ -97,19 +103,11 @@ func TestSiStrokeTileStartsOriginPosition(t *testing.T) {
 
 	xs, _ := siOriginStarts(t, sized, bounds)
 
-	for _, want := range []float64{8, 20, 32, 44} {
-		if !siOriginHas(xs, want) {
-			t.Errorf("fill-box starts %v, want %g present", xs, want)
-		}
-	}
+	siWantOriginStarts(t, xs, []float64{8, 20, 32, 44}, "fill-box starts")
 
 	xs, _ = siOriginStarts(t, FillTileSpec{Origin: "stroke-box", Size: "12px 12px"}, bounds)
 
-	for _, want := range []float64{5, 17, 29, 41} {
-		if !siOriginHas(xs, want) {
-			t.Errorf("stroke-box starts %v, want %g present (3 unit shift)", xs, want)
-		}
-	}
+	siWantOriginStarts(t, xs, []float64{5, 17, 29, 41}, "stroke-box starts")
 
 	if siOriginHas(xs, 8) {
 		t.Errorf("stroke-box starts %v still contain fill-box start 8", xs)
@@ -117,11 +115,7 @@ func TestSiStrokeTileStartsOriginPosition(t *testing.T) {
 
 	xs, ys := siOriginStarts(t, FillTileSpec{Size: "12px 12px", Position: "6px 0px"}, bounds)
 
-	for _, want := range []float64{14, 26, 38} {
-		if !siOriginHas(xs, want) {
-			t.Errorf("x-shifted starts %v, want %g present (6 unit shift)", xs, want)
-		}
-	}
+	siWantOriginStarts(t, xs, []float64{14, 26, 38}, "x-shifted starts")
 
 	if !siOriginHas(ys, 8) {
 		t.Errorf("x-shifted y starts %v, want unchanged 8 present", ys)
@@ -129,11 +123,7 @@ func TestSiStrokeTileStartsOriginPosition(t *testing.T) {
 
 	xs, ys = siOriginStarts(t, FillTileSpec{Size: "12px 12px", Position: "0px 6px"}, bounds)
 
-	for _, want := range []float64{14, 26} {
-		if !siOriginHas(ys, want) {
-			t.Errorf("y-shifted starts %v, want %g present (6 unit shift)", ys, want)
-		}
-	}
+	siWantOriginStarts(t, ys, []float64{14, 26}, "y-shifted starts")
 
 	if !siOriginHas(xs, 8) {
 		t.Errorf("y-shifted x starts %v, want unchanged 8 present", xs)
@@ -142,28 +132,34 @@ func TestSiStrokeTileStartsOriginPosition(t *testing.T) {
 	// One length token: x offset 6, y centered in the 12 units of
 	// free space (24 box height minus 12 tile), so both starts sit
 	// at 14 with no-repeat.
-	rects, ok := srStrokeTileRects(
-		FillTileSpec{Size: "12px 12px", Repeat: "no-repeat", Position: "6px"},
-		bounds, siStrokeCoverBox(bounds, 6), NaturalTileSize{})
-	if !ok || len(rects) != 1 || rects[0].X0 != 14 || rects[0].Y0 != 14 {
-		t.Errorf("one-token position rects %+v ok=%v, want one rect at (14,14)", rects, ok)
-	}
+	siCheckSingleRect(t, bounds, "6px", 14, 14)
 
 	// Keyword and percentage positions resolve against free space:
 	// right bottom puts the 12px tile at (8+36, 8+12); 50% puts it
 	// at 8+18 on x.
-	rects, ok = srStrokeTileRects(
-		FillTileSpec{Size: "12px 12px", Repeat: "no-repeat", Position: "right bottom"},
-		bounds, siStrokeCoverBox(bounds, 6), NaturalTileSize{})
-	if !ok || len(rects) != 1 || rects[0].X0 != 44 || rects[0].Y0 != 20 {
-		t.Errorf("right bottom rects %+v ok=%v, want one rect at (44,20)", rects, ok)
-	}
+	siCheckSingleRect(t, bounds, "right bottom", 44, 20)
+	siCheckSingleRect(t, bounds, "50% 0%", 26, 8)
+}
 
-	rects, ok = srStrokeTileRects(
-		FillTileSpec{Size: "12px 12px", Repeat: "no-repeat", Position: "50% 0%"},
+func siWantOriginStarts(t *testing.T, starts, wants []float64, label string) {
+	t.Helper()
+
+	for _, want := range wants {
+		if !siOriginHas(starts, want) {
+			t.Errorf("%s %v, want %g present", label, starts, want)
+		}
+	}
+}
+
+func siCheckSingleRect(t *testing.T, bounds TileRect, position string, wantX, wantY float64) {
+	t.Helper()
+
+	rects, ok := srStrokeTileRects(
+		FillTileSpec{Size: "12px 12px", Repeat: "no-repeat", Position: position},
 		bounds, siStrokeCoverBox(bounds, 6), NaturalTileSize{})
-	if !ok || len(rects) != 1 || rects[0].X0 != 26 || rects[0].Y0 != 8 {
-		t.Errorf("50%% 0%% rects %+v ok=%v, want one rect at (26,8)", rects, ok)
+
+	if !ok || len(rects) != 1 || rects[0].X0 != wantX || rects[0].Y0 != wantY {
+		t.Errorf("position %q rects %+v ok=%v, want one rect at (%g,%g)", position, rects, ok, wantX, wantY)
 	}
 }
 
@@ -183,11 +179,13 @@ func TestStrokeOriginRaster(t *testing.T) {
 			`<stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient>` +
 			`<rect x="8" y="8" width="48" height="24" fill="none" stroke="url(#g)" stroke-width="6" ` + extra + `/></svg>`
 		pngBytes, width, height, err := Rasterize([]byte(source), 256)
+
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		img, _, err := image.Decode(bytes.NewReader(pngBytes))
+
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -23,7 +23,9 @@ const copyIntoRules = "p{margin:0;font-size:12pt;line-height:14pt}" +
 	".reg{width:200pt;height:40pt;margin-left:60pt;padding-left:10pt;background:#a9c8f5;flow-from:regions}"
 
 const copyIntoRegionBandR = 0.663
+
 const copyIntoRegionBandG = 0.784
+
 const copyIntoRegionBandB = 0.961
 
 func copyIntoRuns(ops *pdf.PageOps, needle string) []pdf.TextRun {
@@ -65,7 +67,7 @@ func copyIntoBandRun(t *testing.T, ops *pdf.PageOps, band pdf.FillRect, needle s
 
 	t.Fatalf("no %q run inside region band %+v: %+v", needle, band, ops.Texts)
 
-	return pdf.TextRun{} //nolint:exhaustruct // unreachable after Fatalf
+	return pdf.TextRun{}
 }
 
 // TestPrintCopyIntoRegionContent pins the main shape (102.7.3): the
@@ -239,11 +241,13 @@ func TestPrintCopyIntoLevels(t *testing.T) {
 		}
 
 		if ownInBand != testCase.wantOwn {
-			t.Errorf("level %s: source chrome in band %v, want %v (copy run %+v)", testCase.level, ownInBand, testCase.wantOwn, copyRun)
+			t.Errorf("level %s: source chrome in band %v, want %v (copy run %+v)", testCase.level, ownInBand, testCase.wantOwn,
+				copyRun)
 		}
 
 		if innerInBand != testCase.wantInner {
-			t.Errorf("level %s: descendant chrome in band %v, want %v (copy run %+v)", testCase.level, innerInBand, testCase.wantInner, copyRun)
+			t.Errorf("level %s: descendant chrome in band %v, want %v (copy run %+v)", testCase.level, innerInBand,
+				testCase.wantInner, copyRun)
 		}
 
 		if testCase.level == "attr(data-label)" && len(copyIntoRuns(changed, "AlphaCopy")) != 1 {
@@ -264,6 +268,7 @@ func TestPrintCopyIntoDefiniteHeightClip(t *testing.T) {
 	const rules = "p{margin:0;font-size:12pt;line-height:14pt}" +
 		".src{width:200pt}.sp{height:50pt}" +
 		".reg{width:200pt;height:16pt;margin-left:60pt;padding-left:10pt;background:#a9c8f5;flow-from:regions}"
+
 	const body = `<div class="src"><p>AlphaOne</p></div><div class="src"><p>BravoTwo</p></div>` +
 		`<div class="sp"></div><div class="reg"></div>`
 

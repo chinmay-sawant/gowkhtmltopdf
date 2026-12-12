@@ -64,6 +64,8 @@ import (
 // logical mapping), or zero-if-extrinsic on a box with an absolute
 // preferred or maximum height. Inline boxes and explicit
 // content-based heights never compress.
+//
+//nolint:cyclop // minIntrinsicCompressedVerticalInline keeps its decision branches together
 func minIntrinsicCompressedVerticalInline(style ResolvedStyle) bool {
 	if style.Display == cssDisplayInline {
 		return false
@@ -78,17 +80,17 @@ func minIntrinsicCompressedVerticalInline(style ResolvedStyle) bool {
 	}
 
 	text := draftPropValue(&style, draftMinIntrinsicSizingKey)
-	if text == "" || text == "legacy" {
+	if text == "" || text == legacyDraftKeyword {
 		return false
 	}
 
 	for _, token := range strings.Fields(text) {
 		switch token {
-		case "zero-if-scroll":
+		case zeroIfScrollValue:
 			if flexAutoMinSizeIsZero(style.OverflowY) {
 				return true
 			}
-		case "zero-if-extrinsic":
+		case zeroIfExtrinsicValue:
 			if style.Height >= 0 || style.MaxHeight >= 0 {
 				return true
 			}
@@ -104,6 +106,8 @@ func minIntrinsicCompressedVerticalInline(style ResolvedStyle) bool {
 // zero-if-scroll on a block-axis scroll container (OverflowX after
 // logical mapping), or zero-if-extrinsic on a box with an absolute
 // preferred or maximum width.
+//
+//nolint:cyclop // minIntrinsicCompressedVerticalBlock keeps its decision branches together
 func minIntrinsicCompressedVerticalBlock(style ResolvedStyle) bool {
 	if style.Display == cssDisplayInline {
 		return false
@@ -118,17 +122,17 @@ func minIntrinsicCompressedVerticalBlock(style ResolvedStyle) bool {
 	}
 
 	text := draftPropValue(&style, draftMinIntrinsicSizingKey)
-	if text == "" || text == "legacy" {
+	if text == "" || text == legacyDraftKeyword {
 		return false
 	}
 
 	for _, token := range strings.Fields(text) {
 		switch token {
-		case "zero-if-scroll":
+		case zeroIfScrollValue:
 			if flexAutoMinSizeIsZero(style.OverflowX) {
 				return true
 			}
-		case "zero-if-extrinsic":
+		case zeroIfExtrinsicValue:
 			if style.Width >= 0 || style.MaxWidth >= 0 {
 				return true
 			}
@@ -324,6 +328,8 @@ func (e *engine) verticalCompressedHeight(node *html.Node, style ResolvedStyle) 
 // into layoutCell, so subtracting a descendant saving from it
 // would distort the result), floats, out-of-flow positioning,
 // multicol, or size containment.
+//
+//nolint:cyclop // isVerticalInlineSpineStyle keeps its decision branches together
 func isVerticalInlineSpineStyle(style ResolvedStyle) bool {
 	if !isVerticalWritingMode(style.WritingMode) {
 		return false
@@ -370,6 +376,8 @@ func isVerticalInlineSpineStyle(style ResolvedStyle) bool {
 // Vertical margins on a block child bail out, because margin
 // collapsing between stacked boxes is flow state a subtraction
 // cannot restate.
+//
+//nolint:cyclop // verticalSpineSavings keeps its decision branches together
 func (e *engine) verticalSpineSavings(node *html.Node) (float64, bool) {
 	savings := 0.0
 
@@ -479,6 +487,8 @@ func (e *engine) verticalBlockOnlyContent(node *html.Node) bool {
 			if !isBlockAxisBlockChild(kid, *childStyle) {
 				return false
 			}
+		case html.NodeUnknown, html.CommentNode, html.DoctypeNode:
+			continue
 		default:
 			continue
 		}

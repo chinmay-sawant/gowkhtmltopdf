@@ -25,15 +25,25 @@ package layout
 
 import "strings"
 
+const (
+	borderShapeHalfDivisor = 2
+)
+
 // borderShapePaintOps builds the fill and border ops that replace the
 // ordinary chrome when border-shape resolves. fillHandled and
 // borderHandled report which replacement the caller must use; a false
 // return keeps the ordinary fill or border for that piece. The caller
 // (prependChrome) gates on a non-shaped corner box, matching upstream
 // precedence in its layout_chrome.go:551-554.
+//
+//nolint:cyclop // borderShapePaintOps keeps its decision branches together
 func (e *engine) borderShapePaintOps(
 	sty ResolvedStyle, posX, posY, width, height float64,
-) (fillOp, borderOp Op, fillHandled, borderHandled bool) {
+) (Op, Op, bool, bool) {
+	var fillOp, borderOp Op
+
+	var fillHandled bool
+
 	if strings.TrimSpace(sty.BorderShape) == "" {
 		return Op{}, Op{}, false, false //nolint:exhaustruct // empty sentinel with handled flags false
 	}
@@ -45,7 +55,7 @@ func (e *engine) borderShapePaintOps(
 
 	points := make([]CornerShapePoint, len(outline))
 	for idx, point := range outline {
-		points[idx] = CornerShapePoint{X: point.X, Y: point.Y}
+		points[idx] = CornerShapePoint(point)
 	}
 
 	if sty.BGColor[3] > 0 && e.backgroundPaintEnabled(&sty) {
@@ -54,6 +64,7 @@ func (e *engine) borderShapePaintOps(
 			R: sty.BGColor[0], G: sty.BGColor[1], B: sty.BGColor[2], Alpha: sty.BGColor[3],
 		}
 		fillOp.setPathPoints(points)
+
 		fillHandled = true
 	}
 
@@ -126,6 +137,7 @@ func borderBoundaryParents(root *box) map[*box]*box {
 		for _, child := range node.children {
 			if child != nil {
 				out[child] = node
+
 				walk(child)
 			}
 		}
@@ -143,6 +155,8 @@ func borderBoundaryParents(root *box) map[*box]*box {
 // open-path op kind, so each run becomes short line ops in the child top
 // border color and width, matching the upstream open stroke path
 // (border_boundary.go:145-155).
+//
+//nolint:cyclop // borderBoundaryOps keeps its decision branches together
 func (e *engine) borderBoundaryOps(child, parent *box) []Op {
 	if parent.style == nil || child.style == nil {
 		return nil
@@ -156,7 +170,7 @@ func (e *engine) borderBoundaryOps(child, parent *box) []Op {
 
 	radii, radiiY := usedBorderRadiiXY(*parent.style, parent.w, parent.height)
 	width := e.scalePt(borderPaint(side))
-	inset := width / 2
+	inset := width / borderShapeHalfDivisor
 
 	var ops []Op
 

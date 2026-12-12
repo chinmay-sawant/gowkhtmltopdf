@@ -28,6 +28,7 @@ func measureBlinklessStamp(ctx context.Context, opts layout.Options) (*layout.Re
 	}
 
 	var viewport blinkcss.Options
+
 	viewport.Media = opts.Media
 	viewport.WidthPx = int(math.Round(opts.Width * 96 / 72))
 	viewport.HeightPx = int(math.Round(opts.Height * 96 / 72))
@@ -52,6 +53,7 @@ func measureBlinklessStamp(ctx context.Context, opts layout.Options) (*layout.Re
 		}
 
 		var rect layout.Op
+
 		rect.Kind = layout.OpFillRect
 		rect.X, rect.Y, rect.W, rect.H = fill.X, fill.Y, fill.W, fill.H
 		result.Ops = append(result.Ops, rect)
@@ -64,10 +66,12 @@ func TestBlinklessBodyMeasurement(t *testing.T) {
 	t.Parallel()
 
 	var state objectState
+
 	state.obj = new(settings.PdfObject)
 	state.geom.contentW, state.geom.contentH = 144, 288
 
 	var render objectRenderContext
+
 	render.zoom = 1
 	render.obj = state.obj
 	render.global.SmartShrinking = true

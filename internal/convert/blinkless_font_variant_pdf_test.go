@@ -10,6 +10,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const fontVariantFFIText = "ffi"
+
 // Phase 98.2.14/16/17 PDF proofs. Each test renders a control differing by
 // one declaration from the changed document and compares PageOps run
 // positions (internal/pdf/page_ops.go) and inflated content streams.
@@ -41,8 +43,9 @@ func TestPrintFontVariantLigaturesAdvance(t *testing.T) {
 	t.Parallel()
 
 	face := fontFeatureFace(t)
-	lig := fontFeatureShapedAdvance(t, face, "ffi", `"liga" 1, "clig" 1`, "", 72)
-	noLig := fontFeatureShapedAdvance(t, face, "ffi", `"liga" 0, "clig" 0, "dlig" 0, "hlig" 0, "calt" 0`, "", 72)
+	lig := fontFeatureShapedAdvance(t, face, fontVariantFFIText, `"liga" 1, "clig" 1`, "", 72)
+	noLig := fontFeatureShapedAdvance(t, face, fontVariantFFIText, `"liga" 0, "clig" 0, "dlig" 0, "hlig" 0, "calt" 0`,
+		"", 72)
 
 	t.Logf("ligature advances at 72pt: common=%v none=%v delta=%v", lig, noLig, noLig-lig)
 
@@ -51,8 +54,11 @@ func TestPrintFontVariantLigaturesAdvance(t *testing.T) {
 	}
 
 	body := "<p>ffi<span>Z</span></p>"
-	control, controlSem, controlContent := fontFeatureRender(t, "p{"+fontVariant72+"font-variant-ligatures:common-ligatures}", body, nil)
-	changed, changedSem, changedContent := fontFeatureRender(t, "p{"+fontVariant72+"font-variant-ligatures:none}", body, nil)
+	control, controlSem, controlContent := fontFeatureRender(t, "p{"+fontVariant72+"font-variant-ligatures:common-liga"+
+		"tures}", body, nil)
+
+	changed, changedSem, changedContent := fontFeatureRender(t, "p{"+fontVariant72+"font-variant-ligatures:none}", body,
+		nil)
 
 	if got := fontFeatureRun(t, control, "Z").X; math.Abs(got-lig) > 0.1 {
 		t.Fatalf("common-ligatures marker X = %v, want shaped ligature advance %v", got, lig)
@@ -77,7 +83,18 @@ func TestPrintFontVariantLigaturesAdvance(t *testing.T) {
 		t.Fatalf("common-ligatures semantic = %q, want FB03 codepoint + Z (extraction wall)", controlSem)
 	}
 
-	if got := fontFeatureRun(t, changed, "ffi"); got.Text != "ffi" {
+	fontVariantCheckLigatureNone(t, changed, changedSem, changedContent, lig, noLig)
+}
+
+// fontVariantCheckLigatureNone pins the ligatures:none run, its
+// semantic text and stream form, plus the malformed-child and
+// child-override marker positions.
+func fontVariantCheckLigatureNone(
+	t *testing.T, changed *pdf.PageOps, changedSem, changedContent string, lig, noLig float64,
+) {
+	t.Helper()
+
+	if got := fontFeatureRun(t, changed, fontVariantFFIText); got.Text != fontVariantFFIText {
 		t.Fatalf("ligatures none run = %+v, want ffi", got)
 	}
 
@@ -95,6 +112,7 @@ func TestPrintFontVariantLigaturesAdvance(t *testing.T) {
 	// Malformed child declaration keeps the inherited valid winner.
 	malRules := "div{" + fontVariant72 + "font-variant-ligatures:none}span{font-variant-ligatures:bogus}"
 	malformed, _, _ := fontFeatureRender(t, malRules, "<div><span>ffi</span>Z</div>", nil)
+
 	if got := fontFeatureRun(t, malformed, "Z").X; math.Abs(got-noLig) > 0.1 {
 		t.Fatalf("malformed child marker X = %v, want inherited none %v", got, noLig)
 	}
@@ -102,6 +120,7 @@ func TestPrintFontVariantLigaturesAdvance(t *testing.T) {
 	// A valid child override beats the inherited none.
 	ovrRules := "div{" + fontVariant72 + "font-variant-ligatures:none}span{font-variant-ligatures:common-ligatures}"
 	override, _, _ := fontFeatureRender(t, ovrRules, "<div><span>ffi</span>Z</div>", nil)
+
 	if got := fontFeatureRun(t, override, "Z").X; math.Abs(got-lig) > 0.1 {
 		t.Fatalf("child override marker X = %v, want common ligature %v", got, lig)
 	}
@@ -129,7 +148,8 @@ func TestPrintFontVariantNumericTabular(t *testing.T) {
 
 	body := "<p>" + spans.String() + `<span style="display:inline-block">Z</span></p>`
 
-	changed, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-numeric:tabular-nums slashed-zero}", body, nil)
+	changed, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-numeric:tabular-nums slashed-zero}", body,
+		nil)
 
 	var wantX float64
 
@@ -150,6 +170,15 @@ func TestPrintFontVariantNumericTabular(t *testing.T) {
 		t.Fatalf("tabular marker Z X = %v, want %v", got, wantX)
 	}
 
+	fontVariantCheckNumericTabularTail(t, face, body, changed, wantX)
+}
+
+// fontVariantCheckNumericTabularTail pins the control marker,
+// slashed-zero run, malformed and override markers.
+func fontVariantCheckNumericTabularTail(t *testing.T, face *pdf.Font, body string, changed *pdf.PageOps,
+	wantX float64) {
+	t.Helper()
+
 	// Control: same spans without the property sit at per-rune advances.
 	// Bundled digits are equal width by default, so the control steps
 	// match the changed steps; the assertion here is that positions
@@ -168,12 +197,15 @@ func TestPrintFontVariantNumericTabular(t *testing.T) {
 
 	malRules := "div{" + fontFeatureDejaVu + "font-variant-numeric:tabular-nums}span{font-variant-numeric:bogus}"
 	malformed, _, _ := fontFeatureRender(t, malRules, "<div><span>1</span>Z</div>", nil)
+
 	if got := fontFeatureRun(t, malformed, "Z").X; math.Abs(got-tnum1) > 0.05 {
 		t.Fatalf("malformed child marker X = %v, want inherited tabular %v", got, tnum1)
 	}
 
 	pnum1 := fontFeatureShapedAdvance(t, face, "1", `"pnum" 1`, "", 20)
-	ovrRules := "div{" + fontFeatureDejaVu + "font-variant-numeric:tabular-nums}span{font-variant-numeric:proportional-nums}"
+	ovrRules := "div{" + fontFeatureDejaVu + "font-variant-numeric:tabular-nums}span{font-variant-numeric:proportional" +
+		"-nums}"
+
 	override, _, _ := fontFeatureRender(t, ovrRules, "<div><span>1</span>Z</div>", nil)
 	if got := fontFeatureRun(t, override, "Z").X; math.Abs(got-pnum1) > 0.05 {
 		t.Fatalf("child override marker X = %v, want proportional shaped %v", got, pnum1)
@@ -188,6 +220,30 @@ func TestPrintFontVariantNumericTabular(t *testing.T) {
 // assert; positions still follow the shaped-with-tag advances.
 // Malformed child input keeps the inherited full-width winner and a
 // valid proportional-width child overrides it.
+// fontVariantCheckEastAsianKeywords pins every east-asian keyword
+// reaching the shaper with its shaped advance marker.
+func fontVariantCheckEastAsianKeywords(t *testing.T, face *pdf.Font, body string, pwid float64) {
+	t.Helper()
+
+	// Every east-asian keyword reaches the shaper on this face with no
+	// substitution; assert the marker follows each shaped advance.
+	for kw, want := range map[string]float64{
+		"jis78":              fontFeatureShapedAdvance(t, face, "A", `"jp78" 1`, "", 20),
+		"jis83":              fontFeatureShapedAdvance(t, face, "A", `"jp83" 1`, "", 20),
+		"jis90":              fontFeatureShapedAdvance(t, face, "A", `"jp90" 1`, "", 20),
+		"jis04":              fontFeatureShapedAdvance(t, face, "A", `"jp04" 1`, "", 20),
+		"simplified":         fontFeatureShapedAdvance(t, face, "A", `"smpl" 1`, "", 20),
+		"traditional":        fontFeatureShapedAdvance(t, face, "A", `"trad" 1`, "", 20),
+		"proportional-width": pwid,
+		"ruby":               fontFeatureShapedAdvance(t, face, "A", `"ruby" 1`, "", 20),
+	} {
+		ops, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-east-asian:"+kw+"}", body, nil)
+		if got := fontFeatureRun(t, ops, "Z").X; math.Abs(got-want) > 0.05 {
+			t.Fatalf("east-asian %s marker X = %v, want shaped %v", kw, got, want)
+		}
+	}
+}
+
 func TestPrintFontVariantEastAsianTags(t *testing.T) {
 	t.Parallel()
 
@@ -223,31 +279,18 @@ func TestPrintFontVariantEastAsianTags(t *testing.T) {
 		t.Fatalf("full-width run = %+v, want nominal A run", got)
 	}
 
-	// Every east-asian keyword reaches the shaper on this face with no
-	// substitution; assert the marker follows each shaped advance.
-	for kw, want := range map[string]float64{
-		"jis78":              fontFeatureShapedAdvance(t, face, "A", `"jp78" 1`, "", 20),
-		"jis83":              fontFeatureShapedAdvance(t, face, "A", `"jp83" 1`, "", 20),
-		"jis90":              fontFeatureShapedAdvance(t, face, "A", `"jp90" 1`, "", 20),
-		"jis04":              fontFeatureShapedAdvance(t, face, "A", `"jp04" 1`, "", 20),
-		"simplified":         fontFeatureShapedAdvance(t, face, "A", `"smpl" 1`, "", 20),
-		"traditional":        fontFeatureShapedAdvance(t, face, "A", `"trad" 1`, "", 20),
-		"proportional-width": pwid,
-		"ruby":               fontFeatureShapedAdvance(t, face, "A", `"ruby" 1`, "", 20),
-	} {
-		ops, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-east-asian:"+kw+"}", body, nil)
-		if got := fontFeatureRun(t, ops, "Z").X; math.Abs(got-want) > 0.05 {
-			t.Fatalf("east-asian %s marker X = %v, want shaped %v", kw, got, want)
-		}
-	}
+	fontVariantCheckEastAsianKeywords(t, face, body, pwid)
 
 	malRules := "div{" + fontFeatureDejaVu + "font-variant-east-asian:full-width}span{font-variant-east-asian:bogus}"
 	malformed, _, _ := fontFeatureRender(t, malRules, "<div><span>A</span>Z</div>", nil)
+
 	if got := fontFeatureRun(t, malformed, "Z").X; math.Abs(got-fwid) > 0.05 {
 		t.Fatalf("malformed child marker X = %v, want inherited full-width %v", got, fwid)
 	}
 
-	ovrRules := "div{" + fontFeatureDejaVu + "font-variant-east-asian:full-width}span{font-variant-east-asian:proportional-width}"
+	ovrRules := "div{" + fontFeatureDejaVu + "font-variant-east-asian:full-width}span{font-variant-east-asian:proporti" +
+		"onal-width}"
+
 	override, _, _ := fontFeatureRender(t, ovrRules, "<div><span>A</span>Z</div>", nil)
 	if got := fontFeatureRun(t, override, "Z").X; math.Abs(got-pwid) > 0.05 {
 		t.Fatalf("child override marker X = %v, want proportional-width shaped %v", got, pwid)

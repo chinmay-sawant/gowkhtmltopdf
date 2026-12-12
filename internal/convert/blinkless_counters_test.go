@@ -10,6 +10,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const countersHello = "hello"
+
 // countersPDF renders rules+body on one A4 page unless the rules force a
 // break, mirroring printBoxOps without its single-page assertion.
 func countersPDF(t *testing.T, rules, body string) []byte {
@@ -17,6 +19,7 @@ func countersPDF(t *testing.T, rules, body string) []byte {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 
@@ -65,6 +68,7 @@ func countersOpsWithLogo(t *testing.T, rules, body string) *pdf.PageOps {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, dir := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 
@@ -92,7 +96,9 @@ func countersOpsWithLogo(t *testing.T, rules, body string) *pdf.PageOps {
 	return ops
 }
 
-func countersMarkerRun(ops *pdf.PageOps, item string) (pdf.TextRun, bool) {
+func countersMarkerRun(ops *pdf.PageOps) (pdf.TextRun, bool) {
+	const item = "A"
+
 	itemRun, ok := countersFindRun(ops, item)
 	if !ok {
 		return pdf.TextRun{}, false
@@ -132,6 +138,7 @@ func TestPrintCountersContent(t *testing.T) {
 
 	changed := countersSemanticText(t,
 		`.x::before{content:"PRE "}.x::after{content:" POST"}`, body)
+
 	if changed != "PRE mid POST" {
 		t.Fatalf("content strings: got %q, want %q", changed, "PRE mid POST")
 	}
@@ -143,6 +150,7 @@ func TestPrintCountersContent(t *testing.T) {
 
 	none := countersSemanticText(t,
 		`.x::before{content:"PRE "}.x::before{content:none}`, body)
+
 	if none != "mid" {
 		t.Fatalf("content:none override: got %q, want %q", none, "mid")
 	}
@@ -159,18 +167,21 @@ func TestPrintCountersResetIncrement(t *testing.T) {
 
 	control := countersSemanticText(t,
 		`.r{counter-reset:item 0}.i{counter-increment:item}`+before, body)
+
 	if control != "1. A 2. B 3. C" {
 		t.Fatalf("reset 0 control: got %q, want %q", control, "1. A 2. B 3. C")
 	}
 
 	changed := countersSemanticText(t,
 		`.r{counter-reset:item 5}.i{counter-increment:item}`+before, body)
+
 	if changed != "6. A 7. B 8. C" {
 		t.Fatalf("reset 5: got %q, want %q", changed, "6. A 7. B 8. C")
 	}
 
 	stepped := countersSemanticText(t,
 		`.r{counter-reset:item 0}.i{counter-increment:item 2}`+before, body)
+
 	if stepped != "2. A 4. B 6. C" {
 		t.Fatalf("increment by 2: got %q, want %q", stepped, "2. A 4. B 6. C")
 	}
@@ -189,6 +200,7 @@ func TestPrintCountersMalformedPreservesValid(t *testing.T) {
 
 	badIncrement := countersSemanticText(t,
 		`.r{counter-reset:item 0}.i{counter-increment:item;counter-increment:5}`+before, body)
+
 	if badIncrement != "1. A 2. B 3. C" {
 		t.Fatalf("malformed increment replaced valid winner: got %q, want %q",
 			badIncrement, "1. A 2. B 3. C")
@@ -196,6 +208,7 @@ func TestPrintCountersMalformedPreservesValid(t *testing.T) {
 
 	badReset := countersSemanticText(t,
 		`.r{counter-reset:item 5;counter-reset:5 item}.i{counter-increment:item}`+before, body)
+
 	if badReset != "6. A 7. B 8. C" {
 		t.Fatalf("malformed reset replaced valid winner: got %q, want %q",
 			badReset, "6. A 7. B 8. C")
@@ -235,10 +248,10 @@ func TestPrintCountersSet(t *testing.T) {
 	// On an element that also increments, set runs before increment.
 	both := countersSemanticText(t, rules+`.s{counter-set:item 10;counter-increment:item}`,
 		`<div class="r"><span class="n s">A</span></div>`)
+
 	if both != "11. A" {
 		t.Fatalf("set before increment: got %q, want %q", both, "11. A")
 	}
-
 }
 
 // Malformed quotes (one string only) and list-style-type must likewise
@@ -252,12 +265,14 @@ func TestPrintCountersMalformedQuotesAndType(t *testing.T) {
 
 	badQuotes := countersSemanticText(t,
 		`q{quotes:"<" ">";quotes:"x"}`+pseudo, `<q>hello</q>`)
+
 	if badQuotes != "<hello>" {
 		t.Errorf("malformed quotes replaced valid winner: got %q, want %q", badQuotes, "<hello>")
 	}
 
 	ops := countersOps(t, `ul{list-style-type:decimal;list-style-type:bogus}`,
 		`<ul><li>A</li><li>B</li></ul>`)
+
 	for _, want := range []string{"1.", "2."} {
 		if _, ok := countersFindRun(ops, want); !ok {
 			t.Errorf("malformed list-style-type replaced valid winner: marker %q missing in %v", want, ops.Texts)
@@ -321,13 +336,14 @@ func TestPrintCountersQuotes(t *testing.T) {
 	}
 
 	none := countersSemanticText(t, `q{quotes:none}`+pseudo, `<q>hello</q>`)
-	if none != "hello" {
-		t.Fatalf("quotes none: got %q, want %q", none, "hello")
+	if none != countersHello {
+		t.Fatalf("quotes none: got %q, want %q", none, countersHello)
 	}
 
 	nested := countersSemanticText(t,
 		`q{quotes:"<" ">" "(" ")"}`+pseudo,
 		`<q>outer <q>inner</q></q>`)
+
 	if nested != "<outer (inner)>" {
 		t.Fatalf("nested quotes: got %q, want %q", nested, "<outer (inner)>")
 	}
@@ -348,7 +364,8 @@ func TestPrintCountersListStyleType(t *testing.T) {
 
 	for _, decl := range []string{"disc", "square", "circle"} {
 		ops := countersOps(t, `ul{list-style-type:`+decl+`}`, body)
-		run, ok := countersMarkerRun(ops, "A")
+		run, ok := countersMarkerRun(ops)
+
 		if !ok {
 			t.Errorf("list-style-type %s: no marker run in %v", decl, ops.Texts)
 
@@ -371,7 +388,16 @@ func TestPrintCountersListStyleType(t *testing.T) {
 			markers["circle"].Font, markers["disc"].Font)
 	}
 
+	countersCheckListStyleNumbered(t, body)
+}
+
+// countersCheckListStyleNumbered pins the decimal, lower-roman and
+// none list-style types against the marker runs.
+func countersCheckListStyleNumbered(t *testing.T, body string) {
+	t.Helper()
+
 	decimal := countersOps(t, `ul{list-style-type:decimal}`, body)
+
 	for _, want := range []string{"1.", "2."} {
 		if _, ok := countersFindRun(decimal, want); !ok {
 			t.Errorf("decimal marker %q not in runs %v", want, decimal.Texts)
@@ -379,6 +405,7 @@ func TestPrintCountersListStyleType(t *testing.T) {
 	}
 
 	roman := countersOps(t, `ul{list-style-type:lower-roman}`, body)
+
 	for _, want := range []string{"i.", "ii."} {
 		if _, ok := countersFindRun(roman, want); !ok {
 			t.Errorf("lower-roman marker %q not in runs %v", want, roman.Texts)
@@ -386,7 +413,7 @@ func TestPrintCountersListStyleType(t *testing.T) {
 	}
 
 	none := countersOps(t, `ul{list-style-type:none}`, body)
-	if _, ok := countersMarkerRun(none, "A"); ok {
+	if _, ok := countersMarkerRun(none); ok {
 		t.Errorf("list-style-type none still painted a marker: %v", none.Texts)
 	}
 }
@@ -398,7 +425,8 @@ func TestPrintCountersListStyleShorthand(t *testing.T) {
 	const body = `<ul><li>A</li></ul>`
 
 	ops := countersOps(t, `ul{list-style:square inside}`, body)
-	run, ok := countersMarkerRun(ops, "A")
+	run, ok := countersMarkerRun(ops)
+
 	if !ok {
 		t.Fatalf("shorthand square marker missing: %v", ops.Texts)
 	}
@@ -427,12 +455,12 @@ func TestPrintCountersListStylePosition(t *testing.T) {
 
 	const base = `ul{padding-left:24pt;margin:0}`
 
-	inside, ok := countersMarkerRun(countersOps(t, base+`li{list-style-position:inside}`, body), "A")
+	inside, ok := countersMarkerRun(countersOps(t, base+`li{list-style-position:inside}`, body))
 	if !ok {
 		t.Fatalf("inside marker missing")
 	}
 
-	outside, ok := countersMarkerRun(countersOps(t, base+`li{list-style-position:outside}`, body), "A")
+	outside, ok := countersMarkerRun(countersOps(t, base+`li{list-style-position:outside}`, body))
 	if !ok {
 		t.Fatalf("outside marker missing")
 	}
@@ -454,7 +482,7 @@ func TestPrintCountersListStyleImage(t *testing.T) {
 		t.Fatalf("list-style-image logo.png: images %v, want 1 marker image; texts %v", ops.Images, ops.Texts)
 	}
 
-	if _, ok := countersMarkerRun(ops, "A"); ok {
+	if _, ok := countersMarkerRun(ops); ok {
 		t.Fatalf("list-style-image still painted the disc marker: %v", ops.Texts)
 	}
 
@@ -463,7 +491,7 @@ func TestPrintCountersListStyleImage(t *testing.T) {
 		t.Fatalf("missing image painted %v, want fallback only", missing.Images)
 	}
 
-	if _, ok := countersMarkerRun(missing, "A"); !ok {
+	if _, ok := countersMarkerRun(missing); !ok {
 		t.Fatalf("missing image did not fall back to disc: %v", missing.Texts)
 	}
 }
@@ -556,13 +584,14 @@ func TestPrintCountersMarkerSide(t *testing.T) {
 
 	const body = countersMarkerBody
 
-	control, ok := countersMarkerRun(countersOps(t, `ul{padding-left:24pt;margin:0}`, body), "A")
+	control, ok := countersMarkerRun(countersOps(t, `ul{padding-left:24pt;margin:0}`, body))
 	if !ok {
 		t.Fatal("control marker missing")
 	}
 
 	changed, ok := countersMarkerRun(countersOps(t,
-		`ul{padding-left:24pt;margin:0}li{marker-side:match-parent}`, body), "A")
+		`ul{padding-left:24pt;margin:0}li{marker-side:match-parent}`, body))
+
 	if !ok {
 		t.Fatal("marker-side marker missing")
 	}

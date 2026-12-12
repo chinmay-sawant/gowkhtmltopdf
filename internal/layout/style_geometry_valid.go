@@ -12,6 +12,8 @@ import (
 // mirror the apply handlers in style_text_box_props.go,
 // style_initial_letter_props.go and applyTextLayoutProps. var() and
 // CSS-wide keywords pass through unchanged.
+//
+//nolint:cyclop // validLineGeometryCascadeValue keeps its decision branches together
 func validLineGeometryCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -23,16 +25,16 @@ func validLineGeometryCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "text-box", "initial-letter-align", "initial-letter-wrap":
+	case textBoxProperty, "initial-letter-align", "initial-letter-wrap":
 		var scratch ResolvedStyle
 
 		scratch.FontSize = 16
 
-		if prop == "text-box" {
-			return applyTextBoxProps(&scratch, prop, val, 16, nil, nil, false)
+		if prop == textBoxProperty {
+			return applyTextBoxProps(&scratch, prop, val, containValidateFontSize, nil, nil, false)
 		}
 
-		return applyInitialLetterProps(&scratch, prop, val, 16, nil, nil, false)
+		return applyInitialLetterProps(&scratch, prop, val, containValidateFontSize, nil, nil, false)
 	case "text-box-trim":
 		_, ok := parseTextBoxTrim(val)
 
@@ -56,9 +58,9 @@ func validLineGeometryCascadeValue(prop, value string) bool {
 		return ok
 	case "line-height":
 		return validLineHeightValue(val)
-	case "line-padding":
+	case linePaddingProp:
 		return linePaddingLengthAccepted(value)
-	case "line-fit-edge":
+	case lineFitEdgeProp:
 		return val == lineFitEdgeLeading || val == lineFitEdgeText
 	default:
 		return true
@@ -79,7 +81,7 @@ func validLineHeightValue(val string) bool {
 			return true
 		}
 
-		_, ok := lengthToPt(number, unit, 16)
+		_, ok := lengthToPt(number, unit, containValidateFontSize)
 
 		return ok
 	}
@@ -91,6 +93,8 @@ func validLineHeightValue(val string) bool {
 // vertical-align and baseline selector declarations before the cascade
 // picks a winner. Accepted sets mirror their setters. var() and CSS-wide
 // keywords pass through unchanged.
+//
+//nolint:cyclop,funlen // validBaselineCascadeValue keeps its decision branches together
 func validBaselineCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -102,20 +106,21 @@ func validBaselineCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "direction":
+	case directionProperty:
 		return val == cssDirectionLTR || val == cssDirectionRTL
 	case "writing-mode":
 		return val == writingModeHorizontalTB || val == writingModeVerticalRL || val == writingModeVerticalLR
 	case "vertical-align":
 		switch val {
-		case "baseline", cssVerticalAlignTop, "middle", cssVerticalAlignBottom, "sub", "super":
+		case namedFlowKeywordBaseline, cssVerticalAlignTop, cssVerticalAlignMiddle,
+			cssVerticalAlignBottom, verticalAlignSub, verticalAlignSuper:
 			return true
 		}
 
-		_, ok := plainLength(val, 16, 0)
+		_, ok := plainLength(val, containValidateFontSize, 0)
 
 		return ok
-	case "unicode-bidi":
+	case unicodeBidiProperty:
 		return isUnicodeBidiValue(val)
 	case "text-orientation":
 		return val == textOrientationMixed || val == textOrientationUpright || val == textOrientationSideways
@@ -133,18 +138,20 @@ func validBaselineCascadeValue(prop, value string) bool {
 		_, ok := parseTextCombineUpright(val)
 
 		return ok
-	case "dominant-baseline":
+	case dominantBaselineProperty:
 		switch val {
-		case "auto", "alphabetic", "hanging", "ideographic", "middle", "central",
-			"mathematical", "text-before-edge", "text-after-edge":
+		case "auto", initialLetterAlignAlpha, initialLetterAlignHanging,
+			initialLetterAlignIdeo, cssVerticalAlignMiddle, baselineCentral,
+			baselineMath, baselineBeforeEdge, baselineAfterEdge:
 			return true
 		}
 
 		return false
-	case "alignment-baseline":
+	case alignmentBaselineProperty:
 		switch val {
-		case "auto", "baseline", "alphabetic", "hanging", "ideographic", "middle", "central",
-			"mathematical", "text-before-edge", "text-after-edge", "before-edge", "after-edge":
+		case "auto", namedFlowKeywordBaseline, initialLetterAlignAlpha, initialLetterAlignHanging,
+			initialLetterAlignIdeo, cssVerticalAlignMiddle, baselineCentral,
+			baselineMath, baselineBeforeEdge, baselineAfterEdge, "before-edge", "after-edge":
 			return true
 		}
 
@@ -160,7 +167,7 @@ func validBaselineCascadeValue(prop, value string) bool {
 // it carries. An unreadable value expands to nothing, leaving earlier
 // declarations intact.
 func expandTextBoxDeclaration(prop, value string) ([]logicalPropDecl, bool) {
-	if prop != "text-box" {
+	if prop != textBoxProperty {
 		return nil, false
 	}
 

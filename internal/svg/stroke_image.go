@@ -44,11 +44,7 @@ import (
 // gradient copies mapped onto their tiles. It returns data unchanged
 // when no shape needs the rewrite.
 func EmulateSVGStrokeImageTiles(data []byte) []byte {
-	if !bytesContainsFold(data, []byte("stroke-image")) &&
-		!bytesContainsFold(data, []byte("stroke-origin")) &&
-		!bytesContainsFold(data, []byte("stroke-position")) &&
-		!bytesContainsFold(data, []byte("stroke-repeat")) &&
-		!bytesContainsFold(data, []byte("stroke-size")) {
+	if !siNeedsRewrite(data) {
 		return data
 	}
 
@@ -66,43 +62,12 @@ func EmulateSVGStrokeImageTiles(data []byte) []byte {
 			break
 		}
 
-		rel := bytes.IndexByte(data[pos:], '<')
-		if rel < 0 {
+		var done bool
+
+		flush, pos, next, changed, done = siEmulateStep(data, &out, grads, flush, pos, next, changed)
+		if done {
 			break
 		}
-
-		start := pos + rel
-
-		end, ok := emulateTagEnd101(data, start)
-		if !ok {
-			break
-		}
-
-		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-		if isClose || !selfClose || rawName == "" {
-			pos = end + 1
-
-			continue
-		}
-
-		replacement, usedNext, rewritten := siRewriteTagSafe(rawName, attrs, grads, next)
-		if !rewritten {
-			pos = end + 1
-
-			continue
-		}
-
-		next = usedNext
-
-		if !changed {
-			out.Grow(len(data) + len(data)/4 + 64)
-		}
-
-		out.Write(data[flush:start])
-		out.WriteString(replacement)
-		changed = true
-		flush = end + 1
-		pos = flush
 	}
 
 	if !changed {
@@ -114,39 +79,59 @@ func EmulateSVGStrokeImageTiles(data []byte) []byte {
 	return out.Bytes()
 }
 
-// siRewriteTagSafe rewrites one shape, turning a canvas panic into a
-// skipped shape.
-func siRewriteTagSafe(rawName string, attrs []emulateAttr, grads map[string]*ftGradient, next int) (out string, usedNext int, ok bool) {
-	defer func() {
-		if recover() != nil {
-			out, usedNext, ok = "", next, false
-		}
-	}()
+func siNeedsRewrite(data []byte) bool {
+	return bytesContainsFold(data, []byte("stroke-image")) ||
+		bytesContainsFold(data, []byte("stroke-origin")) ||
+		bytesContainsFold(data, []byte("stroke-position")) ||
+		bytesContainsFold(data, []byte("stroke-repeat")) ||
+		bytesContainsFold(data, []byte("stroke-size"))
+}
 
-	lower := strings.ToLower(rawName)
+func siEmulateStep(data []byte, out *bytes.Buffer, grads map[string]*ftGradient,
+	flush, pos, next int, changed bool,
+) (int, int, int, bool, bool) {
+	const growSlack = 64
 
-	switch lower {
-	case "rect", "circle", "ellipse", "line", "polyline", "polygon", "path":
-	default:
-		return "", next, false
+	rel := bytes.IndexByte(data[pos:], '<')
+	if rel < 0 {
+		return flush, pos, next, changed, true
 	}
 
-	if strokeAlignRaw(attrs, "clip-path") != "" || strokeAlignRaw(attrs, "paint-order") != "" {
-		return "", next, false
+	start := pos + rel
+
+	end, ok := emulateTagEnd101(data, start)
+	if !ok {
+		return flush, pos, next, changed, true
 	}
 
-	for _, marker := range []string{"marker-start", "marker-mid", "marker-end"} {
-		if strokeAlignRaw(attrs, marker) != "" {
-			return "", next, false
-		}
+	rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
+	if isClose || !selfClose || rawName == "" {
+		return flush, end + 1, next, changed, false
 	}
 
-	if strokeAlignReadAlign(attrs) != "" {
-		return "", next, false
+	replacement, usedNext, rewritten := siRewriteTagSafe(rawName, attrs, grads, next)
+	if !rewritten {
+		return flush, end + 1, next, changed, false
 	}
 
-	stroke := strokeAlignReadStroke(attrs)
+	next = usedNext
 
+	if !changed {
+		out.Grow(len(data) + len(data)/4 + growSlack)
+	}
+
+	out.Write(data[flush:start])
+	out.WriteString(replacement)
+
+	changed = true
+
+	return end + 1, end + 1, next, changed, false
+}
+
+// siResolveStrokePaint resolves the effective stroke paint: the stroke
+// paint itself, or the stroke-image paint when the stroke paint is
+// empty or none. The second result reports the stroke-image fallback.
+func siResolveStrokePaint(attrs []emulateAttr, stroke strokeAlignStroke) (string, bool, strokeAlignStroke, bool) {
 	paint := stroke.paint
 	fromImage := false
 
@@ -154,7 +139,7 @@ func siRewriteTagSafe(rawName string, attrs []emulateAttr, grads map[string]*ftG
 		imagePaint := strokeAlignPaintToken(strokeAlignRaw(attrs, "stroke-image"))
 		if imagePaint == "" || strings.EqualFold(imagePaint, "none") ||
 			strings.HasPrefix(strings.ToLower(imagePaint), "context-") {
-			return "", next, false
+			return "", false, stroke, false
 		}
 
 		paint, fromImage = imagePaint, true
@@ -163,6 +148,44 @@ func siRewriteTagSafe(rawName string, attrs []emulateAttr, grads map[string]*ftG
 
 	if paint == "" || strings.EqualFold(paint, "none") ||
 		strings.HasPrefix(strings.ToLower(paint), "context-") || stroke.width <= 0 {
+		return "", false, stroke, false
+	}
+
+	return paint, fromImage, stroke, true
+}
+
+// siRewriteTagSafe rewrites one shape, turning a canvas panic into a
+// skipped shape.
+func siRewriteTagSafe(rawName string, attrs []emulateAttr,
+	grads map[string]*ftGradient, next int,
+) (string, int, bool) {
+	var out string
+
+	usedNext := next
+
+	var rewrittenOK bool
+
+	defer func() {
+		if recover() != nil {
+			out, usedNext, rewrittenOK = "", next, false
+		}
+	}()
+
+	out, usedNext, rewrittenOK = siRewriteTag(rawName, attrs, grads, next)
+
+	return out, usedNext, rewrittenOK
+}
+
+func siRewriteTag(rawName string, attrs []emulateAttr, grads map[string]*ftGradient, next int) (string, int, bool) {
+	lower, okShape := siShapeGuards(rawName, attrs)
+	if !okShape {
+		return "", next, false
+	}
+
+	stroke := strokeAlignReadStroke(attrs)
+
+	paint, fromImage, stroke, okPaint := siResolveStrokePaint(attrs, stroke)
+	if !okPaint {
 		return "", next, false
 	}
 
@@ -173,36 +196,14 @@ func siRewriteTagSafe(rawName string, attrs []emulateAttr, grads map[string]*ftG
 	spec := siTileSpec(attrs)
 	tiled := spec.Active()
 
-	var grad *ftGradient
+	grad := siPaintGradient(paint, grads)
 
-	if id := ftPaintID(paint); id != "" {
-		grad = grads[id]
-	}
-
-	isURL := strings.HasPrefix(strings.ToLower(paint), "url(")
-
-	switch {
-	case isURL && grad == nil:
-		// A missing or external paint server cannot tile and paints
-		// nothing through the canvas either; keep the authored tag.
-		return "", next, false
-	case tiled && grad == nil:
-		// A color has nothing to repeat.
-		return "", next, false
-	case !tiled && !fromImage:
-		// The canvas already paints an untiled stroke paint.
+	if !siPaintServerOK(paint, grad, tiled, fromImage) {
 		return "", next, false
 	}
 
-	shape := strokeAlignShape(lower, attrs)
-	if shape == nil || shape.Empty() {
-		return "", next, false
-	}
-
-	region := strokeAlignSafe(func() *canvas.Path {
-		return shape.Stroke(stroke.width, stroke.capper, stroke.joiner, canvas.Tolerance)
-	})
-	if region == nil || region.Empty() {
+	shape, region, okRegion := siStrokeRegion(lower, attrs, stroke)
+	if !okRegion {
 		return "", next, false
 	}
 
@@ -210,20 +211,9 @@ func siRewriteTagSafe(rawName string, attrs []emulateAttr, grads map[string]*ftG
 
 	var pieces strings.Builder
 
-	if tiled {
-		usedNext, wrote := siTilePieces(&pieces, attrs, stroke, region, bounds, spec, grad, next)
-		if !wrote {
-			return "", next, false
-		}
-
-		next = usedNext
-	} else {
-		usedNext, wrote := siSinglePiece(&pieces, attrs, stroke, region, bounds, paint, grad, next)
-		if !wrote {
-			return "", next, false
-		}
-
-		next = usedNext
+	next, okPieces := siWritePieces(&pieces, tiled, attrs, stroke, region, bounds, spec, grad, paint, next)
+	if !okPieces {
+		return "", next, false
 	}
 
 	var text strings.Builder
@@ -241,12 +231,99 @@ func siRewriteTagSafe(rawName string, attrs []emulateAttr, grads map[string]*ftG
 	return text.String(), next, true
 }
 
+func siShapeGuards(rawName string, attrs []emulateAttr) (string, bool) {
+	lower := strings.ToLower(rawName)
+	if !saIsLeafShape(lower) {
+		return "", false
+	}
+
+	if strokeAlignRaw(attrs, "clip-path") != "" || strokeAlignRaw(attrs, "paint-order") != "" {
+		return "", false
+	}
+
+	for _, marker := range []string{"marker-start", "marker-mid", "marker-end"} {
+		if strokeAlignRaw(attrs, marker) != "" {
+			return "", false
+		}
+	}
+
+	if strokeAlignReadAlign(attrs) != "" {
+		return "", false
+	}
+
+	return lower, true
+}
+
+func siPaintGradient(paint string, grads map[string]*ftGradient) *ftGradient {
+	if id := ftPaintID(paint); id != "" {
+		return grads[id]
+	}
+
+	return nil
+}
+
+func siPaintServerOK(paint string, grad *ftGradient, tiled, fromImage bool) bool {
+	isURL := strings.HasPrefix(strings.ToLower(paint), "url(")
+
+	switch {
+	case isURL && grad == nil:
+		// A missing or external paint server cannot tile and paints
+		// nothing through the canvas either; keep the authored tag.
+		return false
+	case tiled && grad == nil:
+		// A color has nothing to repeat.
+		return false
+	case !tiled && !fromImage:
+		// The canvas already paints an untiled stroke paint.
+		return false
+	}
+
+	return true
+}
+
+func siStrokeRegion(lower string, attrs []emulateAttr, stroke strokeAlignStroke) (*canvas.Path, *canvas.Path, bool) {
+	shape := strokeAlignShape(lower, attrs)
+	if shape == nil || shape.Empty() {
+		return nil, nil, false
+	}
+
+	region := strokeAlignSafe(func() *canvas.Path {
+		return shape.Stroke(stroke.width, stroke.capper, stroke.joiner, canvas.Tolerance)
+	})
+	if region == nil || region.Empty() {
+		return nil, nil, false
+	}
+
+	return shape, region, true
+}
+
+func siWritePieces(pieces *strings.Builder, tiled bool, attrs []emulateAttr,
+	stroke strokeAlignStroke, region *canvas.Path, bounds TileRect,
+	spec FillTileSpec, grad *ftGradient, paint string, next int,
+) (int, bool) {
+	if tiled {
+		usedNext, wrote := siTilePieces(pieces, attrs, stroke, region, bounds, spec, grad, next)
+		if !wrote {
+			return next, false
+		}
+
+		return usedNext, true
+	}
+
+	usedNext, wrote := siSinglePiece(pieces, attrs, stroke, region, bounds, paint, grad, next)
+	if !wrote {
+		return next, false
+	}
+
+	return usedNext, true
+}
+
 func siTilePieces(pieces *strings.Builder, attrs []emulateAttr, stroke strokeAlignStroke,
 	region *canvas.Path, bounds TileRect, spec FillTileSpec, grad *ftGradient, next int) (int, bool) {
 	originBox := siStrokeOriginBox(spec.Origin, bounds, stroke.width)
 	cover := siStrokeCoverBox(bounds, stroke.width)
 
-	rects, ok := srStrokeTileRects(spec, originBox, cover, NaturalTileSize{})
+	rects, ok := srStrokeTileRects(spec, originBox, cover, NaturalTileSize{W: 0, H: 0})
 	if !ok || len(rects) == 0 {
 		return next, false
 	}
@@ -264,6 +341,7 @@ func siTilePieces(pieces *strings.Builder, attrs []emulateAttr, stroke strokeAli
 		}
 
 		next++
+
 		defs, ref, mapped := ftMapGradient(grad, tile, siTileRect(piece.FastBounds()), next)
 		if !mapped {
 			continue
@@ -271,6 +349,7 @@ func siTilePieces(pieces *strings.Builder, attrs []emulateAttr, stroke strokeAli
 
 		pieces.WriteString(defs)
 		pieces.WriteString(siPieceTag(attrs, stroke, piece.ToSVG(), ref))
+
 		wrote = true
 	}
 
@@ -286,6 +365,7 @@ func siSinglePiece(pieces *strings.Builder, attrs []emulateAttr, stroke strokeAl
 		var mapped bool
 
 		next++
+
 		defs, ref, mapped = ftMapGradient(grad, bounds, siTileRect(region.FastBounds()), next)
 		if !mapped {
 			return next, false
@@ -327,6 +407,7 @@ func siTileSpec(attrs []emulateAttr) FillTileSpec {
 		Repeat:   first("stroke-repeat"),
 		Size:     first("stroke-size"),
 		Position: position,
+		Break:    "",
 	}
 }
 
@@ -347,7 +428,7 @@ func siBaseTag(rawName string, attrs []emulateAttr) string {
 	return sbEmitTag(rawName, attrs, drop, drop, [][2]string{{"stroke", "none"}})
 }
 
-func siPieceTag(attrs []emulateAttr, stroke strokeAlignStroke, d, ref string) string {
+func siPieceTag(attrs []emulateAttr, stroke strokeAlignStroke, pathData, ref string) string {
 	drop := append([]string{
 		"id", "pathlength", "vector-effect", "paint-order", "fill-rule",
 		"d", "points", "x", "y", "width", "height", "rx", "ry", "cx", "cy", "r", "x1", "y1", "x2", "y2",
@@ -356,7 +437,7 @@ func siPieceTag(attrs []emulateAttr, stroke strokeAlignStroke, d, ref string) st
 		"fill", "fill-opacity",
 	}, siImageDropAttrs()...)
 
-	set := [][2]string{{"d", d}, {"fill", ref}, {"stroke", "none"}}
+	set := [][2]string{{"d", pathData}, {"fill", ref}, {"stroke", "none"}}
 	if stroke.opaque != "" {
 		set = append(set, [2]string{"fill-opacity", stroke.opaque})
 	}

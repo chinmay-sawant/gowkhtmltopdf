@@ -2,13 +2,17 @@ package layout
 
 import "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 
+const (
+	trimEndKeyword = "trim-end"
+)
+
 // textBoxTrimFlags reports whether the block's first/last line should drop
 // over/under half-leading (and optionally retarget edges via text-box-edge).
 const (
 	textBoxTrimStartKeyword = "trim-start"
 	textBoxTrimBothKeyword  = "trim-both"
 	textBoxEdgeCapKeyword   = "cap"
-	textBoxEdgeAlphaKeyword = "alphabetic"
+	textBoxEdgeAlphaKeyword = initialLetterAlignAlpha
 	textBoxCapRatio         = 0.7
 	textBoxExRatio          = 0.5
 )
@@ -21,7 +25,7 @@ func textBoxTrimFlags(block *ResolvedStyle, firstLine, lastLine bool) (bool, boo
 	switch block.TextBoxTrim {
 	case textBoxTrimStartKeyword:
 		return firstLine, false
-	case "trim-end":
+	case trimEndKeyword:
 		return false, lastLine
 	case textBoxTrimBothKeyword:
 		return firstLine, lastLine

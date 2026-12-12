@@ -2,10 +2,6 @@ package convert
 
 import (
 	"bytes"
-	"compress/zlib"
-	"io"
-	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -15,23 +11,16 @@ import (
 // PageOps fills. Colors are exact at solid interior fractions; mask bytes
 // carry a tolerance for the 0.5 alpha cases.
 
-type svgPaintImage struct {
-	width, height int
-	gray          bool
-	data          []byte
-}
-
-var (
-	svgPaintWidthRe  = regexp.MustCompile(`/Width (\d+)`)
-	svgPaintHeightRe = regexp.MustCompile(`/Height (\d+)`)
-	svgPaintLengthRe = regexp.MustCompile(`/Length (\d+)`)
-)
+// svgPaintImage aliases ftImage so the paint probes share the
+// filters image decoder.
+type svgPaintImage = ftImage
 
 func svgPaintPDF(t *testing.T, rules, body string) []byte {
 	t.Helper()
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:200pt 200pt;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -42,72 +31,7 @@ func svgPaintPDF(t *testing.T, rules, body string) []byte {
 func svgPaintImages(t *testing.T, raw []byte) []svgPaintImage {
 	t.Helper()
 
-	var out []svgPaintImage
-
-	for search := 0; ; {
-		idx := bytes.Index(raw[search:], []byte("/Subtype /Image"))
-		if idx < 0 {
-			break
-		}
-
-		start := search + idx
-
-		dictEnd := bytes.Index(raw[start:], []byte("stream\n"))
-		if dictEnd < 0 {
-			t.Fatal("image dict without stream")
-		}
-
-		dict := string(raw[start : start+dictEnd])
-		dataStart := start + dictEnd + len("stream\n")
-
-		atoi := func(re *regexp.Regexp) int {
-			match := re.FindStringSubmatch(dict)
-			if match == nil {
-				t.Fatalf("image dict %q lacks a field", dict)
-			}
-
-			value, err := strconv.Atoi(match[1])
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			return value
-		}
-
-		length := atoi(svgPaintLengthRe)
-		if dataStart+length > len(raw) {
-			t.Fatal("image stream runs past the PDF")
-		}
-
-		data := raw[dataStart : dataStart+length]
-		if strings.Contains(dict, "/FlateDecode") {
-			reader, err := zlib.NewReader(bytes.NewReader(data))
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			data, err = io.ReadAll(reader)
-			_ = reader.Close()
-
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
-
-		out = append(out, svgPaintImage{
-			width:  atoi(svgPaintWidthRe),
-			height: atoi(svgPaintHeightRe),
-			gray:   strings.Contains(dict, "/DeviceGray"),
-			data:   data,
-		})
-		search = dataStart + length
-	}
-
-	if len(out) == 0 {
-		t.Fatal("no image XObject in PDF")
-	}
-
-	return out
+	return ftImages(t, raw)
 }
 
 // svgPaintPixel samples the first RGB image at a fraction of its size and
@@ -116,42 +40,7 @@ func svgPaintImages(t *testing.T, raw []byte) []svgPaintImage {
 func svgPaintPixel(t *testing.T, raw []byte, fracX, fracY float64) ([3]byte, int) {
 	t.Helper()
 
-	images := svgPaintImages(t, raw)
-
-	var rgb, gray *svgPaintImage
-
-	for i := range images {
-		img := &images[i]
-		if img.gray {
-			if gray == nil {
-				gray = img
-			}
-		} else if rgb == nil {
-			rgb = img
-		}
-	}
-
-	if rgb == nil {
-		t.Fatalf("no RGB image in %d images", len(images))
-	}
-
-	x := int(fracX * float64(rgb.width-1))
-	y := int(fracY * float64(rgb.height-1))
-	off := (y*rgb.width + x) * 3
-	if off+3 > len(rgb.data) {
-		t.Fatalf("pixel %d,%d outside %dx%d payload", x, y, rgb.width, rgb.height)
-	}
-
-	color := [3]byte{rgb.data[off], rgb.data[off+1], rgb.data[off+2]}
-	mask := 255
-
-	if gray != nil && gray.width == rgb.width && gray.height == rgb.height {
-		if goff := y*gray.width + x; goff < len(gray.data) {
-			mask = int(gray.data[goff])
-		}
-	}
-
-	return color, mask
+	return ftPixel(t, raw, fracX, fracY)
 }
 
 func svgPaintNear(got, want [3]byte, tol int) bool {
@@ -169,7 +58,8 @@ func svgPaintNear(got, want [3]byte, tol int) bool {
 	return true
 }
 
-const svgPaintRect = `<svg width="60" height="60" viewBox="0 0 60 60"><rect x="0" y="0" width="60" height="60" %s/></svg>`
+const svgPaintRect = `<svg width="60" height="60" viewBox="0 0 60 60"><rect x="0" y="0" width="60" height="60" %s/>` +
+	`</svg>`
 
 func TestPrintSVGPaintFill(t *testing.T) {
 	t.Parallel()
@@ -204,7 +94,8 @@ func TestPrintSVGPaintFill(t *testing.T) {
 	t.Run("stylesheet none", func(t *testing.T) {
 		t.Parallel()
 
-		color, mask := svgPaintPixel(t, svgPaintPDF(t, "rect{fill:none}", strings.Replace(svgPaintRect, "%s", "", 1)), 0.5, 0.5)
+		color, mask := svgPaintPixel(t, svgPaintPDF(t, "rect{fill:none}", strings.Replace(svgPaintRect, "%s", "", 1)), 0.5,
+			0.5)
 
 		if mask > 10 {
 			t.Errorf("fill:none gave color %v mask %d, want transparent", color, mask)
@@ -321,7 +212,8 @@ func TestPrintSVGPaintFillImage(t *testing.T) {
 
 	control, _ := svgPaintPixel(t, svgPaintPDF(t, "", gradientBody), 0.9, 0.9)
 	tiled, _ := svgPaintPixel(t, svgPaintPDF(t,
-		"rect{fill-image:url(#g);fill-size:12px 12px;fill-repeat:repeat;fill-position:0 0;fill-origin:fill-box;fill-break:bounding-box}",
+		"rect{fill-image:url(#g);fill-size:12px 12px;fill-repeat:repeat;fill-position:0 0;fill-origin:fill-box;fill-break"+
+			":bounding-box}",
 		gradientBody), 0.9, 0.9)
 
 	if control == tiled {
@@ -403,34 +295,30 @@ func TestPrintSVGPaintOrder(t *testing.T) {
 	}
 }
 
-func TestPrintSVGPaintTextAnchor(t *testing.T) {
-	t.Parallel()
+// svgPaintTextAnchorInkAt reports whether any pixel in a small
+// neighborhood of (fracX, 0.55) is opaque ink under rules.
+func svgPaintTextAnchorInkAt(t *testing.T, body, rules string, fracX float64) bool {
+	t.Helper()
 
-	const body = `<svg width="120" height="60" viewBox="0 0 120 60">` +
-		`<text x="60" y="40" font-size="20">ABC</text></svg>`
+	data := svgPaintPDF(t, rules, body)
+	best := 0
 
-	// "ABC" at font-size 20 spans roughly x=60..96 from the start anchor
-	// (fractions 0.50-0.80) and x=42..78 when centered (0.35-0.65). Ink means
-	// an opaque pixel in the text band; the default text fill is black, so
-	// the mask alone decides. Batch 7 outlines SVG text to glyph paths
-	// (internal/svg/text_outline_local.go), so a single probe pixel can
-	// land on a glyph edge (alpha 90 measured on the A diagonal);
-	// sample a small neighborhood and take the strongest pixel instead.
-	inkAt := func(rules string, fracX float64) bool {
-		data := svgPaintPDF(t, rules, body)
-		best := 0
-
-		for _, dx := range []float64{-0.008, 0, 0.008} {
-			for _, dy := range []float64{-0.017, 0, 0.017} {
-				_, mask := svgPaintPixel(t, data, fracX+dx, 0.55+dy)
-				if mask > best {
-					best = mask
-				}
+	for _, dx := range []float64{-0.008, 0, 0.008} {
+		for _, dy := range []float64{-0.017, 0, 0.017} {
+			_, mask := svgPaintPixel(t, data, fracX+dx, 0.55+dy)
+			if mask > best {
+				best = mask
 			}
 		}
-
-		return best > 200
 	}
+
+	return best > 200
+}
+
+// svgPaintCheckTextInk reports whether the control render carries
+// any opaque pixel in the text band mask payload.
+func svgPaintCheckTextInk(t *testing.T, body string) bool {
+	t.Helper()
 
 	// Positive control: some opaque pixel exists in the text band at all.
 	// Scanning the mask payload avoids depending on one glyph pixel.
@@ -460,15 +348,33 @@ func TestPrintSVGPaintTextAnchor(t *testing.T) {
 		}
 	}
 
+	return inked
+}
+
+func TestPrintSVGPaintTextAnchor(t *testing.T) {
+	t.Parallel()
+
+	const body = `<svg width="120" height="60" viewBox="0 0 120 60">` +
+		`<text x="60" y="40" font-size="20">ABC</text></svg>`
+
+	// "ABC" at font-size 20 spans roughly x=60..96 from the start anchor
+	// (fractions 0.50-0.80) and x=42..78 when centered (0.35-0.65). Ink means
+	// an opaque pixel in the text band; the default text fill is black, so
+	// the mask alone decides. Batch 7 outlines SVG text to glyph paths
+	// (internal/svg/text_outline_local.go), so a single probe pixel can
+	// land on a glyph edge (alpha 90 measured on the A diagonal);
+	// sample a small neighborhood and take the strongest pixel instead.
+	inked := svgPaintCheckTextInk(t, body)
+
 	if !inked {
 		t.Fatal("control (start anchor) paints no ink in the text band; text is not rendering")
 	}
 
-	if inkAt("", 0.40) {
+	if svgPaintTextAnchorInkAt(t, body, "", 0.40) {
 		t.Error("control (start anchor) unexpectedly paints left of the anchor")
 	}
 
-	if !inkAt("text{text-anchor:middle}", 0.40) {
+	if !svgPaintTextAnchorInkAt(t, body, "text{text-anchor:middle}", 0.40) {
 		t.Error("text-anchor:middle did not paint left of the anchor point")
 	}
 }

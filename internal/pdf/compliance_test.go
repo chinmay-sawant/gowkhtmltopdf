@@ -1,4 +1,4 @@
-//nolint:cyclop,funlen,varnamelen,wsl,gosec,lll,dupl // compliance tests
+//nolint:cyclop,funlen,wsl,gosec,lll,dupl // compliance tests
 package pdf
 
 import (

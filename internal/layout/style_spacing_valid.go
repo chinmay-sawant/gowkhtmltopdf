@@ -5,10 +5,16 @@ import (
 	"strings"
 )
 
+const (
+	interWordKeyword = "inter-word"
+)
+
 // validSpacingCascadeValue rejects malformed spacing and alignment
 // declarations before the cascade picks a winner. Accepted sets mirror
 // the setters in style_properties.go, style_text_props.go and
 // style_text_spacing_props.go. var() and CSS-wide keywords pass through.
+//
+//nolint:cyclop,funlen // validSpacingCascadeValue keeps its decision branches together
 func validSpacingCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -27,7 +33,7 @@ func validSpacingCascadeValue(prop, value string) bool {
 			return true
 		}
 
-		_, ok := plainLength(val, 16, 0)
+		_, ok := plainLength(val, containValidateFontSize, 0)
 
 		return ok
 	case "tab-size":
@@ -35,17 +41,17 @@ func validSpacingCascadeValue(prop, value string) bool {
 			return true
 		}
 
-		length, ok := plainLength(val, 16, 0)
+		length, ok := plainLength(val, containValidateFontSize, 0)
 
 		return ok && length >= 0
-	case "text-align", "text-align-all":
+	case "text-align", textAlignAllProperty:
 		switch val {
 		case floatLeft, fxCenter, cssTextAlignJustify, floatRight, fxEnd, fxStart:
 			return true
 		}
 
 		return false
-	case "text-align-last":
+	case textAlignLastProperty:
 		switch val {
 		case overflowAuto, floatLeft, floatRight, fxCenter, cssTextAlignJustify, fxStart, fxEnd:
 			return true
@@ -57,12 +63,12 @@ func validSpacingCascadeValue(prop, value string) bool {
 	case "text-group-align":
 		return isTextGroupAlignValue(val)
 	case "text-indent":
-		_, ok := plainLength(val, 16, 0)
+		_, ok := plainLength(val, containValidateFontSize, 0)
 
 		return ok
-	case "text-justify":
+	case textJustifyProperty:
 		switch val {
-		case overflowAuto, cssDisplayNone, "inter-word", "inter-character":
+		case overflowAuto, cssDisplayNone, interWordKeyword, "inter-character":
 			return true
 		}
 
@@ -71,7 +77,7 @@ func validSpacingCascadeValue(prop, value string) bool {
 		return isTextSpacingValue(val)
 	case "text-spacing-trim":
 		return isTextSpacingTrimValue(val)
-	case "word-space-transform":
+	case wordSpaceTransformProp:
 		return wordSpaceTransformValueAccepted(value)
 	case "text-fit":
 		return isTextFitValue(val)
@@ -99,8 +105,8 @@ func isTextSpacingValue(val string) bool {
 
 	for _, tok := range tokens {
 		switch tok {
-		case "trim-start", "trim-end", "trim-both", "trim-all", "trim-auto",
-			"space-first", "space-last", "space-all", "space-or-trim":
+		case textBoxTrimStartKeyword, trimEndKeyword, textBoxTrimBothKeyword, trimAllKeyword, "trim-auto",
+			"space-first", "space-last", spaceAllKeyword, spaceOrTrimKeyword:
 		default:
 			return false
 		}

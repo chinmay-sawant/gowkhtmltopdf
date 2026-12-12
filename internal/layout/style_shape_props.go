@@ -101,15 +101,15 @@ func parseShapeOutside(raw string) (string, bool) {
 	var canonical string
 
 	switch name {
-	case "circle":
+	case listStyleCircle:
 		canonical, ok = canonicalShapeCircle(args)
-	case "ellipse":
+	case shapeEllipseKeyword:
 		canonical, ok = canonicalShapeEllipse(args)
 	case "inset":
 		canonical, ok = canonicalShapeInset(args)
-	case "polygon":
+	case polygonKeyword:
 		canonical, ok = canonicalShapePolygon(args)
-	case "url":
+	case urlKeyword:
 		// Image-mask shape: kept verbatim for buildShapeImageMask.
 		canonical, ok = canonicalShapeURL(args)
 	default:
@@ -363,7 +363,7 @@ func validShapeLength(token string) bool {
 	}
 
 	switch unit {
-	case "", "px", "pt", "em", "rem", "ex", "ch", "cm", "mm", "in", "pc", "q", "%":
+	case "", "px", "pt", "em", remUnit, "ex", "ch", "cm", "mm", "in", "pc", "q", "%":
 		return true
 	default:
 		return false
@@ -474,13 +474,13 @@ func parseShapeInside(raw string) (string, string, bool, bool) {
 // shape functions. path(), url() images, and display report false.
 func canonicalShapeInsideFunction(name, args string) (string, bool) {
 	switch name {
-	case "circle":
+	case listStyleCircle:
 		return canonicalShapeCircle(args)
 	case shapeEllipseKeyword:
 		return canonicalShapeEllipse(args)
 	case "inset":
 		return canonicalShapeInset(args)
-	case "polygon":
+	case polygonKeyword:
 		return canonicalShapePolygon(args)
 	default:
 		return "", false
@@ -509,6 +509,7 @@ func parseShapeImageThreshold(raw string) (float64, bool) {
 	// to px, so parse the raw token instead.
 	numberText := value
 	percent := strings.HasSuffix(numberText, "%")
+
 	if percent {
 		numberText = strings.TrimSuffix(numberText, "%")
 	}

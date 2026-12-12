@@ -7,9 +7,27 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	gridOrderKeyword = "grid-order"
+)
+
+const (
+	gridColumnsKeyword = "grid-columns"
+)
+
+const (
+	flexVisualKeyword = "flex-visual"
+)
+
+const (
+	sourceOrderKeyword = "source-order"
+)
+
 // Navigation and reading-order property parsers (phase 99.3). Values
 // are stored once at resolve time; consumers live in outline
 // collection and the PDF writer. None of these properties inherit.
+//
+//nolint:cyclop // applyNavProps keeps its decision branches together
 func applyNavProps(
 	style *ResolvedStyle, prop, value string, _ float64, _ *styleContext, _ *ResolvedStyle, _ bool,
 ) bool {
@@ -24,17 +42,17 @@ func applyNavProps(
 		}
 	case "bookmark-state":
 		val := strings.ToLower(strings.TrimSpace(value))
-		if val == "open" || val == "closed" {
+		if val == emphasisStyleOpen || val == "closed" {
 			style.BookmarkState = val
 		}
 	case "footnote-display":
 		val := strings.ToLower(strings.TrimSpace(value))
-		if val == "block" || val == "inline" || val == "compact" {
+		if val == "block" || val == floatRefInline || val == "compact" {
 			style.FootnoteDisplay = val
 		}
 	case "footnote-policy":
 		val := strings.ToLower(strings.TrimSpace(value))
-		if val == "auto" || val == "line" || val == "block" {
+		if val == "auto" || val == namedFlowKeywordLine || val == "block" {
 			style.FootnotePolicy = val
 		}
 	case "link-parameters":
@@ -65,6 +83,8 @@ func applyNavProps(
 // validNavCascadeValue rejects malformed navigation declarations
 // before the cascade picks a winner, delegating to the same parsers
 // as the handler.
+//
+//nolint:cyclop // validNavCascadeValue keeps its decision branches together
 func validNavCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -85,15 +105,15 @@ func validNavCascadeValue(prop, value string) bool {
 	case "bookmark-state":
 		lower := strings.ToLower(val)
 
-		return lower == "open" || lower == "closed"
+		return lower == emphasisStyleOpen || lower == "closed"
 	case "footnote-display":
 		lower := strings.ToLower(val)
 
-		return lower == "block" || lower == "inline" || lower == "compact"
+		return lower == "block" || lower == floatRefInline || lower == "compact"
 	case "footnote-policy":
 		lower := strings.ToLower(val)
 
-		return lower == "auto" || lower == "line" || lower == "block"
+		return lower == "auto" || lower == namedFlowKeywordLine || lower == "block"
 	case "link-parameters":
 		return validLinkParametersValue(value)
 	case "reading-flow":
@@ -125,7 +145,8 @@ func parseBookmarkLevelNav(value string) (int, bool) {
 
 func validReadingFlowValue(val string) bool {
 	switch val {
-	case "normal", "source-order", "flex-visual", "flex-flow", "grid-rows", "grid-columns", "grid-order":
+	case "normal", sourceOrderKeyword, flexVisualKeyword, flexFlowProperty,
+		"grid-rows", gridColumnsKeyword, gridOrderKeyword:
 		return true
 	default:
 		return false
@@ -135,61 +156,66 @@ func validReadingFlowValue(val string) bool {
 // splitContentListTokens splits a content list on top-level
 // whitespace, keeping quoted strings and parenthesized functions
 // together.
+//
+//nolint:gocognit,cyclop // splitContentListTokens keeps its nested guards with the steps they protect
 func splitContentListTokens(val string) []string {
 	var tokens []string
 
-	for i := 0; i < len(val); {
-		for i < len(val) && (val[i] == ' ' || val[i] == '\t' || val[i] == '\n' || val[i] == '\r') {
-			i++
+	for idx := 0; idx < len(val); {
+		for idx < len(val) && (val[idx] == ' ' || val[idx] == '\t' || val[idx] == '\n' || val[idx] == '\r') {
+			idx++
 		}
 
-		if i >= len(val) {
+		if idx >= len(val) {
 			break
 		}
 
-		start := i
+		start := idx
 
-		if val[i] == '"' || val[i] == '\'' {
-			quote := val[i]
-			i++
+		//nolint:nestif // the nested guard belongs with the block it protects
+		if val[idx] == '"' || val[idx] == '\'' {
+			quote := val[idx]
+			idx++
 
-			for i < len(val) {
-				if val[i] == '\\' {
-					i++
+			for idx < len(val) {
+				if val[idx] == '\\' {
+					idx++
 
-					if i < len(val) {
-						i++
+					if idx < len(val) {
+						idx++
 					}
 
 					continue
 				}
 
-				if val[i] == quote {
-					i++
+				if val[idx] == quote {
+					idx++
+
 					break
 				}
 
-				i++
+				idx++
 			}
 		} else {
 			depth := 0
-			for i < len(val) {
-				ch := val[i]
-				if depth == 0 && (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r') {
+
+			for idx < len(val) {
+				currByte := val[idx]
+				if depth == 0 && (currByte == ' ' || currByte == '\t' || currByte == '\n' || currByte == '\r') {
 					break
 				}
 
-				if ch == '(' {
+				if currByte == '(' {
 					depth++
-				} else if ch == ')' && depth > 0 {
+				} else if currByte == ')' && depth > 0 {
 					depth--
 				}
 
-				i++
+				idx++
 			}
 		}
 
-		tokens = append(tokens, val[start:i])
+		tokens = append(tokens, val[start:idx])
 	}
 
 	return tokens
@@ -269,7 +295,7 @@ func validStringSetValue(value string) bool {
 	}
 
 	lower := strings.ToLower(val)
-	if lower == "none" || lower == "initial" {
+	if lower == "none" || lower == resetInitial {
 		return true
 	}
 

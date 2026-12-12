@@ -15,21 +15,21 @@ import (
 // winning declaration in the next lower layer (a), not to the inherited
 // value and not to the deleted layer-b value. Retention lives in
 // internal/layout/cascade_contexts.go (applyRevertLayerRollback).
-func TestPrintRevertLayerExactRollback(t *testing.T) {
-	t.Parallel()
+// revertLayerCase is one revert-layer rollback row.
+type revertLayerCase struct {
+	name string
+	css  string
+	want [3]float64
+}
 
-	const body = "<span>inkrl</span>"
-
+// revertLayerCases returns the rollback table rows.
+func revertLayerCases() []revertLayerCase {
 	red := [3]float64{1, 0, 0}
 	lime := [3]float64{0, 1, 0}
 	blue := [3]float64{0, 0, 1}
 	magenta := [3]float64{1, 0, 1}
 
-	for _, testCase := range []struct {
-		name string
-		css  string
-		want [3]float64
-	}{
+	return []revertLayerCase{
 		{
 			"layer b rolls back to layer a lime",
 			"body{color:#ff0000}@layer a{span{color:#00ff00}}@layer b{span{color:#0000ff;all:revert-layer}}",
@@ -70,7 +70,17 @@ func TestPrintRevertLayerExactRollback(t *testing.T) {
 			"body{color:#ff0000}@layer a{span{color:#00ff00}}@layer b{span{color:#0000ff}}",
 			blue,
 		},
-	} {
+	}
+}
+
+func TestPrintRevertLayerExactRollback(t *testing.T) {
+	t.Parallel()
+
+	const body = "<span>inkrl</span>"
+
+	cases := revertLayerCases()
+
+	for _, testCase := range cases {
 		ops := printBoxOps(t, testCase.css, body, true)
 		got := miscTailText(t, ops, "inkrl")
 
@@ -89,6 +99,7 @@ func TestPrintRevertLayerFontSize(t *testing.T) {
 	ops := printBoxOps(t,
 		"body{font-size:40pt}@layer a{span{font-size:9pt}}@layer b{span{font-size:30pt;all:revert-layer}}",
 		"<span>inkfs</span>", true)
+
 	got := miscTailText(t, ops, "inkfs")
 
 	if !tableNear(got.Size, 9) {
@@ -117,7 +128,8 @@ func TestPrintNestedStackingContexts(t *testing.T) {
 		t.Parallel()
 
 		ops := printBoxOps(t,
-			container+aRule+".a1{position:absolute;left:10pt;top:10pt;width:80pt;height:50pt;background:#00ff00;z-index:999}"+bRule,
+			container+aRule+".a1{position:absolute;left:10pt;top:10pt;width:80pt;height:50pt;background:#00ff00;z-index:999}"+
+				bRule,
 			`<div class="c"><div class="a">Aone<div class="a1">A1one</div></div><div class="b">Bone</div></div>`, true)
 
 		redIdx := miscTailFillIndex(t, ops, red)
@@ -139,11 +151,22 @@ func TestPrintNestedStackingContexts(t *testing.T) {
 		}
 	})
 
+	nestedStackingCheckFlatAndInner(t, container, aRule, bRule, red, lime, blue, yellow)
+}
+
+// nestedStackingCheckFlatAndInner pins the top-level z999 box
+// painting last and inner z-index ordering within its context.
+func nestedStackingCheckFlatAndInner(
+	t *testing.T, container, aRule, bRule string, red, lime, blue, yellow [3]float64,
+) {
+	t.Helper()
+
 	t.Run("top-level X z999 paints after B z2", func(t *testing.T) {
 		t.Parallel()
 
 		ops := printBoxOps(t,
-			container+aRule+bRule+".x{position:absolute;left:10pt;top:10pt;width:80pt;height:50pt;background:#00ff00;z-index:999}",
+			container+aRule+bRule+".x{position:absolute;left:10pt;top:10pt;width:80pt;height:50pt;background:#00ff00;z-index"+
+				":999}",
 			`<div class="c"><div class="a">Aone</div><div class="b">Bone</div><div class="x">Xone</div></div>`, true)
 
 		redIdx := miscTailFillIndex(t, ops, red)
@@ -163,7 +186,8 @@ func TestPrintNestedStackingContexts(t *testing.T) {
 			container+aRule+
 				".a1{position:absolute;left:10pt;top:10pt;width:80pt;height:50pt;background:#00ff00;z-index:999}"+
 				".a2{position:absolute;left:20pt;top:60pt;width:80pt;height:30pt;background:#ffff00;z-index:-1}"+bRule,
-			`<div class="c"><div class="a">Aone<div class="a1">A1one</div><div class="a2">A2one</div></div><div class="b">Bone</div></div>`, true)
+			`<div class="c"><div class="a">Aone<div class="a1">A1one</div><div class="a2">A2one</div></div><div class="b">Bo`+
+				`ne</div></div>`, true)
 
 		yellowIdx := miscTailFillIndex(t, ops, yellow)
 		limeIdx := miscTailFillIndex(t, ops, lime)

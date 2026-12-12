@@ -9,6 +9,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const textPaintInk = "ink"
+
 // textPaintOps renders one underlined span at 14pt with extra declarations.
 func textPaintOps(t *testing.T, decl, text string) *pdf.PageOps {
 	t.Helper()
@@ -23,6 +25,7 @@ func textPaintSemantic(t *testing.T, rules, body string) string {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -32,7 +35,7 @@ func textPaintSemantic(t *testing.T, rules, body string) string {
 		t.Fatal(err)
 	}
 
-	var texts []string
+	texts := make([]string, 0, len(doc.Pages))
 
 	for _, page := range doc.Pages {
 		texts = append(texts, page.Text)
@@ -56,12 +59,12 @@ func nearTextPaint(a, b, tol float64) bool { return math.Abs(a-b) <= tol }
 func TestPrintTextPaintDecoration(t *testing.T) {
 	t.Parallel()
 
-	none := textPaintOps(t, "text-decoration:none", "ink")
+	none := textPaintOps(t, "text-decoration:none", textPaintInk)
 	if len(none.Strokes) != 0 || len(none.Texts) != 1 {
 		t.Fatalf("none: strokes %v texts %v", none.Strokes, none.Texts)
 	}
 
-	under := textPaintOps(t, "text-decoration:underline", "ink")
+	under := textPaintOps(t, "text-decoration:underline", textPaintInk)
 	if len(under.Strokes) != 1 {
 		t.Fatalf("underline shorthand: strokes %v", under.Strokes)
 	}
@@ -71,31 +74,47 @@ func TestPrintTextPaintDecoration(t *testing.T) {
 	}
 
 	rule := "span{font-size:14pt;text-decoration:underline}"
-	if got := textPaintSemantic(t, rule, "<span>ink</span>"); got != textPaintSemantic(t, "span{font-size:14pt}", "<span>ink</span>") {
+	if got := textPaintSemantic(t, rule, "<span>ink</span>"); got != textPaintSemantic(t, "span{font-size:14pt}",
+		"<span>ink</span>") {
 		t.Fatalf("semantic text changed with underline: %q", got)
 	}
 
-	strike := textPaintOps(t, "text-decoration-line:line-through", "ink")
+	strike := textPaintOps(t, "text-decoration-line:line-through", textPaintInk)
 	if len(strike.Strokes) != 1 || strike.Strokes[0].Y1 <= under.Strokes[0].Y1+2 {
 		t.Fatalf("line-through: strokes %v underline Y %v", strike.Strokes, under.Strokes[0].Y1)
 	}
 
-	over := textPaintOps(t, "text-decoration-line:overline", "ink")
+	textPaintCheckDecorationOverBoth(t, strike)
+	textPaintCheckDecorationComposite(t)
+}
+
+// textPaintCheckDecorationOverBoth pins overline ordering
+// against line-through and the underline line-through group.
+func textPaintCheckDecorationOverBoth(t *testing.T, strike *pdf.PageOps) {
+	t.Helper()
+
+	over := textPaintOps(t, "text-decoration-line:overline", textPaintInk)
 	if len(over.Strokes) != 1 || over.Strokes[0].Y1 <= strike.Strokes[0].Y1+2 {
 		t.Fatalf("overline: strokes %v strike Y %v", over.Strokes, strike.Strokes[0].Y1)
 	}
 
-	both := textPaintOps(t, "text-decoration-line:underline line-through", "ink")
+	both := textPaintOps(t, "text-decoration-line:underline line-through", textPaintInk)
 	if len(both.Strokes) != 2 {
 		t.Fatalf("underline line-through: strokes %v", both.Strokes)
 	}
 
-	kept := textPaintOps(t, "text-decoration-line:underline;text-decoration-line:bogus", "ink")
+	kept := textPaintOps(t, "text-decoration-line:underline;text-decoration-line:bogus", textPaintInk)
 	if len(kept.Strokes) != 1 {
 		t.Fatalf("malformed line must keep underline: strokes %v", kept.Strokes)
 	}
+}
 
-	composite := textPaintOps(t, "text-decoration:underline line-through", "ink")
+// textPaintCheckDecorationComposite pins the composite shorthand,
+// the full dashed shorthand segments, and invalid-token dropping.
+func textPaintCheckDecorationComposite(t *testing.T) {
+	t.Helper()
+
+	composite := textPaintOps(t, "text-decoration:underline line-through", textPaintInk)
 	if len(composite.Strokes) != 2 {
 		t.Fatalf("composite shorthand lines must paint both: strokes %v", composite.Strokes)
 	}
@@ -111,7 +130,7 @@ func TestPrintTextPaintDecoration(t *testing.T) {
 		}
 	}
 
-	keptShort := textPaintOps(t, "text-decoration:underline;text-decoration:underline bogus", "ink")
+	keptShort := textPaintOps(t, "text-decoration:underline;text-decoration:underline bogus", textPaintInk)
 	if len(keptShort.Strokes) != 1 {
 		t.Fatalf("invalid shorthand token must drop the whole later declaration: strokes %v", keptShort.Strokes)
 	}
@@ -121,7 +140,7 @@ func TestPrintTextPaintDecoration(t *testing.T) {
 func TestPrintTextPaintDecorationColor(t *testing.T) {
 	t.Parallel()
 
-	red := textPaintOps(t, "text-decoration:underline;text-decoration-color:red", "ink")
+	red := textPaintOps(t, "text-decoration:underline;text-decoration-color:red", textPaintInk)
 	if len(red.Strokes) != 1 || red.Strokes[0].Color != [3]float64{1, 0, 0} {
 		t.Fatalf("red decoration: strokes %v", red.Strokes)
 	}
@@ -130,13 +149,16 @@ func TestPrintTextPaintDecorationColor(t *testing.T) {
 		t.Fatalf("glyph color must stay black: texts %v", red.Texts)
 	}
 
-	kept := textPaintOps(t, "text-decoration:underline;text-decoration-color:red;text-decoration-color:boguscolor", "ink")
+	kept := textPaintOps(t, "text-decoration:underline;text-decoration-color:red;text-decoration-color:boguscolor",
+		textPaintInk)
+
 	if len(kept.Strokes) != 1 || kept.Strokes[0].Color != [3]float64{1, 0, 0} {
 		t.Fatalf("malformed color must keep red: strokes %v", kept.Strokes)
 	}
 
 	control := textPaintSemantic(t, "span{font-size:14pt;text-decoration:underline}", "<span>ink</span>")
-	changed := textPaintSemantic(t, "span{font-size:14pt;text-decoration:underline;text-decoration-color:red}", "<span>ink</span>")
+	changed := textPaintSemantic(t, "span{font-size:14pt;text-decoration:underline;text-decoration-color:red}",
+		"<span>ink</span>")
 
 	if control != changed {
 		t.Fatalf("semantic text changed: %q vs %q", control, changed)
@@ -257,7 +279,9 @@ func TestPrintTextPaintSkipInk(t *testing.T) {
 		}
 	}
 
-	kept := textPaintOps(t, "text-decoration:underline;text-decoration-skip-ink:auto;text-decoration-skip-ink:bogus", "paying")
+	kept := textPaintOps(t, "text-decoration:underline;text-decoration-skip-ink:auto;text-decoration-skip-ink:bogus",
+		"paying")
+
 	if len(kept.Strokes) < 2 {
 		t.Fatalf("malformed skip-ink must keep auto gaps: strokes %v", kept.Strokes)
 	}
@@ -268,7 +292,7 @@ func TestPrintTextPaintSkipInk(t *testing.T) {
 func TestPrintTextPaintSkipSelf(t *testing.T) {
 	t.Parallel()
 
-	suppressed := textPaintOps(t, "text-decoration:underline;text-decoration-skip-self:skip-all", "ink")
+	suppressed := textPaintOps(t, "text-decoration:underline;text-decoration-skip-self:skip-all", textPaintInk)
 	if len(suppressed.Strokes) != 0 || len(suppressed.Texts) != 1 {
 		t.Fatalf("skip-self skip-all: strokes %v texts %v", suppressed.Strokes, suppressed.Texts)
 	}
@@ -288,7 +312,9 @@ func TestPrintTextPaintSkipSelf(t *testing.T) {
 		t.Fatalf("skip-self no-skip must restore one stroke: strokes %v", noSkip.Strokes)
 	}
 
-	kept := textPaintOps(t, "text-decoration:underline;text-decoration-skip-self:skip-all;text-decoration-skip-self:skip-all skip-all", "ink")
+	kept := textPaintOps(t, "text-decoration:underline;text-decoration-skip-self:skip-all;text-decoration-skip-self:sk"+
+		"ip-all skip-all", textPaintInk)
+
 	if len(kept.Strokes) != 0 {
 		t.Fatalf("malformed skip-self must keep skip-all: strokes %v", kept.Strokes)
 	}
@@ -349,7 +375,9 @@ func TestPrintTextPaintDecorationStyle(t *testing.T) {
 		t.Fatalf("double must paint two offset strokes: strokes %v", double.Strokes)
 	}
 
-	kept := textPaintOps(t, "text-decoration:underline;text-decoration-style:dashed;text-decoration-style:bogus", "abcdefgh")
+	kept := textPaintOps(t, "text-decoration:underline;text-decoration-style:dashed;text-decoration-style:bogus",
+		"abcdefgh")
+
 	if len(kept.Strokes) < 3 {
 		t.Fatalf("malformed style must keep dashed: strokes %v", kept.Strokes)
 	}
@@ -359,8 +387,8 @@ func TestPrintTextPaintDecorationStyle(t *testing.T) {
 func TestPrintTextPaintThickness(t *testing.T) {
 	t.Parallel()
 
-	plain := textPaintOps(t, "text-decoration:underline", "ink")
-	thick := textPaintOps(t, "text-decoration:underline;text-decoration-thickness:3pt", "ink")
+	plain := textPaintOps(t, "text-decoration:underline", textPaintInk)
+	thick := textPaintOps(t, "text-decoration:underline;text-decoration-thickness:3pt", textPaintInk)
 
 	if len(plain.Strokes) != 1 || len(thick.Strokes) != 1 {
 		t.Fatalf("strokes plain %v thick %v", plain.Strokes, thick.Strokes)
@@ -374,12 +402,16 @@ func TestPrintTextPaintThickness(t *testing.T) {
 		t.Fatalf("default width %v must be thinner than 3pt", plain.Strokes[0].Width)
 	}
 
-	kept := textPaintOps(t, "text-decoration:underline;text-decoration-thickness:3pt;text-decoration-thickness:bogus", "ink")
+	kept := textPaintOps(t, "text-decoration:underline;text-decoration-thickness:3pt;text-decoration-thickness:bogus",
+		textPaintInk)
+
 	if len(kept.Strokes) != 1 || !nearTextPaint(kept.Strokes[0].Width, 3, 0.01) {
 		t.Fatalf("malformed thickness must keep 3pt: strokes %v", kept.Strokes)
 	}
 
-	auto := textPaintOps(t, "text-decoration:underline;text-decoration-thickness:3pt;text-decoration-thickness:auto", "ink")
+	auto := textPaintOps(t, "text-decoration:underline;text-decoration-thickness:3pt;text-decoration-thickness:auto",
+		textPaintInk)
+
 	if len(auto.Strokes) != 1 || auto.Strokes[0].Width == thick.Strokes[0].Width {
 		t.Fatalf("thickness auto must reset to the default width: strokes %v", auto.Strokes)
 	}
@@ -390,6 +422,17 @@ func TestPrintTextPaintThickness(t *testing.T) {
 // the text, and color longhands recolor them.
 func TestPrintTextPaintEmphasis(t *testing.T) {
 	t.Parallel()
+
+	textPaintCheckEmphasisShorthand(t)
+	textPaintCheckEmphasisColorOpen(t)
+	textPaintCheckEmphasisPosition(t)
+	textPaintCheckEmphasisInherited(t)
+}
+
+// textPaintCheckEmphasisShorthand pins the control and the
+// shorthand mark color and size.
+func textPaintCheckEmphasisShorthand(t *testing.T) {
+	t.Helper()
 
 	control := textPaintOps(t, "", "ABCDE")
 	if len(control.Fills) != 0 {
@@ -410,8 +453,16 @@ func TestPrintTextPaintEmphasis(t *testing.T) {
 			t.Fatalf("emphasis mark too large: %v", fill)
 		}
 	}
+}
 
-	blue := printBoxOps(t, "span{font-size:14pt;text-emphasis-style:dot;text-emphasis-color:#00f}", "<span>AB</span>", true)
+// textPaintCheckEmphasisColorOpen pins blue, kept-color and
+// open emphasis marks.
+func textPaintCheckEmphasisColorOpen(t *testing.T) {
+	t.Helper()
+
+	blue := printBoxOps(t, "span{font-size:14pt;text-emphasis-style:dot;text-emphasis-color:#00f}", "<span>AB</span>",
+		true)
+
 	if len(blue.Fills) != 2 || blue.Fills[0].Color != [3]float64{0, 0, 1} {
 		t.Fatalf("emphasis color blue: fills %v", blue.Fills)
 	}
@@ -425,6 +476,12 @@ func TestPrintTextPaintEmphasis(t *testing.T) {
 	if len(open.Fills) != 0 || len(open.Strokes) < 4 {
 		t.Fatalf("open emphasis must stroke boxes: fills %v strokes %v", open.Fills, open.Strokes)
 	}
+}
+
+// textPaintCheckEmphasisPosition pins over/under positions
+// and the malformed-kept position, style and shorthand.
+func textPaintCheckEmphasisPosition(t *testing.T) {
+	t.Helper()
 
 	over := textPaintOps(t, "text-emphasis-style:dot;text-emphasis-position:over", "AB")
 	under := textPaintOps(t, "text-emphasis-style:dot;text-emphasis-position:under", "AB")
@@ -447,7 +504,9 @@ func TestPrintTextPaintEmphasis(t *testing.T) {
 		t.Fatalf("malformed emphasis shorthand must keep red marks: fills %v", keptShorthand.Fills)
 	}
 
-	keptPos := textPaintOps(t, "text-emphasis-style:dot;text-emphasis-position:under;text-emphasis-position:bogusposition", "AB")
+	keptPos := textPaintOps(t, "text-emphasis-style:dot;text-emphasis-position:under;text-emphasis-position:bogusposit"+
+		"ion", "AB")
+
 	if len(keptPos.Fills) != 2 {
 		t.Fatalf("malformed emphasis position fills: %v", keptPos.Fills)
 	}
@@ -455,10 +514,18 @@ func TestPrintTextPaintEmphasis(t *testing.T) {
 	if d := keptPos.Fills[0].Y - under.Fills[0].Y; !nearTextPaint(d, 0, 0.6) {
 		t.Fatalf("malformed emphasis position must keep under, Y shift %v", d)
 	}
+}
+
+// textPaintCheckEmphasisInherited pins inherited marks and
+// the child color override.
+func textPaintCheckEmphasisInherited(t *testing.T) {
+	t.Helper()
 
 	// Inherited marks: the parent rule reaches the span text (CustomProps
 	// inherit), and a child color longhand wins over the parent color.
-	inherited := printBoxOps(t, "div{font-size:14pt;text-emphasis-style:dot;text-emphasis-color:#00f}", "<div>AB</div>", true)
+	inherited := printBoxOps(t, "div{font-size:14pt;text-emphasis-style:dot;text-emphasis-color:#00f}", "<div>AB</div>",
+		true)
+
 	if len(inherited.Fills) != 2 || inherited.Fills[0].Color != [3]float64{0, 0, 1} {
 		t.Fatalf("inherited emphasis: fills %v", inherited.Fills)
 	}
@@ -466,6 +533,7 @@ func TestPrintTextPaintEmphasis(t *testing.T) {
 	override := printBoxOps(t,
 		"div{font-size:14pt;text-emphasis-style:dot;text-emphasis-color:#00f}span{text-emphasis-color:#0f0}",
 		"<div><span>AB</span></div>", true)
+
 	if len(override.Fills) != 2 || override.Fills[0].Color != [3]float64{0, 1, 0} {
 		t.Fatalf("child override emphasis color: fills %v", override.Fills)
 	}
@@ -507,12 +575,12 @@ func TestPrintTextPaintEmphasisSkip(t *testing.T) {
 func TestPrintTextPaintShadow(t *testing.T) {
 	t.Parallel()
 
-	control := textPaintOps(t, "", "ink")
+	control := textPaintOps(t, "", textPaintInk)
 	if len(control.Texts) != 1 {
 		t.Fatalf("control texts: %v", control.Texts)
 	}
 
-	changed := textPaintOps(t, "text-shadow:3pt 0pt 0pt red", "ink")
+	changed := textPaintOps(t, "text-shadow:3pt 0pt 0pt red", textPaintInk)
 	if len(changed.Texts) != 2 {
 		t.Fatalf("shadow texts: %v", changed.Texts)
 	}
@@ -527,7 +595,7 @@ func TestPrintTextPaintShadow(t *testing.T) {
 		}
 	}
 
-	if shadow.Text != "ink" || main.Text != "ink" || !nearTextPaint(shadow.X-main.X, 3, 0.6) {
+	if shadow.Text != textPaintInk || main.Text != textPaintInk || !nearTextPaint(shadow.X-main.X, 3, 0.6) {
 		t.Fatalf("shadow %v main %v, want red copy 3pt right of ink", shadow, main)
 	}
 
@@ -535,7 +603,16 @@ func TestPrintTextPaintShadow(t *testing.T) {
 		t.Fatalf("zero-y shadow must share the baseline: %v vs %v", shadow, main)
 	}
 
-	colorThird := textPaintOps(t, "text-shadow:3pt 0pt red", "ink")
+	textPaintCheckShadowColorThird(t)
+	textPaintCheckShadowKeptNone(t, main)
+}
+
+// textPaintCheckShadowColorThird pins the color-as-third-token
+// shadow form painting a red copy.
+func textPaintCheckShadowColorThird(t *testing.T) {
+	t.Helper()
+
+	colorThird := textPaintOps(t, "text-shadow:3pt 0pt red", textPaintInk)
 	foundRed := false
 
 	for _, run := range colorThird.Texts {
@@ -547,8 +624,14 @@ func TestPrintTextPaintShadow(t *testing.T) {
 	if !foundRed {
 		t.Fatalf("color as third token must paint a red shadow: texts %v", colorThird.Texts)
 	}
+}
 
-	kept := textPaintOps(t, "text-shadow:3pt 0pt 0pt red;text-shadow:bogus", "ink")
+// textPaintCheckShadowKeptNone pins the malformed-kept shadow
+// copy and the none clearing it.
+func textPaintCheckShadowKeptNone(t *testing.T, main pdf.TextRun) {
+	t.Helper()
+
+	kept := textPaintOps(t, "text-shadow:3pt 0pt 0pt red;text-shadow:bogus", textPaintInk)
 	if len(kept.Texts) != 2 {
 		t.Fatalf("malformed shadow must keep the red copy: texts %v", kept.Texts)
 	}
@@ -565,7 +648,7 @@ func TestPrintTextPaintShadow(t *testing.T) {
 		t.Fatalf("malformed shadow must keep the offset red copy: texts %v", kept.Texts)
 	}
 
-	none := textPaintOps(t, "text-shadow:3pt 0pt 0pt red;text-shadow:none", "ink")
+	none := textPaintOps(t, "text-shadow:3pt 0pt 0pt red;text-shadow:none", textPaintInk)
 	if len(none.Texts) != 1 {
 		t.Fatalf("shadow none must clear the copy: texts %v", none.Texts)
 	}
@@ -575,8 +658,8 @@ func TestPrintTextPaintShadow(t *testing.T) {
 func TestPrintTextPaintUnderlineOffset(t *testing.T) {
 	t.Parallel()
 
-	plain := textPaintOps(t, "text-decoration:underline", "ink")
-	moved := textPaintOps(t, "text-decoration:underline;text-underline-offset:4pt", "ink")
+	plain := textPaintOps(t, "text-decoration:underline", textPaintInk)
+	moved := textPaintOps(t, "text-decoration:underline;text-underline-offset:4pt", textPaintInk)
 
 	if len(plain.Strokes) != 1 || len(moved.Strokes) != 1 {
 		t.Fatalf("strokes plain %v moved %v", plain.Strokes, moved.Strokes)
@@ -590,7 +673,9 @@ func TestPrintTextPaintUnderlineOffset(t *testing.T) {
 		t.Fatalf("offset must not move text: %v vs %v", plain.Texts, moved.Texts)
 	}
 
-	kept := textPaintOps(t, "text-decoration:underline;text-underline-offset:4pt;text-underline-offset:bogus", "ink")
+	kept := textPaintOps(t, "text-decoration:underline;text-underline-offset:4pt;text-underline-offset:bogus",
+		textPaintInk)
+
 	if len(kept.Strokes) != 1 {
 		t.Fatalf("malformed offset strokes: %v", kept.Strokes)
 	}
@@ -649,8 +734,8 @@ func TestPrintTextPaintUnderlinePosition(t *testing.T) {
 func TestPrintTextPaintRendering(t *testing.T) {
 	t.Parallel()
 
-	control := textPaintOps(t, "", "ink")
-	legible := textPaintOps(t, "text-rendering:optimizeLegibility", "ink")
+	control := textPaintOps(t, "", textPaintInk)
+	legible := textPaintOps(t, "text-rendering:optimizeLegibility", textPaintInk)
 
 	if !slices.Equal(control.Texts, legible.Texts) ||
 		!slices.Equal(control.Strokes, legible.Strokes) ||
@@ -668,7 +753,7 @@ func TestPrintTextPaintRendering(t *testing.T) {
 func TestPrintTextPaintStroke(t *testing.T) {
 	t.Parallel()
 
-	control := textPaintOps(t, "", "ink")
+	control := textPaintOps(t, "", textPaintInk)
 
 	for _, decl := range []string{
 		"-webkit-text-stroke:2pt red",
@@ -676,7 +761,7 @@ func TestPrintTextPaintStroke(t *testing.T) {
 		"-webkit-text-stroke-color:red",
 		"-webkit-text-stroke-width:2pt;-webkit-text-stroke-color:red",
 	} {
-		ops := textPaintOps(t, decl, "ink")
+		ops := textPaintOps(t, decl, textPaintInk)
 		if !slices.Equal(control.Texts, ops.Texts) ||
 			!slices.Equal(control.Strokes, ops.Strokes) ||
 			!slices.Equal(control.Fills, ops.Fills) {

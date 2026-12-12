@@ -24,9 +24,13 @@ import (
 // the placement box from FillBreakPlacement / StrokeBreakPlacement.
 
 const (
-	toMaxTextTags = 100000
-	toFlatSteps   = 8
-	toEpsilon     = 1e-9
+	toMaxTextTags  = 100000
+	toFlatSteps    = 8
+	toEpsilon      = 1e-9
+	toHalf         = 0.5
+	toWeightBold   = 700
+	toWeightLight  = 300
+	toWeightNormal = 400
 )
 
 // toRun is one laid-out text run: a whitespace-collapsed chunk at a
@@ -57,17 +61,67 @@ type toCtx struct {
 // gradient paints remapped per fill-break / stroke-break. It returns
 // data unchanged when no text element qualifies. Call it with the
 // other raster emulations, beside the clip hook.
-func EmulateSVGTextOutlines(data []byte) []byte {
+func toTextOutlineSetup(data []byte) (*toCtx, bool) {
 	if !bytesContainsFold(data, []byte("<text")) {
-		return data
+		return nil, false
 	}
 
 	faces, err := pdf.LoadDefaultFaces()
 	if err != nil || faces == nil {
-		return data
+		return nil, false
 	}
 
-	ctx := &toCtx{faces: faces, grads: ftCollectGradients(data)}
+	return &toCtx{faces: faces, grads: ftCollectGradients(data), counter: 0}, true
+}
+
+func toIsSkippableTextTag(rawName string, selfClose, isClose bool) bool {
+	return isClose || selfClose || rawName == "" || !strings.EqualFold(rawName, "text")
+}
+
+func toFindNextEmulateTag(data []byte, pos int) (int, int, bool) {
+	rel := bytes.IndexByte(data[pos:], '<')
+	if rel < 0 {
+		return 0, 0, false
+	}
+
+	foundStart := pos + rel
+
+	foundEnd, tagOK := emulateTagEnd101(data, foundStart)
+	if !tagOK {
+		return 0, 0, false
+	}
+
+	return foundStart, foundEnd, true
+}
+
+func (ctx *toCtx) toRewriteTextAt(data []byte, attrs []emulateAttr, tagStart, tagEnd, flushPos int,
+	buffer *bytes.Buffer, changedFlag bool) (int, int, bool, bool) {
+	closeEnd, foundClose := toFindTextClose(data, tagEnd+1)
+	if !foundClose {
+		return flushPos, flushPos, changedFlag, true
+	}
+
+	replacement, rewritten := ctx.toRewriteText(attrs, data[tagEnd+1:closeEnd])
+	if rewritten {
+		if !changedFlag {
+			buffer.Grow(len(data) + len(data)/4 + ftBufferGrowSlack)
+		}
+
+		buffer.Write(data[flushPos:tagStart])
+		buffer.WriteString(replacement)
+
+		changedFlag = true
+		flushPos = closeEnd + 1
+	}
+
+	return closeEnd + 1, flushPos, changedFlag, false
+}
+
+func EmulateSVGTextOutlines(data []byte) []byte {
+	ctx, setupOK := toTextOutlineSetup(data)
+	if !setupOK {
+		return data
+	}
 
 	var out bytes.Buffer
 
@@ -80,44 +134,26 @@ func EmulateSVGTextOutlines(data []byte) []byte {
 			break
 		}
 
-		rel := bytes.IndexByte(data[pos:], '<')
-		if rel < 0 {
-			break
-		}
-
-		start := pos + rel
-
-		end, ok := emulateTagEnd101(data, start)
-		if !ok {
+		start, end, tagFound := toFindNextEmulateTag(data, pos)
+		if !tagFound {
 			break
 		}
 
 		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
 
-		if isClose || selfClose || rawName == "" || !strings.EqualFold(rawName, "text") {
+		if toIsSkippableTextTag(rawName, selfClose, isClose) {
 			pos = end + 1
 
 			continue
 		}
 
-		closeEnd, foundClose := toFindTextClose(data, end+1)
-		if !foundClose {
+		var stopLoop bool
+
+		pos, flush, changed, stopLoop = ctx.toRewriteTextAt(data, attrs, start, end, flush, &out, changed)
+
+		if stopLoop {
 			break
 		}
-
-		replacement, rewritten := ctx.toRewriteText(attrs, data[end+1:closeEnd])
-		if rewritten {
-			if !changed {
-				out.Grow(len(data) + len(data)/4 + 64)
-			}
-
-			out.Write(data[flush:start])
-			out.WriteString(replacement)
-			changed = true
-			flush = closeEnd + 1
-		}
-
-		pos = closeEnd + 1
 	}
 
 	if !changed {
@@ -184,6 +220,7 @@ func (ctx *toCtx) toRewriteText(textAttrs []emulateAttr, content []byte) (string
 
 	state := &toTextState{
 		ctx:   ctx,
+		runs:  nil,
 		curX:  toAxisValue(textIndex, "x"),
 		curY:  toAxisValue(textIndex, "y"),
 		valid: true,
@@ -316,44 +353,25 @@ func (s *toTextState) walk(content []byte, spec map[string]string) {
 	pos := 0
 
 	for pos < len(content) && s.valid {
-		rel := bytes.IndexByte(content[pos:], '<')
-		textEnd := len(content)
-		if rel >= 0 {
-			textEnd = pos + rel
-		}
-
-		if textEnd > pos {
-			s.addText(content[pos:textEnd], spec)
-		}
-
-		if rel < 0 {
+		step := s.walkNextTag(content, pos, spec)
+		if step.stop {
 			break
 		}
 
-		start := pos + rel
-
-		end, ok := emulateTagEnd101(content, start)
-		if !ok {
-			s.valid = false
-
-			break
-		}
-
-		rawName, attrs, selfClose, isClose := emulateParseTag101(content, start, end)
-		lower := strings.ToLower(rawName)
-
-		if rawName == "" {
-			pos = end + 1
+		if step.rawName == "" {
+			pos = step.tagEnd + 1
 
 			continue
 		}
 
-		if isClose {
+		lower := strings.ToLower(step.rawName)
+
+		if step.isClose {
 			if lower != "tspan" {
 				s.valid = false
 			}
 
-			pos = end + 1
+			pos = step.tagEnd + 1
 
 			continue
 		}
@@ -364,49 +382,99 @@ func (s *toTextState) walk(content []byte, spec map[string]string) {
 			break
 		}
 
-		elemIndex := sbAttrIndex(attrs)
+		nextPos, stopWalk := s.walkTspan(content, step.tagEnd, step.attrs, step.selfClose, spec)
+		pos = nextPos
 
-		if _, hasRotate := elemIndex["rotate"]; hasRotate {
-			s.valid = false
-
+		if stopWalk {
 			break
-		}
-
-		childSpec := toSpecFrom(spec, attrs)
-
-		if toBadSpec(childSpec) {
-			s.valid = false
-
-			break
-		}
-
-		s.applyOffsets(elemIndex)
-		if !s.valid {
-			break
-		}
-
-		if selfClose {
-			pos = end + 1
-
-			continue
-		}
-
-		innerEnd := toFindTspanClose(content, end+1)
-		if innerEnd < 0 {
-			s.valid = false
-
-			break
-		}
-
-		s.walk(content[end+1:innerEnd], childSpec)
-		pos = innerEnd + 1
-		// innerEnd points at the '<' of </tspan>; step over its tag.
-		if gt := bytes.IndexByte(content[pos:], '>'); gt >= 0 {
-			pos += gt + 1
-		} else {
-			s.valid = false
 		}
 	}
+}
+
+type toWalkStep struct {
+	tagEnd    int
+	rawName   string
+	attrs     []emulateAttr
+	selfClose bool
+	isClose   bool
+	stop      bool
+}
+
+func (s *toTextState) walkNextTag(content []byte, pos int, spec map[string]string) toWalkStep {
+	rel := bytes.IndexByte(content[pos:], '<')
+	textEnd := len(content)
+
+	if rel >= 0 {
+		textEnd = pos + rel
+	}
+
+	if textEnd > pos {
+		s.addText(content[pos:textEnd], spec)
+	}
+
+	if rel < 0 {
+		return toWalkStep{tagEnd: 0, rawName: "", attrs: nil, selfClose: false, isClose: false, stop: true}
+	}
+
+	start := pos + rel
+
+	end, tagOK := emulateTagEnd101(content, start)
+	if !tagOK {
+		s.valid = false
+
+		return toWalkStep{tagEnd: 0, rawName: "", attrs: nil, selfClose: false, isClose: false, stop: true}
+	}
+
+	rawName, attrs, selfClose, isClose := emulateParseTag101(content, start, end)
+
+	return toWalkStep{tagEnd: end, rawName: rawName, attrs: attrs, selfClose: selfClose, isClose: isClose, stop: false}
+}
+
+func (s *toTextState) walkTspan(content []byte, tagEnd int, attrs []emulateAttr,
+	selfClose bool, spec map[string]string) (int, bool) {
+	elemIndex := sbAttrIndex(attrs)
+
+	if _, hasRotate := elemIndex["rotate"]; hasRotate {
+		s.valid = false
+
+		return tagEnd + 1, true
+	}
+
+	childSpec := toSpecFrom(spec, attrs)
+
+	if toBadSpec(childSpec) {
+		s.valid = false
+
+		return tagEnd + 1, true
+	}
+
+	s.applyOffsets(elemIndex)
+
+	if !s.valid {
+		return tagEnd + 1, true
+	}
+
+	if selfClose {
+		return tagEnd + 1, false
+	}
+
+	innerEnd := toFindTspanClose(content, tagEnd+1)
+	if innerEnd < 0 {
+		s.valid = false
+
+		return tagEnd + 1, true
+	}
+
+	s.walk(content[tagEnd+1:innerEnd], childSpec)
+	nextPos := innerEnd + 1
+	// innerEnd points at the '<' of </tspan>; step over its tag.
+	if gt := bytes.IndexByte(content[nextPos:], '>'); gt >= 0 {
+		nextPos += gt + 1
+	} else {
+		s.valid = false
+	}
+
+	return nextPos, false
 }
 
 // toFindTspanClose returns the '<' index of the matching </tspan>, or
@@ -478,25 +546,28 @@ func (s *toTextState) addText(raw []byte, spec map[string]string) {
 	scale := size / upem
 	width := 0.0
 
-	for _, r := range text {
-		if r != ' ' && face.GlyphID(r) == 0 {
+	for _, textRune := range text {
+		if textRune != ' ' && face.GlyphID(textRune) == 0 {
 			s.valid = false
 
 			return
 		}
 
-		width += face.Advance(r) * scale
+		width += face.Advance(textRune) * scale
 	}
 
 	run := &toRun{
-		text:  text,
-		x0:    s.curX,
-		y:     s.curY,
-		width: width,
-		face:  face,
-		size:  size,
-		scale: scale,
-		spec:  spec,
+		text:     text,
+		x0:       s.curX,
+		y:        s.curY,
+		width:    width,
+		face:     face,
+		size:     size,
+		scale:    scale,
+		spec:     spec,
+		fragIdx:  0,
+		shift:    0,
+		groupKey: "",
 	}
 
 	s.runs = append(s.runs, run)
@@ -562,16 +633,16 @@ func toFamilyList(raw string) []string {
 func toWeight(raw string) int {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "bold", "bolder":
-		return 700
+		return toWeightBold
 	case "light", "lighter":
-		return 300
+		return toWeightLight
 	case "normal", "":
-		return 400
+		return toWeightNormal
 	}
 
 	v, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
 	if err != nil {
-		return 400
+		return toWeightNormal
 	}
 
 	return int(v)
@@ -614,58 +685,68 @@ func toSpecFrom(parent map[string]string, attrs []emulateAttr) map[string]string
 	return out
 }
 
-func toUnescape(s string) string {
-	if !strings.Contains(s, "&") {
-		return s
+func toDecodeEntityRune(entity string) (rune, bool) {
+	switch entity {
+	case "amp":
+		return '&', true
+	case "lt":
+		return '<', true
+	case "gt":
+		return '>', true
+	case "quot":
+		return '"', true
+	case "apos":
+		return '\'', true
+	}
+
+	codePoint, err := strconv.ParseInt(strings.TrimPrefix(entity, "#x"), 10, 32)
+	if strings.HasPrefix(entity, "#x") {
+		codePoint, err = strconv.ParseInt(entity[2:], 16, 32)
+	}
+
+	if err != nil {
+		return 0, false
+	}
+
+	return rune(codePoint), true
+}
+
+func toUnescape(rawText string) string {
+	if !strings.Contains(rawText, "&") {
+		return rawText
 	}
 
 	var out strings.Builder
 
-	out.Grow(len(s))
+	out.Grow(len(rawText))
 
-	for i := 0; i < len(s); {
-		if s[i] != '&' {
-			out.WriteByte(s[i])
-			i++
+	for idx := 0; idx < len(rawText); {
+		if rawText[idx] != '&' {
+			out.WriteByte(rawText[idx])
+
+			idx++
 
 			continue
 		}
 
-		semi := strings.IndexByte(s[i:], ';')
+		semi := strings.IndexByte(rawText[idx:], ';')
 		if semi < 0 {
-			out.WriteByte(s[i])
-			i++
+			out.WriteByte(rawText[idx])
+
+			idx++
 
 			continue
 		}
 
-		ent := s[i+1 : i+semi]
+		entity := rawText[idx+1 : idx+semi]
 
-		switch ent {
-		case "amp":
-			out.WriteByte('&')
-		case "lt":
-			out.WriteByte('<')
-		case "gt":
-			out.WriteByte('>')
-		case "quot":
-			out.WriteByte('"')
-		case "apos":
-			out.WriteByte('\'')
-		default:
-			n, err := strconv.ParseInt(strings.TrimPrefix(ent, "#x"), 10, 32)
-			if strings.HasPrefix(ent, "#x") {
-				n, err = strconv.ParseInt(ent[2:], 16, 32)
-			}
-
-			if err != nil {
-				out.WriteString(s[i : i+semi+1])
-			} else {
-				out.WriteRune(rune(n))
-			}
+		if decodedRune, decodedOK := toDecodeEntityRune(entity); decodedOK {
+			out.WriteRune(decodedRune)
+		} else {
+			out.WriteString(rawText[idx : idx+semi+1])
 		}
 
-		i += semi + 1
+		idx += semi + 1
 	}
 
 	return out.String()
@@ -684,14 +765,14 @@ var toPaintProps = []string{ //nolint:gochecknoglobals // fixed paint property l
 }
 
 func toGroupKey(spec map[string]string) string {
-	var b strings.Builder
+	var builder strings.Builder
 
 	for _, prop := range toPaintProps {
-		b.WriteString(spec[prop])
-		b.WriteByte(0)
+		builder.WriteString(spec[prop])
+		builder.WriteByte(0)
 	}
 
-	return b.String()
+	return builder.String()
 }
 
 // toEmitText groups runs into line fragments and paint groups, writes
@@ -700,82 +781,17 @@ func toGroupKey(spec map[string]string) string {
 func (ctx *toCtx) toEmitText(textAttrs []emulateAttr, baseSpec map[string]string,
 	runs []*toRun) (string, bool) {
 	// Fragment = consecutive runs sharing a baseline.
-	fragCount := 0
-
-	for i, run := range runs {
-		if i == 0 || math.Abs(run.y-runs[i-1].y) > toEpsilon {
-			fragCount++
-		}
-
-		run.fragIdx = fragCount - 1
-	}
+	fragCount := toAssignFragmentIndices(runs)
 
 	// text-anchor shift per fragment, from the fragment's anchor.
-	for f := 0; f < fragCount; f++ {
-		startX, endX := math.Inf(1), math.Inf(-1)
-		anchor := "start"
-
-		for _, run := range runs {
-			if run.fragIdx != f {
-				continue
-			}
-
-			startX = math.Min(startX, run.x0)
-			endX = math.Max(endX, run.x0+run.width)
-
-			if v := strings.ToLower(strings.TrimSpace(run.spec["text-anchor"])); v != "" {
-				anchor = v
-			}
-		}
-
-		shift := 0.0
-
-		switch anchor {
-		case "middle":
-			shift = -(endX - startX) / 2
-		case "end":
-			shift = -(endX - startX)
-		}
-
-		for _, run := range runs {
-			if run.fragIdx == f {
-				run.shift = shift
-			}
-		}
-	}
+	toApplyAnchorShifts(runs, fragCount)
 
 	for _, run := range runs {
 		run.groupKey = toGroupKey(run.spec)
 	}
 
 	// Outline every run; collect fragment ink boxes.
-	type fragData struct {
-		box    TileRect
-		hasInk bool
-	}
-
-	frags := make([]fragData, fragCount)
-	runPaths := make([]string, len(runs))
-	runBoxes := make([]TileRect, len(runs))
-	runInk := make([]bool, len(runs))
-
-	anyInk := false
-
-	for i, run := range runs {
-		d, box, ink := toOutlineRun(run)
-		runPaths[i], runBoxes[i], runInk[i] = d, box, ink
-
-		if ink {
-			anyInk = true
-
-			fd := &frags[run.fragIdx]
-			if fd.hasInk {
-				fd.box = UnionRect(fd.box, box)
-			} else {
-				fd.box, fd.hasInk = box, true
-			}
-		}
-	}
+	frags, runPaths, runBoxes, runInk, anyInk := toOutlineRuns(runs)
 
 	if !anyInk {
 		return "", false
@@ -783,8 +799,8 @@ func (ctx *toCtx) toEmitText(textAttrs []emulateAttr, baseSpec map[string]string
 
 	fragBoxes := make([]TileRect, fragCount)
 
-	for i := range frags {
-		fragBoxes[i] = frags[i].box
+	for fragIdx := range frags {
+		fragBoxes[fragIdx] = frags[fragIdx].box
 	}
 
 	fillMode := baseSpec["fill-break"]
@@ -794,71 +810,20 @@ func (ctx *toCtx) toEmitText(textAttrs []emulateAttr, baseSpec map[string]string
 
 	// Consecutive runs in one fragment with one paint signature form
 	// one emitted path.
-	i := 0
+	startIdx := 0
 
-	for i < len(runs) {
-		j := i + 1
+	for startIdx < len(runs) {
+		endIdx := startIdx + 1
 
-		for j < len(runs) && runs[j].fragIdx == runs[i].fragIdx &&
-			runs[j].groupKey == runs[i].groupKey {
-			j++
+		for endIdx < len(runs) && runs[endIdx].fragIdx == runs[startIdx].fragIdx &&
+			runs[endIdx].groupKey == runs[startIdx].groupKey {
+			endIdx++
 		}
 
-		// Union of ink boxes in [i, j).
-		var piece TileRect
+		out.WriteString(ctx.toEmitRunGroup(textAttrs, runs, runPaths, runBoxes, runInk,
+			fragBoxes, fillMode, strokeMode, startIdx, endIdx))
 
-		hasInk := false
-
-		for k := i; k < j; k++ {
-			if runInk[k] {
-				if hasInk {
-					piece = UnionRect(piece, runBoxes[k])
-				} else {
-					piece, hasInk = runBoxes[k], true
-				}
-			}
-		}
-
-		if hasInk {
-			var defs strings.Builder
-
-			var d strings.Builder
-
-			for k := i; k < j; k++ {
-				d.WriteString(runPaths[k])
-			}
-
-			spec := runs[i].spec
-			set := [][2]string{{"d", d.String()}}
-
-			for _, prop := range toPaintProps {
-				value, present := spec[prop]
-				if !present || strings.TrimSpace(value) == "" {
-					continue
-				}
-
-				if prop == "fill" || prop == "stroke" {
-					mode := fillMode
-					isStroke := prop == "stroke"
-
-					if isStroke {
-						mode = strokeMode
-					}
-
-					defText, ref := ctx.toPaintRef(value, mode, isStroke, fragBoxes, runs[i].fragIdx, piece)
-					defs.WriteString(defText)
-					value = ref
-				}
-
-				set = append(set, [2]string{prop, value})
-			}
-
-			out.WriteString(defs.String())
-			out.WriteString(sbEmitTag("path", textAttrs, toDropAttrs(),
-				toPaintProps, set))
-		}
-
-		i = j
+		startIdx = endIdx
 	}
 
 	if out.Len() == 0 {
@@ -866,6 +831,162 @@ func (ctx *toCtx) toEmitText(textAttrs []emulateAttr, baseSpec map[string]string
 	}
 
 	return out.String(), true
+}
+
+func toAssignFragmentIndices(runs []*toRun) int {
+	fragCount := 0
+
+	for runIdx, run := range runs {
+		if runIdx == 0 || math.Abs(run.y-runs[runIdx-1].y) > toEpsilon {
+			fragCount++
+		}
+
+		run.fragIdx = fragCount - 1
+	}
+
+	return fragCount
+}
+
+func toApplyAnchorShifts(runs []*toRun, fragCount int) {
+	for fragIdx := range fragCount {
+		startX, endX := math.Inf(1), math.Inf(-1)
+		anchor := "start"
+
+		for _, run := range runs {
+			if run.fragIdx != fragIdx {
+				continue
+			}
+
+			startX = math.Min(startX, run.x0)
+			endX = math.Max(endX, run.x0+run.width)
+
+			if anchorValue := strings.ToLower(strings.TrimSpace(run.spec["text-anchor"])); anchorValue != "" {
+				anchor = anchorValue
+			}
+		}
+
+		shift := 0.0
+
+		switch anchor {
+		case "middle":
+			shift = -(endX - startX) / ftTwoF
+		case "end":
+			shift = -(endX - startX)
+		}
+
+		for _, run := range runs {
+			if run.fragIdx == fragIdx {
+				run.shift = shift
+			}
+		}
+	}
+}
+
+type toFragData struct {
+	box    TileRect
+	hasInk bool
+}
+
+func toOutlineRuns(runs []*toRun) ([]toFragData, []string, []TileRect, []bool, bool) {
+	fragCount := 0
+
+	for _, run := range runs {
+		if run.fragIdx+1 > fragCount {
+			fragCount = run.fragIdx + 1
+		}
+	}
+
+	frags := make([]toFragData, fragCount)
+	runPaths := make([]string, len(runs))
+	runBoxes := make([]TileRect, len(runs))
+	runInk := make([]bool, len(runs))
+
+	anyInk := false
+
+	for runIdx, run := range runs {
+		pathData, box, ink := toOutlineRun(run)
+		runPaths[runIdx], runBoxes[runIdx], runInk[runIdx] = pathData, box, ink
+
+		if ink {
+			anyInk = true
+
+			frag := &frags[run.fragIdx]
+			if frag.hasInk {
+				frag.box = UnionRect(frag.box, box)
+			} else {
+				frag.box, frag.hasInk = box, true
+			}
+		}
+	}
+
+	return frags, runPaths, runBoxes, runInk, anyInk
+}
+
+func (ctx *toCtx) toResolvePaintProp(prop, value, fillMode, strokeMode string,
+	fragBoxes []TileRect, fragIdx int, piece TileRect) (string, string) {
+	if prop != "fill" && prop != "stroke" {
+		return "", value
+	}
+
+	mode := fillMode
+	isStroke := prop == "stroke"
+
+	if isStroke {
+		mode = strokeMode
+	}
+
+	return ctx.toPaintRef(value, mode, isStroke, fragBoxes, fragIdx, piece)
+}
+
+func (ctx *toCtx) toEmitRunGroup(textAttrs []emulateAttr, runs []*toRun, runPaths []string,
+	runBoxes []TileRect, runInk []bool, fragBoxes []TileRect, fillMode, strokeMode string,
+	startIdx, endIdx int) string {
+	// Union of ink boxes in [startIdx, endIdx).
+	var piece TileRect
+
+	hasInk := false
+
+	for runIdx := startIdx; runIdx < endIdx; runIdx++ {
+		if !runInk[runIdx] {
+			continue
+		}
+
+		if hasInk {
+			piece = UnionRect(piece, runBoxes[runIdx])
+		} else {
+			piece, hasInk = runBoxes[runIdx], true
+		}
+	}
+
+	if !hasInk {
+		return ""
+	}
+
+	var defs strings.Builder
+
+	var pathBuilder strings.Builder
+
+	for runIdx := startIdx; runIdx < endIdx; runIdx++ {
+		pathBuilder.WriteString(runPaths[runIdx])
+	}
+
+	spec := runs[startIdx].spec
+	set := [][2]string{{"d", pathBuilder.String()}}
+
+	for _, prop := range toPaintProps {
+		value, present := spec[prop]
+		if !present || strings.TrimSpace(value) == "" {
+			continue
+		}
+
+		defText, resolvedValue := ctx.toResolvePaintProp(prop, value, fillMode, strokeMode,
+			fragBoxes, runs[startIdx].fragIdx, piece)
+		defs.WriteString(defText)
+
+		set = append(set, [2]string{prop, resolvedValue})
+	}
+
+	return defs.String() + sbEmitTag("path", textAttrs, toDropAttrs(), toPaintProps, set)
 }
 
 // toDropAttrs lists text-element attributes that must not reach the
@@ -883,7 +1004,7 @@ func toDropAttrs() []string {
 
 // toOutlineRun builds the SVG path data for one run and its ink box.
 func toOutlineRun(run *toRun) (string, TileRect, bool) {
-	var d strings.Builder
+	var pathBuilder strings.Builder
 
 	penX := run.x0 + run.shift
 
@@ -891,49 +1012,53 @@ func toOutlineRun(run *toRun) (string, TileRect, bool) {
 
 	hasInk := false
 
-	num := func(v float64) string {
-		return strconv.FormatFloat(v, 'f', -1, 64)
+	num := func(value float64) string {
+		return strconv.FormatFloat(value, 'f', -1, 64)
 	}
 
-	for _, r := range run.text {
-		adv := run.face.Advance(r) * run.scale
+	for _, glyphRune := range run.text {
+		advanceWidth := run.face.Advance(glyphRune) * run.scale
 
-		if r != ' ' {
-			for _, contour := range run.face.GlyphContours(r) {
-				flat := pdf.FlattenContour(contour, toFlatSteps)
-				if len(flat) < 2 {
-					continue
-				}
+		if glyphRune == ' ' {
+			penX += advanceWidth
 
-				for idx, pt := range flat {
-					x := penX + pt.X*run.scale
-					y := run.y - pt.Y*run.scale
-
-					if !hasInk {
-						box = TileRect{X0: x, Y0: y, X1: x, Y1: y}
-						hasInk = true
-					} else {
-						box.X0 = math.Min(box.X0, x)
-						box.Y0 = math.Min(box.Y0, y)
-						box.X1 = math.Max(box.X1, x)
-						box.Y1 = math.Max(box.Y1, y)
-					}
-
-					if idx == 0 {
-						d.WriteString("M" + num(x) + " " + num(y))
-					} else {
-						d.WriteString(" L" + num(x) + " " + num(y))
-					}
-				}
-
-				d.WriteString(" Z")
-			}
+			continue
 		}
 
-		penX += adv
+		for _, contour := range run.face.GlyphContours(glyphRune) {
+			flat := pdf.FlattenContour(contour, toFlatSteps)
+			if len(flat) < ftPairLen {
+				continue
+			}
+
+			for contourIdx, contourPoint := range flat {
+				pointX := penX + contourPoint.X*run.scale
+				pointY := run.y - contourPoint.Y*run.scale
+
+				if !hasInk {
+					box = TileRect{X0: pointX, Y0: pointY, X1: pointX, Y1: pointY}
+					hasInk = true
+				} else {
+					box.X0 = math.Min(box.X0, pointX)
+					box.Y0 = math.Min(box.Y0, pointY)
+					box.X1 = math.Max(box.X1, pointX)
+					box.Y1 = math.Max(box.Y1, pointY)
+				}
+
+				if contourIdx == 0 {
+					pathBuilder.WriteString("M" + num(pointX) + " " + num(pointY))
+				} else {
+					pathBuilder.WriteString(" L" + num(pointX) + " " + num(pointY))
+				}
+			}
+
+			pathBuilder.WriteString(" Z")
+		}
+
+		penX += advanceWidth
 	}
 
-	return d.String(), box, hasInk
+	return pathBuilder.String(), box, hasInk
 }
 
 // toPaintRef maps one fill or stroke paint value for fragment fragIdx.
@@ -964,17 +1089,17 @@ func (ctx *toCtx) toPaintRef(paint, mode string, isStroke bool, frags []TileRect
 
 	var place TileRect
 
-	var ok bool
+	var placementOK bool
 
 	if isStroke {
-		place, ok = StrokeBreakPlacement(mode, frags, fragIdx)
+		place, placementOK = StrokeBreakPlacement(mode, frags, fragIdx)
 	} else {
-		place, ok = FillBreakPlacement(mode, frags, fragIdx)
+		place, placementOK = FillBreakPlacement(mode, frags, fragIdx)
 	}
 
 	// Both helpers treat an absent or malformed mode as
 	// bounding-box (the union box), so no extra case is needed here.
-	if !ok || piece.W() <= toEpsilon || piece.H() <= toEpsilon {
+	if !placementOK || piece.W() <= toEpsilon || piece.H() <= toEpsilon {
 		return "", paint
 	}
 
@@ -998,25 +1123,106 @@ func toGradCoord(raw string, def float64) (float64, bool) {
 	}
 
 	if strings.HasSuffix(raw, "%") {
-		v, err := strconv.ParseFloat(strings.TrimSpace(raw[:len(raw)-1]), 64)
+		parsedValue, err := strconv.ParseFloat(strings.TrimSpace(raw[:len(raw)-1]), 64)
 
-		return v / 100, err == nil && !math.IsNaN(v) && !math.IsInf(v, 0)
+		return parsedValue / ftPercentDiv, err == nil && !math.IsNaN(parsedValue) && !math.IsInf(parsedValue, 0)
 	}
 
-	v, err := strconv.ParseFloat(raw, 64)
+	parsedValue, err := strconv.ParseFloat(raw, 64)
 
-	return v, err == nil && !math.IsNaN(v) && !math.IsInf(v, 0)
+	return parsedValue, err == nil && !math.IsNaN(parsedValue) && !math.IsInf(parsedValue, 0)
 }
 
 func toMapCoord(frac, place0, placeLen, piece0, pieceLen float64) string {
-	pct := (place0 + frac*placeLen - piece0) / pieceLen * 100
+	pct := (place0 + frac*placeLen - piece0) / pieceLen * ftPercentDiv
 
 	return strconv.FormatFloat(pct, 'g', 8, 64) + "%"
 }
 
+func toRadialCloneHead(grad *ftGradient, gradientID string, place, piece TileRect, spread string) (string, bool) {
+	centerX, centerOK := toGradCoord(grad.attrs["cx"], toHalf)
+	if !centerOK {
+		return "", false
+	}
+
+	centerY, centerYOK := toGradCoord(grad.attrs["cy"], toHalf)
+	if !centerYOK {
+		return "", false
+	}
+
+	radius, radiusOK := toGradCoord(grad.attrs["r"], toHalf)
+	if !radiusOK {
+		return "", false
+	}
+
+	focalX, focalXOK := toGradCoord(grad.attrs["fx"], centerX)
+	if !focalXOK {
+		return "", false
+	}
+
+	focalY, focalYOK := toGradCoord(grad.attrs["fy"], centerY)
+	if !focalYOK {
+		return "", false
+	}
+
+	focalRadius, focalRadiusOK := toGradCoord(grad.attrs["fr"], 0)
+	if !focalRadiusOK {
+		return "", false
+	}
+
+	placeDiag := math.Max(place.W(), place.H())
+	pieceDiag := math.Max(piece.W(), piece.H())
+
+	mapR := func(fraction float64) string {
+		percent := fraction * placeDiag / pieceDiag * ftPercentDiv
+
+		return strconv.FormatFloat(percent, 'g', 8, 64) + "%"
+	}
+
+	head := `<radialGradient id="` + gradientID +
+		`" cx="` + toMapCoord(centerX, place.X0, place.W(), piece.X0, piece.W()) +
+		`" cy="` + toMapCoord(centerY, place.Y0, place.H(), piece.Y0, piece.H()) +
+		`" r="` + mapR(radius) +
+		`" fx="` + toMapCoord(focalX, place.X0, place.W(), piece.X0, piece.W()) +
+		`" fy="` + toMapCoord(focalY, place.Y0, place.H(), piece.Y0, piece.H()) +
+		`" fr="` + mapR(focalRadius) + `"` + spread + `>`
+
+	return head, true
+}
+
+func toLinearCloneHead(grad *ftGradient, gradientID string, place, piece TileRect, spread string) (string, bool) {
+	startX, startXOK := toGradCoord(grad.attrs["x1"], 0)
+	if !startXOK {
+		return "", false
+	}
+
+	startY, startYOK := toGradCoord(grad.attrs["y1"], 0)
+	if !startYOK {
+		return "", false
+	}
+
+	endX, endXOK := toGradCoord(grad.attrs["x2"], 1)
+	if !endXOK {
+		return "", false
+	}
+
+	endY, endYOK := toGradCoord(grad.attrs["y2"], 0)
+	if !endYOK {
+		return "", false
+	}
+
+	head := `<linearGradient id="` + gradientID + `" x1="` + toMapCoord(startX, place.X0, place.W(), piece.X0, piece.W()) +
+		`" y1="` + toMapCoord(startY, place.Y0, place.H(), piece.Y0, piece.H()) +
+		`" x2="` + toMapCoord(endX, place.X0, place.W(), piece.X0, piece.W()) +
+		`" y2="` + toMapCoord(endY, place.Y0, place.H(), piece.Y0, piece.H()) +
+		`"` + spread + `>`
+
+	return head, true
+}
+
 // toCloneGradient writes one gradient copy that paints grad's ramp
 // across place while the painted path bounds are piece.
-func toCloneGradient(grad *ftGradient, id string, place, piece TileRect) (string, bool) {
+func toCloneGradient(grad *ftGradient, gradientID string, place, piece TileRect) (string, bool) {
 	if piece.W() <= toEpsilon || piece.H() <= toEpsilon {
 		return "", false
 	}
@@ -1030,45 +1236,19 @@ func toCloneGradient(grad *ftGradient, id string, place, piece TileRect) (string
 	var head string
 
 	if grad.radial {
-		cx, ok1 := toGradCoord(grad.attrs["cx"], 0.5)
-		cy, ok2 := toGradCoord(grad.attrs["cy"], 0.5)
-		rad, ok3 := toGradCoord(grad.attrs["r"], 0.5)
-		fx, ok4 := toGradCoord(grad.attrs["fx"], cx)
-		fy, ok5 := toGradCoord(grad.attrs["fy"], cy)
-		fr, ok6 := toGradCoord(grad.attrs["fr"], 0)
-
-		if !(ok1 && ok2 && ok3 && ok4 && ok5 && ok6) {
+		radialHead, headOK := toRadialCloneHead(grad, gradientID, place, piece, spread)
+		if !headOK {
 			return "", false
 		}
 
-		placeDiag := math.Max(place.W(), place.H())
-		pieceDiag := math.Max(piece.W(), piece.H())
-
-		mapR := func(f float64) string {
-			return strconv.FormatFloat(f*placeDiag/pieceDiag*100, 'g', 8, 64) + "%"
-		}
-
-		head = `<radialGradient id="` + id + `" cx="` + toMapCoord(cx, place.X0, place.W(), piece.X0, piece.W()) +
-			`" cy="` + toMapCoord(cy, place.Y0, place.H(), piece.Y0, piece.H()) +
-			`" r="` + mapR(rad) +
-			`" fx="` + toMapCoord(fx, place.X0, place.W(), piece.X0, piece.W()) +
-			`" fy="` + toMapCoord(fy, place.Y0, place.H(), piece.Y0, piece.H()) +
-			`" fr="` + mapR(fr) + `"` + spread + `>`
+		head = radialHead
 	} else {
-		x1, ok1 := toGradCoord(grad.attrs["x1"], 0)
-		y1, ok2 := toGradCoord(grad.attrs["y1"], 0)
-		x2, ok3 := toGradCoord(grad.attrs["x2"], 1)
-		y2, ok4 := toGradCoord(grad.attrs["y2"], 0)
-
-		if !(ok1 && ok2 && ok3 && ok4) {
+		linearHead, headOK := toLinearCloneHead(grad, gradientID, place, piece, spread)
+		if !headOK {
 			return "", false
 		}
 
-		head = `<linearGradient id="` + id + `" x1="` + toMapCoord(x1, place.X0, place.W(), piece.X0, piece.W()) +
-			`" y1="` + toMapCoord(y1, place.Y0, place.H(), piece.Y0, piece.H()) +
-			`" x2="` + toMapCoord(x2, place.X0, place.W(), piece.X0, piece.W()) +
-			`" y2="` + toMapCoord(y2, place.Y0, place.H(), piece.Y0, piece.H()) +
-			`"` + spread + `>`
+		head = linearHead
 	}
 
 	tail := "</linearGradient>"

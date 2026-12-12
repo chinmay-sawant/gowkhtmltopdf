@@ -986,7 +986,7 @@ func borderStyleRank(style string) int {
 		return 3
 	case borderStyleDotted:
 		return 2
-	case "ridge", "outset", "groove", "inset":
+	case "ridge", outsetKeyword, "groove", "inset":
 		return 1
 	default:
 		return 0

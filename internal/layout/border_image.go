@@ -37,17 +37,17 @@ func applyBorderImageProps(style *ResolvedStyle, prop, value string) bool {
 	}
 
 	switch prop {
-	case "border-image":
+	case borderImageProp:
 		parseBorderImageShorthand(style, value)
-	case "border-image-source":
+	case borderImageSourceProp:
 		style.BorderImageSource = storedBorderSource(value)
-	case "border-image-slice":
+	case borderImageSliceProp:
 		style.BorderImageSlice = strings.TrimSpace(value)
-	case "border-image-width":
+	case borderImageWidthProp:
 		style.BorderImageWidth = strings.TrimSpace(value)
-	case "border-image-outset":
+	case borderImageOutsetProp:
 		style.BorderImageOutset = strings.TrimSpace(value)
-	case "border-image-repeat":
+	case borderImageRepeatProp:
 		style.BorderImageRepeat = strings.TrimSpace(value)
 	default:
 		return false
@@ -69,17 +69,17 @@ func validBorderImageCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "border-image":
+	case borderImageProp:
 		return validBorderImageShorthandValue(value)
-	case "border-image-source":
+	case borderImageSourceProp:
 		return validBorderImageSourceValue(value)
-	case "border-image-slice":
+	case borderImageSliceProp:
 		return validBorderImageSliceValue(value)
-	case "border-image-width":
+	case borderImageWidthProp:
 		return validBorderImageDimensionValue(value, true)
-	case "border-image-outset":
+	case borderImageOutsetProp:
 		return validBorderImageDimensionValue(value, false)
-	case "border-image-repeat":
+	case borderImageRepeatProp:
 		return validBorderImageRepeatValue(value)
 	default:
 		return true
@@ -201,50 +201,56 @@ func validBorderImageShorthandValue(value string) bool {
 
 	parseBorderImageShorthand(&scratch, value)
 
-	anySet := false
-
-	if scratch.BorderImageSource != "" {
-		// The shorthand parser stores the extracted url() target, not
-		// the raw url() form, so the longhand source validator would
-		// reject it here. A set source came from that extraction or
-		// from a gradient, so it counts as valid without rechecking.
-		anySet = true
+	if !borderImageShorthandSectionsValid(scratch) {
+		return false
 	}
 
-	if scratch.BorderImageSlice != "" {
-		anySet = true
-
-		if !validBorderImageSliceValue(scratch.BorderImageSlice) {
-			return false
-		}
-	}
-
-	if scratch.BorderImageWidth != "" {
-		anySet = true
-
-		if !validBorderImageDimensionValue(scratch.BorderImageWidth, true) {
-			return false
-		}
-	}
-
-	if scratch.BorderImageOutset != "" {
-		anySet = true
-
-		if !validBorderImageDimensionValue(scratch.BorderImageOutset, false) {
-			return false
-		}
-	}
-
-	if scratch.BorderImageRepeat != "" {
-		anySet = true
-
-		if !validBorderImageRepeatValue(scratch.BorderImageRepeat) {
-			return false
-		}
-	}
-
-	return anySet
+	return borderImageShorthandAnySet(scratch)
 }
+
+// borderImageShorthandSectionsValid checks each expanded section of
+// a parsed shorthand against its longhand rule.
+func borderImageShorthandSectionsValid(scratch ResolvedStyle) bool {
+	if scratch.BorderImageSlice != "" && !validBorderImageSliceValue(scratch.BorderImageSlice) {
+		return false
+	}
+
+	if scratch.BorderImageWidth != "" && !validBorderImageDimensionValue(scratch.BorderImageWidth, true) {
+		return false
+	}
+
+	if scratch.BorderImageOutset != "" && !validBorderImageDimensionValue(scratch.BorderImageOutset, false) {
+		return false
+	}
+
+	if scratch.BorderImageRepeat != "" && !validBorderImageRepeatValue(scratch.BorderImageRepeat) {
+		return false
+	}
+
+	return true
+}
+
+// borderImageShorthandAnySet reports whether the parser stored any
+// section. A set source counts without rechecking: the shorthand
+// parser stores the extracted url() target, not the raw url() form,
+// so the longhand source validator would reject it here; a set
+// source came from that extraction or from a gradient.
+func borderImageShorthandAnySet(scratch ResolvedStyle) bool {
+	return scratch.BorderImageSource != "" || scratch.BorderImageSlice != "" ||
+		scratch.BorderImageWidth != "" || scratch.BorderImageOutset != "" ||
+		scratch.BorderImageRepeat != ""
+}
+
+// Border-image property names dispatched by the apply and cascade
+// entry points.
+const (
+	borderImageProp       = "border-image"
+	borderImageSourceProp = "border-image-source"
+	borderImageSliceProp  = "border-image-slice"
+	borderImageWidthProp  = "border-image-width"
+	borderImageOutsetProp = "border-image-outset"
+	borderImageRepeatProp = "border-image-repeat"
+)
 
 const (
 	maxBorderImageRepeatTokens = 2
@@ -338,16 +344,9 @@ func borderImageSourceAndRemainder(trimmed string) (string, string) {
 	return source, nonURL
 }
 
-func extractBorderImageGradient(trimmed, lower string) (string, string, bool) {
-	prefixes := [...]string{
-		"repeating-linear-gradient(",
-		"linear-gradient(",
-		"repeating-radial-gradient(",
-		"radial-gradient(",
-		"repeating-conic-gradient(",
-		"conic-gradient(",
-	}
-
+// findParenFunctionStart returns the earliest index where lower
+// contains any of prefixes, or -1 when none match.
+func findParenFunctionStart(lower string, prefixes []string) int {
 	start := -1
 
 	for _, prefix := range prefixes {
@@ -356,15 +355,17 @@ func extractBorderImageGradient(trimmed, lower string) (string, string, bool) {
 		}
 	}
 
-	if start < 0 {
-		return "", trimmed, false
-	}
+	return start
+}
 
+// scanBalancedParenEnd returns the index where the parenthesis opened
+// at start closes, or -1 when it never closes.
+func scanBalancedParenEnd(text string, start int) int {
 	depth := 0
 	end := -1
 
-	for idx := start; idx < len(trimmed); idx++ {
-		switch trimmed[idx] {
+	for idx := start; idx < len(text); idx++ {
+		switch text[idx] {
 		case '(':
 			depth++
 		case ')':
@@ -380,6 +381,25 @@ func extractBorderImageGradient(trimmed, lower string) (string, string, bool) {
 		}
 	}
 
+	return end
+}
+
+func extractBorderImageGradient(trimmed, lower string) (string, string, bool) {
+	prefixes := []string{
+		"repeating-linear-gradient(",
+		"linear-gradient(",
+		"repeating-radial-gradient(",
+		"radial-gradient(",
+		"repeating-conic-gradient(",
+		"conic-gradient(",
+	}
+
+	start := findParenFunctionStart(lower, prefixes)
+	if start < 0 {
+		return "", trimmed, false
+	}
+
+	end := scanBalancedParenEnd(trimmed, start)
 	if end < 0 {
 		return "", trimmed, false
 	}
@@ -469,6 +489,23 @@ func (e *engine) appendBorderImage(
 	return e.appendBorderImageWithRef(dst, sty, posX, posY, width, height, nil)
 }
 
+// borderImageRef resolves the source image for one border image: a
+// caller override wins, then a rendered gradient, then image lookup.
+func (e *engine) borderImageRef(
+	src string, ow, oh float64, sty ResolvedStyle, refOverride *imageRef,
+) *imageRef {
+	switch {
+	case refOverride != nil:
+		return refOverride
+	default:
+		if data, gw, gh, ok := renderGradientPNG(src, ow, oh, sty.Color); ok && len(data) > 0 {
+			return &imageRef{data: data, w: gw, h: gh} //nolint:exhaustruct // paint-only gradient ref
+		}
+
+		return e.resolveImage(src)
+	}
+}
+
 // appendBorderImageWithRef is appendBorderImage with a caller-supplied
 // source image. A non-nil override replaces the gradient/url resolution:
 // the mask-border luminance path passes a ref whose alpha already carries
@@ -499,18 +536,7 @@ func (e *engine) appendBorderImageWithRef(
 		return dst
 	}
 
-	var ref *imageRef
-
-	switch {
-	case refOverride != nil:
-		ref = refOverride
-	default:
-		if data, gw, gh, ok := renderGradientPNG(src, ow, oh, sty.Color); ok && len(data) > 0 {
-			ref = &imageRef{data: data, w: gw, h: gh} //nolint:exhaustruct // paint-only gradient ref
-		} else {
-			ref = e.resolveImage(src)
-		}
-	}
+	ref := e.borderImageRef(src, ow, oh, sty, refOverride)
 
 	if ref == nil || ref.data == nil {
 		return dst
@@ -542,20 +568,26 @@ func borderWidthsOf(sty ResolvedStyle) [4]float64 {
 // used to resolve every percentage to 0). Note the spec text differs:
 // CSS Backgrounds/Borders resolves border-image-width percentages against
 // the border-image area, so the integrator should confirm this base.
+// borderImageSpecThickness resolves one width spec against its
+// painted border width.
+func borderImageSpecThickness(spec borderImageDimension, borderWidth float64) float64 {
+	switch {
+	case !spec.set || spec.auto:
+		return borderWidth
+	case spec.percent:
+		return borderWidth * spec.value / borderImagePercentDivisor
+	case spec.multiplier:
+		return borderWidth * spec.value
+	default:
+		return spec.value
+	}
+}
+
 func borderImageThickness(widthSpec [4]borderImageDimension, borderWidths [4]float64) [4]float64 {
 	var thick [4]float64
 
 	for idx, spec := range widthSpec {
-		switch {
-		case !spec.set || spec.auto:
-			thick[idx] = borderWidths[idx]
-		case spec.percent:
-			thick[idx] = borderWidths[idx] * spec.value / borderImagePercentDivisor
-		case spec.multiplier:
-			thick[idx] = borderWidths[idx] * spec.value
-		default:
-			thick[idx] = spec.value
-		}
+		thick[idx] = borderImageSpecThickness(spec, borderWidths[idx])
 	}
 
 	if thick[0] <= 0 && thick[1] <= 0 && thick[2] <= 0 && thick[3] <= 0 {
@@ -864,6 +896,23 @@ func borderImageEdgeSource(
 // and last tiles flush with the edge ends; a span holding less than one
 // tile paints one clipped tile. All modes reuse the crop cache in
 // borderImageSliceBytes, so each distinct source rect encodes once.
+// borderImageTileGeometry returns the source dimensions along and
+// across the edge, the destination thickness across it, and the
+// span along it, swapped for vertical edges.
+func borderImageTileGeometry(
+	src image.Rectangle, w, h float64, horizontal bool,
+) (int, int, float64, float64) {
+	along, across, cross := src.Dx(), src.Dy(), h
+	span := w
+
+	if !horizontal {
+		along, across, cross = src.Dy(), src.Dx(), w
+		span = h
+	}
+
+	return along, across, cross, span
+}
+
 func appendBorderImageTiledEdge(
 	dst []Op,
 	ref *imageRef,
@@ -876,13 +925,7 @@ func appendBorderImageTiledEdge(
 		return dst
 	}
 
-	along, across, cross := src.Dx(), src.Dy(), h
-	span := w
-
-	if !horizontal {
-		along, across, cross = src.Dy(), src.Dx(), w
-		span = h
-	}
+	along, across, cross, span := borderImageTileGeometry(src, w, h, horizontal)
 
 	tile := cross * float64(along) / float64(across)
 
@@ -902,61 +945,79 @@ func appendBorderImageTiledEdge(
 
 	switch mode {
 	case borderRepeatRound:
-		count := int(math.Round(span / tile))
-		if count < 1 {
-			count = 1
-		}
-
-		if count > maxBorderImageTiles {
-			count = maxBorderImageTiles
-		}
-
-		step := span / float64(count)
-
-		for i := range count {
-			paintTile(float64(i)*step, step)
-		}
+		appendBorderImageRoundTiles(span, tile, paintTile)
 	case borderRepeatSpace:
-		count := int(math.Floor(span / tile))
-		if count < 1 {
-			paintTile(0, min(tile, span))
-
-			return dst
-		}
-
-		if count > maxBorderImageTiles {
-			count = maxBorderImageTiles
-		}
-
-		gap := 0.0
-		if count > 1 {
-			gap = (span - float64(count)*tile) / float64(count-1)
-		}
-
-		for i := range count {
-			paintTile(float64(i)*(tile+gap), tile)
-		}
+		appendBorderImageSpaceTiles(span, tile, paintTile)
 	default: // repeat
-		for pos, n := 0.0, 0; pos < span && n < maxBorderImageTiles; n++ {
-			used := min(tile, span-pos)
-
-			if !(used > 0) {
-				break
-			}
-
-			paintTile(pos, used)
-
-			next := pos + used
-
-			if !(next > pos) {
-				break
-			}
-
-			pos = next
-		}
+		appendBorderImageRepeatTiles(span, tile, paintTile)
 	}
 
 	return dst
+}
+
+// appendBorderImageRoundTiles paints an integer count of tiles at a
+// rescaled size so they fill the span exactly.
+func appendBorderImageRoundTiles(span, tile float64, paintTile func(pos, used float64)) {
+	count := int(math.Round(span / tile))
+	if count < 1 {
+		count = 1
+	}
+
+	if count > maxBorderImageTiles {
+		count = maxBorderImageTiles
+	}
+
+	step := span / float64(count)
+
+	for i := range count {
+		paintTile(float64(i)*step, step)
+	}
+}
+
+// appendBorderImageSpaceTiles paints whole natural-size tiles with
+// the leftover distributed as even gaps between them.
+func appendBorderImageSpaceTiles(span, tile float64, paintTile func(pos, used float64)) {
+	count := int(math.Floor(span / tile))
+	if count < 1 {
+		paintTile(0, min(tile, span))
+
+		return
+	}
+
+	if count > maxBorderImageTiles {
+		count = maxBorderImageTiles
+	}
+
+	gap := 0.0
+	if count > 1 {
+		gap = (span - float64(count)*tile) / float64(count-1)
+	}
+
+	for i := range count {
+		paintTile(float64(i)*(tile+gap), tile)
+	}
+}
+
+// appendBorderImageRepeatTiles paints natural-size tiles along the
+// span, clipping a trailing partial tile.
+func appendBorderImageRepeatTiles(span, tile float64, paintTile func(pos, used float64)) {
+	for pos, n := 0.0, 0; pos < span && n < maxBorderImageTiles; n++ {
+		used := min(tile, span-pos)
+
+		if !(used > 0) {
+			break
+		}
+
+		paintTile(pos, used)
+
+		next := pos + used
+
+		if !(next > pos) {
+			break
+		}
+
+		pos = next
+	}
 }
 
 // appendBorderImageTile paints one repeat tile of an edge, clipping the
@@ -1257,31 +1318,31 @@ func parseBorderImageDimension(tok string, fsize float64) (borderImageDimension,
 	tok = strings.TrimSpace(tok)
 
 	if tok == "" {
-		return borderImageDimension{value: 0, set: false, multiplier: false, auto: false}, false
+		return borderImageDimension{value: 0, set: false, multiplier: false, auto: false, percent: false}, false
 	}
 
 	if strings.EqualFold(tok, "auto") {
-		return borderImageDimension{value: 0, set: true, multiplier: false, auto: true}, true
+		return borderImageDimension{value: 0, set: true, multiplier: false, auto: true, percent: false}, true
 	}
 
 	if value, err := strconv.ParseFloat(tok, 64); err == nil {
-		return borderImageDimension{value: value, set: true, multiplier: true, auto: false}, true
+		return borderImageDimension{value: value, set: true, multiplier: true, auto: false, percent: false}, true
 	}
 
 	if pct, ok := strings.CutSuffix(tok, "%"); ok {
 		value, err := strconv.ParseFloat(pct, 64)
 		if err != nil || value < 0 {
-			return borderImageDimension{value: 0, set: false, multiplier: false, auto: false}, false
+			return borderImageDimension{value: 0, set: false, multiplier: false, auto: false, percent: false}, false
 		}
 
-		return borderImageDimension{value: value, set: true, percent: true}, true
+		return borderImageDimension{value: value, set: true, multiplier: false, auto: false, percent: true}, true
 	}
 
 	if v, ok := plainLength(tok, fsize, 0); ok {
-		return borderImageDimension{value: v, set: true, multiplier: false, auto: false}, true
+		return borderImageDimension{value: v, set: true, multiplier: false, auto: false, percent: false}, true
 	}
 
-	return borderImageDimension{value: 0, set: false, multiplier: false, auto: false}, false
+	return borderImageDimension{value: 0, set: false, multiplier: false, auto: false, percent: false}, false
 }
 
 func expandBorderImageDimensions(values []borderImageDimension) [4]borderImageDimension {
@@ -1386,23 +1447,36 @@ func validMaskBorderCascadeValue(prop, value string) bool {
 		return true
 	}
 
+	if handled, valid := validMaskBorderDelegatedValue(canonical, value); handled {
+		return valid
+	}
+
 	switch canonical {
 	case maskBorderShorthandProperty:
 		return validMaskBorderShorthandValue(value)
 	case maskBorderSourceProperty:
 		return validMaskBorderSourceValue(value)
-	case maskBorderSliceProperty:
-		return validBorderImageSliceValue(value)
-	case maskBorderWidthProperty:
-		return validMaskBorderDimensionValue(value, true)
-	case maskBorderOutsetProperty:
-		return validMaskBorderDimensionValue(value, false)
-	case maskBorderRepeatProperty:
-		return validBorderImageRepeatValue(value)
 	case maskBorderModeProperty:
 		return validMaskBorderModeValue(value)
 	default:
 		return true
+	}
+}
+
+// validMaskBorderDelegatedValue validates the longhands this family
+// shares with border-image or with its own dimension rule.
+func validMaskBorderDelegatedValue(canonical, value string) (bool, bool) {
+	switch canonical {
+	case maskBorderSliceProperty:
+		return true, validBorderImageSliceValue(value)
+	case maskBorderWidthProperty:
+		return true, validMaskBorderDimensionValue(value, true)
+	case maskBorderOutsetProperty:
+		return true, validMaskBorderDimensionValue(value, false)
+	case maskBorderRepeatProperty:
+		return true, validBorderImageRepeatValue(value)
+	default:
+		return false, false
 	}
 }
 
@@ -1499,7 +1573,7 @@ type maskBorderValues struct {
 }
 
 func maskBorderInitialValues() maskBorderValues {
-	return maskBorderValues{ //nolint:exhaustruct // all six fields set the initials
+	return maskBorderValues{
 		source: cssDisplayNone,
 		slice:  maskBorderInitialSlice,
 		width:  overflowAuto,
@@ -1565,38 +1639,14 @@ func maskBorderSourceAndRemainder(trimmed string) (string, string) {
 
 func extractMaskBorderImageSet(trimmed string) (string, string, bool) {
 	lower := strings.ToLower(trimmed)
-	start := -1
+	prefixes := []string{"-webkit-image-set(", "image-set("}
 
-	for _, prefix := range [...]string{"-webkit-image-set(", "image-set("} {
-		if idx := strings.Index(lower, prefix); idx >= 0 && (start < 0 || idx < start) {
-			start = idx
-		}
-	}
-
+	start := findParenFunctionStart(lower, prefixes)
 	if start < 0 {
 		return "", trimmed, false
 	}
 
-	depth := 0
-	end := -1
-
-	for idx := start; idx < len(trimmed); idx++ {
-		switch trimmed[idx] {
-		case '(':
-			depth++
-		case ')':
-			depth--
-
-			if depth == 0 {
-				end = idx
-			}
-		}
-
-		if end >= 0 {
-			break
-		}
-	}
-
+	end := scanBalancedParenEnd(trimmed, start)
 	if end < 0 {
 		return "", trimmed, false
 	}
@@ -1799,6 +1849,81 @@ func maskBorderSliceValue(tokens []string, fill bool, fallback string) string {
 // applyMaskBorderProps handles mask-border and its longhands (plus
 // the -webkit-mask-box-image* aliases). Invalid values leave the
 // style untouched; wide keywords reset to initials.
+// resetMaskBorderStyle stores the initial values on every field.
+func resetMaskBorderStyle(style *ResolvedStyle, initials maskBorderValues) {
+	style.MaskBorderSource = storedBorderSource(initials.source)
+	style.MaskBorderSlice = initials.slice
+	style.MaskBorderWidth = initials.width
+	style.MaskBorderOutset = initials.outset
+	style.MaskBorderRepeat = initials.repeat
+	style.MaskBorderMode = initials.mode
+}
+
+// storeMaskBorderValues stores parsed shorthand values on the style.
+func storeMaskBorderValues(style *ResolvedStyle, values maskBorderValues) {
+	style.MaskBorderSource = storedBorderSource(values.source)
+	style.MaskBorderSlice = values.slice
+	style.MaskBorderWidth = values.width
+	style.MaskBorderOutset = values.outset
+	style.MaskBorderRepeat = values.repeat
+	style.MaskBorderMode = values.mode
+}
+
+// applyMaskBorderShorthandProps handles the mask-border shorthand:
+// wide keywords reset, malformed values store nothing.
+func applyMaskBorderShorthandProps(style *ResolvedStyle, trimmed string, initials maskBorderValues) bool {
+	if tableWideKeyword(strings.ToLower(trimmed)) {
+		resetMaskBorderStyle(style, initials)
+
+		return true
+	}
+
+	values, parsed := parseMaskBorderShorthandValues(trimmed)
+	if !parsed {
+		return true
+	}
+
+	storeMaskBorderValues(style, values)
+
+	return true
+}
+
+// applyMaskBorderWideLonghand resets one longhand to its initial.
+func applyMaskBorderWideLonghand(style *ResolvedStyle, canonical string, initials maskBorderValues) {
+	switch canonical {
+	case maskBorderSourceProperty:
+		style.MaskBorderSource = storedBorderSource(initials.source)
+	case maskBorderSliceProperty:
+		style.MaskBorderSlice = initials.slice
+	case maskBorderWidthProperty:
+		style.MaskBorderWidth = initials.width
+	case maskBorderOutsetProperty:
+		style.MaskBorderOutset = initials.outset
+	case maskBorderRepeatProperty:
+		style.MaskBorderRepeat = initials.repeat
+	case maskBorderModeProperty:
+		style.MaskBorderMode = initials.mode
+	}
+}
+
+// storeMaskBorderLonghand stores one validated longhand value.
+func storeMaskBorderLonghand(style *ResolvedStyle, canonical, trimmed, low string) {
+	switch canonical {
+	case maskBorderSourceProperty:
+		style.MaskBorderSource = storedBorderSource(trimmed)
+	case maskBorderSliceProperty:
+		style.MaskBorderSlice = trimmed
+	case maskBorderWidthProperty:
+		style.MaskBorderWidth = trimmed
+	case maskBorderOutsetProperty:
+		style.MaskBorderOutset = trimmed
+	case maskBorderRepeatProperty:
+		style.MaskBorderRepeat = trimmed
+	case maskBorderModeProperty:
+		style.MaskBorderMode = low
+	}
+}
+
 func applyMaskBorderProps(style *ResolvedStyle, prop, value string) bool {
 	canonical, ok := maskBorderCanonicalProperty(prop)
 	if !ok {
@@ -1814,65 +1939,16 @@ func applyMaskBorderProps(style *ResolvedStyle, prop, value string) bool {
 	initials := maskBorderInitialValues()
 
 	if canonical == maskBorderShorthandProperty {
-		if tableWideKeyword(low) {
-			style.MaskBorderSource = storedBorderSource(initials.source)
-			style.MaskBorderSlice = initials.slice
-			style.MaskBorderWidth = initials.width
-			style.MaskBorderOutset = initials.outset
-			style.MaskBorderRepeat = initials.repeat
-			style.MaskBorderMode = initials.mode
-
-			return true
-		}
-
-		values, parsed := parseMaskBorderShorthandValues(trimmed)
-		if !parsed {
-			return true
-		}
-
-		style.MaskBorderSource = storedBorderSource(values.source)
-		style.MaskBorderSlice = values.slice
-		style.MaskBorderWidth = values.width
-		style.MaskBorderOutset = values.outset
-		style.MaskBorderRepeat = values.repeat
-		style.MaskBorderMode = values.mode
-
-		return true
+		return applyMaskBorderShorthandProps(style, trimmed, initials)
 	}
 
 	if tableWideKeyword(low) {
-		switch canonical {
-		case maskBorderSourceProperty:
-			style.MaskBorderSource = storedBorderSource(initials.source)
-		case maskBorderSliceProperty:
-			style.MaskBorderSlice = initials.slice
-		case maskBorderWidthProperty:
-			style.MaskBorderWidth = initials.width
-		case maskBorderOutsetProperty:
-			style.MaskBorderOutset = initials.outset
-		case maskBorderRepeatProperty:
-			style.MaskBorderRepeat = initials.repeat
-		case maskBorderModeProperty:
-			style.MaskBorderMode = initials.mode
-		}
+		applyMaskBorderWideLonghand(style, canonical, initials)
 
 		return true
 	}
 
-	switch canonical {
-	case maskBorderSourceProperty:
-		style.MaskBorderSource = storedBorderSource(trimmed)
-	case maskBorderSliceProperty:
-		style.MaskBorderSlice = trimmed
-	case maskBorderWidthProperty:
-		style.MaskBorderWidth = trimmed
-	case maskBorderOutsetProperty:
-		style.MaskBorderOutset = trimmed
-	case maskBorderRepeatProperty:
-		style.MaskBorderRepeat = trimmed
-	case maskBorderModeProperty:
-		style.MaskBorderMode = low
-	}
+	storeMaskBorderLonghand(style, canonical, trimmed, low)
 
 	return true
 }
@@ -1932,7 +2008,9 @@ func (e *engine) maskBorderLuminanceRef(source string) *imageRef {
 		return nil
 	}
 
-	return &imageRef{src: orig.src, data: data, w: orig.w, h: orig.h} //nolint:exhaustruct // paint-only copy, no crop cache
+	return &imageRef{ //nolint:exhaustruct // paint-only copy, no crop cache
+		src: orig.src, data: data, w: orig.w, h: orig.h,
+	}
 }
 
 // bakeMaskLuminanceAlpha rewrites one image's alpha channel to relative
@@ -1952,8 +2030,8 @@ func bakeMaskLuminanceAlpha(data []byte) ([]byte, error) {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			c := nrgba.NRGBAAt(x, y)
 			alpha := maskSampleAlpha(maskModeLuminance,
-				float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255)
-			c.A = uint8(math.Round(alpha * 255))
+				float64(c.R)/maxRGBFloat, float64(c.G)/maxRGBFloat, float64(c.B)/maxRGBFloat, float64(c.A)/maxRGBFloat)
+			c.A = uint8(math.Round(alpha * maxRGBFloat))
 			nrgba.SetNRGBA(x, y, c)
 		}
 	}
@@ -1986,9 +2064,12 @@ func maskObjectViewBoxShape(
 
 	switch shape.kind {
 	case clipPathCircle, clipPathEllipse, clipPathPolygon:
+		return maskImageWithClipPath(
+			data, withClipRule(shape, ""), drawnX, drawnY, drawnW, drawnH, refX, refY, refW, refH,
+		)
+	case clipPathInset, clipPathURLReference:
+		return nil
 	default:
 		return nil
 	}
-
-	return maskImageWithClipPath(data, withClipRule(shape, ""), drawnX, drawnY, drawnW, drawnH, refX, refY, refW, refH)
 }

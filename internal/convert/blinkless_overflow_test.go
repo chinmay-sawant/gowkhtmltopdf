@@ -32,12 +32,14 @@ func overflowNear(a, b float64) bool {
 
 // printOverflowPadKid renders one clip box and returns the blue parent
 // padding rect and the red kid rect.
-func printOverflowPadKid(t *testing.T, clipDecl, kidDecl string) (pad, kid pdf.FillRect) {
+func printOverflowPadKid(t *testing.T, clipDecl, kidDecl string) (pdf.FillRect, pdf.FillRect) {
 	t.Helper()
 
 	rules := ".clip{position:relative;width:48pt;height:40pt;margin:20pt 0 0 20pt;background:blue;" +
 		clipDecl + "}.kid{position:absolute;background:red;" + kidDecl + "}"
 	ops := printBoxOps(t, rules, `<div class="clip"><div class="kid"></div></div>`, true)
+
+	var pad, kid pdf.FillRect
 
 	kidOK := false
 
@@ -63,12 +65,16 @@ func printOverflowPadKid(t *testing.T, clipDecl, kidDecl string) (pad, kid pdf.F
 	return pad, kid
 }
 
-func checkOverflowEdges(t *testing.T, name, clipDecl string, pad, kid pdf.FillRect, wantL, wantR, wantB, wantT float64) {
+func checkOverflowEdges(
+	t *testing.T, name, clipDecl string, pad, kid pdf.FillRect, wantL, wantR, wantB, wantT float64,
+) {
 	t.Helper()
 
 	left, right := kid.X-pad.X, kid.X+kid.W-(pad.X+pad.W)
 	bottom, top := kid.Y-pad.Y, kid.Y+kid.H-(pad.Y+pad.H)
-	if !overflowNear(left, wantL) || !overflowNear(right, wantR) || !overflowNear(bottom, wantB) || !overflowNear(top, wantT) {
+
+	if !overflowNear(left, wantL) || !overflowNear(right, wantR) ||
+		!overflowNear(bottom, wantB) || !overflowNear(top, wantT) {
 		t.Errorf("%s (%s): edges L%g R%g B%g T%g, want L%g R%g B%g T%g (pad %+v kid %+v)",
 			name, clipDecl, left, right, bottom, top, wantL, wantR, wantB, wantT, pad, kid)
 	}
@@ -78,10 +84,10 @@ func TestPrintOverflowKeywords(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name       string
-		decl, kid  string
-		wL, wR     float64
-		wB, wT     float64
+		name      string
+		decl, kid string
+		wL, wR    float64
+		wB, wT    float64
 	}{
 		{"overflow visible keeps corner kid", "overflow:visible", overflowKidCornerOut, 40, 12, -12, -34},
 		{"overflow hidden clips corner kid", "overflow:hidden", overflowKidCornerOut, 40, 0, 0, -34},
@@ -137,8 +143,10 @@ func TestPrintOverflowLogicalAxes(t *testing.T) {
 		{"overflow-block hidden horizontal clips top", "overflow-block:hidden", overflowKidTopOut, 6, -6, 34, 0},
 		{"overflow-inline hidden horizontal clips left", "overflow-inline:hidden", overflowKidLeftOut, 0, -40, 20, -4},
 		{"overflow-block visible horizontal keeps top", "overflow-block:visible", overflowKidTopOut, 6, -6, 34, 12},
-		{"overflow-block hidden vertical clips left", "writing-mode:vertical-rl;overflow-block:hidden", overflowKidLeftOut, 0, -40, 20, -4},
-		{"overflow-inline hidden vertical clips top", "writing-mode:vertical-rl;overflow-inline:hidden", overflowKidTopOut, 6, -6, 34, 0},
+		{"overflow-block hidden vertical clips left", "writing-mode:vertical-rl;overflow-block:hidden", overflowKidLeftOut,
+			0, -40, 20, -4},
+		{"overflow-inline hidden vertical clips top", "writing-mode:vertical-rl;overflow-inline:hidden", overflowKidTopOut,
+			6, -6, 34, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -161,13 +169,18 @@ func TestPrintOverflowClipMarginPhysical(t *testing.T) {
 		{"clip flushes top without margin", "overflow:clip", overflowKidTopOut, 6, -6, 34, 0},
 		{"margin-top 8 keeps 8 above top", "overflow:clip;overflow-clip-margin-top:8pt", overflowKidTopOut, 6, -6, 34, 8},
 		{"clip flushes bottom without margin", "overflow:clip", overflowKidBottomOut, 6, -6, 0, -34},
-		{"margin-bottom 8 keeps 8 below bottom", "overflow:clip;overflow-clip-margin-bottom:8pt", overflowKidBottomOut, 6, -6, -8, -34},
+		{"margin-bottom 8 keeps 8 below bottom", "overflow:clip;overflow-clip-margin-bottom:8pt", overflowKidBottomOut, 6,
+			-6, -8, -34},
 		{"clip flushes left without margin", "overflow:clip", overflowKidLeftOut, 0, -40, 20, -4},
-		{"margin-left 8 keeps 8 left of edge", "overflow:clip;overflow-clip-margin-left:8pt", overflowKidLeftOut, -8, -40, 20, -4},
+		{"margin-left 8 keeps 8 left of edge", "overflow:clip;overflow-clip-margin-left:8pt", overflowKidLeftOut, -8, -40,
+			20, -4},
 		{"clip flushes right without margin", "overflow:clip", overflowKidRightOut, 40, 0, 20, -4},
-		{"margin-right 8 keeps 8 right of edge", "overflow:clip;overflow-clip-margin-right:8pt", overflowKidRightOut, 40, 8, 20, -4},
-		{"margin-right -4 shrinks clip", "overflow:clip;overflow-clip-margin-right:-4pt", overflowKidRightOut, 40, -4, 20, -4},
-		{"margin inert under visible overflow", "overflow:visible;overflow-clip-margin-left:8pt", overflowKidLeftOut, -12, -40, 20, -4},
+		{"margin-right 8 keeps 8 right of edge", "overflow:clip;overflow-clip-margin-right:8pt", overflowKidRightOut, 40,
+			8, 20, -4},
+		{"margin-right -4 shrinks clip", "overflow:clip;overflow-clip-margin-right:-4pt", overflowKidRightOut, 40, -4, 20,
+			-4},
+		{"margin inert under visible overflow", "overflow:visible;overflow-clip-margin-left:8pt", overflowKidLeftOut, -12,
+			-40, 20, -4},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -189,9 +202,12 @@ func TestPrintOverflowClipMarginShorthand(t *testing.T) {
 	}{
 		{"shorthand 8pt keeps 8 left", "overflow:clip;overflow-clip-margin:8pt", overflowKidLeftOut, -8, -40, 20, -4},
 		{"shorthand 8pt keeps 8 above top", "overflow:clip;overflow-clip-margin:8pt", overflowKidTopOut, 6, -6, 34, 8},
-		{"shorthand 10pt 4pt keeps 10 above top", "overflow:clip;overflow-clip-margin:10pt 4pt", overflowKidTopOut, 6, -6, 34, 10},
-		{"shorthand 10pt 4pt keeps 4 left", "overflow:clip;overflow-clip-margin:10pt 4pt", overflowKidLeftOut, -4, -40, 20, -4},
-		{"shorthand visual-box keeps 8 left", "overflow:clip;overflow-clip-margin:padding-box 8pt", overflowKidLeftOut, -8, -40, 20, -4},
+		{"shorthand 10pt 4pt keeps 10 above top", "overflow:clip;overflow-clip-margin:10pt 4pt", overflowKidTopOut, 6, -6,
+			34, 10},
+		{"shorthand 10pt 4pt keeps 4 left", "overflow:clip;overflow-clip-margin:10pt 4pt", overflowKidLeftOut, -4, -40, 20,
+			-4},
+		{"shorthand visual-box keeps 8 left", "overflow:clip;overflow-clip-margin:padding-box 8pt", overflowKidLeftOut, -8,
+			-40, 20, -4},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -211,12 +227,18 @@ func TestPrintOverflowClipMarginLogical(t *testing.T) {
 		wL, wR    float64
 		wB, wT    float64
 	}{
-		{"block-start horizontal keeps 8 above top", "overflow:clip;overflow-clip-margin-block-start:8pt", overflowKidTopOut, 6, -6, 34, 8},
-		{"block-end horizontal keeps 8 below bottom", "overflow:clip;overflow-clip-margin-block-end:8pt", overflowKidBottomOut, 6, -6, -8, -34},
-		{"block horizontal keeps 8 above top", "overflow:clip;overflow-clip-margin-block:8pt", overflowKidTopOut, 6, -6, 34, 8},
-		{"inline-start horizontal keeps 8 left", "overflow:clip;overflow-clip-margin-inline-start:8pt", overflowKidLeftOut, -8, -40, 20, -4},
-		{"inline-end horizontal keeps 8 right", "overflow:clip;overflow-clip-margin-inline-end:8pt", overflowKidRightOut, 40, 8, 20, -4},
-		{"inline horizontal keeps 8 left", "overflow:clip;overflow-clip-margin-inline:8pt", overflowKidLeftOut, -8, -40, 20, -4},
+		{"block-start horizontal keeps 8 above top", "overflow:clip;overflow-clip-margin-block-start:8pt",
+			overflowKidTopOut, 6, -6, 34, 8},
+		{"block-end horizontal keeps 8 below bottom", "overflow:clip;overflow-clip-margin-block-end:8pt",
+			overflowKidBottomOut, 6, -6, -8, -34},
+		{"block horizontal keeps 8 above top", "overflow:clip;overflow-clip-margin-block:8pt", overflowKidTopOut, 6, -6,
+			34, 8},
+		{"inline-start horizontal keeps 8 left", "overflow:clip;overflow-clip-margin-inline-start:8pt", overflowKidLeftOut,
+			-8, -40, 20, -4},
+		{"inline-end horizontal keeps 8 right", "overflow:clip;overflow-clip-margin-inline-end:8pt", overflowKidRightOut,
+			40, 8, 20, -4},
+		{"inline horizontal keeps 8 left", "overflow:clip;overflow-clip-margin-inline:8pt", overflowKidLeftOut, -8, -40,
+			20, -4},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -239,9 +261,12 @@ func TestPrintOverflowClipMarginLogicalRTL(t *testing.T) {
 		wL, wR    float64
 		wB, wT    float64
 	}{
-		{"inline-start rtl keeps 8 right", "direction:rtl;overflow:clip;overflow-clip-margin-inline-start:8pt", overflowKidRightOut, 40, 8, 20, -4},
-		{"inline-end rtl keeps 8 left", "direction:rtl;overflow:clip;overflow-clip-margin-inline-end:8pt", overflowKidLeftOut, -8, -40, 20, -4},
-		{"inline rtl keeps 8 right", "direction:rtl;overflow:clip;overflow-clip-margin-inline:8pt", overflowKidRightOut, 40, 8, 20, -4},
+		{"inline-start rtl keeps 8 right", "direction:rtl;overflow:clip;overflow-clip-margin-inline-start:8pt",
+			overflowKidRightOut, 40, 8, 20, -4},
+		{"inline-end rtl keeps 8 left", "direction:rtl;overflow:clip;overflow-clip-margin-inline-end:8pt",
+			overflowKidLeftOut, -8, -40, 20, -4},
+		{"inline rtl keeps 8 right", "direction:rtl;overflow:clip;overflow-clip-margin-inline:8pt", overflowKidRightOut,
+			40, 8, 20, -4},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -264,12 +289,18 @@ func TestPrintOverflowClipMarginLogicalVertical(t *testing.T) {
 		wL, wR    float64
 		wB, wT    float64
 	}{
-		{"block-start vertical keeps 8 right", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-block-start:8pt", overflowKidRightOut, 40, 8, 20, -4},
-		{"block-end vertical keeps 8 left", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-block-end:8pt", overflowKidLeftOut, -8, -40, 20, -4},
-		{"inline-start vertical keeps 8 above top", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-inline-start:8pt", overflowKidTopOut, 6, -6, 34, 8},
-		{"inline-end vertical keeps 8 below bottom", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-inline-end:8pt", overflowKidBottomOut, 6, -6, -8, -34},
-		{"block vertical keeps 8 right", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-block:8pt", overflowKidRightOut, 40, 8, 20, -4},
-		{"inline vertical keeps 8 above top", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-inline:8pt", overflowKidTopOut, 6, -6, 34, 8},
+		{"block-start vertical keeps 8 right",
+			"writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-block-start:8pt", overflowKidRightOut, 40, 8, 20, -4},
+		{"block-end vertical keeps 8 left", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-block-end:8pt",
+			overflowKidLeftOut, -8, -40, 20, -4},
+		{"inline-start vertical keeps 8 above top",
+			"writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-inline-start:8pt", overflowKidTopOut, 6, -6, 34, 8},
+		{"inline-end vertical keeps 8 below bottom",
+			"writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-inline-end:8pt", overflowKidBottomOut, 6, -6, -8, -34},
+		{"block vertical keeps 8 right", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-block:8pt",
+			overflowKidRightOut, 40, 8, 20, -4},
+		{"inline vertical keeps 8 above top", "writing-mode:vertical-rl;overflow:clip;overflow-clip-margin-inline:8pt",
+			overflowKidTopOut, 6, -6, 34, 8},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -291,8 +322,10 @@ func TestPrintOverflowMalformedPreserve(t *testing.T) {
 	}{
 		{"overflow bogus alone stays visible", "overflow:bogus", overflowKidCornerOut, 40, 12, -12, -34},
 		{"overflow-x bogus alone stays visible", "overflow-x:bogus", overflowKidLeftOut, -12, -40, 20, -4},
-		{"margin-top bogus alone flushes top", "overflow:clip;overflow-clip-margin-top:bogus", overflowKidTopOut, 6, -6, 34, 0},
-		{"shorthand bogus alone flushes left", "overflow:clip;overflow-clip-margin:bogus", overflowKidLeftOut, 0, -40, 20, -4},
+		{"margin-top bogus alone flushes top", "overflow:clip;overflow-clip-margin-top:bogus", overflowKidTopOut, 6, -6,
+			34, 0},
+		{"shorthand bogus alone flushes left", "overflow:clip;overflow-clip-margin:bogus", overflowKidLeftOut, 0, -40, 20,
+			-4},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -314,11 +347,17 @@ func TestPrintOverflowMalformedPreserve(t *testing.T) {
 		{"overflow-x hidden then bogus", "overflow-x:hidden;overflow-x:bogus", overflowKidLeftOut, 0, -40, 20, -4},
 		{"overflow-y hidden then bogus", "overflow-y:hidden;overflow-y:bogus", overflowKidTopOut, 6, -6, 34, 0},
 		{"overflow-block hidden then bogus", "overflow-block:hidden;overflow-block:bogus", overflowKidTopOut, 6, -6, 34, 0},
-		{"overflow-inline hidden then bogus", "overflow-inline:hidden;overflow-inline:bogus", overflowKidLeftOut, 0, -40, 20, -4},
-		{"margin-top 8 then bogus", "overflow:clip;overflow-clip-margin-top:8pt;overflow-clip-margin-top:bogus", overflowKidTopOut, 6, -6, 34, 8},
-		{"margin-left 8 then bogus", "overflow:clip;overflow-clip-margin-left:8pt;overflow-clip-margin-left:bogus", overflowKidLeftOut, -8, -40, 20, -4},
-		{"shorthand 8 then bogus", "overflow:clip;overflow-clip-margin:8pt;overflow-clip-margin:bogus", overflowKidLeftOut, -8, -40, 20, -4},
-		{"block-start 8 then bogus", "overflow:clip;overflow-clip-margin-block-start:8pt;overflow-clip-margin-block-start:bogus", overflowKidTopOut, 6, -6, 34, 8},
+		{"overflow-inline hidden then bogus", "overflow-inline:hidden;overflow-inline:bogus", overflowKidLeftOut, 0, -40,
+			20, -4},
+		{"margin-top 8 then bogus", "overflow:clip;overflow-clip-margin-top:8pt;overflow-clip-margin-top:bogus",
+			overflowKidTopOut, 6, -6, 34, 8},
+		{"margin-left 8 then bogus", "overflow:clip;overflow-clip-margin-left:8pt;overflow-clip-margin-left:bogus",
+			overflowKidLeftOut, -8, -40, 20, -4},
+		{"shorthand 8 then bogus", "overflow:clip;overflow-clip-margin:8pt;overflow-clip-margin:bogus", overflowKidLeftOut,
+			-8, -40, 20, -4},
+		{"block-start 8 then bogus",
+			"overflow:clip;overflow-clip-margin-block-start:8pt;overflow-clip-margin-block-start:bogus", overflowKidTopOut, 6,
+			-6, 34, 8},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

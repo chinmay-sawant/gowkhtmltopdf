@@ -109,6 +109,8 @@ type copyIntoRegionWire struct {
 // flow remainders settle and before the chrome merge remaps op
 // ranges, so source ranges and deferred chrome are still in build
 // coordinates.
+//
+//nolint:cyclop // emitCopyIntoWire keeps its decision branches together
 func (e *engine) emitCopyIntoWire(root *box) {
 	if root == nil || e.noEmit {
 		return
@@ -157,11 +159,11 @@ func copyIntoEntriesWire(value string) ([namedFlowMaxCopyIntoEntries][2]string, 
 
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" || namedFlowIsWide(trimmed) || strings.EqualFold(trimmed, namedFlowKeywordNone) {
-		return entries, false //nolint:exhaustruct // zero entries on the empty path
+		return entries, false
 	}
 
 	if _, ok := namedFlowCopyEntries(trimmed, &entries); !ok {
-		return entries, false //nolint:exhaustruct // zero entries on the malformed path
+		return entries, false
 	}
 
 	return entries, true
@@ -278,11 +280,13 @@ func (e *engine) copyIntoPaintWire(
 // first (the source box included only at element level), then the
 // content ops in the source op range. Height is the box height at
 // element level and the content height at content level.
+//
+//nolint:cyclop // copyIntoSubtreeOpsWire keeps its decision branches together
 func (e *engine) copyIntoSubtreeOpsWire(
 	src *box, region *copyIntoRegionWire, origLen int, originX, originY float64, includeOwnChrome bool,
 ) (bool, float64) {
-	dx := region.contentX - originX
-	dy := region.cursorY - originY
+	deltaX := region.contentX - originX
+	deltaY := region.cursorY - originY
 	painted := false
 
 	subtree := make(map[*box]bool)
@@ -299,7 +303,7 @@ func (e *engine) copyIntoSubtreeOpsWire(
 		}
 
 		for _, chromeOp := range entry.ops {
-			if e.appendCopyIntoOpWire(chromeOp, dx, dy, region.cutY) {
+			if e.appendCopyIntoOpWire(chromeOp, deltaX, deltaY, region.cutY) {
 				painted = true
 			}
 		}
@@ -309,7 +313,7 @@ func (e *engine) copyIntoSubtreeOpsWire(
 		// An empty range is legitimate here: a chrome-only source
 		// (empty background box) still copies its chrome above.
 		for idx := src.opStart; idx <= src.opEnd && idx < origLen; idx++ {
-			if e.appendCopyIntoOpWire(e.ops[idx], dx, dy, region.cutY) {
+			if e.appendCopyIntoOpWire(e.ops[idx], deltaX, deltaY, region.cutY) {
 				painted = true
 			}
 		}
@@ -325,6 +329,8 @@ func (e *engine) copyIntoSubtreeOpsWire(
 // copyIntoTextOpsWire paints the text level: OpText and OpBullet ops
 // of the source range only, translated from the source content
 // origin. Height is the selected text extent.
+//
+//nolint:cyclop // copyIntoTextOpsWire keeps its decision branches together
 func (e *engine) copyIntoTextOpsWire(
 	src *box, region *copyIntoRegionWire, origLen int, srcContentX, srcContentTop float64,
 ) (bool, float64) {
@@ -332,8 +338,8 @@ func (e *engine) copyIntoTextOpsWire(
 		return false, 0
 	}
 
-	dx := region.contentX - srcContentX
-	dy := region.cursorY - srcContentTop
+	deltaX := region.contentX - srcContentX
+	deltaY := region.cursorY - srcContentTop
 	painted := false
 	top, bottom, haveText := 0.0, 0.0, false
 
@@ -343,7 +349,7 @@ func (e *engine) copyIntoTextOpsWire(
 			continue
 		}
 
-		if e.appendCopyIntoOpWire(paintOp, dx, dy, region.cutY) {
+		if e.appendCopyIntoOpWire(paintOp, deltaX, deltaY, region.cutY) {
 			painted = true
 		}
 
@@ -390,8 +396,8 @@ func (e *engine) copyIntoAttrOpWire(
 		return false, 0
 	}
 
-	dx := region.contentX - srcContentX
-	dy := region.cursorY - srcContentTop
+	deltaX := region.contentX - srcContentX
+	deltaY := region.cursorY - srcContentTop
 
 	for idx := src.opStart; src.opEnd >= src.opStart && idx <= src.opEnd && idx < origLen; idx++ {
 		paintOp := e.ops[idx]
@@ -401,7 +407,7 @@ func (e *engine) copyIntoAttrOpWire(
 
 		paintOp.Text = value
 
-		if e.appendCopyIntoOpWire(paintOp, dx, dy, region.cutY) {
+		if e.appendCopyIntoOpWire(paintOp, deltaX, deltaY, region.cutY) {
 			top, bottom := copyIntoTextExtentWire(paintOp)
 
 			return true, bottom - top
@@ -487,12 +493,12 @@ func collectCopySubtreeWire(src *box, subtree map[*box]bool) {
 // to the source position, translates it into the region, and
 // appends it unless the region cut drops it. Group boundary markers
 // and no-ops never copy.
-func (e *engine) appendCopyIntoOpWire(paintOp Op, dx, dy, cutY float64) bool {
+func (e *engine) appendCopyIntoOpWire(paintOp Op, deltaX, deltaY, cutY float64) bool {
 	if paintOp.Kind == OpUnknown || paintOp.Kind == opKindNoop {
 		return false
 	}
 
-	if cutY > 0 && paintOp.Y+dy >= cutY {
+	if cutY > 0 && paintOp.Y+deltaY >= cutY {
 		return false
 	}
 
@@ -503,7 +509,7 @@ func (e *engine) appendCopyIntoOpWire(paintOp Op, dx, dy, cutY float64) bool {
 	copied.ID = e.nextOpID
 
 	if copied.Grid != nil {
-		copied.Grid = &GridRun{Segs: slices.Clone(copied.Grid.Segs)} //nolint:exhaustruct // segs only
+		copied.Grid = &GridRun{Segs: slices.Clone(copied.Grid.Segs)}
 	}
 
 	copied.Fixed = false
@@ -514,7 +520,7 @@ func (e *engine) appendCopyIntoOpWire(paintOp Op, dx, dy, cutY float64) bool {
 	copied.ZIndex = 0
 	copied.ZIndexSet = false
 	copied.XformSet = false
-	copied.Xform = Matrix2D{}
+	copied.Xform = Matrix2D{A: 0, B: 0, C: 0, D: 0, E: 0, F: 0}
 
 	if copied.opExtra != nil {
 		copied.opExtra.StructElem = nil
@@ -528,8 +534,8 @@ func (e *engine) appendCopyIntoOpWire(paintOp Op, dx, dy, cutY float64) bool {
 		copied.opExtra.bgFixed = nil
 	}
 
-	shiftOpX(&copied, dx)
-	shiftOpY(&copied, dy)
+	shiftOpX(&copied, deltaX)
+	shiftOpY(&copied, deltaY)
 
 	e.ops = append(e.ops, copied)
 

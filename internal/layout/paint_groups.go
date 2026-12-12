@@ -8,6 +8,15 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const (
+	clipRectFieldCount   = 4
+	clipValidateFontSize = 12
+)
+
+const (
+	clipRuleProp = "clip-rule"
+)
+
 // groupFrame is one open element group while a page fragment is painted.
 type groupFrame struct {
 	group   *BlendGroup
@@ -266,11 +275,11 @@ func applyClipProps(
 	_ *ResolvedStyle, _ bool,
 ) bool {
 	switch prop {
-	case "clip":
+	case overflowClip:
 		applyClipProperty(style, value, fsize)
 
 		return true
-	case "clip-rule":
+	case clipRuleProp:
 		applyClipRuleProperty(style, value)
 
 		return true
@@ -368,7 +377,7 @@ func parseDeprecatedClipRect(raw string, fsize float64) (clipRectEdges, bool) {
 	inner = strings.ReplaceAll(inner, ",", " ")
 
 	fields := strings.Fields(inner)
-	if len(fields) != 4 {
+	if len(fields) != clipRectFieldCount {
 		return empty, false
 	}
 
@@ -377,9 +386,9 @@ func parseDeprecatedClipRect(raw string, fsize float64) (clipRectEdges, bool) {
 	autos := []*bool{&edges.topAuto, &edges.rightAuto, &edges.bottomAuto, &edges.leftAuto}
 	lengths := []*clipPathLength{&edges.top, &edges.right, &edges.bottom, &edges.left}
 
-	for i, field := range fields {
+	for fieldIdx, field := range fields {
 		if field == "auto" {
-			*autos[i] = true
+			*autos[fieldIdx] = true
 
 			continue
 		}
@@ -389,7 +398,7 @@ func parseDeprecatedClipRect(raw string, fsize float64) (clipRectEdges, bool) {
 			return empty, false
 		}
 
-		*lengths[i] = length
+		*lengths[fieldIdx] = length
 	}
 
 	return edges, true
@@ -399,24 +408,24 @@ func parseDeprecatedClipRect(raw string, fsize float64) (clipRectEdges, bool) {
 // text for storage in ClipPath. Absolute lengths arrive in points from
 // parseClipPathLength and reparse identically with a pt suffix.
 func formatDeprecatedClipRect(edges clipRectEdges) string {
-	parts := make([]string, 4)
+	parts := make([]string, clipRectFieldCount)
 	lengths := []clipPathLength{edges.top, edges.right, edges.bottom, edges.left}
 	autos := []bool{edges.topAuto, edges.rightAuto, edges.bottomAuto, edges.leftAuto}
 
-	for i := range parts {
-		if autos[i] {
-			parts[i] = "auto"
+	for partIdx := range parts {
+		if autos[partIdx] {
+			parts[partIdx] = "auto"
 
 			continue
 		}
 
-		if lengths[i].percent {
-			parts[i] = strconv.FormatFloat(lengths[i].value*100, 'g', -1, 64) + "%"
+		if lengths[partIdx].percent {
+			parts[partIdx] = strconv.FormatFloat(lengths[partIdx].value*100, 'g', -1, 64) + "%"
 
 			continue
 		}
 
-		parts[i] = strconv.FormatFloat(lengths[i].value, 'g', -1, 64) + "pt"
+		parts[partIdx] = strconv.FormatFloat(lengths[partIdx].value, 'g', -1, 64) + "pt"
 	}
 
 	return "rect(" + strings.Join(parts, ", ") + ")"
@@ -429,6 +438,8 @@ func formatDeprecatedClipRect(edges clipRectEdges) string {
 // clip-path url(#id) references with the exact internal form stay accepted
 // and settle at mask time (clip_path_url.go); external or malformed url()
 // values are rejected here so an earlier valid declaration keeps winning.
+//
+//nolint:cyclop // validClipCascadeValue keeps its decision branches together
 func validClipCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -437,14 +448,14 @@ func validClipCascadeValue(prop, value string) bool {
 	normalized := normalizeCSSValue(value)
 
 	switch prop {
-	case "clip-rule":
+	case clipRuleProp:
 		return normalized == clipPathEvenOdd || normalized == clipPathNonZero
-	case "clip":
+	case overflowClip:
 		if normalized == "auto" {
 			return true
 		}
 
-		_, ok := parseDeprecatedClipRect(normalized, 12)
+		_, ok := parseDeprecatedClipRect(normalized, clipValidateFontSize)
 
 		return ok
 	case "clip-path":
@@ -458,7 +469,7 @@ func validClipCascadeValue(prop, value string) bool {
 			return ok
 		}
 
-		_, ok := parseClipPathShape(normalized, 12)
+		_, ok := parseClipPathShape(normalized, clipValidateFontSize)
 
 		return ok
 	default:
@@ -526,24 +537,24 @@ func (e *engine) deactivateBoxRange(boxNode *box) {
 // origin; auto edges read as the matching border-box edge. hasArea=false
 // reports an empty rect (nothing visible).
 func (e *engine) deprecatedClipBounds(boxNode *box, edges clipRectEdges) (clipRect, bool) {
-	bx, by, bw, bh := boxNode.x, boxNode.y, boxNode.w, boxNode.height
-	left, top := bx, by
-	right, bottom := bx+bw, by+bh
+	boxX, boxY, boxW, boxH := boxNode.x, boxNode.y, boxNode.w, boxNode.height
+	left, top := boxX, boxY
+	right, bottom := boxX+boxW, boxY+boxH
 
 	if !edges.leftAuto {
-		left = bx + resolveDeprecatedClipEdge(edges.left, bw, e)
+		left = boxX + resolveDeprecatedClipEdge(edges.left, boxW, e)
 	}
 
 	if !edges.topAuto {
-		top = by + resolveDeprecatedClipEdge(edges.top, bh, e)
+		top = boxY + resolveDeprecatedClipEdge(edges.top, boxH, e)
 	}
 
 	if !edges.rightAuto {
-		right = bx + resolveDeprecatedClipEdge(edges.right, bw, e)
+		right = boxX + resolveDeprecatedClipEdge(edges.right, boxW, e)
 	}
 
 	if !edges.bottomAuto {
-		bottom = by + resolveDeprecatedClipEdge(edges.bottom, bh, e)
+		bottom = boxY + resolveDeprecatedClipEdge(edges.bottom, boxH, e)
 	}
 
 	rect := clipRect{x: left, y: top, w: right - left, h: bottom - top}
@@ -557,14 +568,14 @@ func (e *engine) deprecatedClipBounds(boxNode *box, edges clipRectEdges) (clipRe
 // resolveDeprecatedClipEdge resolves one stored clip edge to canvas
 // points: percentages read against the border-box dimension (already
 // canvas points), absolute lengths scale from style points.
-func resolveDeprecatedClipEdge(length clipPathLength, base float64, e *engine) float64 {
+func resolveDeprecatedClipEdge(length clipPathLength, base float64, eng *engine) float64 {
 	if length.percent {
 		return length.value * base
 	}
 
-	if e == nil {
+	if eng == nil {
 		return length.value
 	}
 
-	return e.scalePt(length.value)
+	return eng.scalePt(length.value)
 }

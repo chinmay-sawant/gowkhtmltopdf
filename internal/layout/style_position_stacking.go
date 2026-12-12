@@ -86,21 +86,21 @@ func (e *engine) relativeInsetDelta(sty ResolvedStyle, cbW, cbH float64) (float6
 	}
 
 	resolved := e.resolveInsetPercents(sty, cbW, cbH)
-	dx, dy := 0.0, 0.0
+	deltaX, deltaY := 0.0, 0.0
 
 	if !resolved.LeftAuto {
-		dx = e.scalePt(resolved.Left)
+		deltaX = e.scalePt(resolved.Left)
 	} else if !resolved.RightAuto {
-		dx = -e.scalePt(resolved.Right)
+		deltaX = -e.scalePt(resolved.Right)
 	}
 
 	if !resolved.TopAuto {
-		dy = e.scalePt(resolved.Top)
+		deltaY = e.scalePt(resolved.Top)
 	} else if !resolved.BottomAuto {
-		dy = -e.scalePt(resolved.Bottom)
+		deltaY = -e.scalePt(resolved.Bottom)
 	}
 
-	return dx, dy
+	return deltaX, deltaY
 }
 
 // absFrame is the containing block an absolute descendant resolves against:
@@ -268,6 +268,52 @@ func (e *engine) absPlacement(
 // earlier winner instead of silently truncating.
 const anchorMaxFallbacks = 8
 
+const (
+	anchorAreaSpanAll             = "span-all"
+	anchorAreaSpanBottom          = "span-bottom"
+	anchorAreaYStart              = "y-start"
+	anchorAreaSpanSelfYStart      = "span-self-y-start"
+	anchorAreaSpanBlockStart      = "span-block-start"
+	anchorAreaSpanSelfBlockStart  = "span-self-block-start"
+	anchorAreaSpanRight           = "span-right"
+	anchorAreaXEnd                = "x-end"
+	anchorAreaSelfXEnd            = "self-x-end"
+	anchorAreaSpanInlineStart     = "span-inline-start"
+	anchorAreaSelfInlineStart     = "self-inline-start"
+	anchorAreaSpanStart           = "span-start"
+	anchorAreaSelfEnd             = "self-end"
+	anchorTacticFlipY             = "flip-y"
+	anchorTrySizeMostWidth        = "most-width"
+	anchorPairTokenCount          = 2
+	anchorIdentNonASCIIByteMin    = 0x80
+	anchorAreaSpanTop             = "span-top"
+	anchorAreaSpanYStart          = "span-y-start"
+	anchorAreaSelfYEnd            = "self-y-end"
+	anchorAreaSpanBlockEnd        = "span-block-end"
+	anchorAreaSpanSelfBlockEnd    = "span-self-block-end"
+	anchorAreaSpanLeft            = "span-left"
+	anchorAreaSpanXStart          = "span-x-start"
+	anchorAreaSpanSelfXEnd        = "span-self-x-end"
+	anchorAreaSpanInlineEnd       = "span-inline-end"
+	anchorAreaSpanSelfInlineStart = "span-self-inline-start"
+	anchorAreaSpanEnd             = "span-end"
+	anchorAreaSpanSelfStart       = "span-self-start"
+	anchorTacticFlipBlock         = "flip-block"
+	anchorTrySizeMostInlineSize   = "most-inline-size"
+	anchorAreaYEnd                = "y-end"
+	anchorAreaSpanSelfYEnd        = "span-self-y-end"
+	anchorAreaSelfBlockEnd        = "self-block-end"
+	anchorAreaSpanXEnd            = "span-x-end"
+	anchorAreaSpanSelfXStart      = "span-self-x-start"
+	anchorAreaSelfInlineEnd       = "self-inline-end"
+	anchorAreaSpanSelfEnd         = "span-self-end"
+	anchorTacticFlipX             = "flip-x"
+	anchorAreaSpanYEnd            = "span-y-end"
+	anchorAreaSpanSelfInlineEnd   = "span-self-inline-end"
+	anchorTacticFlipStart         = "flip-start"
+	anchorTacticFlipInline        = "flip-inline"
+)
+
 // validAnchorCascadeValue is the cascade gate for the eight anchor
 // properties. A malformed later declaration is dropped here so the earlier
 // valid value keeps winning. CSS-wide keywords and var() pass through; the
@@ -279,41 +325,60 @@ func validAnchorCascadeValue(prop, value string) bool {
 		return true
 	}
 
+	if matched, valid := validAnchorCascadePrimary(prop, value); matched {
+		return valid
+	}
+
+	if matched, valid := validAnchorCascadeSecondary(prop, value); matched {
+		return valid
+	}
+
+	return false
+}
+
+func validAnchorCascadePrimary(prop, value string) (bool, bool) {
 	switch prop {
-	case "anchor-name":
+	case anchorNameProperty:
 		_, ok := parseAnchorNameListValue(value)
 
-		return ok
-	case "anchor-scope":
+		return true, ok
+	case anchorScopeProperty:
 		_, ok := parseAnchorScopeValue(value)
 
-		return ok
-	case "position-anchor":
+		return true, ok
+	case positionAnchorProperty:
 		_, ok := parsePositionAnchorValue(value)
 
-		return ok
-	case "position-area":
+		return true, ok
+	case positionAreaProperty:
 		_, ok := parsePositionAreaValue(value)
 
-		return ok
-	case "position-try-fallbacks":
+		return true, ok
+	default:
+		return false, false
+	}
+}
+
+func validAnchorCascadeSecondary(prop, value string) (bool, bool) {
+	switch prop {
+	case positionTryFallbacksProperty:
 		_, ok := parseTryFallbacksValue(value)
 
-		return ok
-	case "position-try-order":
+		return true, ok
+	case positionTryOrderProperty:
 		_, ok := parseTryOrderValue(value)
 
-		return ok
-	case "position-try":
-		_, _, _, ok := expandPositionTryValue(value)
+		return true, ok
+	case positionTryProperty:
+		_, _, ok := expandPositionTryValue(value)
 
-		return ok
-	case "position-visibility":
+		return true, ok
+	case positionVisibilityProperty:
 		_, ok := parseAnchorVisibilityValue(value)
 
-		return ok
+		return true, ok
 	default:
-		return false
+		return false, false
 	}
 }
 
@@ -335,54 +400,105 @@ func applyAnchorProps(
 	// Claiming every property here starved later groups of their wide
 	// values (for example color-interpolation-filters:initial never
 	// reached the SVG paint arm).
-	if isCSSWideKeyword(trimmed) {
-		switch prop {
-		case "anchor-name", "anchor-scope", "position-anchor", "position-area",
-			"position-try-fallbacks", "position-try-order", "position-visibility", "position-try":
-			applyAnchorWideValue(style, prop, strings.ToLower(trimmed), parent, hasParent)
+	if isCSSWideKeyword(trimmed) && anchorWideApplies(prop) {
+		applyAnchorWideValue(style, prop, strings.ToLower(trimmed), parent, hasParent)
 
-			return true
-		}
+		return true
 	}
 
-	switch prop {
-	case "anchor-name":
-		if names, ok := parseAnchorNameListValue(value); ok {
-			style.AnchorName = names
-		}
-	case "anchor-scope":
+	if applyAnchorPropsPrimary(style, prop, value) {
+		return true
+	}
 
-		if scope, ok := parseAnchorScopeValue(value); ok {
-			style.AnchorScope = scope
-		}
-	case "position-anchor":
-		if name, ok := parsePositionAnchorValue(value); ok {
-			style.PositionAnchor = name
-		}
-	case "position-area":
-		if area, ok := parsePositionAreaValue(value); ok {
-			style.PositionArea = area
-		}
-	case "position-try-fallbacks":
-		if fallbacks, ok := parseTryFallbacksValue(value); ok {
-			style.PositionTryFallbacks = fallbacks
-		}
-	case "position-try-order":
-		if order, ok := parseTryOrderValue(value); ok {
-			style.PositionTryOrder = order
-		}
-	case "position-visibility":
-		if vis, ok := parseAnchorVisibilityValue(value); ok {
-			style.PositionVisibility = vis
-		}
-	case "position-try":
-		order, fallbacks, _, ok := expandPositionTryValue(value)
-		if ok {
-			style.PositionTryOrder = order
-			style.PositionTryFallbacks = fallbacks
-		}
+	if applyAnchorPropsSecondary(style, prop, value) {
+		return true
+	}
+
+	return false
+}
+
+func anchorWideApplies(prop string) bool {
+	switch prop {
+	case anchorNameProperty, anchorScopeProperty, positionAnchorProperty, positionAreaProperty,
+		positionTryFallbacksProperty, positionTryOrderProperty, positionVisibilityProperty, positionTryProperty:
+		return true
 	default:
 		return false
+	}
+}
+
+func applyParsedAnchorString(
+	style *ResolvedStyle,
+	value string,
+	parseAnchorValue func(string) (string, bool),
+	assignAnchorValue func(*ResolvedStyle, string),
+) bool {
+	parsed, ok := parseAnchorValue(value)
+
+	if ok {
+		assignAnchorValue(style, parsed)
+	}
+
+	return true
+}
+
+func applyAnchorPropsPrimary(style *ResolvedStyle, prop, value string) bool {
+	switch prop {
+	case anchorNameProperty:
+		return applyParsedAnchorString(
+			style, value, parseAnchorNameListValue,
+			func(target *ResolvedStyle, parsed string) { target.AnchorName = parsed },
+		)
+	case anchorScopeProperty:
+		return applyParsedAnchorString(
+			style, value, parseAnchorScopeValue,
+			func(target *ResolvedStyle, parsed string) { target.AnchorScope = parsed },
+		)
+	case positionAnchorProperty:
+		return applyParsedAnchorString(
+			style, value, parsePositionAnchorValue,
+			func(target *ResolvedStyle, parsed string) { target.PositionAnchor = parsed },
+		)
+	case positionAreaProperty:
+		return applyParsedAnchorString(
+			style, value, parsePositionAreaValue,
+			func(target *ResolvedStyle, parsed string) { target.PositionArea = parsed },
+		)
+	default:
+		return false
+	}
+}
+
+func applyAnchorPropsSecondary(style *ResolvedStyle, prop, value string) bool {
+	switch prop {
+	case positionTryFallbacksProperty:
+		return applyParsedAnchorString(
+			style, value, parseTryFallbacksValue,
+			func(target *ResolvedStyle, parsed string) { target.PositionTryFallbacks = parsed },
+		)
+	case positionTryOrderProperty:
+		return applyParsedAnchorString(
+			style, value, parseTryOrderValue,
+			func(target *ResolvedStyle, parsed string) { target.PositionTryOrder = parsed },
+		)
+	case positionVisibilityProperty:
+		return applyParsedAnchorString(
+			style, value, parseAnchorVisibilityValue,
+			func(target *ResolvedStyle, parsed string) { target.PositionVisibility = parsed },
+		)
+	case positionTryProperty:
+		return applyPositionTryAnchorValue(style, value)
+	default:
+		return false
+	}
+}
+
+func applyPositionTryAnchorValue(style *ResolvedStyle, value string) bool {
+	order, fallbacks, ok := expandPositionTryValue(value)
+
+	if ok {
+		style.PositionTryOrder = order
+		style.PositionTryFallbacks = fallbacks
 	}
 
 	return true
@@ -393,69 +509,80 @@ func applyAnchorProps(
 // no copy allocation); initial, unset, revert and revert-layer reset to
 // the empty initial value.
 func applyAnchorWideValue(style *ResolvedStyle, prop, keyword string, parent *ResolvedStyle, hasParent bool) {
-	fromParent := keyword == inheritKeyword && hasParent && parent != nil
+	if prop == positionTryProperty {
+		applyAnchorWideValue(style, positionTryOrderProperty, keyword, parent, hasParent)
+		applyAnchorWideValue(style, positionTryFallbacksProperty, keyword, parent, hasParent)
 
-	pick := func(parentVal string) string {
-		if fromParent {
-			return parentVal
-		}
-
-		return ""
+		return
 	}
 
+	field := anchorStyleField(style, prop)
+
+	if field == nil {
+		return
+	}
+
+	*field = anchorWideParentString(parent, prop, keyword, hasParent)
+}
+
+func anchorStyleField(style *ResolvedStyle, prop string) *string {
 	switch prop {
-	case "anchor-name":
-		style.AnchorName = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.AnchorName }))
-	case "anchor-scope":
-		style.AnchorScope = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.AnchorScope }))
-	case "position-anchor":
-		style.PositionAnchor = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.PositionAnchor }))
-	case "position-area":
-		style.PositionArea = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.PositionArea }))
-	case "position-try-fallbacks":
-		style.PositionTryFallbacks = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.PositionTryFallbacks }))
-	case "position-try-order":
-		style.PositionTryOrder = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.PositionTryOrder }))
-	case "position-visibility":
-		style.PositionVisibility = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.PositionVisibility }))
-	case "position-try":
-		style.PositionTryOrder = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.PositionTryOrder }))
-		style.PositionTryFallbacks = pick(parentAnchorField(parent, fromParent, func(s *ResolvedStyle) string { return s.PositionTryFallbacks }))
+	case anchorNameProperty:
+		return &style.AnchorName
+	case anchorScopeProperty:
+		return &style.AnchorScope
+	case positionAnchorProperty:
+		return &style.PositionAnchor
+	case positionAreaProperty:
+		return &style.PositionArea
+	case positionTryFallbacksProperty:
+		return &style.PositionTryFallbacks
+	case positionTryOrderProperty:
+		return &style.PositionTryOrder
+	case positionVisibilityProperty:
+		return &style.PositionVisibility
+	default:
+		return nil
 	}
 }
 
-func parentAnchorField(parent *ResolvedStyle, fromParent bool, get func(*ResolvedStyle) string) string {
-	if !fromParent || parent == nil {
-		return ""
+func anchorWideParentString(parent *ResolvedStyle, prop, keyword string, hasParent bool) string {
+	if keyword == inheritKeyword && hasParent && parent != nil {
+		if parentField := anchorStyleField(parent, prop); parentField != nil {
+			return *parentField
+		}
 	}
 
-	return get(parent)
+	return ""
 }
 
 // isAnchorDashedIdent reports whether s is a dashed-ident (--name): two
 // hyphens plus at least one ident character, no leading digit after the
 // hyphens. Case is preserved; anchor names compare case-sensitively.
-func isAnchorDashedIdent(s string) bool {
-	if len(s) < 3 || s[0] != '-' || s[1] != '-' {
+func isAnchorDashedIdent(ident string) bool {
+	if len(ident) < 3 || ident[0] != '-' || ident[1] != '-' {
 		return false
 	}
 
-	for i := 2; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9', c == '_', c == '-':
-			if i == 2 && c >= '0' && c <= '9' {
-				return false
-			}
-		case c >= 0x80:
-			// Non-ASCII bytes of a UTF-8 ident pass; width is not
-			// re-validated because storage keeps the author spelling.
-		default:
+	if ident[2] >= '0' && ident[2] <= '9' {
+		return false
+	}
+
+	for idx := 2; idx < len(ident); idx++ {
+		if !isAnchorIdentByte(ident[idx]) {
 			return false
 		}
 	}
 
 	return true
+}
+
+func isAnchorIdentByte(charByte byte) bool {
+	return (charByte >= 'a' && charByte <= 'z') ||
+		(charByte >= 'A' && charByte <= 'Z') ||
+		(charByte >= '0' && charByte <= '9') ||
+		charByte == '_' || charByte == '-' ||
+		charByte >= anchorIdentNonASCIIByteMin
 }
 
 // parseAnchorNameListValue validates anchor-name: none or a comma list of
@@ -557,17 +684,17 @@ func validAnchorAreaTokens(value string) bool {
 }
 
 func isAnchorAreaToken(tok string) bool {
-	return tok == "center" || tok == "span-all" ||
+	return tok == "center" || tok == anchorAreaSpanAll ||
 		isAnchorVerticalToken(tok) || isAnchorHorizontalToken(tok) || isAnchorAmbiguousToken(tok)
 }
 
 func isAnchorVerticalToken(tok string) bool {
 	switch tok {
-	case "top", "bottom", "span-top", "span-bottom",
-		"y-start", "y-end", "span-y-start", "span-y-end",
-		"self-y-start", "self-y-end", "span-self-y-start", "span-self-y-end",
-		"block-start", "block-end", "span-block-start", "span-block-end",
-		"self-block-start", "self-block-end", "span-self-block-start", "span-self-block-end":
+	case "top", "bottom", anchorAreaSpanTop, anchorAreaSpanBottom,
+		anchorAreaYStart, anchorAreaYEnd, anchorAreaSpanYStart, anchorAreaSpanYEnd,
+		"self-y-start", anchorAreaSelfYEnd, anchorAreaSpanSelfYStart, anchorAreaSpanSelfYEnd,
+		"block-start", "block-end", anchorAreaSpanBlockStart, anchorAreaSpanBlockEnd,
+		"self-block-start", anchorAreaSelfBlockEnd, anchorAreaSpanSelfBlockStart, anchorAreaSpanSelfBlockEnd:
 		return true
 	default:
 		return false
@@ -576,11 +703,11 @@ func isAnchorVerticalToken(tok string) bool {
 
 func isAnchorHorizontalToken(tok string) bool {
 	switch tok {
-	case "left", "right", "span-left", "span-right",
-		"x-start", "x-end", "span-x-start", "span-x-end",
-		"self-x-start", "self-x-end", "span-self-x-start", "span-self-x-end",
-		"inline-start", "inline-end", "span-inline-start", "span-inline-end",
-		"self-inline-start", "self-inline-end", "span-self-inline-start", "span-self-inline-end":
+	case "left", "right", anchorAreaSpanLeft, anchorAreaSpanRight,
+		"x-start", anchorAreaXEnd, anchorAreaSpanXStart, anchorAreaSpanXEnd,
+		"self-x-start", anchorAreaSelfXEnd, anchorAreaSpanSelfXStart, anchorAreaSpanSelfXEnd,
+		"inline-start", "inline-end", anchorAreaSpanInlineStart, anchorAreaSpanInlineEnd,
+		anchorAreaSelfInlineStart, anchorAreaSelfInlineEnd, anchorAreaSpanSelfInlineStart, anchorAreaSpanSelfInlineEnd:
 		return true
 	default:
 		return false
@@ -589,8 +716,8 @@ func isAnchorHorizontalToken(tok string) bool {
 
 func isAnchorAmbiguousToken(tok string) bool {
 	switch tok {
-	case "start", "end", "span-start", "span-end",
-		"self-start", "self-end", "span-self-start", "span-self-end":
+	case "start", "end", anchorAreaSpanStart, anchorAreaSpanEnd,
+		"self-start", anchorAreaSelfEnd, anchorAreaSpanSelfStart, anchorAreaSpanSelfEnd:
 		return true
 	default:
 		return false
@@ -599,7 +726,7 @@ func isAnchorAmbiguousToken(tok string) bool {
 
 func isAnchorTryTactic(tok string) bool {
 	switch strings.ToLower(tok) {
-	case "flip-block", "flip-inline", "flip-start", "flip-x", "flip-y":
+	case anchorTacticFlipBlock, anchorTacticFlipInline, anchorTacticFlipStart, anchorTacticFlipX, anchorTacticFlipY:
 		return true
 	default:
 		return false
@@ -608,7 +735,7 @@ func isAnchorTryTactic(tok string) bool {
 
 func isAnchorTrySize(tok string) bool {
 	switch strings.ToLower(strings.TrimSpace(tok)) {
-	case "most-width", "most-height", "most-block-size", "most-inline-size":
+	case anchorTrySizeMostWidth, "most-height", "most-block-size", anchorTrySizeMostInlineSize:
 		return true
 	default:
 		return false
@@ -654,21 +781,26 @@ func validAnchorFallbackEntry(entry string) bool {
 	}
 
 	fields := strings.Fields(entry)
+
 	if len(fields) < 1 || len(fields) > 4 {
 		return false
 	}
 
-	ident := false
+	return validAnchorFallbackFields(fields)
+}
+
+func validAnchorFallbackFields(fields []string) bool {
+	identSeen := false
 	tactics := 0
 
 	for _, tok := range fields {
 		switch {
 		case isAnchorDashedIdent(tok):
-			if ident {
+			if identSeen {
 				return false
 			}
 
-			ident = true
+			identSeen = true
 		case isAnchorTryTactic(tok):
 			tactics++
 		default:
@@ -676,7 +808,7 @@ func validAnchorFallbackEntry(entry string) bool {
 		}
 	}
 
-	return ident || tactics > 0
+	return identSeen || tactics > 0
 }
 
 // parseTryOrderValue validates position-try-order: normal or a try-size.
@@ -729,39 +861,42 @@ func parseAnchorVisibilityValue(value string) (string, bool) {
 // sets both; a lone try-size sets order and clears fallbacks; anything
 // else must be fallbacks-only with order reset to normal. ok=false keeps
 // the previous longhand values.
-func expandPositionTryValue(value string) (string, string, bool, bool) {
+func expandPositionTryValue(value string) (string, string, bool) {
 	trimmed := strings.TrimSpace(value)
 
 	if isCSSWideKeyword(trimmed) {
-		return "", "", true, true
+		return "", "", true
 	}
 
 	fields := strings.Fields(trimmed)
-	if len(fields) >= 2 {
+
+	if len(fields) > 1 {
 		if order, ok := parseTryOrderValue(fields[0]); ok {
 			rest := strings.TrimSpace(trimmed[len(fields[0]):])
+
 			if fallbacks, ok := parseTryFallbacksValue(rest); ok {
-				return order, fallbacks, true, true
+				return order, fallbacks, true
 			}
 
-			return "", "", false, false
+			return "", "", false
 		}
 	}
 
 	if len(fields) == 1 {
 		if order, ok := parseTryOrderValue(trimmed); ok {
 			if _, isFallbacks := parseTryFallbacksValue(trimmed); !isFallbacks {
-				return order, "", true, true
+				return order, "", true
 			}
 		}
 	}
 
 	fallbacks, ok := parseTryFallbacksValue(trimmed)
+
 	if !ok {
-		return "", "", false, false
+		return "", "", false
 	}
 
-	return "normal", fallbacks, true, true
+	return "normal", fallbacks, true
 }
 
 // anchorNameListContains reports whether the comma-joined storage list
@@ -770,6 +905,7 @@ func expandPositionTryValue(value string) (string, string, bool, bool) {
 func anchorNameListContains(list, name string) bool {
 	for start := 0; start < len(list); {
 		end := strings.IndexByte(list[start:], ',')
+
 		var segment string
 
 		if end < 0 {
@@ -847,40 +983,42 @@ func (e *engine) resolveAnchorPositions(root *box) {
 		return
 	}
 
-	var hidden []*box
+	hidden := e.resolveAnchorWalk(root, root, nil, nil)
+	e.dropHiddenAnchorChrome(hidden)
+}
 
-	var walk func(b, cb *box)
-
-	walk = func(b, cb *box) {
-		if b == nil {
-			return
-		}
-
-		if e.placeAnchorTarget(b, root, cb) {
-			hidden = append(hidden, b)
-		}
-
-		next := cb
-		if b.style != nil && isPositionedValue(b.style.Position) {
-			next = b
-		}
-
-		for _, child := range b.children {
-			walk(child, next)
-		}
+func (e *engine) resolveAnchorWalk(currentBox, root, containingBlock *box, hidden []*box) []*box {
+	if currentBox == nil {
+		return hidden
 	}
 
-	walk(root, nil)
+	if e.placeAnchorTarget(currentBox, root, containingBlock) {
+		hidden = append(hidden, currentBox)
+	}
 
+	nextContainingBlock := containingBlock
+
+	if currentBox.style != nil && isPositionedValue(currentBox.style.Position) {
+		nextContainingBlock = currentBox
+	}
+
+	for _, child := range currentBox.children {
+		hidden = e.resolveAnchorWalk(child, root, nextContainingBlock, hidden)
+	}
+
+	return hidden
+}
+
+func (e *engine) dropHiddenAnchorChrome(hidden []*box) {
 	if len(hidden) == 0 {
 		return
 	}
 
 	skip := make(map[*box]struct{})
 
-	for _, b := range hidden {
-		for s := range markBoxSubtree(b) {
-			skip[s] = struct{}{}
+	for _, hiddenBox := range hidden {
+		for markedBox := range markBoxSubtree(hiddenBox) {
+			skip[markedBox] = struct{}{}
 		}
 	}
 
@@ -898,52 +1036,33 @@ func (e *engine) resolveAnchorPositions(root *box) {
 // placeAnchorTarget moves one absolute or fixed target against its
 // anchor. It reports true when the target was hidden (its ops were
 // no-opped and its deferred chrome is dropped by the caller).
-func (e *engine) placeAnchorTarget(target, root, cb *box) bool {
-	if e == nil || target == nil || target.style == nil || target.node == nil {
-		return false
-	}
+func (e *engine) placeAnchorTarget(target, root, containingBlock *box) bool {
+	sty, eligible := anchorTargetStyle(e, target)
 
-	sty := target.style
-	if sty.Position != positionAbsolute && sty.Position != positionFixed {
+	if !eligible {
 		return false
 	}
 
 	visibility := sty.PositionVisibility
 	area := strings.TrimSpace(sty.PositionArea)
 
-	if (area == "" || strings.EqualFold(area, "none")) && !anchorVisibilityRequiresAnchor(visibility) {
+	if anchorAreaIsNone(area) && !anchorVisibilityRequiresAnchor(visibility) {
 		return false
 	}
 
-	explicit := ""
-
-	if name := strings.TrimSpace(sty.PositionAnchor); isAnchorDashedIdent(name) {
-		explicit = name
-	}
-
+	explicit := anchorExplicitName(sty)
 	anchor := e.findAnchorForTarget(root, target, explicit)
+
 	if anchor == nil {
-		if explicit != "" && anchorVisibilityRequiresAnchor(visibility) {
-			hideAnchorTarget(e, target)
+		return hideAnchorTargetForMissing(e, target, explicit, visibility)
+	}
 
-			return true
-		}
-
+	if anchorAreaIsNone(area) {
 		return false
 	}
 
-	if area == "" || strings.EqualFold(area, "none") {
-		return false
-	}
+	win, hidden := e.anchorWinningCandidate(sty, anchor, target, containingBlock, root)
 
-	cbX, cbY, cbW, cbH := anchorContainingRect(sty, cb, root, e.opts.Width, e.opts.Height)
-
-	cands := collectAnchorCandidates(sty, anchor, target, cbX, cbY, cbW, cbH, e.opts.Sheets)
-	if len(cands) == 0 {
-		return false
-	}
-
-	win, hidden := pickAnchorCandidate(cands, sty, target)
 	if hidden {
 		hideAnchorTarget(e, target)
 
@@ -958,33 +1077,93 @@ func (e *engine) placeAnchorTarget(target, root, cb *box) bool {
 	// when forced breaks, named pages and avoid snapping have settled
 	// into final op positions (anchor_visible_pages.go). Placement
 	// below is unchanged; the deferred pass only no-ops ops.
-	if sty.Position == positionAbsolute && anchorVisibilityHas(visibility, "anchor-visible") {
-		e.recordAnchorVisibleCandidate(target, anchor)
-	}
+	e.recordAnchorVisibleIfNeeded(sty, target, anchor, visibility)
 
-	dx := win.x - target.x
-	dy := win.y - target.y
-	if dx == 0 && dy == 0 {
+	deltaX := win.x - target.x
+	deltaY := win.y - target.y
+
+	if deltaX == 0 && deltaY == 0 {
 		return false
 	}
 
 	target.x = win.x
 	target.y = win.y
-	e.shiftBoxOps(target, dx, dy)
+	e.shiftBoxOps(target, deltaX, deltaY)
 
 	return false
 }
 
+func anchorTargetStyle(engine *engine, target *box) (*ResolvedStyle, bool) {
+	if engine == nil || target == nil || target.style == nil || target.node == nil {
+		return nil, false
+	}
+
+	if target.style.Position != positionAbsolute && target.style.Position != positionFixed {
+		return nil, false
+	}
+
+	return target.style, true
+}
+
+func anchorAreaIsNone(area string) bool {
+	return area == "" || strings.EqualFold(area, "none")
+}
+
+func anchorExplicitName(sty *ResolvedStyle) string {
+	name := strings.TrimSpace(sty.PositionAnchor)
+
+	if isAnchorDashedIdent(name) {
+		return name
+	}
+
+	return ""
+}
+
+func hideAnchorTargetForMissing(engine *engine, target *box, explicit, visibility string) bool {
+	if explicit != "" && anchorVisibilityRequiresAnchor(visibility) {
+		hideAnchorTarget(engine, target)
+
+		return true
+	}
+
+	return false
+}
+
+func (e *engine) anchorWinningCandidate(
+	sty *ResolvedStyle, anchor, target, containingBlock, root *box,
+) (*anchorCandidate, bool) {
+	cbX, cbY, cbW, cbH := anchorContainingRect(sty, containingBlock, root, e.opts.Width, e.opts.Height)
+	cands := collectAnchorCandidates(sty, anchor, target, cbX, cbY, cbW, cbH, e.opts.Sheets)
+
+	if len(cands) == 0 {
+		return nil, false
+	}
+
+	win, hidden := pickAnchorCandidate(cands, sty, target)
+
+	if hidden {
+		return nil, true
+	}
+
+	return win, false
+}
+
+func (e *engine) recordAnchorVisibleIfNeeded(sty *ResolvedStyle, target, anchor *box, visibility string) {
+	if sty.Position == positionAbsolute && anchorVisibilityHas(visibility, "anchor-visible") {
+		e.recordAnchorVisibleCandidate(target, anchor)
+	}
+}
+
 // hideAnchorTarget no-ops every op the target subtree emitted. Deferred
 // chrome entries for the subtree are dropped by resolveAnchorPositions.
-func hideAnchorTarget(e *engine, target *box) {
-	if e == nil || target == nil {
+func hideAnchorTarget(engine *engine, target *box) {
+	if engine == nil || target == nil {
 		return
 	}
 
 	if target.opEnd >= target.opStart {
-		for k := target.opStart; k <= target.opEnd && k < len(e.ops); k++ {
-			e.ops[k].Kind = opKindNoop
+		for idx := target.opStart; idx <= target.opEnd && idx < len(engine.ops); idx++ {
+			engine.ops[idx].Kind = opKindNoop
 		}
 	}
 }
@@ -993,13 +1172,15 @@ func hideAnchorTarget(e *engine, target *box) {
 // clamped into and regions are measured against. Fixed boxes use the
 // viewport; absolute boxes use the nearest positioned ancestor box the
 // walk carried down, falling back to the viewport rect.
-func anchorContainingRect(sty *ResolvedStyle, cb, root *box, viewW, viewH float64) (float64, float64, float64, float64) {
+func anchorContainingRect(
+	sty *ResolvedStyle, containingBlock, root *box, viewW, viewH float64,
+) (float64, float64, float64, float64) {
 	if sty != nil && sty.Position == positionFixed {
 		return 0, 0, viewW, anchorViewportHeight(viewH, root)
 	}
 
-	if cb != nil {
-		return cb.x, cb.y, cb.w, cb.height
+	if containingBlock != nil {
+		return containingBlock.x, containingBlock.y, containingBlock.w, containingBlock.height
 	}
 
 	return 0, 0, viewW, anchorViewportHeight(viewH, root)
@@ -1024,62 +1205,96 @@ func anchorViewportHeight(viewH float64, root *box) float64 {
 // in-scope anchor box exists. The target itself is never a candidate, so
 // self-anchoring cycles terminate as no anchor.
 func (e *engine) findAnchorForTarget(root, target *box, explicit string) *box {
-	var nearest *box
-
-	nearestDist := -1
-	var last *box
-
-	autoBox := (*box)(nil)
-	autoCount := 0
-
-	var walk func(b *box)
-
-	walk = func(b *box) {
-		if b == nil {
-			return
-		}
-
-		if b != target && b.node != nil && b.node != target.node {
-			if sty := e.stylePtr(b.node); sty != nil && sty.AnchorName != "" {
-				if explicit != "" {
-					if anchorNameListContains(sty.AnchorName, explicit) &&
-						e.anchorInScope(b.node, target.node, explicit) {
-						last = b
-
-						if dist := anchorAncestorDistance(target.node, b.node); dist >= 0 &&
-							(nearestDist < 0 || dist < nearestDist) {
-							nearest, nearestDist = b, dist
-						}
-					}
-				} else {
-					if e.anchorInScopeAnyName(b.node, target.node, sty.AnchorName) {
-						autoCount++
-						autoBox = b
-					}
-				}
-			}
-		}
-
-		for _, child := range b.children {
-			walk(child)
-		}
+	search := anchorSearchState{
+		engine:      e,
+		target:      target,
+		explicit:    explicit,
+		nearest:     nil,
+		nearestDist: -1,
+		last:        nil,
+		autoBox:     nil,
+		autoCount:   0,
 	}
 
-	walk(root)
+	search.walk(root)
 
 	if explicit != "" {
-		if nearest != nil {
-			return nearest
+		if search.nearest != nil {
+			return search.nearest
 		}
 
-		return last
+		return search.last
 	}
 
-	if autoCount == 1 {
-		return autoBox
+	if search.autoCount == 1 {
+		return search.autoBox
 	}
 
 	return nil
+}
+
+type anchorSearchState struct {
+	engine      *engine
+	target      *box
+	explicit    string
+	nearest     *box
+	nearestDist int
+	last        *box
+	autoBox     *box
+	autoCount   int
+}
+
+func (search *anchorSearchState) walk(currentBox *box) {
+	if currentBox == nil {
+		return
+	}
+
+	search.consider(currentBox)
+
+	for _, child := range currentBox.children {
+		search.walk(child)
+	}
+}
+
+func (search *anchorSearchState) consider(currentBox *box) {
+	if currentBox == search.target || currentBox.node == nil ||
+		currentBox.node == search.target.node {
+		return
+	}
+
+	sty := search.engine.stylePtr(currentBox.node)
+
+	if sty == nil || sty.AnchorName == "" {
+		return
+	}
+
+	if search.explicit != "" {
+		search.considerExplicit(currentBox, sty)
+
+		return
+	}
+
+	if search.engine.anchorInScopeAnyName(currentBox.node, search.target.node, sty.AnchorName) {
+		search.autoCount++
+		search.autoBox = currentBox
+	}
+}
+
+func (search *anchorSearchState) considerExplicit(currentBox *box, sty *ResolvedStyle) {
+	if !anchorNameListContains(sty.AnchorName, search.explicit) {
+		return
+	}
+
+	if !search.engine.anchorInScope(currentBox.node, search.target.node, search.explicit) {
+		return
+	}
+
+	search.last = currentBox
+
+	if dist := anchorAncestorDistance(search.target.node, currentBox.node); dist >= 0 &&
+		(search.nearestDist < 0 || dist < search.nearestDist) {
+		search.nearest, search.nearestDist = currentBox, dist
+	}
 }
 
 // anchorInScopeAnyName reports whether any name carried by an anchor box
@@ -1087,6 +1302,7 @@ func (e *engine) findAnchorForTarget(root, target *box, explicit string) *box {
 func (e *engine) anchorInScopeAnyName(anchorNode, target *html.Node, names string) bool {
 	for start := 0; start < len(names); {
 		end := strings.IndexByte(names[start:], ',')
+
 		var segment string
 
 		if end < 0 {
@@ -1165,60 +1381,84 @@ func collectAnchorCandidates(
 ) []anchorCandidate {
 	cands := make([]anchorCandidate, 0, 1+anchorMaxFallbacks)
 
-	add := func(area string, isBase, flipV, flipH bool) {
-		if anchor == nil || target == nil {
-			return
-		}
-
-		norm := normalizeCSSValue(area)
-		if norm == "" || norm == "none" {
-			return
-		}
-
-		leftAuto, rightAuto := sty.LeftAuto, sty.RightAuto
-		topAuto, bottomAuto := sty.TopAuto, sty.BottomAuto
-
-		if flipV {
-			topAuto, bottomAuto = bottomAuto, topAuto
-		}
-
-		if flipH {
-			leftAuto, rightAuto = rightAuto, leftAuto
-		}
-
-		x, y, ok := anchorAreaGeometry(norm, anchor, target.w, target.height, target.x, target.y, leftAuto, rightAuto, topAuto, bottomAuto)
-		if !ok {
-			return
-		}
-
-		x = clampAnchorRectStart(x, target.w, cbX, cbW)
-		y = clampAnchorRectStart(y, target.height, cbY, cbH)
-
-		rx0, ry0, rx1, ry1 := anchorRegionRect(norm, anchor, cbX, cbY, cbW, cbH)
-
-		cands = append(cands, anchorCandidate{
-			area: norm, isBase: isBase, x: x, y: y,
-			rx0: rx0, ry0: ry0, rx1: rx1, ry1: ry1,
-		})
+	if baseCandidate, ok := buildAnchorCandidate(
+		sty.PositionArea, true, false, false, sty, anchor, target, cbX, cbY, cbW, cbH,
+	); ok {
+		cands = append(cands, baseCandidate)
 	}
 
-	add(sty.PositionArea, true, false, false)
-
 	entries := strings.Split(sty.PositionTryFallbacks, ",")
+
 	for idx, entry := range entries {
 		if idx >= anchorMaxFallbacks {
 			break
 		}
 
-		area, flipV, flipH, ok := resolveAnchorFallbackEntry(strings.TrimSpace(entry), sty.PositionArea, sheets)
+		area, flipV, flipH, ok := resolveAnchorFallbackEntry(
+			strings.TrimSpace(entry), sty.PositionArea, sheets,
+		)
+
 		if !ok {
 			continue
 		}
 
-		add(area, false, flipV, flipH)
+		if candidate, built := buildAnchorCandidate(
+			area, false, flipV, flipH, sty, anchor, target, cbX, cbY, cbW, cbH,
+		); built {
+			cands = append(cands, candidate)
+		}
 	}
 
 	return orderAnchorCandidates(cands, sty.PositionTryOrder)
+}
+
+func buildAnchorCandidate(
+	area string, isBase, flipV, flipH bool, sty *ResolvedStyle, anchor, target *box,
+	cbX, cbY, cbW, cbH float64,
+) (anchorCandidate, bool) {
+	emptyCandidate := anchorCandidate{
+		area: "", isBase: false, x: 0, y: 0, rx0: 0, ry0: 0, rx1: 0, ry1: 0,
+	}
+
+	if anchor == nil || target == nil {
+		return emptyCandidate, false
+	}
+
+	norm := normalizeCSSValue(area)
+
+	if norm == "" || norm == "none" {
+		return emptyCandidate, false
+	}
+
+	leftAuto, rightAuto := sty.LeftAuto, sty.RightAuto
+	topAuto, bottomAuto := sty.TopAuto, sty.BottomAuto
+
+	if flipV {
+		topAuto, bottomAuto = bottomAuto, topAuto
+	}
+
+	if flipH {
+		leftAuto, rightAuto = rightAuto, leftAuto
+	}
+
+	candX, candY, ok := anchorAreaGeometry(
+		norm, anchor, target.w, target.height, target.x, target.y,
+		leftAuto, rightAuto, topAuto, bottomAuto,
+	)
+
+	if !ok {
+		return emptyCandidate, false
+	}
+
+	candX = clampAnchorRectStart(candX, target.w, cbX, cbW)
+	candY = clampAnchorRectStart(candY, target.height, cbY, cbH)
+
+	rx0, ry0, rx1, ry1 := anchorRegionRect(norm, anchor, cbX, cbY, cbW, cbH)
+
+	return anchorCandidate{
+		area: norm, isBase: isBase, x: candX, y: candY,
+		rx0: rx0, ry0: ry0, rx1: rx1, ry1: ry1,
+	}, true
 }
 
 // resolveAnchorFallbackEntry resolves one stored fallback entry to an
@@ -1228,6 +1468,7 @@ func collectAnchorCandidates(
 // the caller skips the entry) and tactics then flip that resolved area.
 func resolveAnchorFallbackEntry(entry, base string, sheets []*css.Stylesheet) (string, bool, bool, bool) {
 	fields := strings.Fields(strings.ToLower(strings.TrimSpace(entry)))
+
 	if len(fields) == 0 || len(fields) > 4 {
 		return "", false, false, false
 	}
@@ -1236,30 +1477,18 @@ func resolveAnchorFallbackEntry(entry, base string, sheets []*css.Stylesheet) (s
 		return normalizeCSSValue(entry), false, false, true
 	}
 
-	ident := ""
+	ident, tactics, ok := anchorFallbackEntryParts(fields)
 
-	tactics := make([]string, 0, len(fields))
-
-	for _, tok := range fields {
-		switch {
-		case isAnchorDashedIdent(tok):
-			if ident != "" {
-				return "", false, false, false
-			}
-
-			ident = tok
-		case isAnchorTryTactic(tok):
-			tactics = append(tactics, tok)
-		default:
-			return "", false, false, false
-		}
+	if !ok {
+		return "", false, false, false
 	}
 
 	area := base
 
 	if ident != "" {
-		resolved, ok := resolvePositionTryIdentArea(ident, sheets)
-		if !ok {
+		resolved, resolvedOK := resolvePositionTryIdentArea(ident, sheets)
+
+		if !resolvedOK {
 			return "", false, false, false
 		}
 
@@ -1268,21 +1497,7 @@ func resolveAnchorFallbackEntry(entry, base string, sheets []*css.Stylesheet) (s
 		return "", false, false, false
 	}
 
-	flipV, flipH := false, false
-
-	for _, tactic := range tactics {
-		area = flipAnchorArea(area, tactic)
-
-		switch tactic {
-		case "flip-block", "flip-y":
-			flipV = !flipV
-		case "flip-inline", "flip-x":
-			flipH = !flipH
-		case "flip-start":
-			flipV = !flipV
-			flipH = !flipH
-		}
-	}
+	area, flipV, flipH := applyAnchorTactics(area, tactics)
 
 	if !validAnchorAreaTokens(area) {
 		return "", false, false, false
@@ -1291,18 +1506,61 @@ func resolveAnchorFallbackEntry(entry, base string, sheets []*css.Stylesheet) (s
 	return area, flipV, flipH, true
 }
 
+func anchorFallbackEntryParts(fields []string) (string, []string, bool) {
+	ident := ""
+	tactics := make([]string, 0, len(fields))
+
+	for _, tok := range fields {
+		switch {
+		case isAnchorDashedIdent(tok):
+			if ident != "" {
+				return "", nil, false
+			}
+
+			ident = tok
+		case isAnchorTryTactic(tok):
+			tactics = append(tactics, tok)
+		default:
+			return "", nil, false
+		}
+	}
+
+	return ident, tactics, true
+}
+
+func applyAnchorTactics(area string, tactics []string) (string, bool, bool) {
+	flipV, flipH := false, false
+
+	for _, tactic := range tactics {
+		area = flipAnchorArea(area, tactic)
+
+		switch tactic {
+		case anchorTacticFlipBlock, anchorTacticFlipY:
+			flipV = !flipV
+		case anchorTacticFlipInline, anchorTacticFlipX:
+			flipH = !flipH
+		case anchorTacticFlipStart:
+			flipV = !flipV
+			flipH = !flipH
+		}
+	}
+
+	return area, flipV, flipH
+}
+
 // orderAnchorCandidates stably sorts candidates by the try-size axis,
 // largest region first. normal (and unknown values) keep document order.
 func orderAnchorCandidates(cands []anchorCandidate, order string) []anchorCandidate {
 	key := strings.ToLower(strings.TrimSpace(order))
-	if key != "most-width" && key != "most-inline-size" && key != "most-height" && key != "most-block-size" {
+	if key != anchorTrySizeMostWidth && key != anchorTrySizeMostInlineSize &&
+		key != "most-height" && key != "most-block-size" {
 		return cands
 	}
 
 	sorted := append([]anchorCandidate(nil), cands...)
 
 	trySize := func(c anchorCandidate) float64 {
-		if key == "most-width" || key == "most-inline-size" {
+		if key == anchorTrySizeMostWidth || key == anchorTrySizeMostInlineSize {
 			return c.rx1 - c.rx0
 		}
 
@@ -1312,14 +1570,14 @@ func orderAnchorCandidates(cands []anchorCandidate, order string) []anchorCandid
 	for i := 1; i < len(sorted); i++ {
 		cur := sorted[i]
 		curKey := trySize(cur)
-		j := i - 1
+		insertIndex := i - 1
 
-		for j >= 0 && trySize(sorted[j]) < curKey {
-			sorted[j+1] = sorted[j]
-			j--
+		for insertIndex >= 0 && trySize(sorted[insertIndex]) < curKey {
+			sorted[insertIndex+1] = sorted[insertIndex]
+			insertIndex--
 		}
 
-		sorted[j+1] = cur
+		sorted[insertIndex+1] = cur
 	}
 
 	return sorted
@@ -1336,9 +1594,14 @@ func pickAnchorCandidate(
 		return nil, false
 	}
 
-	for i := range cands {
-		if anchorRectInside(cands[i].x, cands[i].y, target.w, target.height, cands[i].rx0, cands[i].ry0, cands[i].rx1, cands[i].ry1) {
-			out := cands[i]
+	for candidateIndex := range cands {
+		inside := anchorRectInside(
+			cands[candidateIndex].x, cands[candidateIndex].y, target.w, target.height,
+			cands[candidateIndex].rx0, cands[candidateIndex].ry0, cands[candidateIndex].rx1, cands[candidateIndex].ry1,
+		)
+
+		if inside {
+			out := cands[candidateIndex]
 
 			return &out, false
 		}
@@ -1348,9 +1611,9 @@ func pickAnchorCandidate(
 		return nil, true
 	}
 
-	for i := range cands {
-		if cands[i].isBase {
-			out := cands[i]
+	for candidateIndex := range cands {
+		if cands[candidateIndex].isBase {
+			out := cands[candidateIndex]
 
 			return &out, false
 		}
@@ -1405,13 +1668,13 @@ func anchorVerticalRegion(vert string, anchorY, anchorH, cbY0, cbY1 float64) (fl
 	switch vert {
 	case "center":
 		return anchorY, anchorY + anchorH
-	case "span-all":
+	case anchorAreaSpanAll:
 		return min(cbY0, anchorY), max(cbY1, anchorY+anchorH)
-	case "span-top", "span-y-start", "span-self-y-start", "span-block-start",
-		"span-self-block-start", "span-start", "span-self-start":
+	case anchorAreaSpanTop, anchorAreaSpanYStart, anchorAreaSpanSelfYStart, anchorAreaSpanBlockStart,
+		anchorAreaSpanSelfBlockStart, anchorAreaSpanStart, anchorAreaSpanSelfStart:
 		return min(cbY0, anchorY), anchorY + anchorH
-	case "span-bottom", "span-y-end", "span-self-y-end", "span-block-end",
-		"span-self-block-end", "span-end", "span-self-end":
+	case anchorAreaSpanBottom, anchorAreaSpanYEnd, anchorAreaSpanSelfYEnd, anchorAreaSpanBlockEnd,
+		anchorAreaSpanSelfBlockEnd, anchorAreaSpanEnd, anchorAreaSpanSelfEnd:
 		return anchorY, max(cbY1, anchorY+anchorH)
 	case "":
 		return cbY0, cbY1
@@ -1432,13 +1695,13 @@ func anchorHorizontalRegion(horiz string, anchorX, anchorW, cbX0, cbX1 float64) 
 	switch horiz {
 	case "center":
 		return anchorX, anchorX + anchorW
-	case "span-all":
+	case anchorAreaSpanAll:
 		return min(cbX0, anchorX), max(cbX1, anchorX+anchorW)
-	case "span-left", "span-x-start", "span-self-x-start", "span-inline-start",
-		"span-self-inline-start", "span-start", "span-self-start":
+	case anchorAreaSpanLeft, anchorAreaSpanXStart, anchorAreaSpanSelfXStart, anchorAreaSpanInlineStart,
+		anchorAreaSpanSelfInlineStart, anchorAreaSpanStart, anchorAreaSpanSelfStart:
 		return min(cbX0, anchorX), anchorX + anchorW
-	case "span-right", "span-x-end", "span-self-x-end", "span-inline-end",
-		"span-self-inline-end", "span-end", "span-self-end":
+	case anchorAreaSpanRight, anchorAreaSpanXEnd, anchorAreaSpanSelfXEnd, anchorAreaSpanInlineEnd,
+		anchorAreaSpanSelfInlineEnd, anchorAreaSpanEnd, anchorAreaSpanSelfEnd:
 		return anchorX, max(cbX1, anchorX+anchorW)
 	case "":
 		return cbX0, cbX1
@@ -1463,116 +1726,184 @@ func anchorAreaGeometry(
 	fallbackX, fallbackY float64, leftAuto, rightAuto, topAuto, bottomAuto bool,
 ) (float64, float64, bool) {
 	vert, horiz, kind, ok := splitAnchorArea(area)
+
 	if !ok {
 		return 0, 0, false
 	}
 
-	var x, y float64
+	params := anchorGeometryParams{
+		vert: vert, horiz: horiz, kind: kind, anchor: anchor,
+		targetW: targetW, targetH: targetH, fallbackX: fallbackX, fallbackY: fallbackY,
+		leftAuto: leftAuto, rightAuto: rightAuto, topAuto: topAuto, bottomAuto: bottomAuto,
+	}
 
-	switch kind {
+	return params.point()
+}
+
+type anchorGeometryParams struct {
+	vert       string
+	horiz      string
+	kind       string
+	anchor     *box
+	targetW    float64
+	targetH    float64
+	fallbackX  float64
+	fallbackY  float64
+	leftAuto   bool
+	rightAuto  bool
+	topAuto    bool
+	bottomAuto bool
+}
+
+func (params anchorGeometryParams) point() (float64, float64, bool) {
+	switch params.kind {
 	case "vertical":
-		if leftAuto && rightAuto {
-			x = anchorHorizontalAreaX("span-all", anchor.x, anchor.w, targetW)
-		} else {
-			x = fallbackX
-		}
+		pointX, pointY := params.verticalPoint()
 
-		switch {
-		case anchorTrackSide(vert) > 0:
-			y = anchorVerticalAreaY(vert, anchor.y, anchor.height, targetH)
-		case topAuto:
-			y = anchorVerticalAreaY(vert, anchor.y, anchor.height, targetH)
-		default:
-			y = fallbackY
-		}
+		return pointX, pointY, true
 	case "horizontal":
-		if topAuto && bottomAuto {
-			y = anchorVerticalAreaY("span-all", anchor.y, anchor.height, targetH)
-		} else {
-			y = fallbackY
-		}
+		pointX, pointY := params.horizontalPoint()
 
-		switch {
-		case anchorTrackSide(horiz) > 0:
-			x = anchorHorizontalAreaX(horiz, anchor.x, anchor.w, targetW)
-		case leftAuto:
-			x = anchorHorizontalAreaX(horiz, anchor.x, anchor.w, targetW)
-		default:
-			x = fallbackX
-		}
+		return pointX, pointY, true
 	case "center":
-		x = anchor.x + (anchor.w-targetW)/2
-		y = anchor.y + (anchor.height-targetH)/2
-	case "span-all":
-		if leftAuto && rightAuto {
-			x = anchorHorizontalAreaX("span-all", anchor.x, anchor.w, targetW)
-		} else {
-			x = fallbackX
-		}
+		pointX, pointY := params.centerPoint()
 
-		if topAuto && bottomAuto {
-			y = anchorVerticalAreaY("span-all", anchor.y, anchor.height, targetH)
-		} else {
-			y = fallbackY
-		}
+		return pointX, pointY, true
+	case anchorAreaSpanAll:
+		pointX, pointY := params.spanAllPoint()
+
+		return pointX, pointY, true
 	case "double":
-		switch anchorTrackSide(vert) {
-		case 1:
-			y = anchorVerticalAreaY(vert, anchor.y, anchor.height, targetH)
-		case -1:
-			if topAuto {
-				y = anchorVerticalAreaY(vert, anchor.y, anchor.height, targetH)
-			} else {
-				y = fallbackY
-			}
-		default:
-			if vert == "span-all" && (!topAuto || !bottomAuto) {
-				y = fallbackY
-			} else {
-				y = anchorVerticalAreaY(vert, anchor.y, anchor.height, targetH)
-			}
-		}
+		pointX, pointY := params.doublePoint()
 
-		switch anchorTrackSide(horiz) {
-		case 1:
-			x = anchorHorizontalAreaX(horiz, anchor.x, anchor.w, targetW)
-		case -1:
-			if leftAuto {
-				x = anchorHorizontalAreaX(horiz, anchor.x, anchor.w, targetW)
-			} else {
-				x = fallbackX
-			}
-		default:
-			if horiz == "span-all" && (!leftAuto || !rightAuto) {
-				x = fallbackX
-			} else {
-				x = anchorHorizontalAreaX(horiz, anchor.x, anchor.w, targetW)
-			}
-		}
+		return pointX, pointY, true
 	default:
 		return 0, 0, false
 	}
+}
 
-	return x, y, true
+func (params anchorGeometryParams) verticalPoint() (float64, float64) {
+	pointX := params.fallbackX
+
+	if params.leftAuto && params.rightAuto {
+		pointX = anchorHorizontalAreaX(anchorAreaSpanAll, params.anchor.x, params.anchor.w, params.targetW)
+	}
+
+	return pointX, params.verticalTrackY()
+}
+
+func (params anchorGeometryParams) verticalTrackY() float64 {
+	switch {
+	case anchorTrackSide(params.vert) > 0:
+		return anchorVerticalAreaY(params.vert, params.anchor.y, params.anchor.height, params.targetH)
+	case params.topAuto:
+		return anchorVerticalAreaY(params.vert, params.anchor.y, params.anchor.height, params.targetH)
+	default:
+		return params.fallbackY
+	}
+}
+
+func (params anchorGeometryParams) horizontalPoint() (float64, float64) {
+	pointY := params.fallbackY
+
+	if params.topAuto && params.bottomAuto {
+		pointY = anchorVerticalAreaY(anchorAreaSpanAll, params.anchor.y, params.anchor.height, params.targetH)
+	}
+
+	return params.horizontalTrackX(), pointY
+}
+
+func (params anchorGeometryParams) horizontalTrackX() float64 {
+	switch {
+	case anchorTrackSide(params.horiz) > 0:
+		return anchorHorizontalAreaX(params.horiz, params.anchor.x, params.anchor.w, params.targetW)
+	case params.leftAuto:
+		return anchorHorizontalAreaX(params.horiz, params.anchor.x, params.anchor.w, params.targetW)
+	default:
+		return params.fallbackX
+	}
+}
+
+func (params anchorGeometryParams) centerPoint() (float64, float64) {
+	return params.anchor.x + (params.anchor.w-params.targetW)/inlineHalfDivisor,
+		params.anchor.y + (params.anchor.height-params.targetH)/inlineHalfDivisor
+}
+
+func (params anchorGeometryParams) spanAllPoint() (float64, float64) {
+	pointX := params.fallbackX
+
+	if params.leftAuto && params.rightAuto {
+		pointX = anchorHorizontalAreaX(anchorAreaSpanAll, params.anchor.x, params.anchor.w, params.targetW)
+	}
+
+	pointY := params.fallbackY
+
+	if params.topAuto && params.bottomAuto {
+		pointY = anchorVerticalAreaY(anchorAreaSpanAll, params.anchor.y, params.anchor.height, params.targetH)
+	}
+
+	return pointX, pointY
+}
+
+func (params anchorGeometryParams) doublePoint() (float64, float64) {
+	return params.doubleHorizontalX(), params.doubleVerticalY()
+}
+
+func (params anchorGeometryParams) doubleVerticalY() float64 {
+	switch anchorTrackSide(params.vert) {
+	case 1:
+		return anchorVerticalAreaY(params.vert, params.anchor.y, params.anchor.height, params.targetH)
+	case -1:
+		if params.topAuto {
+			return anchorVerticalAreaY(params.vert, params.anchor.y, params.anchor.height, params.targetH)
+		}
+
+		return params.fallbackY
+	default:
+		if params.vert == anchorAreaSpanAll && (!params.topAuto || !params.bottomAuto) {
+			return params.fallbackY
+		}
+
+		return anchorVerticalAreaY(params.vert, params.anchor.y, params.anchor.height, params.targetH)
+	}
+}
+
+func (params anchorGeometryParams) doubleHorizontalX() float64 {
+	switch anchorTrackSide(params.horiz) {
+	case 1:
+		return anchorHorizontalAreaX(params.horiz, params.anchor.x, params.anchor.w, params.targetW)
+	case -1:
+		if params.leftAuto {
+			return anchorHorizontalAreaX(params.horiz, params.anchor.x, params.anchor.w, params.targetW)
+		}
+
+		return params.fallbackX
+	default:
+		if params.horiz == anchorAreaSpanAll && (!params.leftAuto || !params.rightAuto) {
+			return params.fallbackX
+		}
+
+		return anchorHorizontalAreaX(params.horiz, params.anchor.x, params.anchor.w, params.targetW)
+	}
 }
 
 // anchorTrackSide classifies one area track: -1 sits before the anchor,
 // +1 sits after it, 0 aligns with it.
 func anchorTrackSide(tok string) int {
 	switch tok {
-	case "top", "y-start", "self-y-start", "block-start", "self-block-start",
-		"start", "self-start", "span-top", "span-y-start", "span-self-y-start",
-		"span-block-start", "span-self-block-start", "span-start", "span-self-start",
-		"left", "x-start", "self-x-start", "inline-start", "self-inline-start",
-		"span-left", "span-x-start", "span-self-x-start", "span-inline-start",
-		"span-self-inline-start":
+	case "top", anchorAreaYStart, "self-y-start", "block-start", "self-block-start",
+		"start", "self-start", anchorAreaSpanTop, anchorAreaSpanYStart, anchorAreaSpanSelfYStart,
+		anchorAreaSpanBlockStart, anchorAreaSpanSelfBlockStart, anchorAreaSpanStart, anchorAreaSpanSelfStart,
+		"left", "x-start", "self-x-start", "inline-start", anchorAreaSelfInlineStart,
+		anchorAreaSpanLeft, anchorAreaSpanXStart, anchorAreaSpanSelfXStart, anchorAreaSpanInlineStart,
+		anchorAreaSpanSelfInlineStart:
 		return -1
-	case "bottom", "y-end", "self-y-end", "block-end", "self-block-end",
-		"end", "self-end", "span-bottom", "span-y-end", "span-self-y-end",
-		"span-block-end", "span-self-block-end", "span-end", "span-self-end",
-		"right", "x-end", "self-x-end", "inline-end", "self-inline-end",
-		"span-right", "span-x-end", "span-self-x-end", "span-inline-end",
-		"span-self-inline-end":
+	case "bottom", anchorAreaYEnd, anchorAreaSelfYEnd, "block-end", anchorAreaSelfBlockEnd,
+		"end", anchorAreaSelfEnd, anchorAreaSpanBottom, anchorAreaSpanYEnd, anchorAreaSpanSelfYEnd,
+		anchorAreaSpanBlockEnd, anchorAreaSpanSelfBlockEnd, anchorAreaSpanEnd, anchorAreaSpanSelfEnd,
+		"right", anchorAreaXEnd, anchorAreaSelfXEnd, "inline-end", anchorAreaSelfInlineEnd,
+		anchorAreaSpanRight, anchorAreaSpanXEnd, anchorAreaSpanSelfXEnd, anchorAreaSpanInlineEnd,
+		anchorAreaSpanSelfInlineEnd:
 		return 1
 	default:
 		return 0
@@ -1586,59 +1917,60 @@ func splitAnchorArea(area string) (string, string, string, bool) {
 
 	switch len(tokens) {
 	case 1:
-		tok := tokens[0]
-		switch {
-		case isAnchorVerticalToken(tok):
-			return tok, "span-all", "vertical", true
-		case isAnchorHorizontalToken(tok):
-			return "span-all", tok, "horizontal", true
-		case tok == "center":
-			return tok, tok, "center", true
-		case tok == "span-all":
-			return tok, tok, "span-all", true
-		case isAnchorAmbiguousToken(tok):
-			return tok, tok, "double", true
-		default:
-			return "", "", "", false
-		}
-	case 2:
-		first, second := tokens[0], tokens[1]
-		firstVert, firstHoriz := isAnchorVerticalToken(first), isAnchorHorizontalToken(first)
-		secondVert, secondHoriz := isAnchorVerticalToken(second), isAnchorHorizontalToken(second)
-
-		switch {
-		case firstVert && secondHoriz:
-			return first, second, "double", true
-		case firstHoriz && secondVert:
-			return second, first, "double", true
-		case firstVert && !secondVert && !secondHoriz:
-			return first, second, "double", true
-		case !firstVert && !firstHoriz && secondHoriz:
-			return first, second, "double", true
-		case firstHoriz && !secondVert && !secondHoriz:
-			return second, first, "double", true
-		case !firstVert && !firstHoriz && secondVert:
-			return second, first, "double", true
-		case !firstVert && !firstHoriz && !secondVert && !secondHoriz:
-			return first, second, "double", true
-		default:
-			return "", "", "", false
-		}
+		return splitAnchorAreaSingle(tokens[0])
+	case anchorPairTokenCount:
+		return splitAnchorAreaPair(tokens[0], tokens[1])
 	default:
 		return "", "", "", false
 	}
 }
 
+func splitAnchorAreaSingle(tok string) (string, string, string, bool) {
+	switch {
+	case isAnchorVerticalToken(tok):
+		return tok, anchorAreaSpanAll, "vertical", true
+	case isAnchorHorizontalToken(tok):
+		return anchorAreaSpanAll, tok, "horizontal", true
+	case tok == "center":
+		return tok, tok, "center", true
+	case tok == anchorAreaSpanAll:
+		return tok, tok, anchorAreaSpanAll, true
+	case isAnchorAmbiguousToken(tok):
+		return tok, tok, "double", true
+	default:
+		return "", "", "", false
+	}
+}
+
+func splitAnchorAreaPair(first, second string) (string, string, string, bool) {
+	firstVert, firstHoriz := isAnchorVerticalToken(first), isAnchorHorizontalToken(first)
+	secondVert, secondHoriz := isAnchorVerticalToken(second), isAnchorHorizontalToken(second)
+
+	sameAxisPair := (firstVert && secondVert) || (firstHoriz && secondHoriz)
+
+	if sameAxisPair {
+		return "", "", "", false
+	}
+
+	if firstHoriz || secondVert {
+		return second, first, "double", true
+	}
+
+	return first, second, "double", true
+}
+
 func anchorVerticalAreaY(vert string, anchorY, anchorH, targetH float64) float64 {
 	switch vert {
-	case "bottom", "y-end", "self-y-end", "block-end", "self-block-end", "end", "self-end":
+	case "bottom", anchorAreaYEnd, anchorAreaSelfYEnd, "block-end", anchorAreaSelfBlockEnd, "end", anchorAreaSelfEnd:
 		return anchorY + anchorH
-	case "span-bottom", "span-y-end", "span-self-y-end", "span-block-end", "span-self-block-end", "span-end", "span-self-end":
+	case anchorAreaSpanBottom, anchorAreaSpanYEnd, anchorAreaSpanSelfYEnd,
+		anchorAreaSpanBlockEnd, anchorAreaSpanSelfBlockEnd, anchorAreaSpanEnd, anchorAreaSpanSelfEnd:
 		return anchorY
-	case "span-top", "span-y-start", "span-self-y-start", "span-block-start", "span-self-block-start", "span-start", "span-self-start":
+	case anchorAreaSpanTop, anchorAreaSpanYStart, anchorAreaSpanSelfYStart,
+		anchorAreaSpanBlockStart, anchorAreaSpanSelfBlockStart, anchorAreaSpanStart, anchorAreaSpanSelfStart:
 		return anchorY + anchorH - targetH
-	case "center", "span-all":
-		return anchorY + (anchorH-targetH)/2
+	case "center", anchorAreaSpanAll:
+		return anchorY + (anchorH-targetH)/inlineHalfDivisor
 	default:
 		return anchorY - targetH
 	}
@@ -1646,14 +1978,16 @@ func anchorVerticalAreaY(vert string, anchorY, anchorH, targetH float64) float64
 
 func anchorHorizontalAreaX(horiz string, anchorX, anchorW, targetW float64) float64 {
 	switch horiz {
-	case "right", "x-end", "self-x-end", "inline-end", "self-inline-end", "end", "self-end":
+	case "right", anchorAreaXEnd, anchorAreaSelfXEnd, "inline-end", anchorAreaSelfInlineEnd, "end", anchorAreaSelfEnd:
 		return anchorX + anchorW
-	case "span-right", "span-x-end", "span-self-x-end", "span-inline-end", "span-self-inline-end", "span-end", "span-self-end":
+	case anchorAreaSpanRight, anchorAreaSpanXEnd, anchorAreaSpanSelfXEnd,
+		anchorAreaSpanInlineEnd, anchorAreaSpanSelfInlineEnd, anchorAreaSpanEnd, anchorAreaSpanSelfEnd:
 		return anchorX
-	case "span-left", "span-x-start", "span-self-x-start", "span-inline-start", "span-self-inline-start", "span-start", "span-self-start":
+	case anchorAreaSpanLeft, anchorAreaSpanXStart, anchorAreaSpanSelfXStart,
+		anchorAreaSpanInlineStart, anchorAreaSpanSelfInlineStart, anchorAreaSpanStart, anchorAreaSpanSelfStart:
 		return anchorX + anchorW - targetW
-	case "center", "span-all":
-		return anchorX + (anchorW-targetW)/2
+	case "center", anchorAreaSpanAll:
+		return anchorX + (anchorW-targetW)/inlineHalfDivisor
 	default:
 		return anchorX - targetW
 	}
@@ -1662,34 +1996,44 @@ func anchorHorizontalAreaX(horiz string, anchorX, anchorW, targetW float64) floa
 // flipAnchorArea mirrors one area across the axis a try-tactic names.
 func flipAnchorArea(area, tactic string) string {
 	vert, horiz, kind, ok := splitAnchorArea(area)
+
 	if !ok {
 		return area
 	}
 
 	switch strings.ToLower(strings.TrimSpace(tactic)) {
-	case "flip-block", "flip-y":
+	case anchorTacticFlipBlock, anchorTacticFlipY:
 		vert = flipAnchorVerticalToken(vert)
-	case "flip-inline", "flip-x":
+	case anchorTacticFlipInline, anchorTacticFlipX:
 		horiz = flipAnchorHorizontalToken(horiz)
-	case "flip-start":
+	case anchorTacticFlipStart:
 		vert, horiz = flipAnchorStartToken(horiz), flipAnchorStartToken(vert)
-
-		switch kind {
-		case "vertical":
-			kind = "horizontal"
-		case "horizontal":
-			kind = "vertical"
-		}
+		kind = anchorKindAfterFlipStart(kind)
 	default:
 		return area
 	}
 
+	return renderFlippedAnchorArea(vert, horiz, kind)
+}
+
+func anchorKindAfterFlipStart(kind string) string {
+	switch kind {
+	case "vertical":
+		return "horizontal"
+	case "horizontal":
+		return "vertical"
+	default:
+		return kind
+	}
+}
+
+func renderFlippedAnchorArea(vert, horiz, kind string) string {
 	switch kind {
 	case "vertical":
 		return vert
 	case "horizontal":
 		return horiz
-	case "center", "span-all":
+	case "center", anchorAreaSpanAll:
 		if vert == horiz {
 			return vert
 		}
@@ -1701,218 +2045,130 @@ func flipAnchorArea(area, tactic string) string {
 }
 
 func flipAnchorVerticalToken(tok string) string {
-	switch tok {
-	case "top":
-		return "bottom"
-	case "bottom":
-		return "top"
-	case "y-start":
-		return "y-end"
-	case "y-end":
-		return "y-start"
-	case "self-y-start":
-		return "self-y-end"
-	case "self-y-end":
-		return "self-y-start"
-	case "block-start":
-		return "block-end"
-	case "block-end":
-		return "block-start"
-	case "self-block-start":
-		return "self-block-end"
-	case "self-block-end":
-		return "self-block-start"
-	case "start":
-		return "end"
-	case "end":
-		return "start"
-	case "self-start":
-		return "self-end"
-	case "self-end":
-		return "self-start"
-	case "span-top":
-		return "span-bottom"
-	case "span-bottom":
-		return "span-top"
-	case "span-y-start":
-		return "span-y-end"
-	case "span-y-end":
-		return "span-y-start"
-	case "span-self-y-start":
-		return "span-self-y-end"
-	case "span-self-y-end":
-		return "span-self-y-start"
-	case "span-block-start":
-		return "span-block-end"
-	case "span-block-end":
-		return "span-block-start"
-	case "span-self-block-start":
-		return "span-self-block-end"
-	case "span-self-block-end":
-		return "span-self-block-start"
-	case "span-start":
-		return "span-end"
-	case "span-end":
-		return "span-start"
-	case "span-self-start":
-		return "span-self-end"
-	case "span-self-end":
-		return "span-self-start"
-	default:
-		return tok
+	flippedByToken := map[string]string{
+		"top":                        "bottom",
+		"bottom":                     "top",
+		anchorAreaYStart:             anchorAreaYEnd,
+		anchorAreaYEnd:               anchorAreaYStart,
+		"self-y-start":               anchorAreaSelfYEnd,
+		anchorAreaSelfYEnd:           "self-y-start",
+		"block-start":                "block-end",
+		"block-end":                  "block-start",
+		"self-block-start":           anchorAreaSelfBlockEnd,
+		anchorAreaSelfBlockEnd:       "self-block-start",
+		"start":                      "end",
+		"end":                        "start",
+		"self-start":                 anchorAreaSelfEnd,
+		anchorAreaSelfEnd:            "self-start",
+		anchorAreaSpanTop:            anchorAreaSpanBottom,
+		anchorAreaSpanBottom:         anchorAreaSpanTop,
+		anchorAreaSpanYStart:         anchorAreaSpanYEnd,
+		anchorAreaSpanYEnd:           anchorAreaSpanYStart,
+		anchorAreaSpanSelfYStart:     anchorAreaSpanSelfYEnd,
+		anchorAreaSpanSelfYEnd:       anchorAreaSpanSelfYStart,
+		anchorAreaSpanBlockStart:     anchorAreaSpanBlockEnd,
+		anchorAreaSpanBlockEnd:       anchorAreaSpanBlockStart,
+		anchorAreaSpanSelfBlockStart: anchorAreaSpanSelfBlockEnd,
+		anchorAreaSpanSelfBlockEnd:   anchorAreaSpanSelfBlockStart,
+		anchorAreaSpanStart:          anchorAreaSpanEnd,
+		anchorAreaSpanEnd:            anchorAreaSpanStart,
+		anchorAreaSpanSelfStart:      anchorAreaSpanSelfEnd,
+		anchorAreaSpanSelfEnd:        anchorAreaSpanSelfStart,
 	}
-}
 
+	if flipped, ok := flippedByToken[tok]; ok {
+		return flipped
+	}
+
+	return tok
+}
 func flipAnchorHorizontalToken(tok string) string {
-	switch tok {
-	case "left":
-		return "right"
-	case "right":
-		return "left"
-	case "x-start":
-		return "x-end"
-	case "x-end":
-		return "x-start"
-	case "self-x-start":
-		return "self-x-end"
-	case "self-x-end":
-		return "self-x-start"
-	case "inline-start":
-		return "inline-end"
-	case "inline-end":
-		return "inline-start"
-	case "self-inline-start":
-		return "self-inline-end"
-	case "self-inline-end":
-		return "self-inline-start"
-	case "start":
-		return "end"
-	case "end":
-		return "start"
-	case "self-start":
-		return "self-end"
-	case "self-end":
-		return "self-start"
-	case "span-left":
-		return "span-right"
-	case "span-right":
-		return "span-left"
-	case "span-x-start":
-		return "span-x-end"
-	case "span-x-end":
-		return "span-x-start"
-	case "span-self-x-start":
-		return "span-self-x-end"
-	case "span-self-x-end":
-		return "span-self-x-start"
-	case "span-inline-start":
-		return "span-inline-end"
-	case "span-inline-end":
-		return "span-inline-start"
-	case "span-self-inline-start":
-		return "span-self-inline-end"
-	case "span-self-inline-end":
-		return "span-self-inline-start"
-	case "span-start":
-		return "span-end"
-	case "span-end":
-		return "span-start"
-	case "span-self-start":
-		return "span-self-end"
-	case "span-self-end":
-		return "span-self-start"
-	default:
-		return tok
+	flippedByToken := map[string]string{
+		"left":                        "right",
+		"right":                       "left",
+		"x-start":                     anchorAreaXEnd,
+		anchorAreaXEnd:                "x-start",
+		"self-x-start":                anchorAreaSelfXEnd,
+		anchorAreaSelfXEnd:            "self-x-start",
+		"inline-start":                "inline-end",
+		"inline-end":                  "inline-start",
+		anchorAreaSelfInlineStart:     anchorAreaSelfInlineEnd,
+		anchorAreaSelfInlineEnd:       anchorAreaSelfInlineStart,
+		"start":                       "end",
+		"end":                         "start",
+		"self-start":                  anchorAreaSelfEnd,
+		anchorAreaSelfEnd:             "self-start",
+		anchorAreaSpanLeft:            anchorAreaSpanRight,
+		anchorAreaSpanRight:           anchorAreaSpanLeft,
+		anchorAreaSpanXStart:          anchorAreaSpanXEnd,
+		anchorAreaSpanXEnd:            anchorAreaSpanXStart,
+		anchorAreaSpanSelfXStart:      anchorAreaSpanSelfXEnd,
+		anchorAreaSpanSelfXEnd:        anchorAreaSpanSelfXStart,
+		anchorAreaSpanInlineStart:     anchorAreaSpanInlineEnd,
+		anchorAreaSpanInlineEnd:       anchorAreaSpanInlineStart,
+		anchorAreaSpanSelfInlineStart: anchorAreaSpanSelfInlineEnd,
+		anchorAreaSpanSelfInlineEnd:   anchorAreaSpanSelfInlineStart,
+		anchorAreaSpanStart:           anchorAreaSpanEnd,
+		anchorAreaSpanEnd:             anchorAreaSpanStart,
+		anchorAreaSpanSelfStart:       anchorAreaSpanSelfEnd,
+		anchorAreaSpanSelfEnd:         anchorAreaSpanSelfStart,
 	}
-}
 
-func flipAnchorStartToken(tok string) string {
-	switch tok {
-	case "top":
-		return "left"
-	case "left":
-		return "top"
-	case "bottom":
-		return "right"
-	case "right":
-		return "bottom"
-	case "y-start":
-		return "x-start"
-	case "x-start":
-		return "y-start"
-	case "y-end":
-		return "x-end"
-	case "x-end":
-		return "y-end"
-	case "self-y-start":
-		return "self-x-start"
-	case "self-x-start":
-		return "self-y-start"
-	case "self-y-end":
-		return "self-x-end"
-	case "self-x-end":
-		return "self-y-end"
-	case "block-start":
-		return "inline-start"
-	case "inline-start":
-		return "block-start"
-	case "block-end":
-		return "inline-end"
-	case "inline-end":
-		return "block-end"
-	case "self-block-start":
-		return "self-inline-start"
-	case "self-inline-start":
-		return "self-block-start"
-	case "self-block-end":
-		return "self-inline-end"
-	case "self-inline-end":
-		return "self-inline-start"
-	case "span-top":
-		return "span-left"
-	case "span-left":
-		return "span-top"
-	case "span-bottom":
-		return "span-right"
-	case "span-right":
-		return "span-bottom"
-	case "span-y-start":
-		return "span-x-start"
-	case "span-x-start":
-		return "span-y-start"
-	case "span-y-end":
-		return "span-x-end"
-	case "span-x-end":
-		return "span-y-end"
-	case "span-self-y-start":
-		return "span-self-x-start"
-	case "span-self-x-start":
-		return "span-self-y-start"
-	case "span-self-y-end":
-		return "span-self-x-end"
-	case "span-self-x-end":
-		return "span-self-y-end"
-	case "span-block-start":
-		return "span-inline-start"
-	case "span-inline-start":
-		return "span-block-start"
-	case "span-block-end":
-		return "span-inline-end"
-	case "span-inline-end":
-		return "span-block-end"
-	case "span-self-block-start":
-		return "span-self-inline-start"
-	case "span-self-inline-start":
-		return "span-self-block-start"
-	case "span-self-block-end":
-		return "span-self-inline-end"
-	case "span-self-inline-end":
-		return "span-self-inline-start"
-	case "span-start":
-		return "span-start"
-	case "span-end":
-		return "span-end"
-	default:
-		return tok
+	if flipped, ok := flippedByToken[tok]; ok {
+		return flipped
 	}
+
+	return tok
+}
+func flipAnchorStartToken(tok string) string {
+	flippedByToken := map[string]string{
+		"top":                         "left",
+		"left":                        "top",
+		"bottom":                      "right",
+		"right":                       "bottom",
+		anchorAreaYStart:              "x-start",
+		"x-start":                     anchorAreaYStart,
+		anchorAreaYEnd:                anchorAreaXEnd,
+		anchorAreaXEnd:                anchorAreaYEnd,
+		"self-y-start":                "self-x-start",
+		"self-x-start":                "self-y-start",
+		anchorAreaSelfYEnd:            anchorAreaSelfXEnd,
+		anchorAreaSelfXEnd:            anchorAreaSelfYEnd,
+		"block-start":                 "inline-start",
+		"inline-start":                "block-start",
+		"block-end":                   "inline-end",
+		"inline-end":                  "block-end",
+		"self-block-start":            anchorAreaSelfInlineStart,
+		anchorAreaSelfInlineStart:     "self-block-start",
+		anchorAreaSelfBlockEnd:        anchorAreaSelfInlineEnd,
+		anchorAreaSelfInlineEnd:       anchorAreaSelfInlineStart,
+		anchorAreaSpanTop:             anchorAreaSpanLeft,
+		anchorAreaSpanLeft:            anchorAreaSpanTop,
+		anchorAreaSpanBottom:          anchorAreaSpanRight,
+		anchorAreaSpanRight:           anchorAreaSpanBottom,
+		anchorAreaSpanYStart:          anchorAreaSpanXStart,
+		anchorAreaSpanXStart:          anchorAreaSpanYStart,
+		anchorAreaSpanYEnd:            anchorAreaSpanXEnd,
+		anchorAreaSpanXEnd:            anchorAreaSpanYEnd,
+		anchorAreaSpanSelfYStart:      anchorAreaSpanSelfXStart,
+		anchorAreaSpanSelfXStart:      anchorAreaSpanSelfYStart,
+		anchorAreaSpanSelfYEnd:        anchorAreaSpanSelfXEnd,
+		anchorAreaSpanSelfXEnd:        anchorAreaSpanSelfYEnd,
+		anchorAreaSpanBlockStart:      anchorAreaSpanInlineStart,
+		anchorAreaSpanInlineStart:     anchorAreaSpanBlockStart,
+		anchorAreaSpanBlockEnd:        anchorAreaSpanInlineEnd,
+		anchorAreaSpanInlineEnd:       anchorAreaSpanBlockEnd,
+		anchorAreaSpanSelfBlockStart:  anchorAreaSpanSelfInlineStart,
+		anchorAreaSpanSelfInlineStart: anchorAreaSpanSelfBlockStart,
+		anchorAreaSpanSelfBlockEnd:    anchorAreaSpanSelfInlineEnd,
+		anchorAreaSpanSelfInlineEnd:   anchorAreaSpanSelfInlineStart,
+		anchorAreaSpanStart:           anchorAreaSpanStart,
+		anchorAreaSpanEnd:             anchorAreaSpanEnd,
+	}
+
+	if flipped, ok := flippedByToken[tok]; ok {
+		return flipped
+	}
+
+	return tok
 }

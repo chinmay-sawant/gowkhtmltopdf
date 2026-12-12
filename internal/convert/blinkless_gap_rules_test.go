@@ -50,18 +50,22 @@ func gapRuleWantSegments(
 // values per name. The validator is the cascade gate the integrator
 // wires into validCascadeValue; false means the declaration cannot
 // win, so a malformed later value preserves the earlier valid winner.
-func TestPrintGapRuleValidatorsAll27(t *testing.T) {
-	t.Parallel()
+// gapValidatorCase is one validator table row.
+type gapValidatorCase struct {
+	prop string
+	good []string
+	bad  []string
+}
 
-	cases := []struct {
-		prop string
-		good []string
-		bad  []string
-	}{
-		{"row-rule", []string{"3pt solid #c00", "solid", "none"}, []string{"bogus", "3pt bogus", "solid solid", "3pt 4pt"}},
-		{"row-rule-break", []string{"none", "normal", "intersection"}, []string{"bogus", "none normal", ""}},
+// gapValidatorCases returns the 27-row validator table.
+func gapValidatorCases() []gapValidatorCase {
+	return []gapValidatorCase{
+		{"row-rule", []string{"3pt solid #c00", "solid", advEdgeNone}, []string{"bogus", "3pt bogus", "solid solid",
+			"3pt 4pt"}},
+		{"row-rule-break", []string{advEdgeNone, "normal", "intersection"}, []string{"bogus", "none normal", ""}},
 		{"row-rule-color", []string{"#00f", "#00f #f00", "auto"}, []string{"bogus", "#00f bogus"}},
-		{"row-rule-inset", []string{"10pt", "10pt 4pt", "10pt / 2pt 1pt", "-6pt / 50%"}, []string{"bogus", "auto", "1pt 2pt 3pt", "1pt /", "/ 2pt", "1pt / 2pt / 3pt"}},
+		{"row-rule-inset", []string{"10pt", "10pt 4pt", "10pt / 2pt 1pt", "-6pt / 50%"}, []string{"bogus", "auto",
+			"1pt 2pt 3pt", "1pt /", "/ 2pt", "1pt / 2pt / 3pt"}},
 		{"row-rule-inset-cap", []string{"10pt", "10pt 4pt"}, []string{"1pt 2pt 3pt", "bogus"}},
 		{"row-rule-inset-cap-end", []string{"4pt"}, []string{"4pt 5pt", "bogus"}},
 		{"row-rule-inset-cap-start", []string{"4pt"}, []string{"4pt 5pt", "bogus"}},
@@ -74,18 +78,25 @@ func TestPrintGapRuleValidatorsAll27(t *testing.T) {
 		{"row-rule-visibility-items", []string{"around"}, []string{"bogus", "around between", "edges"}},
 		{"row-rule-width", []string{"thick", "3pt 6pt", "auto"}, []string{"-1pt", "bogus", "10%"}},
 		{"rule", []string{"3pt solid #c00"}, []string{"bogus", "3pt bogus"}},
-		{"rule-break", []string{"none"}, []string{"bogus", "none normal"}},
+		{"rule-break", []string{advEdgeNone}, []string{"bogus", "none normal"}},
 		{"rule-color", []string{"#00f"}, []string{"bogus"}},
 		{"rule-inset", []string{"10pt / 2pt"}, []string{"1pt 2pt 3pt", "bogus"}},
 		{"rule-inset-cap", []string{"10pt"}, []string{"1pt 2pt 3pt"}},
 		{"rule-inset-end", []string{"3pt"}, []string{"3pt 4pt"}},
 		{"rule-inset-junction", []string{"overlap-join"}, []string{"1pt 2pt 3pt"}},
 		{"rule-inset-start", []string{"5pt"}, []string{"auto"}},
-		{"rule-overlap", []string{"column-over-row", "row-over-column"}, []string{"bogus", "row-over-column column-over-row"}},
+		{"rule-overlap", []string{"column-over-row", "row-over-column"}, []string{"bogus",
+			"row-over-column column-over-row"}},
 		{"rule-style", []string{"dotted"}, []string{"bogus"}},
 		{"rule-visibility-items", []string{"between"}, []string{"bogus", "edges"}},
 		{"rule-width", []string{"6pt"}, []string{"-6pt", "bogus"}},
 	}
+}
+
+func TestPrintGapRuleValidatorsAll27(t *testing.T) {
+	t.Parallel()
+
+	cases := gapValidatorCases()
 
 	if len(cases) != 27 {
 		t.Fatalf("validator cases = %d, want 27", len(cases))
@@ -173,7 +184,7 @@ func TestPrintGapRuleMalformedPreservesEarlier(t *testing.T) {
 		{"row-rule-visibility-items", "around", "bogus"},
 		{"row-rule-width", "4pt", "-100pt"},
 		{"rule", "3pt solid #c00", "bogus"},
-		{"rule-break", "none", "bogus"},
+		{"rule-break", advEdgeNone, "bogus"},
 		{"rule-color", "#00f", "bogus"},
 		{"rule-inset", "10pt / 2pt", "1pt / bogus"},
 		{"rule-inset-cap", "10pt", "bogus"},
@@ -231,6 +242,14 @@ func TestPrintGapRuleApplySemantics(t *testing.T) {
 		t.Errorf("row-rule:solid reset = %+v, want medium 2.25pt solid currentColor", state)
 	}
 
+	gapRuleCheckApplyLists(t, state, blue)
+}
+
+// gapRuleCheckApplyLists pins the list and auto longhand values
+// applied on top of the shorthand state.
+func gapRuleCheckApplyLists(t *testing.T, state layout.PrintRowRuleState, blue [3]float64) {
+	t.Helper()
+
 	// Lists keep the first item, which is the item the painter uses.
 	layout.ApplyPrintRowRuleValue(&state, "row-rule-width", "3pt 6pt", 12, blue)
 
@@ -246,9 +265,46 @@ func TestPrintGapRuleApplySemantics(t *testing.T) {
 
 	layout.ApplyPrintRowRuleValue(&state, "row-rule-style", "auto", 12, blue)
 
-	if state.Style != "none" || state.Paints() {
+	if state.Style != advEdgeNone || state.Paints() {
 		t.Errorf("style auto = %q paints=%v, want none not painting", state.Style, state.Paints())
 	}
+}
+
+// gapRuleApplyInset applies one inset property on a default state.
+func gapRuleApplyInset(blue [3]float64, prop, value string) layout.PrintRowRuleState {
+	state := layout.DefaultPrintRowRuleState(blue)
+	layout.ApplyPrintRowRuleValue(&state, prop, value, 12, blue)
+
+	return state
+}
+
+func gapRuleInsetCopiedBad(s layout.PrintRowRuleState) bool {
+	return !gapRuleInsetNear(s.CapStart, 10) || !gapRuleInsetNear(s.CapEnd, 4) ||
+		!gapRuleInsetNear(s.JunctionStart, 10) || !gapRuleInsetNear(s.JunctionEnd, 4)
+}
+
+func gapRuleInsetBothBad(s layout.PrintRowRuleState) bool {
+	return !gapRuleInsetNear(s.CapStart, 10) || !gapRuleInsetNear(s.CapEnd, 10) ||
+		!gapRuleInsetNear(s.JunctionStart, 2) || !gapRuleInsetNear(s.JunctionEnd, 1)
+}
+
+func gapRuleInsetSidedBad(s layout.PrintRowRuleState) bool {
+	return !gapRuleInsetNear(s.CapStart, 5) || !gapRuleInsetNear(s.JunctionStart, 5) ||
+		!gapRuleInsetNear(s.CapEnd, 0) || !gapRuleInsetNear(s.JunctionEnd, 0)
+}
+
+func gapRuleInsetCapsBad(s layout.PrintRowRuleState) bool {
+	return !gapRuleInsetNear(s.CapStart, 3) || !gapRuleInsetNear(s.CapEnd, 3) ||
+		!gapRuleInsetNear(s.JunctionStart, 0)
+}
+
+func gapRuleInsetJoinedBad(s layout.PrintRowRuleState) bool {
+	return !s.JunctionStart.OverlapJoin || !s.JunctionEnd.OverlapJoin || s.CapStart.OverlapJoin
+}
+
+func gapRuleInsetMixedBad(s layout.PrintRowRuleState) bool {
+	return !gapRuleInsetNear(s.CapStart, -6) || !s.JunctionStart.Percent ||
+		!gapRuleNear(s.JunctionStart.Value, 50)
 }
 
 func TestPrintGapRuleInsetCopySemantics(t *testing.T) {
@@ -256,50 +312,38 @@ func TestPrintGapRuleInsetCopySemantics(t *testing.T) {
 
 	blue := [3]float64{0, 0, 1}
 
-	apply := func(prop, value string) layout.PrintRowRuleState {
-		state := layout.DefaultPrintRowRuleState(blue)
-		layout.ApplyPrintRowRuleValue(&state, prop, value, 12, blue)
-
-		return state
-	}
-
 	// row-rule-inset: 10pt 4pt copies each cap half to its junction half.
-	copied := apply("row-rule-inset", "10pt 4pt")
-	if !gapRuleInsetNear(copied.CapStart, 10) || !gapRuleInsetNear(copied.CapEnd, 4) ||
-		!gapRuleInsetNear(copied.JunctionStart, 10) || !gapRuleInsetNear(copied.JunctionEnd, 4) {
+	copied := gapRuleApplyInset(blue, "row-rule-inset", "10pt 4pt")
+	if gapRuleInsetCopiedBad(copied) {
 		t.Errorf("row-rule-inset copy = %+v, want cap 10/4 copied to junction", copied.Insets())
 	}
 
 	// rule-inset: 10pt / 2pt 1pt sets the row half with distinct junction values.
-	both := apply("rule-inset", "10pt / 2pt 1pt")
-	if !gapRuleInsetNear(both.CapStart, 10) || !gapRuleInsetNear(both.CapEnd, 10) ||
-		!gapRuleInsetNear(both.JunctionStart, 2) || !gapRuleInsetNear(both.JunctionEnd, 1) {
+	both := gapRuleApplyInset(blue, "rule-inset", "10pt / 2pt 1pt")
+	if gapRuleInsetBothBad(both) {
 		t.Errorf("rule-inset = %+v, want cap 10/10 junction 2/1", both.Insets())
 	}
 
 	// row-rule-inset-start sets the start cap and junction only.
-	sided := apply("row-rule-inset-start", "5pt")
-	if !gapRuleInsetNear(sided.CapStart, 5) || !gapRuleInsetNear(sided.JunctionStart, 5) ||
-		!gapRuleInsetNear(sided.CapEnd, 0) || !gapRuleInsetNear(sided.JunctionEnd, 0) {
+	sided := gapRuleApplyInset(blue, "row-rule-inset-start", "5pt")
+	if gapRuleInsetSidedBad(sided) {
 		t.Errorf("row-rule-inset-start = %+v, want only start cap+junction 5pt", sided.Insets())
 	}
 
 	// row-rule-inset-cap sets only the caps.
-	caps := apply("row-rule-inset-cap", "3pt")
-	if !gapRuleInsetNear(caps.CapStart, 3) || !gapRuleInsetNear(caps.CapEnd, 3) ||
-		!gapRuleInsetNear(caps.JunctionStart, 0) {
+	caps := gapRuleApplyInset(blue, "row-rule-inset-cap", "3pt")
+	if gapRuleInsetCapsBad(caps) {
 		t.Errorf("row-rule-inset-cap = %+v, want caps 3pt junction 0", caps.Insets())
 	}
 
 	// overlap-join and negative length / percent survive storage.
-	joined := apply("rule-inset-junction", "overlap-join")
-	if !joined.JunctionStart.OverlapJoin || !joined.JunctionEnd.OverlapJoin || joined.CapStart.OverlapJoin {
+	joined := gapRuleApplyInset(blue, "rule-inset-junction", "overlap-join")
+	if gapRuleInsetJoinedBad(joined) {
 		t.Errorf("rule-inset-junction overlap-join = %+v, want junction halves only", joined.Insets())
 	}
 
-	mixed := apply("row-rule-inset", "-6pt / 50%")
-	if !gapRuleInsetNear(mixed.CapStart, -6) || !mixed.JunctionStart.Percent ||
-		!gapRuleNear(mixed.JunctionStart.Value, 50) {
+	mixed := gapRuleApplyInset(blue, "row-rule-inset", "-6pt / 50%")
+	if gapRuleInsetMixedBad(mixed) {
 		t.Errorf("row-rule-inset -6pt/50%% = %+v, want cap -6 junction 50%%", mixed.Insets())
 	}
 }
@@ -377,6 +421,7 @@ func TestPrintGapRuleSegmentsSpanningCell(t *testing.T) {
 		{Row: 0, Col: 1, RowSpan: 1, ColSpan: 1},
 		{Row: 1, Col: 1, RowSpan: 1, ColSpan: 1},
 	}
+
 	cols := []float64{100, 100}
 
 	junctions := layout.PrintGridRowGapJunctions(cells, cols, 20, 0, 0)
@@ -401,7 +446,7 @@ func TestPrintGapRuleSegmentsSpanningCell(t *testing.T) {
 		[]layout.PrintGapRuleSegment{{Start: 120, End: 220}})
 
 	gapRuleWantSegments(t, "none break paints through the span",
-		layout.PrintGapRuleSegments(0, 220, zero, "none", junctions, spans, 0, 1),
+		layout.PrintGapRuleSegments(0, 220, zero, advEdgeNone, junctions, spans, 0, 1),
 		[]layout.PrintGapRuleSegment{{Start: 0, End: 220}})
 }
 
@@ -550,14 +595,14 @@ func TestPrintGapRulePDFControlGeometry(t *testing.T) {
 		".a{background:#f00;grid-row:span 2}.b{background:#0f0}.c{background:#00f}"
 
 	control := gridOps(t, base, body)
-	checkGridRect(t, "control spanning a", control, gridFillByColor(t, control, gridRed), 0, 0, 100, 80)
-	checkGridRect(t, "control b", control, gridFillByColor(t, control, gridGreen), 120, 0, 100, 30)
-	checkGridRect(t, "control c below row gap", control, gridFillByColor(t, control, gridBlue), 120, 50, 100, 30)
+	checkGridRect(t, "control spanning a", control, gridFillByColor(t, control, gridRed()), 0, 0, 100, 80)
+	checkGridRect(t, "control b", control, gridFillByColor(t, control, gridGreen()), 120, 0, 100, 30)
+	checkGridRect(t, "control c below row gap", control, gridFillByColor(t, control, gridBlue()), 120, 50, 100, 30)
 
 	changed := gridOps(t, base+".g{row-rule:3pt solid #c00}", body)
-	checkGridRect(t, "changed spanning a", changed, gridFillByColor(t, changed, gridRed), 0, 0, 100, 80)
-	checkGridRect(t, "changed b", changed, gridFillByColor(t, changed, gridGreen), 120, 0, 100, 30)
-	checkGridRect(t, "changed c below row gap", changed, gridFillByColor(t, changed, gridBlue), 120, 50, 100, 30)
+	checkGridRect(t, "changed spanning a", changed, gridFillByColor(t, changed, gridRed()), 0, 0, 100, 80)
+	checkGridRect(t, "changed b", changed, gridFillByColor(t, changed, gridGreen()), 120, 0, 100, 30)
+	checkGridRect(t, "changed c below row gap", changed, gridFillByColor(t, changed, gridBlue()), 120, 50, 100, 30)
 
 	if !slices.Equal(changed.Fills, control.Fills) {
 		t.Errorf("row-rule changed fills %v, want identical to control %v", changed.Fills, control.Fills)
@@ -608,15 +653,16 @@ func gapRuleHorizontal(ops *pdf.PageOps) []pdf.StrokeSegment {
 func TestPrintGapRulePDFRowRuleCentered(t *testing.T) {
 	t.Parallel()
 
-	const body = `<div class="g"><div class="a"></div><div class="b"></div><div class="c"></div><div class="d"></div></div>`
+	const body = `<div class="g"><div class="a"></div><div class="b"></div><div class="c"></div><div class="d"></div><` +
+		`/div>`
 
 	base := ".g{display:grid;width:220pt;grid-template-columns:100pt 100pt;" +
 		"grid-template-rows:30pt 30pt;column-gap:20pt;row-gap:20pt}" +
 		".a{background:#f00}.b{background:#0f0}.c{background:#00f}.d{background:#ff0}"
 
 	ops := gridOps(t, base+".g{row-rule:3pt solid #ff0000}", body)
-	checkGridRect(t, "top-left a", ops, gridFillByColor(t, ops, gridRed), 0, 0, 100, 30)
-	checkGridRect(t, "bottom-left c below gap", ops, gridFillByColor(t, ops, gridBlue), 0, 50, 100, 30)
+	checkGridRect(t, "top-left a", ops, gridFillByColor(t, ops, gridRed()), 0, 0, 100, 30)
+	checkGridRect(t, "bottom-left c below gap", ops, gridFillByColor(t, ops, gridBlue()), 0, 50, 100, 30)
 
 	redRule := [3]float64{1, 0, 0}
 
@@ -640,6 +686,13 @@ func TestPrintGapRulePDFRowRuleCentered(t *testing.T) {
 		!gridNear(stroke.Width, 3) {
 		t.Errorf("red row-rule stroke %+v, want x 0..220 at y %.2f width 3 centered in the 30..50 gap", stroke, wantY)
 	}
+
+	gapRuleCheckNoneRowRule(t, base, body, redRule)
+}
+
+// gapRuleCheckNoneRowRule pins the none-style row-rule control: no stroke.
+func gapRuleCheckNoneRowRule(t *testing.T, base, body string, redRule [3]float64) {
+	t.Helper()
 
 	none := gridOps(t, base+".g{row-rule:3pt none #ff0000}", body)
 

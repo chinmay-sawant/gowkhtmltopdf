@@ -46,10 +46,12 @@ body { font-family: Custom, sans-serif; font-size: 14pt; }
 
 func TestFontFaceLocalEmbed(t *testing.T) {
 	t.Parallel()
+
 	cmd, dir := newCommand(t, fontFaceHTML("Custom.ttf"), filepath.Join(t.TempDir(), "out.pdf"))
 	copyTestdataTTF(t, dir)
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
@@ -97,6 +99,7 @@ func TestFontFaceACLDeny(t *testing.T) {
 	cmd := NewPDFRequest(global, []settings.PdfObject{obj}, nil, nil)
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
@@ -119,6 +122,7 @@ func TestFontFaceACLDeny(t *testing.T) {
 
 func TestFontFaceWOFFEmbed(t *testing.T) {
 	t.Parallel()
+
 	cmd, dir := newCommand(t, fontFaceHTML("Custom.woff"), filepath.Join(t.TempDir(), "out.pdf"))
 	ttfPath := copyTestdataTTF(t, dir)
 
@@ -133,6 +137,7 @@ func TestFontFaceWOFFEmbed(t *testing.T) {
 	}
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if !bytes.Contains(data, []byte("/BaseFont /Custom")) {
@@ -154,6 +159,7 @@ body { font-family: Custom, sans-serif; }
 	}
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if bytes.Contains(data, []byte("/BaseFont /Custom")) {
@@ -175,6 +181,7 @@ body { font-family: Custom, sans-serif; }
 	}
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if bytes.Contains(data, []byte("/BaseFont /Custom")) {
@@ -190,9 +197,11 @@ func TestFontFaceHTTPSFetchAttempted(t *testing.T) {
 @font-face { font-family: Custom; src: url(https://127.0.0.1:1/fonts/Custom.ttf); }
 body { font-family: Custom, sans-serif; }
 </style></head><body><p>HTTPS fetch</p></body></html>`
+
 	cmd, _ := newCommand(t, html, filepath.Join(t.TempDir(), "out.pdf"))
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if bytes.Contains(data, []byte("/BaseFont /Custom")) {
@@ -207,9 +216,11 @@ func TestFontFaceDataSkipped(t *testing.T) {
 @font-face { font-family: Custom; src: url(data:font/ttf;base64,AAAA); }
 body { font-family: Custom, sans-serif; }
 </style></head><body><p>data skip</p></body></html>`
+
 	cmd, _ := newCommand(t, html, filepath.Join(t.TempDir(), "out.pdf"))
 
 	var log bytes.Buffer
+
 	data := runPDFWithLog(t, cmd, &log)
 
 	if bytes.Contains(data, []byte("/BaseFont /Custom")) {
@@ -244,6 +255,7 @@ func encodeWOFF1Test(t *testing.T, sfnt []byte) []byte { //nolint:funlen // WOFF
 	for i := range numTables {
 		rec := sfnt[12+16*i:]
 		copy(tabs[i].tag[:], rec[0:4])
+
 		tabs[i].checksum = binary.BigEndian.Uint32(rec[4:8])
 		tabs[i].offset = binary.BigEndian.Uint32(rec[8:12])
 		tabs[i].length = binary.BigEndian.Uint32(rec[12:16])

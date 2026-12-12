@@ -2,12 +2,22 @@ package layout
 
 import "strings"
 
+const (
+	blinkKeyword = "blink"
+)
+
+const (
+	emphasisStyleOpen = "open"
+)
+
 // validDecorationCascadeValue rejects malformed text-decoration,
 // text-emphasis, text-shadow and underline declarations before the
 // cascade picks a winner, so a bad later declaration leaves the earlier
 // valid one in force. Accepted sets mirror the setters in
 // style_text_props.go and style_text_support_props.go. var() and
 // CSS-wide keywords pass through unchanged.
+//
+//nolint:gocyclo,cyclop,funlen // validDecorationCascadeValue keeps its decision branches together
 func validDecorationCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -20,32 +30,32 @@ func validDecorationCascadeValue(prop, value string) bool {
 
 	switch prop {
 	case "text-decoration":
-		_, _, ok := parseTextDecorationShorthandTokens(val, 16, [3]float64{})
+		_, ok := parseTextDecorationShorthandTokens(val, containValidateFontSize, [3]float64{})
 
 		return ok
-	case "text-decoration-line":
+	case textDecorationLineProperty:
 		return validTextDecorationLineValue(val)
-	case "text-decoration-color", "text-emphasis-color":
+	case textDecorationColorProperty, "text-emphasis-color":
 		_, ok := parseUsedColor(value, [3]float64{})
 
 		return ok
-	case "text-decoration-style":
+	case textDecorationStyleProperty:
 		switch val {
 		case solidKeyword, "double", "dotted", "dashed", "wavy":
 			return true
 		}
 
 		return false
-	case "text-decoration-thickness":
-		if val == overflowAuto || val == "from-font" {
+	case textDecorationThicknessProperty:
+		if val == overflowAuto || val == underlinePositionFromFont {
 			return true
 		}
 
-		thickness, ok := plainLength(val, 16, 0)
+		thickness, ok := plainLength(val, containValidateFontSize, 0)
 
 		return ok && thickness > 0
 	case "text-decoration-inset":
-		_, ok := parseTextDecorationInset(val, 16)
+		_, ok := parseTextDecorationInset(val, containValidateFontSize)
 
 		return ok
 	case "text-decoration-skip":
@@ -69,28 +79,28 @@ func validDecorationCascadeValue(prop, value string) bool {
 	case "text-emphasis-style":
 		return validTextEmphasisStyleValue(val)
 	case "text-emphasis-position":
-		return val == "over" || val == "under"
+		return val == "over" || val == RubyPositionUnder
 	case "text-emphasis-skip":
 		return validTextEmphasisSkipValue(val)
 	case "text-shadow":
 		return validTextShadowValue(value)
-	case "text-underline-offset":
+	case textUnderlineOffsetProperty:
 		if val == overflowAuto {
 			return true
 		}
 
-		_, ok := plainLength(val, 16, 0)
+		_, ok := plainLength(val, containValidateFontSize, 0)
 
 		return ok
-	case "text-underline-position":
+	case textUnderlinePositionProperty:
 		switch val {
-		case overflowAuto, "from-font", "under", "left", "right":
+		case overflowAuto, underlinePositionFromFont, RubyPositionUnder, "left", "right":
 			return true
 		}
 
 		return false
 	case textStrokeWidthProp:
-		_, ok := parseTextStrokeWidth(val, 16)
+		_, ok := parseTextStrokeWidth(val, containValidateFontSize)
 
 		return ok
 	case textStrokeProp:
@@ -110,7 +120,8 @@ func validTextDecorationLineValue(val string) bool {
 
 	for _, tok := range toks {
 		switch tok {
-		case "underline", "overline", "line-through", "blink", cssDisplayNone:
+		case cssTextDecorationUnderline, cssTextDecorationOverline,
+			cssTextDecorationLineThrough, blinkKeyword, cssDisplayNone:
 			if seen[tok] {
 				return false
 			}
@@ -137,14 +148,18 @@ type textDecorationParts struct {
 // parseTextDecorationShorthandTokens classifies shorthand tokens into
 // line, style, color and thickness parts. Any unrecognized, duplicated
 // or conflicting token rejects the whole declaration.
-func parseTextDecorationShorthandTokens(val string, fsize float64, fallback [3]float64) (textDecorationParts, string, bool) {
+//
+//nolint:gocognit,cyclop,funlen // nested guards stay with their steps
+func parseTextDecorationShorthandTokens(
+	val string, fsize float64, fallback [3]float64,
+) (textDecorationParts, bool) {
 	var parts textDecorationParts
 
 	var buf [8]string
 
 	count := splitSpaceTokens(val, buf[:])
 	if count == 0 || count > len(buf) {
-		return parts, "", false
+		return parts, false
 	}
 
 	seenLine := map[string]bool{}
@@ -152,28 +167,29 @@ func parseTextDecorationShorthandTokens(val string, fsize float64, fallback [3]f
 	for _, tok := range buf[:count] {
 		lower := strings.ToLower(tok)
 		switch lower {
-		case "underline", "overline", "line-through", "blink":
+		case cssTextDecorationUnderline, cssTextDecorationOverline, cssTextDecorationLineThrough, blinkKeyword:
 			if seenLine[lower] {
-				return parts, "", false
+				return parts, false
 			}
 
 			seenLine[lower] = true
+
 			parts.lines = append(parts.lines, lower)
 		case cssDisplayNone:
 			if count != 1 {
-				return parts, "", false
+				return parts, false
 			}
 
 			parts.lines = append(parts.lines, lower)
 		case solidKeyword, "double", "dotted", "dashed", "wavy":
 			if parts.style != "" {
-				return parts, "", false
+				return parts, false
 			}
 
 			parts.style = lower
-		case overflowAuto, "from-font":
+		case overflowAuto, underlinePositionFromFont:
 			if parts.thickness != "" {
-				return parts, "", false
+				return parts, false
 			}
 
 			parts.thickness = lower
@@ -187,18 +203,18 @@ func parseTextDecorationShorthandTokens(val string, fsize float64, fallback [3]f
 			}
 
 			if parts.hasColor {
-				return parts, "", false
+				return parts, false
 			}
 
 			if _, ok := parseUsedColor(tok, fallback); !ok {
-				return parts, "", false
+				return parts, false
 			}
 
 			parts.color, parts.hasColor = tok, true
 		}
 	}
 
-	return parts, strings.Join(parts.lines, " "), parts.hasColor || len(parts.lines) > 0 || parts.style != "" || parts.thickness != ""
+	return parts, parts.hasColor || len(parts.lines) > 0 || parts.style != "" || parts.thickness != ""
 }
 
 func validTextEmphasisValue(value string) bool {
@@ -216,7 +232,7 @@ func validTextEmphasisValue(value string) bool {
 
 	for _, tok := range tokens {
 		lower := strings.ToLower(tok)
-		if lower == "filled" || lower == "open" {
+		if lower == emphasisStyleFilled || lower == emphasisStyleOpen {
 			if seenFill {
 				return false
 			}
@@ -275,7 +291,7 @@ func validTextEmphasisSkipValue(val string) bool {
 
 	for _, tok := range tokens {
 		switch tok {
-		case "spaces", "punctuation", "symbols", "narrow":
+		case RubyOverhangSpaces, emphasisSkipPunctuation, "symbols", "narrow":
 		default:
 			return false
 		}
@@ -292,15 +308,15 @@ func validTextShadowValue(value string) bool {
 
 	for _, part := range splitCommaRespectParens(val) {
 		fields := strings.Fields(part)
-		if len(fields) < 2 {
+		if len(fields) < twoTokens {
 			return false
 		}
 
-		if _, ok := plainLength(fields[0], 16, 0); !ok {
+		if _, ok := plainLength(fields[0], containValidateFontSize, 0); !ok {
 			return false
 		}
 
-		if _, ok := plainLength(fields[1], 16, 0); !ok {
+		if _, ok := plainLength(fields[1], containValidateFontSize, 0); !ok {
 			return false
 		}
 	}

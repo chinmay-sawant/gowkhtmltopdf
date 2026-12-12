@@ -8,6 +8,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const boxSnapCenter = "center"
+
 // 102.7.1 box-snap bounded consumer in internal/layout/
 // box_snap_apply.go, hooked into layoutBlockChild after the
 // line-snap hook. The property comes from css-line-grid-1 section
@@ -20,7 +22,7 @@ import (
 func boxSnapFillTop(t *testing.T, ops *pdf.PageOps) float64 {
 	t.Helper()
 
-	return stepTopDown(ops, stepFill(t, ops, stepRed))
+	return stepTopDown(ops, stepFill(t, ops, stepRed()))
 }
 
 func boxSnapTextDown(t *testing.T, ops *pdf.PageOps, text string) float64 {
@@ -42,39 +44,31 @@ func TestPrintBoxSnapGridShift(t *testing.T) {
 	t.Parallel()
 
 	const base = "p{margin:0}.b{font-size:18pt;line-height:24pt;background:red}.a{font-size:10pt;line-height:12pt}"
+
 	const creator = ".g{line-grid:create;font-size:12pt;line-height:20pt}"
+
 	const single = `<div class="g"><p class="b">Beta</p></div>`
+
 	const pair = `<div class="g"><p class="b">Beta</p><p class="a">Alpha</p></div>`
 
 	control := printBoxOps(t, base+creator, single, true)
 	controlTop := boxSnapFillTop(t, control)
 	controlBase := boxSnapTextDown(t, control, "Beta")
-	controlFill := stepFill(t, control, stepRed)
+	controlFill := stepFill(t, control, stepRed())
 
 	t.Logf("control fillTopDown=%v fillH=%v betaBaseDown=%v betaPdfY=%v",
 		controlTop, controlFill.H, controlBase, baselineRun(t, control, "Beta").Y)
 
 	anchors := map[string]float64{}
 
-	for _, value := range []string{"block-start", "block-end", "center", "baseline", "last-baseline"} {
+	for _, value := range []string{"block-start", "block-end", boxSnapCenter, "baseline", "last-baseline"} {
 		ops := printBoxOps(t, base+creator+".b{box-snap:"+value+"}", single, true)
-		fill := stepFill(t, ops, stepRed)
+		fill := stepFill(t, ops, stepRed())
 		top := boxSnapFillTop(t, ops)
 		baseDown := boxSnapTextDown(t, ops, "Beta")
 		shift := top - controlTop
 
-		var anchor float64
-
-		switch value {
-		case "block-start":
-			anchor = top
-		case "block-end":
-			anchor = top + fill.H
-		case "center":
-			anchor = top + fill.H/2
-		default:
-			anchor = baseDown
-		}
+		anchor := boxSnapAnchorFor(value, top, fill.H, baseDown)
 
 		anchors[value] = anchor
 
@@ -91,7 +85,7 @@ func TestPrintBoxSnapGridShift(t *testing.T) {
 		// anchor modulo differs from the other four values. With
 		// the repo default font at 12pt/20pt that midpoint lands
 		// the box top exactly 18pt down.
-		if value == "center" && math.Abs(shift-18) > 0.01 {
+		if value == boxSnapCenter && math.Abs(shift-18) > 0.01 {
 			t.Errorf("box-snap:center shift = %v, want 18", shift)
 		}
 	}
@@ -108,6 +102,29 @@ func TestPrintBoxSnapGridShift(t *testing.T) {
 				value, boxSnapMod20(anchors[value]), ref)
 		}
 	}
+
+	boxSnapCheckPairShift(t, base, creator, pair)
+}
+
+// boxSnapAnchorFor returns the snap anchor position for one
+// box-snap value: edge, center, or text baseline.
+func boxSnapAnchorFor(value string, top, fillH, baseDown float64) float64 {
+	switch value {
+	case "block-start":
+		return top
+	case "block-end":
+		return top + fillH
+	case boxSnapCenter:
+		return top + fillH/2
+	default:
+		return baseDown
+	}
+}
+
+// boxSnapCheckPairShift pins the following sibling moving by the
+// same shift as the snapped box under block-start.
+func boxSnapCheckPairShift(t *testing.T, base, creator, pair string) {
+	t.Helper()
 
 	// The following sibling lays out after the shifted box
 	// (css-line-grid-1 section 3), so Alpha moves by the same
@@ -134,7 +151,9 @@ func TestPrintBoxSnapBounds(t *testing.T) {
 	t.Parallel()
 
 	const base = "p{margin:0}.b{font-size:18pt;line-height:24pt;background:red}"
+
 	const creator = ".g{line-grid:create;font-size:12pt;line-height:20pt}"
+
 	const body = `<div class="g"><p class="b">Beta</p></div>`
 
 	control := printBoxOps(t, base+creator, body, true)
@@ -174,6 +193,7 @@ func TestPrintBoxSnapBounds(t *testing.T) {
 
 	// An empty snapped box does not move the following text.
 	const emptyBody = `<div class="g"><p class="b e"></p><p class="b">Beta</p></div>`
+
 	const emptyBase = base + ".e{height:0pt}"
 
 	emptyControl := printBoxOps(t, emptyBase+creator, emptyBody, true)

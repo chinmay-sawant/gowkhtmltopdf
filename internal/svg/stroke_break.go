@@ -95,6 +95,12 @@ func EmulateSVGStrokeDashCorner(data []byte) []byte {
 		return data
 	}
 
+	return sbEmulateLoop(data, sbRewriteTagSafe)
+}
+
+// sbEmulateLoop scans self-closing tags and splices in the replacement
+// each rewrite returns for the tags it accepts.
+func sbEmulateLoop(data []byte, rewrite func(rawName string, attrs []emulateAttr) (string, bool)) []byte {
 	var out bytes.Buffer
 
 	flush, pos, tags := 0, 0, 0
@@ -106,42 +112,12 @@ func EmulateSVGStrokeDashCorner(data []byte) []byte {
 			break
 		}
 
-		rel := bytes.IndexByte(data[pos:], '<')
-		if rel < 0 {
+		var done bool
+
+		flush, pos, changed, done = sbEmulateStep(data, &out, rewrite, flush, pos, changed)
+		if done {
 			break
 		}
-
-		start := pos + rel
-
-		end, ok := emulateTagEnd101(data, start)
-		if !ok {
-			break
-		}
-
-		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-
-		if isClose || !selfClose || rawName == "" {
-			pos = end + 1
-
-			continue
-		}
-
-		replacement, rewritten := sbRewriteTagSafe(rawName, attrs)
-		if !rewritten {
-			pos = end + 1
-
-			continue
-		}
-
-		if !changed {
-			out.Grow(len(data) + len(data)/4 + 64)
-		}
-
-		out.Write(data[flush:start])
-		out.WriteString(replacement)
-		changed = true
-		flush = end + 1
-		pos = flush
 	}
 
 	if !changed {
@@ -153,74 +129,73 @@ func EmulateSVGStrokeDashCorner(data []byte) []byte {
 	return out.Bytes()
 }
 
-func sbRewriteTagSafe(rawName string, attrs []emulateAttr) (out string, ok bool) {
+func sbEmulateStep(data []byte, out *bytes.Buffer,
+	rewrite func(rawName string, attrs []emulateAttr) (string, bool),
+	flush, pos int, changed bool,
+) (int, int, bool, bool) {
+	const growSlack = 64
+
+	rel := bytes.IndexByte(data[pos:], '<')
+	if rel < 0 {
+		return flush, pos, changed, true
+	}
+
+	start := pos + rel
+
+	end, ok := emulateTagEnd101(data, start)
+	if !ok {
+		return flush, pos, changed, true
+	}
+
+	rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
+	if isClose || !selfClose || rawName == "" {
+		return flush, end + 1, changed, false
+	}
+
+	replacement, rewritten := rewrite(rawName, attrs)
+	if !rewritten {
+		return flush, end + 1, changed, false
+	}
+
+	if !changed {
+		out.Grow(len(data) + len(data)/4 + growSlack)
+	}
+
+	out.Write(data[flush:start])
+	out.WriteString(replacement)
+
+	changed = true
+
+	return end + 1, end + 1, changed, false
+}
+
+func sbRewriteTagSafe(rawName string, attrs []emulateAttr) (string, bool) {
+	var out string
+
+	var rewrittenOK bool
+
 	defer func() {
 		if recover() != nil {
-			out, ok = "", false
+			out, rewrittenOK = "", false
 		}
 	}()
 
-	return sbRewriteTag(rawName, attrs)
+	out, rewrittenOK = sbRewriteTag(rawName, attrs)
+
+	return out, rewrittenOK
 }
 
 func sbRewriteTag(rawName string, attrs []emulateAttr) (string, bool) {
 	lower := strings.ToLower(rawName)
-
-	switch lower {
-	case "rect", "polyline", "polygon", "path":
-	default:
+	if !sbDashCornerShape(lower) {
 		return "", false
 	}
 
 	index := sbAttrIndex(attrs)
 
-	if sbStyleOrAttr(index, "clip-path") != "" || sbStyleOrAttr(index, "paint-order") != "" {
+	dashes, offset, reach, width, okParams := sbRewriteParams(index)
+	if !okParams {
 		return "", false
-	}
-
-	for _, marker := range []string{"marker-start", "marker-mid", "marker-end"} {
-		if sbStyleOrAttr(index, marker) != "" {
-			return "", false
-		}
-	}
-
-	cornerRaw := sbStyleOrAttr(index, "stroke-dash-corner")
-	if cornerRaw == "" {
-		cornerRaw = sbStyleOrAttr(index, "stroke-dashcorner")
-	}
-	if cornerRaw == "" || strings.EqualFold(strings.TrimSpace(cornerRaw), sbNone) {
-		return "", false
-	}
-
-	reach, ok := sbLength(cornerRaw)
-	if !ok || reach <= 0 {
-		return "", false
-	}
-
-	strokePaint := sbFirstField(sbStyleOrAttr(index, "stroke"))
-	if strokePaint == "" || strings.EqualFold(strokePaint, sbNone) {
-		return "", false
-	}
-
-	width := 1.0
-
-	if raw := sbStyleOrAttr(index, "stroke-width"); raw != "" {
-		if parsed, parsedOK := sbLength(raw); parsedOK && parsed > 0 {
-			width = parsed
-		}
-	}
-
-	dashes := sbDashArray(sbStyleOrAttr(index, "stroke-dasharray"), width)
-	if len(dashes) == 0 {
-		return "", false
-	}
-
-	offset := 0.0
-
-	if raw := sbStyleOrAttr(index, "stroke-dashoffset"); raw != "" {
-		if parsed, parsedOK := sbLength(raw); parsedOK {
-			offset = parsed * width
-		}
 	}
 
 	shape, shapeOK := sbShape(lower, index)
@@ -238,7 +213,7 @@ func sbRewriteTag(rawName string, attrs []emulateAttr) (string, bool) {
 		[]string{"stroke-dash-corner", "stroke-dasharray", "stroke-dashoffset", "stroke"},
 		[][2]string{{"stroke", sbNone}})
 
-	strokeCopy := sbEmitTag("path", attrs,
+	strokeCopy := sbEmitTag(bcPathTag, attrs,
 		[]string{"stroke-dash-corner", "stroke-dasharray", "stroke-dashoffset", "id",
 			"d", "points", "x", "y", "width", "height", "rx", "ry", "cx", "cy", "r",
 			"x1", "y1", "x2", "y2", "fill", "fill-opacity"},
@@ -246,6 +221,101 @@ func sbRewriteTag(rawName string, attrs []emulateAttr) (string, bool) {
 		[][2]string{{"d", cut.ToSVG()}, {"fill", sbNone}, {"stroke-dasharray", sbNone}})
 
 	return base + strokeCopy, true
+}
+
+func sbDashCornerShape(lower string) bool {
+	switch lower {
+	case bcRectTag, saPolylineTag, bcPolygonTag, bcPathTag:
+		return true
+	}
+
+	return false
+}
+
+// sbBlockedTag reports whether the tag carries a clip-path, a
+// paint-order, or any marker.
+func sbBlockedTag(index map[string]string) bool {
+	if sbStyleOrAttr(index, "clip-path") != "" || sbStyleOrAttr(index, "paint-order") != "" {
+		return true
+	}
+
+	for _, marker := range []string{"marker-start", "marker-mid", "marker-end"} {
+		if sbStyleOrAttr(index, marker) != "" {
+			return true
+		}
+	}
+
+	return false
+}
+
+func sbCornerReach(index map[string]string) (float64, bool) {
+	cornerRaw := sbStyleOrAttr(index, "stroke-dash-corner")
+
+	if cornerRaw == "" {
+		cornerRaw = sbStyleOrAttr(index, "stroke-dashcorner")
+	}
+
+	if cornerRaw == "" || strings.EqualFold(strings.TrimSpace(cornerRaw), sbNone) {
+		return 0, false
+	}
+
+	reach, okReach := sbLength(cornerRaw)
+	if !okReach || reach <= 0 {
+		return 0, false
+	}
+
+	return reach, true
+}
+
+func sbStrokeWidth(index map[string]string) float64 {
+	width := 1.0
+
+	if raw := sbStyleOrAttr(index, "stroke-width"); raw != "" {
+		if parsed, parsedOK := sbLength(raw); parsedOK && parsed > 0 {
+			width = parsed
+		}
+	}
+
+	return width
+}
+
+func sbDashOffset(index map[string]string, width float64) float64 {
+	offset := 0.0
+
+	if raw := sbStyleOrAttr(index, "stroke-dashoffset"); raw != "" {
+		if parsed, parsedOK := sbLength(raw); parsedOK {
+			offset = parsed * width
+		}
+	}
+
+	return offset
+}
+
+func sbRewriteParams(index map[string]string) ([]float64, float64, float64, float64, bool) {
+	if sbBlockedTag(index) {
+		return nil, 0, 0, 0, false
+	}
+
+	reach, okReach := sbCornerReach(index)
+	if !okReach {
+		return nil, 0, 0, 0, false
+	}
+
+	strokePaint := sbFirstField(sbStyleOrAttr(index, "stroke"))
+	if strokePaint == "" || strings.EqualFold(strokePaint, sbNone) {
+		return nil, 0, 0, 0, false
+	}
+
+	width := sbStrokeWidth(index)
+
+	dashes := sbDashArray(sbStyleOrAttr(index, "stroke-dasharray"), width)
+	if len(dashes) == 0 {
+		return nil, 0, 0, 0, false
+	}
+
+	offset := sbDashOffset(index, width)
+
+	return dashes, offset, reach, width, true
 }
 
 // sbCenterline cuts the dash spans of shape, stretching the dash nearest
@@ -266,7 +336,7 @@ func sbCenterline(shape *canvas.Path, dashes []float64, offset, reach, width flo
 			return nil, false
 		}
 
-		extended := sbExtendCorners(spans, corners, length, wrap && sub.Closed(), reach, width/2)
+		extended := sbExtendCorners(spans, corners, length, wrap && sub.Closed(), reach, width/ftTwoF)
 		if !sbSpansEqual(spans, extended) {
 			changed = true
 		}
@@ -281,13 +351,13 @@ func sbCenterline(shape *canvas.Path, dashes []float64, offset, reach, width flo
 	return out, true
 }
 
-func sbSpansEqual(a, b [][2]float64) bool {
-	if len(a) != len(b) {
+func sbSpansEqual(first, other [][2]float64) bool {
+	if len(first) != len(other) {
 		return false
 	}
 
-	for idx := range a {
-		if math.Abs(a[idx][0]-b[idx][0]) > sbEpsilon || math.Abs(a[idx][1]-b[idx][1]) > sbEpsilon {
+	for idx := range first {
+		if math.Abs(first[idx][0]-other[idx][0]) > sbEpsilon || math.Abs(first[idx][1]-other[idx][1]) > sbEpsilon {
 			return false
 		}
 	}
@@ -298,28 +368,12 @@ func sbSpansEqual(a, b [][2]float64) bool {
 // sbIntervals lists the dash spans along a subpath of the given length.
 // The dash list and offset are already in effective user units.
 func sbIntervals(length float64, dashes []float64, offset float64) [][2]float64 {
-	period := 0.0
-	for _, value := range dashes {
-		period += value
-	}
-
+	period := sbDashPeriod(dashes)
 	if period <= 0 || length <= 0 {
 		return nil
 	}
 
-	off := math.Mod(offset, period)
-	if off < 0 {
-		off += period
-	}
-
-	idx := 0
-
-	for off >= dashes[idx] && off > 0 {
-		off -= dashes[idx]
-		idx = (idx + 1) % len(dashes)
-	}
-
-	pos := -off
+	idx, pos := sbDashOffsetIndex(dashes, offset, period)
 
 	var spans [][2]float64
 
@@ -342,6 +396,32 @@ func sbIntervals(length float64, dashes []float64, offset float64) [][2]float64 
 	}
 
 	return spans
+}
+
+func sbDashPeriod(dashes []float64) float64 {
+	period := 0.0
+
+	for _, value := range dashes {
+		period += value
+	}
+
+	return period
+}
+
+func sbDashOffsetIndex(dashes []float64, offset, period float64) (int, float64) {
+	off := math.Mod(offset, period)
+	if off < 0 {
+		off += period
+	}
+
+	idx := 0
+
+	for off >= dashes[idx] && off > 0 {
+		off -= dashes[idx]
+		idx = (idx + 1) % len(dashes)
+	}
+
+	return idx, -off
 }
 
 // sbCorners returns the arc length of every corner of one subpath, the
@@ -406,8 +486,8 @@ func sbSegment(scan *canvas.PathScanner) *canvas.Path {
 
 func sbSegmentDirs(seg *canvas.Path) (canvas.Point, canvas.Point) {
 	pts := seg.Flatten(canvas.Tolerance).Coords()
-	if len(pts) < 2 {
-		return canvas.Point{}, canvas.Point{}
+	if len(pts) < ftPairLen {
+		return canvas.Point{X: 0, Y: 0}, canvas.Point{X: 0, Y: 0}
 	}
 
 	var start, end canvas.Point
@@ -444,7 +524,9 @@ func sbTurn(a, b canvas.Point) float64 {
 
 // sbExtendCorners stretches the dash nearest to each bare corner over
 // it, upstream paintExtExtendCorners with the pad set by the caller.
-func sbExtendCorners(spans [][2]float64, corners []float64, length float64, wrap bool, reach, pad float64) [][2]float64 {
+func sbExtendCorners(spans [][2]float64, corners []float64, length float64,
+	wrap bool, reach, pad float64,
+) [][2]float64 {
 	if len(spans) == 0 {
 		return spans
 	}
@@ -471,20 +553,9 @@ func sbExtendCorners(spans [][2]float64, corners []float64, length float64, wrap
 }
 
 func sbCoverCorner(spans [][2]float64, corner, reach, pad, length float64) [][2]float64 {
-	bestIdx, bestGap, bestPrev := -1, math.MaxFloat64, false
-
-	for idx, span := range spans {
-		if span[0] < corner-sbEpsilon && corner+sbEpsilon < span[1] {
-			return spans
-		}
-
-		if gap := corner - span[1]; gap >= -sbEpsilon && gap < bestGap {
-			bestIdx, bestGap, bestPrev = idx, gap, true
-		}
-
-		if gap := span[0] - corner; gap >= -sbEpsilon && gap < bestGap {
-			bestIdx, bestGap, bestPrev = idx, gap, false
-		}
+	bestIdx, bestGap, bestPrev, inside := sbBestCorner(spans, corner)
+	if inside {
+		return spans
 	}
 
 	if bestIdx < 0 || bestGap > reach {
@@ -498,6 +569,26 @@ func sbCoverCorner(spans [][2]float64, corner, reach, pad, length float64) [][2]
 	}
 
 	return spans
+}
+
+func sbBestCorner(spans [][2]float64, corner float64) (int, float64, bool, bool) {
+	bestIdx, bestGap, bestPrev := -1, math.MaxFloat64, false
+
+	for idx, span := range spans {
+		if span[0] < corner-sbEpsilon && corner+sbEpsilon < span[1] {
+			return bestIdx, bestGap, bestPrev, true
+		}
+
+		if gap := corner - span[1]; gap >= -sbEpsilon && gap < bestGap {
+			bestIdx, bestGap, bestPrev = idx, gap, true
+		}
+
+		if gap := span[0] - corner; gap >= -sbEpsilon && gap < bestGap {
+			bestIdx, bestGap, bestPrev = idx, gap, false
+		}
+	}
+
+	return bestIdx, bestGap, bestPrev, false
 }
 
 func sbMergeSpans(spans [][2]float64) [][2]float64 {
@@ -529,6 +620,20 @@ func sbDashPath(sub *canvas.Path, spans [][2]float64, length float64) *canvas.Pa
 		return sub
 	}
 
+	cuts := sbCollectCuts(spans, length)
+	sort.Float64s(cuts)
+
+	edges := append(append([]float64{0}, cuts...), length)
+	pieces := sub.SplitAt(cuts...)
+	isDash := sbDashFlags(edges, len(pieces), spans)
+
+	last := len(pieces) - 1
+	join := sub.Closed() && last > 0 && isDash[0] && isDash[last]
+
+	return sbAppendDashPieces(pieces, isDash, join)
+}
+
+func sbCollectCuts(spans [][2]float64, length float64) []float64 {
 	var cuts []float64
 
 	for _, span := range spans {
@@ -541,18 +646,19 @@ func sbDashPath(sub *canvas.Path, spans [][2]float64, length float64) *canvas.Pa
 		}
 	}
 
-	sort.Float64s(cuts)
+	return cuts
+}
 
-	edges := append(append([]float64{0}, cuts...), length)
-	pieces := sub.SplitAt(cuts...)
-	isDash := make([]bool, len(pieces))
+func sbDashFlags(edges []float64, pieceCount int, spans [][2]float64) []bool {
+	isDash := make([]bool, pieceCount)
 
-	for idx := range pieces {
+	for idx := range pieceCount {
 		if idx+1 >= len(edges) {
 			break
 		}
 
-		mid := (edges[idx] + edges[idx+1]) / 2
+		mid := (edges[idx] + edges[idx+1]) / strokeAlignDouble
+
 		for _, span := range spans {
 			if span[0] <= mid && mid <= span[1] {
 				isDash[idx] = true
@@ -562,9 +668,12 @@ func sbDashPath(sub *canvas.Path, spans [][2]float64, length float64) *canvas.Pa
 		}
 	}
 
+	return isDash
+}
+
+func sbAppendDashPieces(pieces []*canvas.Path, isDash []bool, join bool) *canvas.Path {
 	out := &canvas.Path{}
 	last := len(pieces) - 1
-	join := sub.Closed() && last > 0 && isDash[0] && isDash[last]
 
 	for idx, piece := range pieces {
 		if !isDash[idx] || (join && (idx == 0 || idx == last)) {
@@ -583,72 +692,79 @@ func sbDashPath(sub *canvas.Path, spans [][2]float64, length float64) *canvas.Pa
 
 // sbShape builds the shape as a canvas path in user units, or false.
 func sbShape(name string, index map[string]string) (*canvas.Path, bool) {
-	switch name {
-	case "rect":
-		if sbNum(index, "rx") != 0 || sbNum(index, "ry") != 0 {
-			return nil, false
-		}
+	if name == bcRectTag {
+		return sbRectShape(index)
+	}
 
-		x, y := sbNum(index, "x"), sbNum(index, "y")
-		w, h := sbNum(index, "width"), sbNum(index, "height")
-		if w <= 0 || h <= 0 {
-			return nil, false
-		}
+	if name == saPolylineTag {
+		return sbPoints(index["points"], false)
+	}
 
-		path := &canvas.Path{}
-		path.MoveTo(x, y)
-		path.LineTo(x+w, y)
-		path.LineTo(x+w, y+h)
-		path.LineTo(x, y+h)
-		path.Close()
+	if name == bcPolygonTag {
+		return sbPoints(index["points"], true)
+	}
 
-		return path, true
-	case "polyline":
-		path, ok := sbPoints(index["points"], false)
-
-		return path, ok
-	case "polygon":
-		path, ok := sbPoints(index["points"], true)
-
-		return path, ok
-	case "path":
-		d := strings.TrimSpace(index["d"])
-		if d == "" {
-			return nil, false
-		}
-
-		path, err := canvas.ParseSVGPath(d)
-		if err != nil || path == nil || path.Empty() {
-			return nil, false
-		}
-
-		return path, true
+	if name == bcPathTag {
+		return sbParsedShape(index)
 	}
 
 	return nil, false
 }
 
+func sbRectShape(index map[string]string) (*canvas.Path, bool) {
+	if sbNum(index, "rx") != 0 || sbNum(index, "ry") != 0 {
+		return nil, false
+	}
+
+	posX, posY := sbNum(index, "x"), sbNum(index, "y")
+	width, height := sbNum(index, "width"), sbNum(index, "height")
+
+	if width <= 0 || height <= 0 {
+		return nil, false
+	}
+
+	path := &canvas.Path{}
+	path.MoveTo(posX, posY)
+	path.LineTo(posX+width, posY)
+	path.LineTo(posX+width, posY+height)
+	path.LineTo(posX, posY+height)
+	path.Close()
+
+	return path, true
+}
+
+func sbParsedShape(index map[string]string) (*canvas.Path, bool) {
+	d := strings.TrimSpace(index["d"])
+	if d == "" {
+		return nil, false
+	}
+
+	path, err := canvas.ParseSVGPath(d)
+	if err != nil || path == nil || path.Empty() {
+		return nil, false
+	}
+
+	return path, true
+}
+
 func sbPoints(points string, closed bool) (*canvas.Path, bool) {
-	fields := strings.FieldsFunc(points, func(r rune) bool {
-		return r == ' ' || r == ',' || r == '\t' || r == '\n' || r == '\r'
-	})
+	fields := saSplitPointFields(points)
 	if len(fields) < 4 || len(fields)%2 != 0 {
 		return nil, false
 	}
 
 	path := &canvas.Path{}
 
-	for idx := 0; idx < len(fields); idx += 2 {
-		x, errX := strconv.ParseFloat(fields[idx], 64)
-		y, errY := strconv.ParseFloat(fields[idx+1], 64)
-		if errX != nil || errY != nil {
+	for idx := 0; idx < len(fields); idx += ftPairLen {
+		pointX, pointY, okPoint := saParsePoint(fields, idx)
+		if !okPoint {
 			return nil, false
 		}
 
 		if idx == 0 {
-			path.MoveTo(x, y)
+			path.MoveTo(pointX, pointY)
 		} else {
-			path.LineTo(x, y)
+			path.LineTo(pointX, pointY)
 		}
 	}
 
@@ -674,7 +790,7 @@ func sbAttrIndex(attrs []emulateAttr) map[string]string {
 // the attribute of the same name, upstream paintExtReader.get for one
 // name.
 func sbStyleOrAttr(index map[string]string, name string) string {
-	if style, ok := index["style"]; ok && style != "" {
+	if style, ok := index[ftailStyleName]; ok && style != "" {
 		if value := strings.TrimSpace(emulateStyleProp101(style, name)); value != "" {
 			return value
 		}
@@ -725,6 +841,12 @@ func sbLength(raw string) (float64, bool) {
 	return num * factor, true
 }
 
+func sbDashFields(raw string) []string {
+	return strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ' ' || r == ',' || r == '\t' || r == '\n' || r == '\r'
+	})
+}
+
 // sbDashArray parses a written stroke-dasharray into effective user
 // lengths (written value times the stroke width, matching the canvas
 // rasterizer dash scaling), or nil for none, a bad value, a negative
@@ -734,14 +856,12 @@ func sbDashArray(raw string, width float64) []float64 {
 		return nil
 	}
 
-	fields := strings.FieldsFunc(raw, func(r rune) bool {
-		return r == ' ' || r == ',' || r == '\t' || r == '\n' || r == '\r'
-	})
+	fields := sbDashFields(raw)
 	if len(fields) == 0 {
 		return nil
 	}
 
-	list := make([]float64, 0, len(fields)*2)
+	list := make([]float64, 0, len(fields)*ftPairLen)
 	total := 0.0
 
 	for _, field := range fields {
@@ -848,7 +968,7 @@ func sbEmitTag(name string, attrs []emulateAttr, dropAttrs, dropStyle []string, 
 
 		value := attr.value
 
-		if low == "style" {
+		if low == ftailStyleName {
 			value = sbStripStyle(value, dropStyle)
 			if value == "" {
 				continue

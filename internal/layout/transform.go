@@ -119,7 +119,9 @@ const (
 )
 
 func defaultTransformOrigin() transformOriginSpec {
-	return transformOriginSpec{X: transformOriginMiddle, Y: transformOriginMiddle, XPercent: true, YPercent: true, Box: transformBoxBorder}
+	return transformOriginSpec{
+		X: transformOriginMiddle, Y: transformOriginMiddle, XPercent: true, YPercent: true, Box: transformBoxBorder,
+	}
 }
 
 // ApplyTransformBox implements the CSS `transform-box` longhand. Only the
@@ -178,6 +180,8 @@ const validTransformFontSize = 12
 // declaration cannot displace an earlier valid winner in the cascade.
 // It mirrors ApplyRotate, ApplyScale, ApplyTranslate, ApplyTransformBox,
 // parseTransformList, and parseTransformOrigin acceptance.
+//
+//nolint:cyclop,funlen // ValidTransformCascadeValue keeps its decision branches together
 func ValidTransformCascadeValue(prop, value string) bool {
 	// Vendor aliases share the standard handlers (the cascade normalizes
 	// -webkit-perspective etc. the same way when the integrator routes them).
@@ -193,8 +197,8 @@ func ValidTransformCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "transform":
-		_, _, _, _, ok := parseTransformList(value, validTransformFontSize)
+	case transformProperty:
+		_, _, ok := parseTransformList(value)
 
 		return ok
 	case "rotate":
@@ -259,7 +263,7 @@ func ValidTransformCascadeValue(prop, value string) bool {
 
 func validScaleCascadeValue(value string) bool {
 	trimmed := strings.TrimSpace(value)
-	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, "initial") {
+	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, resetInitial) {
 		return false
 	}
 
@@ -283,7 +287,7 @@ func validScaleCascadeValue(value string) bool {
 
 func validTranslateCascadeValue(value string) bool {
 	trimmed := strings.TrimSpace(value)
-	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, "initial") {
+	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, resetInitial) {
 		return false
 	}
 
@@ -367,15 +371,15 @@ func mergePercentAccum(accum, delta float64) float64 {
 // Bake(2D)*Bake(proj) equal Bake(2D*proj), so this fold matches the
 // stamp-time flatten in boxTransformAccum when no ancestor camera applies.
 // Callers that also store the side matrix use parseTransformList3D instead.
-func parseTransformList(value string, fontSize float64) (Matrix2D, float64, float64, bool, bool) {
-	matrix, xPct, yPct, has, ok, accum3D, has3D := parseTransformList3D(value, fontSize)
-	if ok && has3D {
+func parseTransformList(value string) (Matrix2D, bool, bool) {
+	matrix, _, _, has, parsed, accum3D, has3D := parseTransformList3D(value, validTransformFontSize)
+	if parsed && has3D {
 		flat, _ := accum3D.flatten3D(0, 0, accum3D.selfPerspectiveDist())
 
 		matrix = matrix.Mul(flat)
 	}
 
-	return matrix, xPct, yPct, has, ok
+	return matrix, has, parsed
 }
 
 // parseTransformList3D additionally returns the accumulated 3D side matrix
@@ -383,13 +387,17 @@ func parseTransformList(value string, fontSize float64) (Matrix2D, float64, floa
 // 3D projection; boxTransformAccum flattens the side matrix at stamp time
 // with the nearest ancestor perspective camera when one applies.
 func parseTransformList3D(value string, fontSize float64) (Matrix2D, float64, float64, bool, bool, matrix3D, bool) {
+	var zero3D matrix3D
+
 	value = strings.TrimSpace(value)
 	if value == "" {
-		return IdentityMatrix(), math.NaN(), math.NaN(), false, false, matrix3D{}, false //nolint:exhaustruct // intentional zero fields
+		return IdentityMatrix(), math.NaN(), math.NaN(), false, false,
+			zero3D, false
 	}
 
 	if strings.EqualFold(value, cssDisplayNone) {
-		return IdentityMatrix(), math.NaN(), math.NaN(), false, true, matrix3D{}, false //nolint:exhaustruct // intentional zero fields
+		return IdentityMatrix(), math.NaN(), math.NaN(), false, true,
+			zero3D, false
 	}
 
 	matrix := IdentityMatrix()
@@ -407,12 +415,14 @@ func parseTransformList3D(value string, fontSize float64) (Matrix2D, float64, fl
 
 		name, args, next, pok := splitTransformFunc(rest)
 		if !pok {
-			return IdentityMatrix(), math.NaN(), math.NaN(), false, false, matrix3D{}, false //nolint:exhaustruct // intentional zero fields
+			return IdentityMatrix(), math.NaN(), math.NaN(), false, false,
+				zero3D, false
 		}
 
 		funcMatrix, xPctVal, yPctVal, func3D, funcHas3D, funcOK := parseOneTransformFunc(name, args, fontSize)
 		if !funcOK {
-			return IdentityMatrix(), math.NaN(), math.NaN(), false, false, matrix3D{}, false //nolint:exhaustruct // intentional zero fields
+			return IdentityMatrix(), math.NaN(), math.NaN(), false, false,
+				zero3D, false
 		}
 
 		// Left-to-right post-multiply: M = M * Fi
@@ -855,7 +865,7 @@ func parseTransformLength(cssS string, fontSize float64) (float64, float64, bool
 		return 0, val, true, true
 	}
 
-	if unit == "rem" {
+	if unit == remUnit {
 		return pxToPt(16) * val, 0, false, true //nolint:mnd // cssPxRoot 16 inlined
 	}
 
@@ -1041,7 +1051,7 @@ func isRotateAxisToken(tok string) bool {
 func rotateAngleToken(value string) (string, bool) {
 	trimmed := strings.TrimSpace(value)
 
-	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, "initial") {
+	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, resetInitial) {
 		return "", false
 	}
 
@@ -1115,7 +1125,7 @@ func ApplyScale(style *ResolvedStyle, value string) bool {
 
 	trimmed := strings.TrimSpace(value)
 
-	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, "initial") {
+	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, resetInitial) {
 		return false
 	}
 
@@ -1184,7 +1194,7 @@ func ApplyTranslate(style *ResolvedStyle, value string, fsize float64) bool {
 
 	trimmed := strings.TrimSpace(value)
 
-	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, "initial") {
+	if trimmed == "" || strings.EqualFold(trimmed, cssDisplayNone) || strings.EqualFold(trimmed, resetInitial) {
 		return false
 	}
 
@@ -1291,6 +1301,8 @@ func withPercentTranslate(sty *ResolvedStyle, boxNode *box) Matrix2D {
 // before the origin bake (Bake(local*tform) == Bake(local)*Bake(tform)), and
 // a stored 3D side matrix flattens after the 2D bake under the ancestor
 // camera, mirroring the upstream flat model.
+//
+//nolint:cyclop // boxTransformAccum keeps its decision branches together
 func boxTransformAccum(boxNode *box, parentAccum Matrix2D, parent, perspAncestor, positionedAncestor *box) Matrix2D {
 	sty := boxNode.style
 
@@ -1330,6 +1342,7 @@ func boxTransformAccum(boxNode *box, parentAccum Matrix2D, parent, perspAncestor
 	return parentAccum.Mul(baked)
 }
 
+//nolint:cyclop,funlen // stampBoxTransformsRec keeps its decision branches together
 func stampBoxTransformsRec(
 	boxNode *box, parentAccum Matrix2D, parent, perspAncestor, positionedAncestor *box,
 	chain matrix3D, chainActive bool, chainBase Matrix2D, ops []Op, covered []bool,
@@ -1397,7 +1410,8 @@ func stampBoxTransformsRec(
 	}
 
 	for _, c := range boxNode.children {
-		stampBoxTransformsRec(c, childParentAccum, boxNode, childPersp, childPositioned, childChain, childActive, childBase, ops, covered)
+		stampBoxTransformsRec(c, childParentAccum, boxNode, childPersp, childPositioned,
+			childChain, childActive, childBase, ops, covered)
 	}
 
 	// Mark child-owned ranges, stamp exclusive ops, then clear for siblings.

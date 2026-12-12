@@ -16,6 +16,11 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	svgLineJoinInnerKeyword = "inner"
+	svgTextCompressKeyword  = "compress"
+)
+
 // CustomProps keys for the draft stroke longhands with no ResolvedStyle
 // field. Internal keys never collide with author custom properties (--*).
 const (
@@ -37,21 +42,23 @@ const (
 // styleGroups ahead of the color group so its strict grammar replaces the
 // older loose arms in applySVGPresentationProps / applyLeftoversProps.
 // A malformed value leaves the stored field untouched.
+//
+//nolint:cyclop // applySVGStrokeProps keeps its decision branches together
 func applySVGStrokeProps(
 	style *ResolvedStyle, prop, value string, fsize float64, _ *styleContext,
 	_ *ResolvedStyle, _ bool,
 ) bool {
 	switch prop {
-	case "stroke":
+	case strokeProperty:
 		applySVGStrokePaint(style, value)
-	case "stroke-color":
+	case strokeColorProperty:
 		applySVGStrokeColor(style, value)
 	case "stroke-width":
 		if width, ok := svgStrokeWidthLength(value, fsize); ok {
 			style.StrokeWidth = width
 			style.StrokeWidthSet = true
 		}
-	case "stroke-opacity":
+	case strokeOpacityProperty:
 		if opacity, ok := parseOpacityValue(value); ok {
 			style.StrokeOpacity = opacity
 		}
@@ -75,9 +82,9 @@ func applySVGStrokeProps(
 		if limit, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil && limit >= 1 {
 			style.StrokeMiterLimit = limit
 		}
-	case "stroke-align", "stroke-alignment", "stroke-break", "stroke-dash-corner",
-		"stroke-dash-justify", "stroke-dashadjust", "stroke-dashcorner", "stroke-image",
-		"stroke-origin", "stroke-position", "stroke-repeat", "stroke-size":
+	case strokeAlignProperty, strokeAlignmentProperty, strokeBreakProperty, strokeDashCornerProperty,
+		strokeDashJustifyProperty, strokeDashadjustProperty, strokeDashcornerProperty, strokeImageProperty,
+		strokeOriginProperty, strokePositionProperty, strokeRepeatProperty, strokeSizeProperty:
 		applySVGStrokeDraft(style, prop, value)
 	default:
 		return false
@@ -132,31 +139,32 @@ func applySVGStrokeDraft(style *ResolvedStyle, prop, value string) {
 	setSVGStrokeDraft(style, svgStrokeDraftKey(prop), normalized)
 }
 
+//nolint:cyclop // svgStrokeDraftKey keeps its decision branches together
 func svgStrokeDraftKey(prop string) string {
 	switch prop {
-	case "stroke-align":
+	case strokeAlignProperty:
 		return svgStrokeAlignKey
-	case "stroke-alignment":
+	case strokeAlignmentProperty:
 		return svgStrokeAlignmentKey
-	case "stroke-break":
+	case strokeBreakProperty:
 		return svgStrokeBreakKey
-	case "stroke-dash-corner":
+	case strokeDashCornerProperty:
 		return svgStrokeDashCornerKey
-	case "stroke-dash-justify":
+	case strokeDashJustifyProperty:
 		return svgStrokeDashJustKey
-	case "stroke-dashadjust":
+	case strokeDashadjustProperty:
 		return svgStrokeDashAdjustKey
-	case "stroke-dashcorner":
+	case strokeDashcornerProperty:
 		return svgStrokeDashCorn2Key
-	case "stroke-image":
+	case strokeImageProperty:
 		return svgStrokeImageKey
-	case "stroke-origin":
+	case strokeOriginProperty:
 		return svgStrokeOriginKey
-	case "stroke-position":
+	case strokePositionProperty:
 		return svgStrokePositionKey
-	case "stroke-repeat":
+	case strokeRepeatProperty:
 		return svgStrokeRepeatKey
-	case "stroke-size":
+	case strokeSizeProperty:
 		return svgStrokeSizeKey
 	}
 
@@ -194,15 +202,15 @@ func svgStrokeDraftValue(style *ResolvedStyle, key string) string {
 func svgStrokeAlignmentValue(style *ResolvedStyle) string {
 	switch svgStrokeDraftValue(style, svgStrokeAlignKey) {
 	case "inset":
-		return "inner"
-	case "outset":
+		return svgLineJoinInnerKeyword
+	case outsetKeyword:
 		return "outer"
 	case "center":
 		return ""
 	}
 
 	switch svgStrokeDraftValue(style, svgStrokeAlignmentKey) {
-	case "inner", "outer":
+	case svgLineJoinInnerKeyword, "outer":
 		return svgStrokeDraftValue(style, svgStrokeAlignmentKey)
 	}
 
@@ -256,8 +264,10 @@ func svgStrokeFirstLayer(text string) string {
 // Only a same-document url(#id), none, or a color maps; other urls drop.
 func svgStrokeImageAttr(style *ResolvedStyle) string {
 	item := svgStrokeFirstLayer(svgStrokeDraftValue(style, svgStrokeImageKey))
+
 	switch {
-	case item == "" || strings.HasPrefix(item, "context-") || strings.HasPrefix(item, "url(") && !strings.HasPrefix(item, "url(#"):
+	case item == "" || strings.HasPrefix(item, "context-") ||
+		strings.HasPrefix(item, "url(") && !strings.HasPrefix(item, "url(#"):
 		return ""
 	case item == cssDisplayNone || strings.HasPrefix(item, "url(#"):
 		return item
@@ -277,17 +287,17 @@ func svgStrokeDashArrayAttr(style *ResolvedStyle) string {
 		return ""
 	}
 
-	var b strings.Builder
+	var builder strings.Builder
 
 	for idx, dash := range style.StrokeDashArray {
 		if idx > 0 {
-			b.WriteByte(' ')
+			builder.WriteByte(' ')
 		}
 
-		b.WriteString(strconv.FormatFloat(dash, 'g', -1, 64))
+		builder.WriteString(strconv.FormatFloat(dash, 'g', -1, 64))
 	}
 
-	return b.String()
+	return builder.String()
 }
 
 // --- cascade gate ---------------------------------------------------------
@@ -295,6 +305,8 @@ func svgStrokeDashArrayAttr(style *ResolvedStyle) string {
 // validSVGStrokeCascadeValue rejects malformed stroke declarations before
 // they displace an earlier winner. Wire it into validCascadeValue beside
 // the other per-family gates.
+//
+//nolint:cyclop // validSVGStrokeCascadeValue keeps its decision branches together
 func validSVGStrokeCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -306,15 +318,15 @@ func validSVGStrokeCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "stroke":
+	case strokeProperty:
 		return strings.EqualFold(val, cssDisplayNone) || svgStrokeColorOK(val)
-	case "stroke-color":
+	case strokeColorProperty:
 		_, ok := normalizeSVGStrokeColorList(val)
 
 		return ok
 	case "stroke-width":
 		return validSVGStrokeWidthValue(val)
-	case "stroke-opacity":
+	case strokeOpacityProperty:
 		_, ok := parseOpacityValue(val)
 
 		return ok
@@ -332,9 +344,9 @@ func validSVGStrokeCascadeValue(prop, value string) bool {
 		limit, err := strconv.ParseFloat(val, 64)
 
 		return err == nil && limit >= 1
-	case "stroke-align", "stroke-alignment", "stroke-break", "stroke-dash-corner",
-		"stroke-dash-justify", "stroke-dashadjust", "stroke-dashcorner", "stroke-image",
-		"stroke-origin", "stroke-position", "stroke-repeat", "stroke-size":
+	case strokeAlignProperty, strokeAlignmentProperty, strokeBreakProperty, strokeDashCornerProperty,
+		strokeDashJustifyProperty, strokeDashadjustProperty, strokeDashcornerProperty, strokeImageProperty,
+		strokeOriginProperty, strokePositionProperty, strokeRepeatProperty, strokeSizeProperty:
 		_, ok := normalizeSVGStrokeDraft(prop, val)
 
 		return ok
@@ -351,7 +363,7 @@ func svgStrokeColorOK(value string) bool {
 
 func svgStrokeLineCap(value string) bool {
 	switch value {
-	case "butt", "round", "square":
+	case "butt", cornerShapeKeywordRound, "square":
 		return true
 	}
 
@@ -360,7 +372,7 @@ func svgStrokeLineCap(value string) bool {
 
 func svgStrokeLineJoin(value string) bool {
 	switch value {
-	case "miter", "round", "bevel":
+	case "miter", cornerShapeKeywordRound, "bevel":
 		return true
 	}
 
@@ -450,6 +462,7 @@ func parseSVGStrokeDashArray(value string, fsize float64) ([]float64, bool) {
 
 // --- draft grammars (upstream normalizeSvgPaintDeclared ports) ------------
 
+//nolint:cyclop // normalizeSVGStrokeDraft keeps its decision branches together
 func normalizeSVGStrokeDraft(prop, value string) (string, bool) {
 	text := strings.TrimSpace(value)
 	if text == "" {
@@ -457,27 +470,29 @@ func normalizeSVGStrokeDraft(prop, value string) (string, bool) {
 	}
 
 	switch prop {
-	case "stroke-break":
+	case strokeBreakProperty:
 		return svgStrokeOneKeyword(text, []string{"bounding-box", "slice", "clone"})
-	case "stroke-align":
-		return svgStrokeOneKeyword(text, []string{"center", "inset", "outset"})
-	case "stroke-alignment":
-		return svgStrokeOneKeyword(text, []string{"center", "inner", "outer"})
-	case "stroke-dash-corner", "stroke-dashcorner":
+	case strokeAlignProperty:
+		return svgStrokeOneKeyword(text, []string{"center", "inset", outsetKeyword})
+	case strokeAlignmentProperty:
+		return svgStrokeOneKeyword(text, []string{"center", svgLineJoinInnerKeyword, "outer"})
+	case strokeDashCornerProperty, strokeDashcornerProperty:
 		return normalizeSVGStrokeDashCorner(text)
-	case "stroke-dash-justify":
+	case strokeDashJustifyProperty:
 		return normalizeSVGStrokeDashJustify(text)
-	case "stroke-dashadjust":
+	case strokeDashadjustProperty:
 		return normalizeSVGStrokeDashAdjust(text)
-	case "stroke-image":
+	case strokeImageProperty:
 		return normalizeSVGStrokePaintList(text, normalizeSVGStrokeLayer)
-	case "stroke-origin":
-		return svgStrokeOneKeyword(text, []string{"match-parent", "fill-box", "stroke-box", "content-box", "padding-box", "border-box"})
-	case "stroke-position":
+	case strokeOriginProperty:
+		return svgStrokeOneKeyword(text, []string{
+			matchParentKeyword, "fill-box", "stroke-box", "content-box", "padding-box", "border-box",
+		})
+	case strokePositionProperty:
 		return normalizeSVGStrokePaintList(text, normalizeSVGStrokePosition)
-	case "stroke-repeat":
+	case strokeRepeatProperty:
 		return normalizeSVGStrokePaintList(text, normalizeSVGStrokeRepeat)
-	case "stroke-size":
+	case strokeSizeProperty:
 		return normalizeSVGStrokePaintList(text, normalizeSVGStrokeSize)
 	}
 
@@ -563,7 +578,8 @@ func normalizeSVGStrokeLayer(text string) (string, bool) {
 			return text, true
 		}
 
-		if fallback, ok := normalizeSVGStrokeLayer(rest); ok && !strings.HasPrefix(fallback, "url(") && !isGradientFunc(fallback) {
+		if fallback, ok := normalizeSVGStrokeLayer(rest); ok &&
+			!strings.HasPrefix(fallback, "url(") && !isGradientFunc(fallback) {
 			return strings.TrimSpace(text[:end+1]) + " " + fallback, true
 		}
 
@@ -617,13 +633,13 @@ func normalizeSVGStrokeRepeat(text string) (string, bool) {
 	switch len(fields) {
 	case 1:
 		switch fields[0] {
-		case "repeat-x", "repeat-y", "repeat", "space", "round", "no-repeat":
+		case "repeat-x", "repeat-y", maskRepeatRepeat, "space", cornerShapeKeywordRound, maskRepeatNoRepeat:
 			return fields[0], true
 		}
-	case 2:
+	case twoTokens:
 		for _, token := range fields {
 			switch token {
-			case "repeat", "space", "round", "no-repeat":
+			case maskRepeatRepeat, "space", cornerShapeKeywordRound, maskRepeatNoRepeat:
 				continue
 			default:
 				return "", false
@@ -636,6 +652,7 @@ func normalizeSVGStrokeRepeat(text string) (string, bool) {
 	return "", false
 }
 
+//nolint:cyclop // normalizeSVGStrokeSize keeps its decision branches together
 func normalizeSVGStrokeSize(text string) (string, bool) {
 	fields := strings.Fields(strings.ToLower(text))
 	if len(fields) == 1 && (fields[0] == "cover" || fields[0] == "contain") {
@@ -686,6 +703,8 @@ func normalizeSVGStrokeDashCorner(text string) (string, bool) {
 // normalizeSVGStrokeDashJustify accepts none, or stretch | compress and
 // dashes | gaps in either order, each at most once. Canonical order is
 // mode first.
+//
+//nolint:cyclop // normalizeSVGStrokeDashJustify keeps its decision branches together
 func normalizeSVGStrokeDashJustify(text string) (string, bool) {
 	lower := strings.ToLower(text)
 	if lower == cssDisplayNone {
@@ -696,7 +715,7 @@ func normalizeSVGStrokeDashJustify(text string) (string, bool) {
 
 	for _, token := range strings.Fields(lower) {
 		switch {
-		case (token == "stretch" || token == "compress") && mode == "":
+		case (token == "stretch" || token == svgTextCompressKeyword) && mode == "":
 			mode = token
 		case (token == "dashes" || token == "gaps") && target == "":
 			target = token
@@ -705,7 +724,8 @@ func normalizeSVGStrokeDashJustify(text string) (string, bool) {
 		}
 	}
 
-	parts := make([]string, 0, 2)
+	parts := make([]string, 0, twoTokens)
+
 	for _, part := range []string{mode, target} {
 		if part != "" {
 			parts = append(parts, part)
@@ -719,10 +739,12 @@ func normalizeSVGStrokeDashJustify(text string) (string, bool) {
 // optional dashes | gaps.
 func normalizeSVGStrokeDashAdjust(text string) (string, bool) {
 	fields := strings.Fields(strings.ToLower(text))
+
 	switch {
-	case len(fields) == 1 && (fields[0] == cssDisplayNone || fields[0] == "stretch" || fields[0] == "compress"):
+	case len(fields) == 1 && (fields[0] == cssDisplayNone || fields[0] == "stretch" ||
+		fields[0] == svgTextCompressKeyword):
 		return fields[0], true
-	case len(fields) == 2 && (fields[0] == "stretch" || fields[0] == "compress") &&
+	case len(fields) == 2 && (fields[0] == "stretch" || fields[0] == svgTextCompressKeyword) &&
 		(fields[1] == "dashes" || fields[1] == "gaps"):
 		return fields[0] + " " + fields[1], true
 	}

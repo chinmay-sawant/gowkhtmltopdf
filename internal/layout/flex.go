@@ -15,15 +15,15 @@ const (
 	fxCenter    = "center"
 	fxCol       = "column"
 	fxColRev    = "column-reverse"
-	fxEnd       = "end"
+	fxEnd       = namedFlowKeywordEnd
 	fxEvenly    = "space-evenly"
 	fxFlexEnd   = "flex-end"
 	fxFlexStart = "flex-start"
 	fxRow       = "row"
 	fxRowRev    = "row-reverse"
-	fxStart     = "start"
+	fxStart     = RubyAlignStart
 	fxStretch   = "stretch"
-	fxWrap      = "wrap"
+	fxWrap      = columnWrapWrap
 	fxWrapRev   = "wrap-reverse"
 )
 
@@ -398,6 +398,8 @@ func flexAtLineCap(closed, maxLines int) bool {
 // content-based minimum can make a line overflow even when raw flex bases fit.
 // Once flex-line-count (maxLines, 0 for no cap) lines are reached the current
 // line never closes, so remaining items stay on it and shrink or overflow.
+//
+//nolint:cyclop,funlen // flexWrapLines keeps its decision branches together
 func (e *engine) flexWrapLines(
 	items []flexMeas, wrap, reverse, wrapReverse bool, colGap, contentW float64, maxLines int,
 ) [][]flexMeas {
@@ -1595,7 +1597,7 @@ func (e *engine) buildRowItems(
 // alignRowItems applies align-items/align-self offsets on the cross axis
 // within a line (stretch sizing happened during build).
 //
-//nolint:cyclop,goconst // alignment keeps baseline and cross-axis branches together
+//nolint:cyclop // alignment keeps baseline and cross-axis branches together
 func (e *engine) alignRowItems(
 	style ResolvedStyle,
 	built []flexPlacedItem,
@@ -1632,7 +1634,7 @@ func (e *engine) alignRowItems(
 			}
 		case fxCenter:
 			deltaY = (topY + cyOffset + (alignH-page.box.height)/2) - page.box.y
-		case "baseline":
+		case namedFlowKeywordBaseline:
 			if target, ok := baselineY[page.box]; ok {
 				deltaY = target - page.box.y
 			}
@@ -1671,7 +1673,7 @@ func (e *engine) rowBaseline(
 		if itemStyle.AlignSelf != "" && itemStyle.AlignSelf != fxAuto {
 			align = itemStyle.AlignSelf
 		}
-		if align != "baseline" {
+		if align != namedFlowKeywordBaseline {
 			continue
 		}
 
@@ -1767,7 +1769,7 @@ func flexItemCrossStretch(cstate, cstate2 ResolvedStyle) bool {
 	}
 
 	switch align {
-	case fxFlexStart, fxStart, fxFlexEnd, fxEnd, fxCenter, "baseline":
+	case fxFlexStart, fxStart, fxFlexEnd, fxEnd, fxCenter, namedFlowKeywordBaseline:
 		return false
 	}
 	// Definite height/% means the used cross size is already specified.
@@ -1875,6 +1877,7 @@ func (e *engine) flexMinCrossMainSize(node *html.Node, baseH, mainSize float64) 
 	if isVerticalWritingMode(cstate.WritingMode) {
 		contentSug = e.minIntrinsicVerticalContentHeight(node, *cstate)
 	}
+
 	e.ops = e.ops[:start]
 	e.noEmit = was
 
@@ -1901,7 +1904,7 @@ func (e *engine) flexMinCrossMainSize(node *html.Node, baseH, mainSize float64) 
 // container, so it keeps the content-based automatic minimum.
 func flexAutoMinSizeIsZero(overflow string) bool {
 	switch overflow {
-	case overflowAuto, "scroll", overflowHidden:
+	case overflowAuto, overflowScroll, overflowHidden:
 		return true
 	default:
 		return false

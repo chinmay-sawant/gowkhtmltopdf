@@ -12,7 +12,7 @@ import "strings"
 const (
 	containValueNone     = "none"
 	containValueStrict   = "strict"
-	containValueContent  = "content"
+	containValueContent  = fieldSizingContent
 	containKeywordSize   = "size"
 	containKeywordLayout = "layout"
 	containKeywordPaint  = "paint"

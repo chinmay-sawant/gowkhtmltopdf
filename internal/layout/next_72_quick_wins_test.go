@@ -27,7 +27,7 @@ func TestGridGapAliasesMatchGap(t *testing.T) {
 	styles := resolveStyles(root, []*css.Stylesheet{cssSheet}, "print", testViewport, 800)
 
 	gap := styleByClass(t, styles, "gap")
-	alias := styleByClass(t, styles, "grid-gap")
+	alias := styleByClass(t, styles, gridGapProperty)
 	row := styleByClass(t, styles, "row")
 	col := styleByClass(t, styles, "col")
 
@@ -132,7 +132,7 @@ func TestOverflowBlockInlineMapToAxes(t *testing.T) {
 </body></html>`)
 		styles := resolveStyles(root, []*css.Stylesheet{cssSheet}, "print", testViewport, 800)
 		block := styleByClass(t, styles, "block")
-		inline := styleByClass(t, styles, "inline")
+		inline := styleByClass(t, styles, floatRefInline)
 
 		if block.OverflowY != overflowHidden || block.OverflowX != visibleKeyword {
 			t.Fatalf("overflow-block horizontal: x=%q y=%q", block.OverflowX, block.OverflowY)

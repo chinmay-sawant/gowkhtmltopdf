@@ -57,6 +57,20 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 )
 
+const (
+	rubyAnnotStampKeyCount = 2
+)
+
+const (
+	rubyAlignProp    = "ruby-align"
+	rubyMergeProp    = "ruby-merge"
+	rubyOverhangProp = "ruby-overhang"
+	rubyPositionProp = "ruby-position"
+	mathDepthProp    = "math-depth"
+	mathShiftProp    = "math-shift"
+	mathStyleProp    = "math-style"
+)
+
 // Canonical used values. Initials: ruby-align space-around, ruby-merge
 // separate, ruby-overhang auto, ruby-position alternate, math-shift normal,
 // math-style normal. Returning these constants never allocates.
@@ -239,6 +253,8 @@ func parseRubyPositionSingle(token string) (string, bool) {
 
 // parseRubyPositionPair normalizes "alternate over|under" in either order,
 // rejecting repeats and bare side pairs such as "over under".
+//
+//nolint:cyclop // parseRubyPositionPair keeps its decision branches together
 func parseRubyPositionPair(first, second string) (string, bool) {
 	var alternate, side string
 
@@ -330,19 +346,19 @@ func ParseMathStyleValue(value string) (string, bool) {
 
 func parseRubyMathValue(prop, value string) (string, bool) {
 	switch prop {
-	case "ruby-align":
+	case rubyAlignProp:
 		return ParseRubyAlignValue(value)
-	case "ruby-merge":
+	case rubyMergeProp:
 		return ParseRubyMergeValue(value)
-	case "ruby-overhang":
+	case rubyOverhangProp:
 		return ParseRubyOverhangValue(value)
-	case "ruby-position":
+	case rubyPositionProp:
 		return ParseRubyPositionValue(value)
-	case "math-depth":
+	case mathDepthProp:
 		return ParseMathDepthValue(value)
-	case "math-shift":
+	case mathShiftProp:
 		return ParseMathShiftValue(value)
-	case "math-style":
+	case mathStyleProp:
 		return ParseMathStyleValue(value)
 	default:
 		return "", false
@@ -351,8 +367,8 @@ func parseRubyMathValue(prop, value string) (string, bool) {
 
 func rubyMathOwned(prop string) bool {
 	switch prop {
-	case "ruby-align", "ruby-merge", "ruby-overhang", "ruby-position",
-		"math-depth", "math-shift", "math-style":
+	case rubyAlignProp, rubyMergeProp, rubyOverhangProp, rubyPositionProp,
+		mathDepthProp, mathShiftProp, mathStyleProp:
 		return true
 	default:
 		return false
@@ -420,7 +436,7 @@ func ApplyRubyMathProps(
 		return true
 	}
 
-	if prop == "math-depth" {
+	if prop == mathDepthProp {
 		parsed = strconv.Itoa(MathDepthComputedValue(parsed, MathDepthOf(parent),
 			MathStyleUsed(parent) == MathStyleCompact))
 	}
@@ -465,19 +481,19 @@ func RubyMathCustomSetter(style *ResolvedStyle, prop, canonical string) {
 
 func rubyMathCustomKey(prop string) string {
 	switch prop {
-	case "ruby-align":
+	case rubyAlignProp:
 		return rubyAlignCustomKey
-	case "ruby-merge":
+	case rubyMergeProp:
 		return rubyMergeCustomKey
-	case "ruby-overhang":
+	case rubyOverhangProp:
 		return rubyOverhangCustomKey
-	case "ruby-position":
+	case rubyPositionProp:
 		return rubyPositionCustomKey
-	case "math-shift":
+	case mathShiftProp:
 		return mathShiftCustomKey
-	case "math-style":
+	case mathStyleProp:
 		return mathStyleCustomKey
-	case "math-depth":
+	case mathDepthProp:
 		return mathDepthCustomKey
 	default:
 		return ""
@@ -713,6 +729,7 @@ func RubyMergeSegmentWidth(baseWs, annotWs []float64, merge string) float64 {
 func RubySeparateSegmentWidth(baseWs, annotWs []float64) float64 {
 	total := 0.0
 	count := len(baseWs)
+
 	if len(annotWs) < count {
 		count = len(annotWs)
 	}
@@ -846,7 +863,7 @@ func rubySegments(node *html.Node) []rubySegment {
 func appendRubyChild(segments *[]rubySegment, current int, child *html.Node) int {
 	if isRubyAnnotNode(child) {
 		if current < 0 {
-			*segments = append(*segments, rubySegment{})
+			*segments = append(*segments, rubySegment{base: nil, annot: nil})
 			current = len(*segments) - 1
 		}
 
@@ -856,7 +873,7 @@ func appendRubyChild(segments *[]rubySegment, current int, child *html.Node) int
 	}
 
 	if current < 0 || len((*segments)[current].annot) > 0 {
-		*segments = append(*segments, rubySegment{})
+		*segments = append(*segments, rubySegment{base: nil, annot: nil})
 		current = len(*segments) - 1
 	}
 
@@ -1076,7 +1093,7 @@ func stampRubyAnnotStyle(style *ResolvedStyle, under bool) {
 		return
 	}
 
-	props := make(map[string]string, len(style.CustomProps)+2)
+	props := make(map[string]string, len(style.CustomProps)+rubyAnnotStampKeyCount)
 	for key, value := range style.CustomProps {
 		props[key] = value
 	}
@@ -1096,7 +1113,7 @@ func stampRubyAnnotStyle(style *ResolvedStyle, under bool) {
 // annotation stamp, and whether it stacks under the base. The inline owner
 // reads this in lineMetrics (grow the line box by the annotation height on
 // the under or over side) and in emitLineItems (shift the baseline).
-func rubyAnnotStamp(style *ResolvedStyle) (annot, under bool) {
+func rubyAnnotStamp(style *ResolvedStyle) (bool, bool) {
 	if style == nil || style.CustomProps == nil {
 		return false, false
 	}

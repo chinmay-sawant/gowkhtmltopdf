@@ -28,28 +28,41 @@ package layout
 
 import "strings"
 
+const (
+	webkitMaskProp          = "-webkit-mask"
+	webkitMaskClipProp      = "-webkit-mask-clip"
+	webkitMaskCompositeProp = "-webkit-mask-composite"
+	webkitMaskImageProp     = "-webkit-mask-image"
+	webkitMaskOriginProp    = "-webkit-mask-origin"
+	webkitMaskPositionProp  = "-webkit-mask-position"
+	webkitMaskRepeatProp    = "-webkit-mask-repeat"
+	webkitMaskSizeProp      = "-webkit-mask-size"
+)
+
 // canonicalMaskProperty resolves a mask property spelling to its
 // canonical longhand name. Both spellings of a webkit longhand return
 // the same name, which is what makes them share one stored field in
 // applyMaskValues. mask-type and mask-mode have no webkit spelling
 // upstream, so the prefixed forms report false here.
+//
+//nolint:cyclop // canonicalMaskProperty keeps its decision branches together
 func canonicalMaskProperty(prop string) (string, bool) {
 	switch prop {
-	case "-webkit-mask":
+	case webkitMaskProp:
 		return maskShorthandProperty, true
-	case "-webkit-mask-clip":
+	case webkitMaskClipProp:
 		return maskClipProperty, true
-	case "-webkit-mask-composite":
+	case webkitMaskCompositeProp:
 		return maskCompositeProperty, true
-	case "-webkit-mask-image":
+	case webkitMaskImageProp:
 		return maskImageProperty, true
-	case "-webkit-mask-origin":
+	case webkitMaskOriginProp:
 		return maskOriginProperty, true
-	case "-webkit-mask-position":
+	case webkitMaskPositionProp:
 		return maskPositionProperty, true
-	case "-webkit-mask-repeat":
+	case webkitMaskRepeatProp:
 		return maskRepeatProperty, true
-	case "-webkit-mask-size":
+	case webkitMaskSizeProp:
 		return maskSizeProperty, true
 	case maskShorthandProperty, maskImageProperty, maskModeProperty,
 		maskCompositeProperty, maskPositionProperty, maskRepeatProperty,
@@ -103,7 +116,7 @@ func effectiveMaskSampleMode(layerMode, maskType string, svgSource bool) string 
 // count.
 func maskSourceHasFragment(source string) bool {
 	target := backgroundImageSrc(source)
-	for idx := 0; idx < len(target); idx++ {
+	for idx := range len(target) {
 		if target[idx] == '#' && idx+1 < len(target) {
 			return true
 		}

@@ -1,4 +1,4 @@
-//nolint:cyclop,gochecknoglobals // SVG paint dispatch has one arm per property
+//nolint:cyclop // SVG paint dispatch has one arm per property
 package layout
 
 import (
@@ -6,6 +6,10 @@ import (
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
+)
+
+const (
+	srgbKeyword = "srgb"
 )
 
 // Phase 101.3 SVG paint and gradients.
@@ -37,6 +41,8 @@ import (
 // validSVGPaintCascadeValue is wired into validCascadeValue.
 
 // applySVGPaintProps owns the phase 101.3 SVG paint properties.
+//
+//nolint:gocognit,gocyclo,funlen // applySVGPaintProps keeps its nested guards with the steps they protect
 func applySVGPaintProps(
 	style *ResolvedStyle, prop, value string, _ float64, _ *styleContext, parent *ResolvedStyle, hasParent bool,
 ) bool {
@@ -56,7 +62,7 @@ func applySVGPaintProps(
 		}
 	case "fill-color":
 		applySVGPaintColorAlias(style, trimmed, true, parent, hasParent)
-	case "stroke-color":
+	case strokeColorProperty:
 		applySVGPaintColorAlias(style, trimmed, false, parent, hasParent)
 	case "fill-image":
 		if v, ok := normalizeSVGPaintFillImage(trimmed); ok {
@@ -64,37 +70,37 @@ func applySVGPaintProps(
 		}
 
 		applySVGFillImageValue(style, trimmed)
-	case "fill-rule":
+	case fillRuleProperty:
 		if v, ok := normalizeSVGPaintFillRule(trimmed); ok {
 			style.FillRule = v
 		}
-	case "shape-rendering":
+	case shapeRenderingProperty:
 		if v, ok := normalizeSVGPaintShapeRendering(trimmed); ok {
 			style.ShapeRendering = v
 		}
-	case "color-interpolation":
+	case colorInterpolationProperty:
 		if v, ok := normalizeSVGPaintColorInterpolation(trimmed); ok {
 			style.ColorInterpolation = v
 		}
-	case "color-interpolation-filters":
+	case colorInterpolationFiltersProperty:
 		// Declaration provenance: a valid value, and a wide keyword
 		// (inherit/unset take the parent, initial/revert take the srgb
 		// initial, via cssWideValue), mark the property declared so the
 		// bake writes it. An invalid value leaves value and flag
 		// untouched, so an earlier valid declaration survives.
-		parentValue := "srgb"
+		parentValue := srgbKeyword
 		if parent != nil && parent.ColorInterpolationFilters != "" {
 			parentValue = parent.ColorInterpolationFilters
 		}
 
-		if v, ok := cssWideValue(trimmed, parentValue, "srgb", hasParent); ok {
+		if v, ok := cssWideValue(trimmed, parentValue, srgbKeyword, hasParent); ok {
 			style.ColorInterpolationFilters = v
 			style.ColorInterpolationFiltersSet = true
 		} else if v, ok := normalizeSVGPaintColorInterpolation(trimmed); ok {
 			style.ColorInterpolationFilters = v
 			style.ColorInterpolationFiltersSet = true
 		}
-	case "text-anchor":
+	case textAnchorProperty:
 		if v, ok := normalizeSVGPaintTextAnchor(trimmed); ok {
 			style.TextAnchor = v
 		}
@@ -230,6 +236,8 @@ func firstSVGPaintListItem(value string) string {
 // validSVGPaintCascadeValue gates the cascade winner selection: a malformed
 // paint declaration must not replace an earlier valid one. Wiring belongs in
 // validCascadeValue beside the other per-family gates.
+//
+//nolint:funlen // validSVGPaintCascadeValue keeps its ordered steps together
 func validSVGPaintCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) {
 		return true
@@ -249,25 +257,25 @@ func validSVGPaintCascadeValue(prop, value string) bool {
 		_, ok := normalizeSVGPaintOpacity(value)
 
 		return ok
-	case "fill-color", "stroke-color":
+	case "fill-color", strokeColorProperty:
 		return isSVGPaintColor(strings.TrimSpace(value), [3]float64{})
 	case "fill-image":
 		_, ok := normalizeSVGPaintFillImage(value)
 
 		return ok
-	case "fill-rule":
+	case fillRuleProperty:
 		_, ok := normalizeSVGPaintFillRule(value)
 
 		return ok
-	case "shape-rendering":
+	case shapeRenderingProperty:
 		_, ok := normalizeSVGPaintShapeRendering(value)
 
 		return ok
-	case "color-interpolation", "color-interpolation-filters":
+	case colorInterpolationProperty, colorInterpolationFiltersProperty:
 		_, ok := normalizeSVGPaintColorInterpolation(value)
 
 		return ok
-	case "text-anchor":
+	case textAnchorProperty:
 		_, ok := normalizeSVGPaintTextAnchor(value)
 
 		return ok
@@ -329,7 +337,7 @@ func normalizeSVGPaintFillRule(value string) (string, bool) {
 
 func normalizeSVGPaintShapeRendering(value string) (string, bool) {
 	switch normalized := normalizeCSSValue(value); normalized {
-	case "auto", "optimizespeed", "crispedges", "geometricprecision":
+	case "auto", optimizeSpeedKeyword, "crispedges", "geometricprecision":
 		return normalized, true
 	default:
 		return "", false
@@ -340,8 +348,8 @@ func normalizeSVGPaintColorInterpolation(value string) (string, bool) {
 	normalized := strings.ReplaceAll(normalizeCSSValue(value), "-", "")
 
 	switch normalized {
-	case "auto", "srgb":
-		return "srgb", true
+	case "auto", srgbKeyword:
+		return srgbKeyword, true
 	case "linearrgb":
 		return normalized, true
 	default:
@@ -351,7 +359,7 @@ func normalizeSVGPaintColorInterpolation(value string) (string, bool) {
 
 func normalizeSVGPaintTextAnchor(value string) (string, bool) {
 	switch normalized := normalizeCSSValue(value); normalized {
-	case "start", "middle", "end":
+	case RubyAlignStart, cssVerticalAlignMiddle, namedFlowKeywordEnd:
 		return normalized, true
 	default:
 		return "", false
@@ -368,7 +376,7 @@ func normalizeSVGPaintOrder(value string) (string, bool) {
 
 	var seenFill, seenStroke, seenMarkers bool
 
-	var out []string
+	out := make([]string, 0, len(strings.Fields(normalized)))
 
 	for _, tok := range strings.Fields(normalized) {
 		switch tok {
@@ -378,7 +386,7 @@ func normalizeSVGPaintOrder(value string) (string, bool) {
 			}
 
 			seenFill = true
-		case "stroke":
+		case strokeProperty:
 			if seenStroke {
 				return "", false
 			}
@@ -439,7 +447,7 @@ func svgPaintColorPassthrough(value string) bool {
 			return false
 		}
 
-		for i := 0; i < len(hex); i++ {
+		for i := range len(hex) {
 			c := hex[i]
 			if (c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F') {
 				return false
@@ -512,7 +520,7 @@ func normalizeSVGPaintFillBreak(value string) (string, bool) {
 
 func normalizeSVGPaintFillOrigin(value string) (string, bool) {
 	switch normalized := normalizeCSSValue(value); normalized {
-	case "match-parent", "fill-box", "stroke-box", "content-box", "padding-box", "border-box":
+	case matchParentKeyword, "fill-box", "stroke-box", "content-box", "padding-box", "border-box":
 		return normalized, true
 	default:
 		return "", false
@@ -528,7 +536,7 @@ func normalizeSVGPaintFillRepeat(value string) (string, bool) {
 
 		for _, tok := range tokens {
 			switch tok {
-			case "repeat", "space", "round", "no-repeat", "repeat-x", "repeat-y":
+			case maskRepeatRepeat, "space", cornerShapeKeywordRound, maskRepeatNoRepeat, "repeat-x", "repeat-y":
 			default:
 				return "", false
 			}
@@ -586,17 +594,17 @@ func normalizeSVGPaintFillPosition(value string) (string, bool) {
 			}
 		}
 
-		var b strings.Builder
+		var builder strings.Builder
 
 		for i, tok := range tokens {
 			if i > 0 {
-				b.WriteByte(' ')
+				builder.WriteByte(' ')
 			}
 
-			b.WriteString(tok)
+			builder.WriteString(tok)
 		}
 
-		return b.String(), true
+		return builder.String(), true
 	})
 }
 

@@ -6,6 +6,8 @@ import "strings"
 // forms from the same validators the inline-style scan in
 // layout_svg.go uses, so stylesheet declarations and inline styles
 // agree. Malformed values store nothing.
+//
+//nolint:cyclop,funlen // applySVGGeometryProps keeps its decision branches together
 func applySVGGeometryProps(
 	style *ResolvedStyle, prop, value string, _ float64, _ *styleContext, _ *ResolvedStyle, _ bool,
 ) bool {

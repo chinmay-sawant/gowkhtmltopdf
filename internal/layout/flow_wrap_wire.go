@@ -52,7 +52,7 @@ import (
 // continue keywords (continue_clamp.go grammar, storage in named_flows.go).
 const (
 	continueValueDiscard      = "discard"
-	continueValueCollapse     = "collapse"
+	continueValueCollapse     = namedFlowKeywordCollapse
 	continueValueWebkitLegacy = "-webkit-legacy"
 	continueLimitEpsilon      = 1e-6
 )
@@ -87,6 +87,8 @@ func (e *engine) continueLineLimit(boxNode *box) int {
 // continueHeightCap returns the content height lines must fit, or -1
 // when the style has no definite cap. discard honors height first,
 // then max-height; collapse honors max-height only.
+//
+//nolint:cyclop // continueHeightCap keeps its decision branches together
 func continueHeightCap(style *ResolvedStyle) float64 {
 	limit := -1.0
 
@@ -485,6 +487,8 @@ func (e *engine) scanNamedFlowsWire(root *html.Node) {
 // source children, replaces a region children with the named flow
 // content, and captures the op and child cursors plus the region cut
 // for the post-hook.
+//
+//nolint:cyclop // namedFlowBeginWire keeps its decision branches together
 func (e *engine) namedFlowBeginWire(
 	parent *box, children *[]*html.Node, sty *ResolvedStyle, contentX, posY, curY float64,
 ) *namedFlowFrameWire {

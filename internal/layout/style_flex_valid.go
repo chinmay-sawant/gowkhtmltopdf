@@ -6,11 +6,18 @@ import (
 	"strings"
 )
 
+const (
+	flexPairTokenCount   = 2
+	flexTripleTokenCount = 3
+)
+
 // validFlexCascadeValue rejects malformed flex, alignment and gap
 // declarations before the cascade picks a winner, so a bad later
 // declaration leaves the earlier valid one in force. Accepted sets mirror
 // the setters in style_properties.go and the parsers in style_values.go.
 // var() and CSS-wide keywords pass through unchanged.
+//
+//nolint:cyclop,funlen // validFlexCascadeValue keeps its decision branches together
 func validFlexCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -22,48 +29,50 @@ func validFlexCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "flex-direction":
+	case flexDirectionProperty:
 		return flexKeywordIn(val, fxRow, fxCol, fxRowRev, fxColRev)
-	case "flex-wrap":
+	case flexWrapProperty:
 		return flexKeywordIn(val, cssWhiteSpaceNowrap, fxWrap, fxWrapRev)
-	case "justify-content":
+	case justifyContentProperty:
 		return flexKeywordIn(val, flexStartKeyword, fxFlexEnd, fxCenter, fxBetween, fxAround, fxEvenly, fxStart, fxEnd)
-	case "align-items":
-		return flexKeywordIn(val, fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, "baseline")
-	case "align-content":
-		return flexKeywordIn(val, flexStartKeyword, fxFlexEnd, fxCenter, fxBetween, fxAround, fxEvenly, fxStretch, fxStart, fxEnd)
-	case "align-self":
-		return flexKeywordIn(val, overflowAuto, fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, "baseline")
-	case "justify-items":
+	case alignItemsProperty:
+		return flexKeywordIn(val, fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, namedFlowKeywordBaseline)
+	case alignContentProperty:
+		return flexKeywordIn(val, flexStartKeyword, fxFlexEnd, fxCenter, fxBetween,
+			fxAround, fxEvenly, fxStretch, fxStart, fxEnd)
+	case alignSelfProperty:
+		return flexKeywordIn(val, overflowAuto, fxStretch, flexStartKeyword, fxFlexEnd,
+			fxCenter, fxStart, fxEnd, namedFlowKeywordBaseline)
+	case justifyItemsProperty:
 		return flexKeywordIn(val, fxStretch, fxStart, fxEnd, fxCenter, flexStartKeyword, fxFlexEnd)
-	case "justify-self":
+	case justifySelfProperty:
 		return flexKeywordIn(val, overflowAuto, fxStretch, fxStart, fxEnd, fxCenter, flexStartKeyword, fxFlexEnd)
-	case "flex-grow", "flex-shrink":
+	case flexGrowProperty, flexShrinkProperty:
 		return validFlexFactor(val)
-	case "flex-basis":
+	case flexBasisProperty:
 		return validFlexBasisToken(val)
-	case "order":
+	case orderProperty:
 		_, err := strconv.Atoi(val)
 
 		return err == nil
-	case "flex-line-count":
+	case flexLineCountProperty:
 		n, err := strconv.Atoi(val)
 
 		return err == nil && n > 0
-	case gapKeyword, "grid-gap":
+	case gapKeyword, gridGapProperty:
 		return validFlexGapValue(val, true)
-	case "row-gap", "grid-row-gap":
+	case rowGapProperty, gridRowGapProperty:
 		return validFlexGapValue(val, false)
-	case "column-gap", "grid-column-gap":
+	case columnGapProperty, gridColumnGapProperty:
 		return val == contentNormal || validFlexGapValue(val, false)
-	case "flex-flow":
+	case flexFlowProperty:
 		return validFlexFlowValue(val)
-	case "place-content":
-		return validPlacePair(val, "align-content")
-	case "place-items":
-		return validPlacePair(val, "align-items")
-	case "place-self":
-		return validPlacePair(val, "align-self")
+	case placeContentProperty:
+		return validPlacePair(val, alignContentProperty)
+	case placeItemsProperty:
+		return validPlacePair(val, alignItemsProperty)
+	case placeSelfProperty:
+		return validPlacePair(val, alignSelfProperty)
 	case flexKeyword:
 		return validFlexShorthandValue(val)
 	default:
@@ -88,11 +97,11 @@ func validFlexFactor(val string) bool {
 }
 
 func validFlexBasisToken(val string) bool {
-	if val == overflowAuto || val == "content" {
+	if val == overflowAuto || val == fieldSizingContent {
 		return true
 	}
 
-	if _, ok := lengthBox(val, 16, 0, overflowAuto); ok {
+	if _, ok := lengthBox(val, containValidateFontSize, 0, overflowAuto); ok {
 		return true
 	}
 
@@ -111,14 +120,14 @@ func validFlexGapValue(val string, shorthand bool) bool {
 
 	for _, tok := range tokens {
 		if shorthand {
-			if _, _, ok := parseGapComponent(tok, 16, 0); !ok {
+			if _, _, ok := parseGapComponent(tok, containValidateFontSize, 0); !ok {
 				return false
 			}
 
 			continue
 		}
 
-		if v, ok := lengthBox(tok, 16, 0, cssDisplayNone); !ok || v < 0 {
+		if v, ok := lengthBox(tok, containValidateFontSize, 0, cssDisplayNone); !ok || v < 0 {
 			return false
 		}
 	}
@@ -148,18 +157,22 @@ func validPlacePair(val, kind string) bool {
 	}
 
 	switch kind {
-	case "align-content":
-		return flexKeywordIn(align, flexStartKeyword, fxFlexEnd, fxCenter, fxBetween, fxAround, fxEvenly, fxStretch, fxStart, fxEnd) &&
+	case alignContentProperty:
+		return flexKeywordIn(align, flexStartKeyword, fxFlexEnd, fxCenter, fxBetween,
+			fxAround, fxEvenly, fxStretch, fxStart, fxEnd) &&
 			flexKeywordIn(justify, flexStartKeyword, fxFlexEnd, fxCenter, fxBetween, fxAround, fxEvenly, fxStart, fxEnd)
-	case "align-items":
-		return flexKeywordIn(align, fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, "baseline") &&
+	case alignItemsProperty:
+		return flexKeywordIn(align, fxStretch, flexStartKeyword, fxFlexEnd, fxCenter,
+			fxStart, fxEnd, namedFlowKeywordBaseline) &&
 			flexKeywordIn(justify, fxStretch, fxStart, fxEnd, fxCenter, flexStartKeyword, fxFlexEnd)
 	default:
-		return flexKeywordIn(align, overflowAuto, fxStretch, flexStartKeyword, fxFlexEnd, fxCenter, fxStart, fxEnd, "baseline") &&
+		return flexKeywordIn(align, overflowAuto, fxStretch, flexStartKeyword, fxFlexEnd,
+			fxCenter, fxStart, fxEnd, namedFlowKeywordBaseline) &&
 			flexKeywordIn(justify, overflowAuto, fxStretch, fxStart, fxEnd, fxCenter, flexStartKeyword, fxFlexEnd)
 	}
 }
 
+//nolint:cyclop // validFlexShorthandValue keeps its decision branches together
 func validFlexShorthandValue(val string) bool {
 	if val == cssDisplayNone || val == overflowAuto {
 		return true
@@ -169,9 +182,9 @@ func validFlexShorthandValue(val string) bool {
 	switch len(tokens) {
 	case 1:
 		return validFlexFactor(tokens[0]) || flexIsBasis(tokens[0])
-	case 2:
+	case flexPairTokenCount:
 		return validFlexFactor(tokens[0]) && (validFlexFactor(tokens[1]) || flexIsBasis(tokens[1]))
-	case 3:
+	case flexTripleTokenCount:
 		return validFlexFactor(tokens[0]) && validFlexFactor(tokens[1]) && flexIsBasis(tokens[2])
 	default:
 		return false
@@ -181,41 +194,43 @@ func validFlexShorthandValue(val string) bool {
 // expandFlexDeclaration expands gap, flex-flow, place-* and flex into their
 // longhands so shorthand and longhands compete in source order. Omitted
 // parts reset to the shorthand initials, mirroring the apply parsers.
+//
+//nolint:cyclop // expandFlexDeclaration keeps its decision branches together
 func expandFlexDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 	switch prop {
-	case gapKeyword, "grid-gap":
+	case gapKeyword, gridGapProperty:
 		return expandGapDeclaration(value)
-	case "flex-flow":
+	case flexFlowProperty:
 		return expandFlexFlowDeclaration(value)
-	case "place-content":
+	case placeContentProperty:
 		align, justify, ok := splitPlacePair(strings.ToLower(strings.TrimSpace(value)))
 		if !ok {
 			return nil, false
 		}
 
 		return []logicalPropDecl{
-			{prop: "align-content", val: align},
-			{prop: "justify-content", val: justify},
+			{prop: alignContentProperty, val: align},
+			{prop: justifyContentProperty, val: justify},
 		}, true
-	case "place-items":
+	case placeItemsProperty:
 		align, justify, ok := splitPlacePair(strings.ToLower(strings.TrimSpace(value)))
 		if !ok {
 			return nil, false
 		}
 
 		return []logicalPropDecl{
-			{prop: "align-items", val: align},
-			{prop: "justify-items", val: justify},
+			{prop: alignItemsProperty, val: align},
+			{prop: justifyItemsProperty, val: justify},
 		}, true
-	case "place-self":
+	case placeSelfProperty:
 		align, justify, ok := splitPlacePair(strings.ToLower(strings.TrimSpace(value)))
 		if !ok {
 			return nil, false
 		}
 
 		return []logicalPropDecl{
-			{prop: "align-self", val: align},
-			{prop: "justify-self", val: justify},
+			{prop: alignSelfProperty, val: align},
+			{prop: justifySelfProperty, val: justify},
 		}, true
 	case flexKeyword:
 		return expandFlexShorthandDeclaration(value)
@@ -231,13 +246,13 @@ func expandGapDeclaration(value string) ([]logicalPropDecl, bool) {
 	}
 
 	row, col := tokens[0], tokens[0]
-	if len(tokens) == 2 {
+	if len(tokens) == flexPairTokenCount {
 		col = tokens[1]
 	}
 
 	return []logicalPropDecl{
-		{prop: "row-gap", val: row},
-		{prop: "column-gap", val: col},
+		{prop: rowGapProperty, val: row},
+		{prop: columnGapProperty, val: col},
 	}, true
 }
 
@@ -261,18 +276,19 @@ func expandFlexFlowDeclaration(value string) ([]logicalPropDecl, bool) {
 	}
 
 	return []logicalPropDecl{
-		{prop: "flex-direction", val: dir},
-		{prop: "flex-wrap", val: wrap},
+		{prop: flexDirectionProperty, val: dir},
+		{prop: flexWrapProperty, val: wrap},
 	}, true
 }
 
+//nolint:cyclop // expandFlexShorthandDeclaration keeps its decision branches together
 func expandFlexShorthandDeclaration(value string) ([]logicalPropDecl, bool) {
 	val := strings.ToLower(strings.TrimSpace(value))
 	decl := func(grow, shrink, basis string) ([]logicalPropDecl, bool) {
 		return []logicalPropDecl{
-			{prop: "flex-grow", val: grow},
-			{prop: "flex-shrink", val: shrink},
-			{prop: "flex-basis", val: basis},
+			{prop: flexGrowProperty, val: grow},
+			{prop: flexShrinkProperty, val: shrink},
+			{prop: flexBasisProperty, val: basis},
 		}, true
 	}
 
@@ -293,7 +309,7 @@ func expandFlexShorthandDeclaration(value string) ([]logicalPropDecl, bool) {
 		if flexIsBasis(tokens[0]) {
 			return decl("1", "1", tokens[0])
 		}
-	case 2:
+	case flexPairTokenCount:
 		if !validFlexFactor(tokens[0]) {
 			return nil, false
 		}
@@ -305,7 +321,7 @@ func expandFlexShorthandDeclaration(value string) ([]logicalPropDecl, bool) {
 		if flexIsBasis(tokens[1]) {
 			return decl(tokens[0], "1", tokens[1])
 		}
-	case 3:
+	case flexTripleTokenCount:
 		if validFlexFactor(tokens[0]) && validFlexFactor(tokens[1]) && flexIsBasis(tokens[2]) {
 			return decl(tokens[0], tokens[1], tokens[2])
 		}

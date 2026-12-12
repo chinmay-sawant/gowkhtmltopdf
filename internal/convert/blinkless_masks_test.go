@@ -17,6 +17,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const maskAfterText = "after"
+
 // Phase 101.5 (rows 101.5.1-101.5.18): CSS mask properties.
 //
 // Status: HTML element masks now paint end to end. A masked element
@@ -53,12 +55,15 @@ import (
 // ignores mask), the image rasterizer ignores group masks, and
 // the SVG <mask> baseline at the bottom is unchanged.
 
-// maskLayerPNG encodes a w by h image whose left half is left and
+// maskLayerPNG encodes an 8 by 8 image whose left half is left and
 // right half is right, as a base64 data URI.
-func maskLayerPNG(t *testing.T, w, h int, left, right color.NRGBA) string {
+func maskLayerPNG(t *testing.T, left, right color.NRGBA) string {
 	t.Helper()
 
+	const w, h = 8, 8
+
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+
 	for y := range h {
 		for x := range w {
 			if x < w/2 {
@@ -70,6 +75,7 @@ func maskLayerPNG(t *testing.T, w, h int, left, right color.NRGBA) string {
 	}
 
 	var buf bytes.Buffer
+
 	if err := png.Encode(&buf, img); err != nil {
 		t.Fatal(err)
 	}
@@ -84,6 +90,7 @@ func maskLayerRender(t *testing.T, rules, body string) ([]byte, *pdf.PageOps) {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -91,6 +98,7 @@ func maskLayerRender(t *testing.T, rules, body string) ([]byte, *pdf.PageOps) {
 
 	raw := runPDF(t, req)
 	ops, err := pdf.ParsePageOps(raw)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +126,7 @@ func maskLayerControl(t *testing.T) *pdf.PageOps {
 		t.Fatalf("control fills = %v, want one red 96x48 fill", ops.Fills)
 	}
 
-	if len(ops.Texts) != 1 || ops.Texts[0].Text != "after" {
+	if len(ops.Texts) != 1 || ops.Texts[0].Text != maskAfterText {
 		t.Fatalf("control texts = %v, want the after sibling", ops.Texts)
 	}
 
@@ -135,20 +143,10 @@ var (
 	maskGSWrapRE    = regexp.MustCompile(`/sm\d+ gs`)
 )
 
-// maskGraySamples extracts the unique DeviceGray image raster from
-// the PDF (the soft-mask alpha carrier) and returns the sampled
-// alpha (0..1) just inside the left and right halves of its middle
-// row.
-func maskGraySamples(t *testing.T, raw []byte) (float64, float64) {
+// maskGrayParseDims parses the mask image width, height and stream
+// length from its dictionary match indices.
+func maskGrayParseDims(t *testing.T, text string, match []int) (int, int, int) {
 	t.Helper()
-
-	text := string(raw)
-	matches := maskGrayImageRE.FindAllStringSubmatchIndex(text, -1)
-	if len(matches) != 1 {
-		t.Fatalf("want exactly one DeviceGray mask image, got %d", len(matches))
-	}
-
-	match := matches[0]
 
 	width, err := strconv.Atoi(text[match[2]:match[3]])
 	if err != nil {
@@ -169,6 +167,27 @@ func maskGraySamples(t *testing.T, raw []byte) (float64, float64) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	return width, height, length
+}
+
+// maskGraySamples extracts the unique DeviceGray image raster from
+// the PDF (the soft-mask alpha carrier) and returns the sampled
+// alpha (0..1) just inside the left and right halves of its middle
+// row.
+func maskGraySamples(t *testing.T, raw []byte) (float64, float64) {
+	t.Helper()
+
+	text := string(raw)
+	matches := maskGrayImageRE.FindAllStringSubmatchIndex(text, -1)
+
+	if len(matches) != 1 {
+		t.Fatalf("want exactly one DeviceGray mask image, got %d", len(matches))
+	}
+
+	match := matches[0]
+
+	width, height, length := maskGrayParseDims(t, text, match)
 
 	streamAt := bytes.Index(raw[match[1]:], []byte("\nstream\n"))
 	if streamAt < 0 {
@@ -196,6 +215,7 @@ func maskGraySamples(t *testing.T, raw []byte) (float64, float64) {
 
 	row := height / 2
 	leftX, rightX := 1, width-2
+
 	if width == 1 {
 		leftX, rightX = 0, 0
 	}
@@ -221,7 +241,7 @@ func assertMaskLayerHard(
 		t.Errorf("%s: fills %v differ from control %v", decl, ops.Fills, control.Fills)
 	}
 
-	if len(ops.Texts) != 1 || ops.Texts[0].Text != "after" || ops.Texts[0].Y != control.Texts[0].Y {
+	if len(ops.Texts) != 1 || ops.Texts[0].Text != maskAfterText || ops.Texts[0].Y != control.Texts[0].Y {
 		t.Errorf("%s: sibling text %v, want after at %v", decl, ops.Texts, control.Texts)
 	}
 
@@ -232,6 +252,14 @@ func assertMaskLayerHard(
 	if !maskGSWrapRE.Match(raw) {
 		t.Errorf("%s: no soft-mask gs wraps the group form", decl)
 	}
+
+	assertMaskLayerSamples(t, decl, raw, wantLeft, wantRight)
+}
+
+// assertMaskLayerSamples pins the sampled left/right alphas from
+// the soft-mask raster against the expectations.
+func assertMaskLayerSamples(t *testing.T, decl string, raw []byte, wantLeft, wantRight float64) {
+	t.Helper()
 
 	left, right := maskGraySamples(t, raw)
 
@@ -252,11 +280,13 @@ func assertMaskLayerHard(
 func TestPrintMaskLayerOpenRows(t *testing.T) {
 	t.Parallel()
 
-	maskA := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
+	maskA := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 255},
 		color.NRGBA{R: 255, G: 255, B: 255, A: 0})
-	maskB := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, G: 255, B: 255, A: 0},
+
+	maskB := maskLayerPNG(t, color.NRGBA{R: 255, G: 255, B: 255, A: 0},
 		color.NRGBA{R: 255, G: 255, B: 255, A: 128})
-	maskRed := maskLayerPNG(t, 8, 8, color.NRGBA{R: 255, A: 255},
+
+	maskRed := maskLayerPNG(t, color.NRGBA{R: 255, A: 255},
 		color.NRGBA{R: 255, A: 255})
 
 	control := maskLayerControl(t)
@@ -343,7 +373,7 @@ func TestPrintMaskLayerMissingResourceTerminates(t *testing.T) {
 			t.Errorf("%s: fills %v differ from control %v", decl, ops.Fills, control.Fills)
 		}
 
-		if len(ops.Texts) != 1 || ops.Texts[0].Text != "after" || ops.Texts[0].Y != control.Texts[0].Y {
+		if len(ops.Texts) != 1 || ops.Texts[0].Text != maskAfterText || ops.Texts[0].Y != control.Texts[0].Y {
 			t.Errorf("%s: sibling text %v, want after at %v", decl, ops.Texts, control.Texts)
 		}
 
@@ -374,6 +404,7 @@ func TestPrintMaskLayerSVGMaskBaseline(t *testing.T) {
 		`<defs><mask id="left"><rect width="48" height="48" fill="white"/></mask></defs>` +
 		`<rect width="96" height="48" fill="#008040" mask="url(#left)"/></svg>` +
 		`<div>Mask end</div>`
+
 	rules := "body{font:12pt sans-serif}"
 
 	raw, ops := maskLayerRender(t, rules, body)

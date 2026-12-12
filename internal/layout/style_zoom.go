@@ -56,23 +56,6 @@ func validZoom(value string) bool {
 	return ok
 }
 
-// applyElementZoom multiplies the element's own used lengths by its zoom
-// factor: width, height and their min and max limits, margins, padding,
-// border widths, font size and line height. A percentage, auto and a
-// content keyword stay as they are. Descendants inherit the scaled font size
-// but their own absolute lengths are not scaled, and the factor is not
-// inherited.
-//
-// Descendant scaling and zoom:inherit need the parent's factors, which the
-// resolved style does not carry yet (no Zoom field on ResolvedStyle). The
-// integrator patch that adds ZoomFactor and EffectiveZoomFactor fields and
-// passes parent values (see applyZoomScaled) turns scaling on. Until then
-// this wrapper passes neutral parent factors, so behavior is unchanged:
-// only the element's own declared factor scales its own lengths.
-func applyElementZoom(style *ResolvedStyle, raw map[string]string) {
-	applyZoomScaled(style, raw, 1, 1)
-}
-
 // applyZoomScaled scales the element's absolute lengths by its effective
 // zoom: the product of the parent's effective factor and this element's own
 // factor. An element with no zoom declaration has own factor 1, so a
@@ -139,7 +122,7 @@ func ownZoomFactor(raw map[string]string, parentOwn float64) float64 {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case inheritKeyword:
 		return parentOwn
-	case cssKeywordInitial, cssKeywordUnset, cssKeywordRevert, "revert-layer":
+	case cssKeywordInitial, cssKeywordUnset, cssKeywordRevert, resetRevertLayer:
 		return 1
 	}
 

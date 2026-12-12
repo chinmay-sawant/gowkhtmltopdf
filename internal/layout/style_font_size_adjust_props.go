@@ -28,6 +28,8 @@ func applyFontSizeAdjustProps(
 // parseFontSizeAdjustValue accepts none, from-font, a plain ex-height
 // number, or the two-token ex-height form. from-font reports set=false
 // with fromFont=true: the used size stays the specified size.
+//
+//nolint:cyclop // parseFontSizeAdjustValue keeps its decision branches together
 func parseFontSizeAdjustValue(raw string) (float64, bool, bool, bool) {
 	value := strings.ToLower(strings.TrimSpace(raw))
 	if value == "" {
@@ -37,7 +39,7 @@ func parseFontSizeAdjustValue(raw string) (float64, bool, bool, bool) {
 	switch value {
 	case cssDisplayNone:
 		return 0, false, false, true
-	case "from-font":
+	case underlinePositionFromFont:
 		return 0, false, true, true
 	}
 

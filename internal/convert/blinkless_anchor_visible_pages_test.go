@@ -13,11 +13,14 @@ import (
 func TestPrintAnchorVisibleTruePages(t *testing.T) {
 	t.Parallel()
 
-	const target = "#t{position:absolute;top:0pt;left:0pt;width:30pt;height:20pt;background:red;position-anchor:--a;position-area:bottom;position-visibility:"
+	const target = "#t{position:absolute;top:0pt;left:0pt;width:30pt;height:20pt;background:red;position-anchor:--a;po" +
+		"sition-area:bottom;position-visibility:"
+
 	const anchorRule = "#a{anchor-name:--a;width:40pt;height:30pt;background:blue}"
+
 	const cbBody = `<div id="cb"><div id="t"></div></div><div id="a"></div>`
 
-	wantPainted := anchorRect(10, 110, 30, 20, anchorRed)
+	wantPainted := anchorRect(10, 110, anchorRed())
 
 	// Forced break: page-break-before pushes the anchor to page 2 while
 	// the target clamps onto page 1. Nominal bands share page 1, so the
@@ -47,6 +50,7 @@ func TestPrintAnchorVisibleTruePages(t *testing.T) {
 	// Spacer case from batch 6 under true assignment: 860pt spacer puts
 	// the anchor on page 2 (A4 content height 841.89pt), target page 1.
 	const spacer = "#spacer{height:860pt}"
+
 	spacerBody := `<div id="cb"><div id="t"></div></div><div id="spacer"></div><div id="a"></div>`
 
 	spacerHidden := anchorTargetRunPages(t, anchorRule+spacer+target+"anchor-visible}", spacerBody, 2)

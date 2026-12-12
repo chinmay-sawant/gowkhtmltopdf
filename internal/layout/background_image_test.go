@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,err113,usetesting,goconst // image chrome probes
+//nolint:wsl,err113,usetesting,goconst // image chrome probes
 package layout
 
 import (
@@ -58,7 +58,7 @@ func TestBackgroundImagePaints(t *testing.T) {
 	})
 	sty := ResolvedStyle{
 		BackgroundImage:  `url("x.png")`,
-		BackgroundRepeat: "no-repeat",
+		BackgroundRepeat: maskRepeatNoRepeat,
 	}
 	eng.prependChrome(0, &box{}, sty, 10, 20, 100, 50)
 
@@ -92,7 +92,7 @@ func TestBackgroundImagePaintsOverColor(t *testing.T) {
 	sty := ResolvedStyle{
 		BGColor:          [4]float64{1, 0, 0, 1},
 		BackgroundImage:  `url("x.png")`,
-		BackgroundRepeat: "no-repeat",
+		BackgroundRepeat: maskRepeatNoRepeat,
 	}
 	eng.prependChrome(0, &box{}, sty, 0, 0, 80, 40)
 
@@ -196,7 +196,7 @@ func TestBackgroundBlendModeFollowsBackgroundLayerOrder(t *testing.T) {
 	sty := ResolvedStyle{
 		BackgroundImage:     `url("a.png"), url("b.png")`,
 		BackgroundBlendMode: "multiply, screen",
-		BackgroundRepeat:    "no-repeat",
+		BackgroundRepeat:    maskRepeatNoRepeat,
 	}
 	eng.prependChrome(0, &box{}, sty, 0, 0, 40, 20)
 
@@ -327,7 +327,7 @@ func TestBackgroundImageBarePath(t *testing.T) {
 	})
 	sty := ResolvedStyle{
 		BackgroundImage:  "logo.png",
-		BackgroundRepeat: "no-repeat",
+		BackgroundRepeat: maskRepeatNoRepeat,
 	}
 	eng.prependChrome(0, &box{}, sty, 0, 0, 30, 30)
 	imageOp := wantSingleDeferredImage(t, eng)
@@ -353,7 +353,7 @@ func TestBackgroundOriginContentBoxOverflowsIntoPadding(t *testing.T) {
 	})
 	sty := ResolvedStyle{
 		BackgroundImage:  `url("x.png")`,
-		BackgroundRepeat: "no-repeat",
+		BackgroundRepeat: maskRepeatNoRepeat,
 		BackgroundOrigin: "content-box",
 		PaddingLeft:      10,
 		PaddingRight:     10,
@@ -383,7 +383,7 @@ func TestBackgroundPositionUsesCSSPxIntrinsicSize(t *testing.T) {
 	})
 	sty := ResolvedStyle{
 		BackgroundImage:  `url("logo.png")`,
-		BackgroundRepeat: "no-repeat",
+		BackgroundRepeat: maskRepeatNoRepeat,
 		BackgroundPosX:   "right",
 		BackgroundPosY:   "bottom",
 	}

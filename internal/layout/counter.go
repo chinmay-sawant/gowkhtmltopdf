@@ -22,8 +22,8 @@ const (
 	defaultQuoteClose       = "\u201d"
 	counterResetDefault     = 0
 	counterIncrementDefault = 1
-	cssKeywordInitial       = "initial"
-	cssKeywordUnset         = "unset"
+	cssKeywordInitial       = resetInitial
+	cssKeywordUnset         = resetUnset
 	cssKeywordRevert        = "revert"
 )
 

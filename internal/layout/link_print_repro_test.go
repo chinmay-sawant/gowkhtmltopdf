@@ -47,7 +47,7 @@ a { text-decoration: none; color: #36c }
 	}
 
 	st := styles[acc]
-	if st.TextDecoration == "underline" {
+	if st.TextDecoration == cssTextDecorationUnderline {
 		t.Fatalf("decoration=%q: inherit must not force underline without --print-link-underline", st.TextDecoration)
 	}
 

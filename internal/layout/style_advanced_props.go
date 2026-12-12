@@ -31,7 +31,8 @@ func applyAdvancedProps(style *ResolvedStyle, prop, value string, fsize float64)
 			return true
 		}
 
-		if val == "clip" || val == "ellipsis" || val == "fade" {
+		//nolint:nestif // the nested guard belongs with the block it protects
+		if val == overflowClip || val == textOverflowEllipsis || val == "fade" {
 			style.TextOverflow = val
 
 			if style.CustomProps != nil {
@@ -73,7 +74,7 @@ func applyAdvancedProps(style *ResolvedStyle, prop, value string, fsize float64)
 			return true
 		}
 	case "margin-trim":
-		if val == "none" || val == "block" || val == "inline" ||
+		if val == "none" || val == "block" || val == floatRefInline ||
 			val == "block-start" || val == "block-end" || val == "inline-start" || val == "inline-end" {
 			style.MarginTrim = val
 			return true
@@ -202,13 +203,6 @@ func applyAdvancedProps(style *ResolvedStyle, prop, value string, fsize float64)
 	return false
 }
 
-func parseAdvancedLength(val string, fsize float64) float64 {
-	if v, ok := parseAdvancedLengthOK(val, fsize); ok {
-		return v
-	}
-	return 0
-}
-
 func parseAdvancedLengthOK(val string, fsize float64) (float64, bool) {
 	if v, unit, ok := css.ParseLength(val); ok {
 		switch unit {
@@ -216,7 +210,7 @@ func parseAdvancedLengthOK(val string, fsize float64) (float64, bool) {
 			return v * 0.75, true
 		case "pt":
 			return v, true
-		case "em", "rem":
+		case "em", remUnit:
 			return v * fsize, true
 		case "in":
 			return v * 72.0, true

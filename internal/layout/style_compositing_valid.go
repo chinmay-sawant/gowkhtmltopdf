@@ -9,6 +9,8 @@ import (
 // mix-blend-mode and isolation declarations before the cascade picks a
 // winner. Accepted sets mirror parseOpacityValue, normalizeBlendMode
 // and the filter parser in filter.go.
+//
+//nolint:cyclop // validCompositingCascadeValue keeps its decision branches together
 func validCompositingCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -75,7 +77,7 @@ func validFilterCascadeValue(val string) bool {
 func validFilterFunction(name, args string) bool {
 	switch name {
 	case "blur":
-		length, ok := plainLength(args, 16, 0)
+		length, ok := plainLength(args, containValidateFontSize, 0)
 
 		return ok && length >= 0
 	case "opacity":
@@ -83,7 +85,7 @@ func validFilterFunction(name, args string) bool {
 
 		return ok
 	case "drop-shadow":
-		_, ok := parseBoxShadowLayer(args, [3]float64{}, 16)
+		_, ok := parseBoxShadowLayer(args, [3]float64{}, containValidateFontSize)
 
 		return ok
 	case "grayscale", "brightness", "contrast", "invert", "sepia", "saturate":

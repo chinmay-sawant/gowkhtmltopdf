@@ -100,7 +100,7 @@ func TestBlockStepPlan(t *testing.T) {
 		},
 		{
 			name:  "auto align follows align-self start for margin-box",
-			style: styleWithBlockStepAlignSelf("block-step-size:24px", "start"),
+			style: styleWithBlockStepAlignSelf("block-step-size:24px", RubyAlignStart),
 			boxH:  10, chrome: 0,
 			wantBefore: 0, wantAf: 8, wantOK: true,
 		},

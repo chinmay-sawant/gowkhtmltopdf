@@ -6,9 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tdewolff/canvas"
-
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
+	"github.com/tdewolff/canvas"
 )
 
 // clip-path:url(#id) resolution for HTML elements (phase 101.4 follow-up).
@@ -57,6 +56,7 @@ type clipPathURLChild struct {
 func parseClipPathURLRef(raw string) (string, bool) {
 	value := strings.TrimSpace(raw)
 	lower := strings.ToLower(value)
+
 	if !strings.HasPrefix(lower, "url(") || !strings.HasSuffix(lower, ")") {
 		return "", false
 	}
@@ -64,6 +64,7 @@ func parseClipPathURLRef(raw string) (string, bool) {
 	inner := strings.TrimSpace(value[len("url(") : len(value)-1])
 	inner = strings.Trim(inner, `"'`)
 	inner = strings.TrimSpace(inner)
+
 	if !strings.HasPrefix(inner, "#") {
 		return "", false
 	}
@@ -113,7 +114,7 @@ func (e *engine) resolveClipPathURL(id string, refW, refH float64) (clipPathShap
 
 	objectBox := strings.EqualFold(strings.TrimSpace(clipNode.Attribute("clipPathUnits")), "objectBoundingBox")
 	defRule := clipURLRuleOf(clipNode, "")
-	defTransform, hasDefTransform := clipURLParseTransform(clipNode.Attribute("transform"))
+	defTransform, hasDefTransform := clipURLParseTransform(clipNode.Attribute(transformProperty))
 
 	var nodes []*html.Node
 
@@ -127,7 +128,7 @@ func (e *engine) resolveClipPathURL(id string, refW, refH float64) (clipPathShap
 			continue
 		}
 
-		if m, ok := clipURLParseTransform(node.Attribute("transform")); ok {
+		if m, ok := clipURLParseTransform(node.Attribute(transformProperty)); ok {
 			loops = clipURLTransformLoops(loops, m)
 		}
 
@@ -235,7 +236,7 @@ func collectClipURLShapeNodes(node *html.Node, out *[]*html.Node) {
 
 func clipURLIsShape(name string) bool {
 	switch strings.ToLower(name) {
-	case "path", "rect", "circle", "ellipse", "polygon":
+	case svgShapePathTag, objectViewBoxRectShape, listStyleCircle, shapeEllipseKeyword, polygonKeyword:
 		return true
 	}
 
@@ -246,13 +247,13 @@ func clipURLIsShape(name string) bool {
 // attribute, falling back when neither names a valid rule. Mirrors
 // bcClipRuleOf in internal/svg/break_clip.go.
 func clipURLRuleOf(node *html.Node, fallback string) string {
-	if rule := clipURLRuleValue(node.Attribute("clip-rule")); rule != "" {
+	if rule := clipURLRuleValue(node.Attribute(clipRuleProp)); rule != "" {
 		return rule
 	}
 
 	for _, decl := range strings.Split(node.Attribute("style"), ";") {
 		prop, value, found := strings.Cut(decl, ":")
-		if found && strings.EqualFold(strings.TrimSpace(prop), "clip-rule") {
+		if found && strings.EqualFold(strings.TrimSpace(prop), clipRuleProp) {
 			if rule := clipURLRuleValue(value); rule != "" {
 				return rule
 			}
@@ -277,18 +278,18 @@ func clipURLRuleValue(raw string) string {
 // coordinates (user units), or nil when the geometry does not read.
 func clipURLShapeLoops(node *html.Node) [][]clipURLPoint {
 	switch strings.ToLower(node.Name) {
-	case "path":
+	case svgShapePathTag:
 		return clipURLPathLoops(node.Attribute("d"))
-	case "polygon":
+	case polygonKeyword:
 		points, ok := clipURLPoints(node.Attribute("points"))
 		if !ok {
 			return nil
 		}
 
 		return [][]clipURLPoint{points}
-	case "rect":
+	case objectViewBoxRectShape:
 		return clipURLRectLoops(node)
-	case "circle":
+	case listStyleCircle:
 		r := svgGeomNum(node, "r", "", false)
 		if r <= 0 {
 			return nil
@@ -296,9 +297,10 @@ func clipURLShapeLoops(node *html.Node) [][]clipURLPoint {
 
 		return [][]clipURLPoint{clipURLEllipsePoints(
 			svgGeomNum(node, "cx", "", false), svgGeomNum(node, "cy", "", false), r, r)}
-	case "ellipse":
+	case shapeEllipseKeyword:
 		rx := svgGeomNum(node, "rx", "", false)
 		ry := svgGeomNum(node, "ry", "", false)
+
 		if rx <= 0 || ry <= 0 {
 			return nil
 		}
@@ -318,9 +320,9 @@ func clipURLPathLoops(d string) [][]clipURLPoint {
 		return nil
 	}
 
-	var loops [][]clipURLPoint
+	loops := make([][]clipURLPoint, 0, len(builder.segs))
 
-	var current []clipURLPoint
+	current := make([]clipURLPoint, 0, len(builder.segs))
 
 	// A moveTo starts a new loop at its segment start.
 	for _, seg := range builder.segs {
@@ -359,6 +361,7 @@ func clipURLPoints(raw string) ([]clipURLPoint, bool) {
 	for idx := 0; idx < len(fields); idx += 2 {
 		x, errX := strconv.ParseFloat(fields[idx], 64)
 		y, errY := strconv.ParseFloat(fields[idx+1], 64)
+
 		if errX != nil || errY != nil {
 			return nil, false
 		}
@@ -383,6 +386,7 @@ func clipURLEllipsePoints(cx, cy, rx, ry float64) []clipURLPoint {
 func clipURLRectLoops(node *html.Node) [][]clipURLPoint {
 	w := svgGeomNum(node, "width", "", false)
 	h := svgGeomNum(node, "height", "", false)
+
 	if w <= 0 || h <= 0 {
 		return nil
 	}
@@ -415,7 +419,7 @@ func clipURLRoundedRectPoints(x, y, w, h, r float64) []clipURLPoint {
 	points := make([]clipURLPoint, 0, 36)
 
 	for _, corner := range corners {
-		for step := 0; step <= 8; step++ {
+		for step := range 9 {
 			angle := corner[2] + (corner[3]-corner[2])*float64(step)/8
 			points = append(points, clipURLPoint{corner[0] + r*math.Cos(angle), corner[1] + r*math.Sin(angle)})
 		}

@@ -141,7 +141,7 @@ func TestChromeCase15LegacyMultilineAlignSelf(t *testing.T) {
 		}
 	}
 
-	t.Run("baseline", func(t *testing.T) {
+	t.Run(namedFlowKeywordBaseline, func(t *testing.T) {
 		t.Parallel()
 
 		base1 := chromeCaseChild111215(t, container, "child-4")

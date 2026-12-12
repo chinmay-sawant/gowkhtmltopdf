@@ -26,12 +26,66 @@ type svgGeomRaster struct {
 	alpha []byte // nil means fully opaque
 }
 
-var svgGeomImageRe = regexp.MustCompile(`/Subtype /Image /Width (\d+) /Height (\d+) /ColorSpace /(DeviceRGB|DeviceGray)`)
+var svgGeomImageRe = regexp.MustCompile(`/Subtype /Image /Width (\d+) /Height (\d+) /ColorSpace /(DeviceRGB|DeviceG` +
+	`ray)`)
 
 func svgGeomRasterize(t *testing.T, body string) (svgGeomRaster, pdf.ImageBox) {
 	t.Helper()
 
 	return svgGeomRasterizeRules(t, "", body)
+}
+
+// svgGeomDecodeImage decompresses one image XObject payload from
+// its dictionary match and returns the plain bytes with the parsed
+// dimensions and color space.
+func svgGeomDecodeImage(t *testing.T, raw []byte, match []int) ([]byte, int, int, string) {
+	t.Helper()
+
+	loc := match[0]
+	tail := raw[loc:min(loc+512, len(raw))]
+
+	lenMatch := regexp.MustCompile(`/Length (\d+)`).FindSubmatch(tail)
+	if lenMatch == nil {
+		t.Fatalf("image dict without length near %q", tail[:60])
+	}
+
+	length, err := strconv.Atoi(string(lenMatch[1]))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	streamAt := bytes.Index(tail, []byte("stream"))
+	if streamAt < 0 {
+		t.Fatal("image dict without stream")
+	}
+
+	start := loc + streamAt + len("stream")
+
+	if raw[start] == '\r' {
+		start++
+	}
+
+	start++ // newline after the stream keyword
+
+	compressed := raw[start : start+length]
+
+	reader, err := zlib.NewReader(bytes.NewReader(compressed))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	plain, err := io.ReadAll(reader)
+	_ = reader.Close()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	iw, _ := strconv.Atoi(string(raw[match[2]:match[3]]))
+	ih, _ := strconv.Atoi(string(raw[match[4]:match[5]]))
+	space := string(raw[match[6]:match[7]])
+
+	return plain, iw, ih, space
 }
 
 func svgGeomRasterizeRules(t *testing.T, rules, body string) (svgGeomRaster, pdf.ImageBox) {
@@ -45,49 +99,7 @@ func svgGeomRasterizeRules(t *testing.T, rules, body string) (svgGeomRaster, pdf
 	var w, h int
 
 	for _, match := range svgGeomImageRe.FindAllSubmatchIndex(raw, -1) {
-		loc := match[0]
-		tail := raw[loc:min(loc+512, len(raw))]
-
-		lenMatch := regexp.MustCompile(`/Length (\d+)`).FindSubmatch(tail)
-		if lenMatch == nil {
-			t.Fatalf("image dict without length near %q", tail[:60])
-		}
-
-		length, err := strconv.Atoi(string(lenMatch[1]))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		streamAt := bytes.Index(tail, []byte("stream"))
-		if streamAt < 0 {
-			t.Fatal("image dict without stream")
-		}
-
-		start := loc + streamAt + len("stream")
-
-		if raw[start] == '\r' {
-			start++
-		}
-
-		start++ // newline after the stream keyword
-
-		compressed := raw[start : start+length]
-
-		reader, err := zlib.NewReader(bytes.NewReader(compressed))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		plain, err := io.ReadAll(reader)
-		_ = reader.Close()
-
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		iw, _ := strconv.Atoi(string(raw[match[2]:match[3]]))
-		ih, _ := strconv.Atoi(string(raw[match[4]:match[5]]))
-		space := string(raw[match[6]:match[7]])
+		plain, iw, ih, space := svgGeomDecodeImage(t, raw, match)
 
 		if space == "DeviceRGB" {
 			w, h, rgbStream = iw, ih, plain
@@ -107,11 +119,11 @@ func svgGeomRasterizeRules(t *testing.T, rules, body string) (svgGeomRaster, pdf
 	return svgGeomRaster{w: w, h: h, rgb: rgbStream, alpha: grayStream}, img
 }
 
-func (r svgGeomRaster) at(fx, fy float64) (red, green, blue, alpha int) {
+func (r svgGeomRaster) at(fx, fy float64) (int, int, int, int) {
 	x := min(max(int(fx*float64(r.w)), 0), r.w-1)
 	y := min(max(int(fy*float64(r.h)), 0), r.h-1)
 	off := (y*r.w + x) * 3
-	alpha = 255
+	alpha := 255
 
 	if r.alpha != nil {
 		alpha = int(r.alpha[y*r.w+x])
@@ -136,7 +148,8 @@ func svgGeomSVG(inner string) string {
 	return `<svg width="100" height="60" viewBox="0 0 100 60">` + inner + `</svg>`
 }
 
-func checkGeomPoint(t *testing.T, label string, raster svgGeomRaster, fx, fy float64, pred func(int, int, int) bool, want bool) {
+func checkGeomPoint(t *testing.T, label string, raster svgGeomRaster, fx, fy float64, pred func(int, int, int) bool,
+	want bool) {
 	t.Helper()
 
 	if got := raster.painted(fx, fy, pred); got != want {
@@ -145,20 +158,22 @@ func checkGeomPoint(t *testing.T, label string, raster svgGeomRaster, fx, fy flo
 	}
 }
 
-func TestPrintSVGGeometryCSSOverridesAttrs(t *testing.T) {
-	t.Parallel()
+// svgGeomOverrideCase is one CSS-overrides-attribute row.
+type svgGeomOverrideCase struct {
+	name       string
+	control    string // shape with the presentation attribute only
+	styled     string // same shape, one CSS geometry declaration added
+	attrPoint  [2]float64
+	movedPoint [2]float64
+	// attrPointRedStyled is false when the point is only inside the
+	// attribute geometry; for a pure resize (r/rx/ry) the shared center
+	// stays red in both.
+	attrPointRedStyled bool
+}
 
-	for _, testCase := range []struct {
-		name       string
-		control    string // shape with the presentation attribute only
-		styled     string // same shape, one CSS geometry declaration added
-		attrPoint  [2]float64
-		movedPoint [2]float64
-		// attrPointRedStyled is false when the point is only inside the
-		// attribute geometry; for a pure resize (r/rx/ry) the shared center
-		// stays red in both.
-		attrPointRedStyled bool
-	}{
+// svgGeomOverrideCases returns the CSS-overrides table.
+func svgGeomOverrideCases() []svgGeomOverrideCase {
+	return []svgGeomOverrideCase{
 		{
 			name:       "cx",
 			control:    `<circle cx="20" cy="30" r="12" fill="#ff0000"/>`,
@@ -211,17 +226,27 @@ func TestPrintSVGGeometryCSSOverridesAttrs(t *testing.T) {
 			attrPoint:  [2]float64{0.5, 0.25},
 			movedPoint: [2]float64{0.5, 0.75},
 		},
-	} {
+	}
+}
+
+func TestPrintSVGGeometryCSSOverridesAttrs(t *testing.T) {
+	t.Parallel()
+
+	for _, testCase := range svgGeomOverrideCases() {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
 			control, _ := svgGeomRasterize(t, svgGeomSVG(testCase.control))
 			styled, _ := svgGeomRasterize(t, svgGeomSVG(testCase.styled))
 
-			checkGeomPoint(t, testCase.name+" control at attr", control, testCase.attrPoint[0], testCase.attrPoint[1], svgGeomIsRed, true)
-			checkGeomPoint(t, testCase.name+" control at css", control, testCase.movedPoint[0], testCase.movedPoint[1], svgGeomIsRed, false)
-			checkGeomPoint(t, testCase.name+" css at attr", styled, testCase.attrPoint[0], testCase.attrPoint[1], svgGeomIsRed, testCase.attrPointRedStyled)
-			checkGeomPoint(t, testCase.name+" css at css", styled, testCase.movedPoint[0], testCase.movedPoint[1], svgGeomIsRed, true)
+			checkGeomPoint(t, testCase.name+" control at attr", control, testCase.attrPoint[0], testCase.attrPoint[1],
+				svgGeomIsRed, true)
+			checkGeomPoint(t, testCase.name+" control at css", control, testCase.movedPoint[0], testCase.movedPoint[1],
+				svgGeomIsRed, false)
+			checkGeomPoint(t, testCase.name+" css at attr", styled, testCase.attrPoint[0], testCase.attrPoint[1], svgGeomIsRed,
+				testCase.attrPointRedStyled)
+			checkGeomPoint(t, testCase.name+" css at css", styled, testCase.movedPoint[0], testCase.movedPoint[1],
+				svgGeomIsRed, true)
 		})
 	}
 
@@ -233,9 +258,12 @@ func TestPrintSVGGeometryCSSOverridesAttrs(t *testing.T) {
 		attrPoint [2]float64
 		cssPoint  [2]float64
 	}{
-		{"valid kept over later bogus", `<circle cx="20" cy="30" r="12" fill="#ff0000" style="cx:72;cx:bogus"/>`, [2]float64{0.20, 0.5}, [2]float64{0.72, 0.5}},
-		{"bogus only keeps attr", `<circle cx="20" cy="30" r="12" fill="#ff0000" style="cx:bogus"/>`, [2]float64{0.20, 0.5}, [2]float64{0.72, 0.5}},
-		{"negative r keeps attr", `<circle cx="50" cy="30" r="12" fill="#ff0000" style="r:-5"/>`, [2]float64{0.58, 0.5}, [2]float64{0.72, 0.5}},
+		{"valid kept over later bogus", `<circle cx="20" cy="30" r="12" fill="#ff0000" style="cx:72;cx:bogus"/>`,
+			[2]float64{0.20, 0.5}, [2]float64{0.72, 0.5}},
+		{"bogus only keeps attr", `<circle cx="20" cy="30" r="12" fill="#ff0000" style="cx:bogus"/>`, [2]float64{0.20, 0.5},
+			[2]float64{0.72, 0.5}},
+		{"negative r keeps attr", `<circle cx="50" cy="30" r="12" fill="#ff0000" style="r:-5"/>`, [2]float64{0.58, 0.5},
+			[2]float64{0.72, 0.5}},
 	}
 
 	for _, testCase := range malformed {
@@ -245,7 +273,8 @@ func TestPrintSVGGeometryCSSOverridesAttrs(t *testing.T) {
 			raster, _ := svgGeomRasterize(t, svgGeomSVG(testCase.shape))
 			wantAttr := testCase.name != "valid kept over later bogus"
 
-			checkGeomPoint(t, testCase.name+" attr", raster, testCase.attrPoint[0], testCase.attrPoint[1], svgGeomIsRed, wantAttr)
+			checkGeomPoint(t, testCase.name+" attr", raster, testCase.attrPoint[0], testCase.attrPoint[1], svgGeomIsRed,
+				wantAttr)
 			checkGeomPoint(t, testCase.name+" css", raster, testCase.cssPoint[0], testCase.cssPoint[1], svgGeomIsRed, !wantAttr)
 		})
 	}
@@ -276,8 +305,10 @@ func TestPrintSVGGeometryPathD(t *testing.T) {
 }
 
 const svgGeomMarkerDefs = `<defs>` +
-	`<marker id="dotr" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><circle cx="5" cy="5" r="3.5" fill="#ff0000"/></marker>` +
-	`<marker id="dotb" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><circle cx="5" cy="5" r="3.5" fill="#0000ff"/></marker>` +
+	`<marker id="dotr" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><circle cx="5" cy="5" r="3.5` +
+	`" fill="#ff0000"/></marker>` +
+	`<marker id="dotb" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><circle cx="5" cy="5" r="3.5` +
+	`" fill="#0000ff"/></marker>` +
 	`</defs>`
 
 func TestPrintSVGGeometryMarkers(t *testing.T) {
@@ -329,7 +360,8 @@ func TestPrintSVGGeometryMarkers(t *testing.T) {
 	checkGeomPoint(t, "marker shorthand at mid", shorthand, 0.5, 0.25, svgGeomIsRed, true)
 	checkGeomPoint(t, "marker shorthand at end", shorthand, 0.92, 0.75, svgGeomIsRed, true)
 
-	shorthandAttr, _ := svgGeomRasterize(t, svgGeomSVG(svgGeomMarkerDefs+svgGeomLineExtra(elbow, `marker="url(#dotr)"`, "")))
+	shorthandAttr, _ := svgGeomRasterize(t, svgGeomSVG(svgGeomMarkerDefs+svgGeomLineExtra(elbow, `marker="url(#dotr)"`,
+		"")))
 	checkGeomPoint(t, "marker attr shorthand at end", shorthandAttr, 0.92, 0.75, svgGeomIsRed, true)
 }
 
@@ -498,10 +530,19 @@ func TestPrintSVGGeometryStylesheetOverridesAttrs(t *testing.T) {
 		checkGeomPoint(t, "d sheet small gone", styled, 0.12, 0.20, svgGeomIsRed, false)
 	})
 
+	svgGeomCheckStylesheetTail(t)
+}
+
+// svgGeomCheckStylesheetTail pins marker-start, path-length and
+// vector-effect stylesheet overrides.
+func svgGeomCheckStylesheetTail(t *testing.T) {
+	t.Helper()
+
 	t.Run("marker-start", func(t *testing.T) {
 		t.Parallel()
 
-		const shape = `<path id="s" d="M8 30 L92 30" fill="none" stroke="#000000" stroke-width="2" marker-start="url(#dotb)"/>`
+		const shape = `<path id="s" d="M8 30 L92 30" fill="none" stroke="#000000" stroke-width="2" marker-start="url(#dot` +
+			`b)"/>`
 
 		control, _ := svgGeomRasterize(t, svgGeomSVG(svgGeomMarkerDefs+shape))
 		styled, _ := svgGeomRasterizeRules(t, "path{marker-start:url(#dotr)}", svgGeomSVG(svgGeomMarkerDefs+shape))
@@ -515,7 +556,8 @@ func TestPrintSVGGeometryStylesheetOverridesAttrs(t *testing.T) {
 	t.Run("path-length", func(t *testing.T) {
 		t.Parallel()
 
-		const shape = `<path id="s" d="M10 30 H90" fill="none" stroke="#000000" stroke-width="6" stroke-dasharray="20 20" pathLength="160"/>`
+		const shape = `<path id="s" d="M10 30 H90" fill="none" stroke="#000000" stroke-width="6" stroke-dasharray="20 20"` +
+			` pathLength="160"/>`
 
 		control, _ := svgGeomRasterize(t, svgGeomSVG(shape))
 		styled, _ := svgGeomRasterizeRules(t, "path{path-length:80}", svgGeomSVG(shape))
@@ -530,6 +572,7 @@ func TestPrintSVGGeometryStylesheetOverridesAttrs(t *testing.T) {
 		t.Parallel()
 
 		const shape = `<line id="s" x1="10" y1="30" x2="90" y2="30" stroke="#000000" stroke-width="6" vector-effect="none"/>`
+
 		const body = `<svg width="200" height="120" viewBox="0 0 100 60">` + shape + `</svg>`
 
 		control, _ := svgGeomRasterize(t, body)

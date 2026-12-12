@@ -7,6 +7,10 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 )
 
+const (
+	boxSnapHalfDivisor = 2
+)
+
 // Bounded consumer for box-snap (102.7.1). Storage and grammar live in
 // named_flows.go (ParseBoxSnapValue). Upstream Blinkless stores the
 // value only: declared_draft.go normalizeDraftDeclared accepts it and
@@ -59,6 +63,8 @@ import (
 // child, or zero when box-snap is unset, none, malformed-by-storage,
 // empty, or has no creator parent to snap to. parentTop is the
 // parent border-box top in layout units.
+//
+//nolint:cyclop,funlen // boxSnapShift keeps its decision branches together
 func (e *engine) boxSnapShift(
 	child *html.Node, childStyle *ResolvedStyle, boxNode *box, parentTop float64,
 ) float64 {
@@ -91,14 +97,16 @@ func (e *engine) boxSnapShift(
 		e.scalePt(parentStyle.PaddingTop)
 
 	ascent, descent := e.inlineFontMetrics("x", parentStyle)
-	extra := (pitch - ascent - descent) / 2
+	extra := (pitch - ascent - descent) / boxSnapHalfDivisor
+
 	if extra < 0 {
 		extra = 0
 	}
 
 	gridBase := contentTop + ascent + extra
 	target := gridBase
-	anchor := 0.0
+
+	var anchor float64
 
 	switch {
 	case strings.EqualFold(snap, namedFlowKeywordBlockStart):
@@ -106,8 +114,8 @@ func (e *engine) boxSnapShift(
 	case strings.EqualFold(snap, namedFlowKeywordBlockEnd):
 		anchor = boxNode.y + boxNode.height
 	case strings.EqualFold(snap, namedFlowKeywordCenter):
-		anchor = boxNode.y + boxNode.height/2
-		target = gridBase + (descent-ascent)/2
+		anchor = boxNode.y + boxNode.height/boxSnapHalfDivisor
+		target = gridBase + (descent-ascent)/boxSnapHalfDivisor
 	case strings.EqualFold(snap, namedFlowKeywordBaseline):
 		if boxNode.firstBaseline <= 0 {
 			return 0
@@ -129,6 +137,7 @@ func (e *engine) boxSnapShift(
 
 	rel := anchor - target
 	shift := math.Ceil(rel/pitch-blockStepEpsilon)*pitch - rel
+
 	if shift < blockStepEpsilon {
 		return 0
 	}

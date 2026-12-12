@@ -55,7 +55,8 @@ func TestTextStrokeColorMalformedPreservesValid(t *testing.T) {
 		applyTextStrokeColorProps(&style, textStrokeColorProperty, bad, 12, nil, nil, false)
 
 		if !style.TextStrokeColorSet || style.TextStrokeColor != [3]float64{0, 0, 1} {
-			t.Errorf("after %q: stroke = %v set=%v, want earlier blue kept", bad, style.TextStrokeColor, style.TextStrokeColorSet)
+			t.Errorf("after %q: stroke = %v set=%v, want earlier blue kept",
+				bad, style.TextStrokeColor, style.TextStrokeColorSet)
 		}
 	}
 
@@ -113,7 +114,7 @@ func TestTextStrokeColorInheritAndCascade(t *testing.T) {
 		t.Errorf("inherit = %v set=%v, want parent blue", child.TextStrokeColor, child.TextStrokeColorSet)
 	}
 
-	applyTextStrokeColorProps(&child, textStrokeColorProperty, "initial", 12, nil, &parent, true)
+	applyTextStrokeColorProps(&child, textStrokeColorProperty, resetInitial, 12, nil, &parent, true)
 
 	if child.TextStrokeColorSet {
 		t.Errorf("initial must clear TextStrokeColorSet, got %v", child.TextStrokeColor)

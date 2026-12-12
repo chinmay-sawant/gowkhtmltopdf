@@ -36,7 +36,7 @@ body { width: 400pt }
 			switch boxNode.node.Attribute("class") {
 			case "icon":
 				icon = boxNode
-			case "clear":
+			case clearKeyword:
 				clearBox = boxNode
 			case "cell":
 				cell = boxNode
@@ -62,7 +62,7 @@ body { width: 400pt }
 	var sawWrap bool
 
 	for _, op := range res.Ops {
-		if op.Kind == OpText && strings.Contains(op.Text, "wrap") {
+		if op.Kind == OpText && strings.Contains(op.Text, columnWrapWrap) {
 			wrapX, sawWrap = op.X, true
 		}
 	}

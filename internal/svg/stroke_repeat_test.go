@@ -16,36 +16,73 @@ import (
 // size. Expected starts below are hand computed from the upstream
 // formulas, not copied from the implementation.
 
-var srTestBox = TileRect{X0: 8, Y0: 8, X1: 56, Y1: 32}
-var srTestCover = TileRect{X0: 2, Y0: 2, X1: 62, Y1: 38}
+func srTestBox() TileRect {
+	return TileRect{X0: 8, Y0: 8, X1: 56, Y1: 32}
+}
 
-func srStarts(t *testing.T, rects []TileRect) (xs, ys []float64, w, h float64) {
+func srTestCover() TileRect {
+	return TileRect{X0: 2, Y0: 2, X1: 62, Y1: 38}
+}
+
+func srStarts(t *testing.T, rects []TileRect) ([]float64, []float64, float64, float64) {
 	t.Helper()
 
 	if len(rects) == 0 {
 		t.Fatal("no rects")
 	}
 
-	w, h = rects[0].W(), rects[0].H()
+	width, height := rects[0].W(), rects[0].H()
+
+	var startsX, startsY []float64
 
 	seenX, seenY := map[float64]bool{}, map[float64]bool{}
 
 	for _, r := range rects {
 		if !seenX[r.X0] {
 			seenX[r.X0] = true
-			xs = append(xs, r.X0)
+
+			startsX = append(startsX, r.X0)
 		}
 
 		if !seenY[r.Y0] {
 			seenY[r.Y0] = true
-			ys = append(ys, r.Y0)
+
+			startsY = append(startsY, r.Y0)
 		}
 	}
 
-	sort.Float64s(xs)
-	sort.Float64s(ys)
+	sort.Float64s(startsX)
+	sort.Float64s(startsY)
 
-	return xs, ys, w, h
+	return startsX, startsY, width, height
+}
+
+func srCheckSize(t *testing.T, label string, width, height, wantW, wantH float64) {
+	t.Helper()
+
+	if width != wantW || height != wantH {
+		t.Errorf("%s tile = %gx%g, want %gx%g", label, width, height, wantW, wantH)
+	}
+}
+
+func srCheckUnitTile(t *testing.T, size string, width, height float64) {
+	t.Helper()
+
+	if diff := width - 12; diff < -1e-9 || diff > 1e-9 {
+		t.Errorf("size %q width = %v, want 12", size, width)
+	}
+
+	if diff := height - 12; diff < -1e-9 || diff > 1e-9 {
+		t.Errorf("size %q height = %v, want 12", size, height)
+	}
+}
+
+func srCheckSingleTile(t *testing.T, label string, rects []TileRect, want TileRect) {
+	t.Helper()
+
+	if len(rects) != 1 || rects[0] != want {
+		t.Errorf("%s = %v, want the single tile %+v", label, rects, want)
+	}
 }
 
 func srWantStarts(t *testing.T, label string, got, want []float64) {
@@ -67,7 +104,7 @@ func srWantStarts(t *testing.T, label string, got, want []float64) {
 func srRun(t *testing.T, label string, spec FillTileSpec) []TileRect {
 	t.Helper()
 
-	rects, ok := srStrokeTileRects(spec, srTestBox, srTestCover, NaturalTileSize{})
+	rects, ok := srStrokeTileRects(spec, srTestBox(), srTestCover(), NaturalTileSize{})
 	if !ok {
 		t.Fatalf("%s: tile layout rejected", label)
 	}
@@ -184,9 +221,7 @@ func TestStrokeSizeResolution(t *testing.T) {
 	_, ys, w, h := srStarts(t, rects)
 	srWantStarts(t, "12px auto ys", ys, []float64{-16, 8, 32})
 
-	if w != 12 || h != 24 {
-		t.Errorf("12px auto tile = %gx%g, want 12x24", w, h)
-	}
+	srCheckSize(t, "12px auto", w, h, 12, 24)
 
 	single := srRun(t, "12px", FillTileSpec{Size: "12px"})
 	if len(single) != len(rects) || single[0] != rects[0] {
@@ -194,9 +229,8 @@ func TestStrokeSizeResolution(t *testing.T) {
 	}
 
 	rects = srRun(t, "auto 12px no-repeat", FillTileSpec{Repeat: "no-repeat", Size: "auto 12px"})
-	if len(rects) != 1 || rects[0] != (TileRect{X0: 8, Y0: 8, X1: 56, Y1: 20}) {
-		t.Errorf("auto 12px no-repeat = %v, want the single tile (8,8)-(56,20)", rects)
-	}
+
+	srCheckSingleTile(t, "auto 12px no-repeat", rects, TileRect{X0: 8, Y0: 8, X1: 56, Y1: 20})
 
 	pct := srRun(t, "25% 50%", FillTileSpec{Size: "25% 50%"})
 	px := srRun(t, "12px 12px", FillTileSpec{Size: "12px 12px"})
@@ -215,9 +249,7 @@ func TestStrokeSizeResolution(t *testing.T) {
 	xs, _, w, h := srStarts(t, rects)
 	srWantStarts(t, "50% auto xs", xs, []float64{-16, 8, 32, 56})
 
-	if w != 24 || h != 24 {
-		t.Errorf("50%% auto tile = %gx%g, want 24x24", w, h)
-	}
+	srCheckSize(t, "50% auto", w, h, 24, 24)
 
 	// Cover and contain with no intrinsic size give the origin box,
 	// exactly like the default size.
@@ -225,24 +257,21 @@ func TestStrokeSizeResolution(t *testing.T) {
 		got := srRun(t, "size "+size, FillTileSpec{Size: size})
 		_, _, w, h := srStarts(t, got)
 
-		if w != 48 || h != 24 {
-			t.Errorf("size %q tile = %gx%g, want the 48x24 origin box", size, w, h)
-		}
+		srCheckSize(t, "size "+size, w, h, 48, 24)
 	}
 
 	// Absolute units upstream paintExtLength converts: each of these
 	// is exactly 12 user units.
-	for _, size := range []string{"0.125in 12px", "0.75pc 12px", "9pt 9pt", "3.175mm 12px", "0.3175cm 12px", "12.7q 12px"} {
+	unitSizes := []string{
+		"0.125in 12px", "0.75pc 12px", "9pt 9pt",
+		"3.175mm 12px", "0.3175cm 12px", "12.7q 12px",
+	}
+
+	for _, size := range unitSizes {
 		got := srRun(t, "units "+size, FillTileSpec{Size: size})
 		_, _, w, h := srStarts(t, got)
 
-		if diff := w - 12; diff < -1e-9 || diff > 1e-9 {
-			t.Errorf("size %q width = %v, want 12", size, w)
-		}
-
-		if diff := h - 12; diff < -1e-9 || diff > 1e-9 {
-			t.Errorf("size %q height = %v, want 12", size, h)
-		}
+		srCheckUnitTile(t, size, w, h)
 	}
 }
 
@@ -253,13 +282,15 @@ func TestStrokeRepeatMalformed(t *testing.T) {
 	t.Parallel()
 
 	for _, repeat := range []string{"bogus", "repeat bogus", "repeat-x repeat", "repeat repeat repeat", "repeat-x space"} {
-		if _, ok := srStrokeTileRects(FillTileSpec{Repeat: repeat, Size: "12px 12px"}, srTestBox, srTestCover, NaturalTileSize{}); ok {
+		spec := FillTileSpec{Repeat: repeat, Size: "12px 12px"}
+
+		if _, ok := srStrokeTileRects(spec, srTestBox(), srTestCover(), NaturalTileSize{}); ok {
 			t.Errorf("repeat %q: layout ok, want rejected", repeat)
 		}
 	}
 
 	for _, size := range []string{"bogus", "-12px", "12px 12px 12px", "12em", "0px", "cover 12px", "12px -5%"} {
-		if _, ok := srStrokeTileRects(FillTileSpec{Size: size}, srTestBox, srTestCover, NaturalTileSize{}); ok {
+		if _, ok := srStrokeTileRects(FillTileSpec{Size: size}, srTestBox(), srTestCover(), NaturalTileSize{}); ok {
 			t.Errorf("size %q: layout ok, want rejected", size)
 		}
 	}

@@ -52,8 +52,21 @@ import (
 // to EmulateSVGFilters.
 
 const (
-	ftailPointCells = 16
-	ftailGradPrefix = "ft-tail-"
+	ftailPointCells  = 16
+	ftailGradPrefix  = "ft-tail-"
+	ftailStyleName   = "style"
+	ftailFilterName  = "filter"
+	ftailSVGTag      = "svg"
+	ftailCIFAttr     = "color-interpolation-filters"
+	ftailImportant   = "!important"
+	ftailRectTag     = "rect"
+	ftailCircleTag   = "circle"
+	ftailEllipseTag  = "ellipse"
+	ftailPolygonTag  = "polygon"
+	ftailFillAttr    = "fill"
+	ftailFillNone    = "none"
+	ftailStrokeAttr  = "stroke"
+	ftailFillOpacity = "fill-opacity"
 )
 
 // EmulateSVGFilterInterpStyleFirst restores upstream
@@ -70,8 +83,12 @@ const (
 // style declaration is dropped. Primitive-over-filter fallback
 // already matches upstream in ftInterpolationOf. Call this before
 // EmulateSVGFilters and EmulateSVGPointLightFalloff.
+func ftailInterpTagSkippable(rawName string, isClose bool) bool {
+	return isClose || rawName == ""
+}
+
 func EmulateSVGFilterInterpStyleFirst(data []byte) []byte {
-	if !bytesContainsFold(data, []byte("color-interpolation-filters")) {
+	if !bytesContainsFold(data, []byte(ftailCIFAttr)) {
 		return data
 	}
 
@@ -99,7 +116,7 @@ func EmulateSVGFilterInterpStyleFirst(data []byte) []byte {
 		}
 
 		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-		if isClose || rawName == "" {
+		if ftailInterpTagSkippable(rawName, isClose) {
 			pos = end + 1
 
 			continue
@@ -113,11 +130,12 @@ func EmulateSVGFilterInterpStyleFirst(data []byte) []byte {
 		}
 
 		if !changed {
-			out.Grow(len(data) + 64)
+			out.Grow(len(data) + ftBufferGrowSlack)
 		}
 
 		out.Write(data[flush:start])
 		out.WriteString(replacement)
+
 		changed = true
 		flush = end + 1
 		pos = flush
@@ -132,66 +150,76 @@ func EmulateSVGFilterInterpStyleFirst(data []byte) []byte {
 	return out.Bytes()
 }
 
+func ftailStripImportant(value string) string {
+	if !strings.HasSuffix(strings.ToLower(value), ftailImportant) {
+		return value
+	}
+
+	return strings.TrimSpace(value[:len(value)-len(ftailImportant)])
+}
+
+func ftailBuildInterpTag(rawName string, attrs []emulateAttr, styleValue string, selfClose bool) string {
+	var builder strings.Builder
+
+	builder.WriteByte('<')
+	builder.WriteString(rawName)
+
+	for _, attr := range attrs {
+		attrLower := strings.ToLower(attr.name)
+
+		if attrLower == ftailCIFAttr {
+			continue
+		}
+
+		attrValue := attr.value
+
+		if attrLower == ftailStyleName {
+			attrValue = sbStripStyle(attrValue, []string{ftailCIFAttr})
+			if attrValue == "" {
+				continue
+			}
+		}
+
+		builder.WriteString(" " + attr.name + "=\"" + strings.ReplaceAll(attrValue, "\"", "&quot;") + "\"")
+	}
+
+	builder.WriteString(" " + ftailCIFAttr + "=\"" + strings.ReplaceAll(styleValue, "\"", "&quot;") + "\"")
+
+	if selfClose {
+		builder.WriteString("/>")
+	} else {
+		builder.WriteByte('>')
+	}
+
+	return builder.String()
+}
+
 func ftailInterpStyleTag(rawName string, attrs []emulateAttr, selfClose bool) (string, bool) {
 	lower := strings.ToLower(rawName)
-	if lower != "filter" && !strings.HasPrefix(lower, "fe") {
+	if lower != ftailFilterName && !strings.HasPrefix(lower, "fe") {
 		return "", false
 	}
 
-	styleText, hasStyle := emulateGetAttr101(attrs, "style")
+	styleText, hasStyle := emulateGetAttr101(attrs, ftailStyleName)
 	if !hasStyle {
 		return "", false
 	}
 
-	styleValue := strings.TrimSpace(emulateStyleProp101(styleText, "color-interpolation-filters"))
+	styleValue := strings.TrimSpace(emulateStyleProp101(styleText, ftailCIFAttr))
 	if styleValue == "" {
 		return "", false
 	}
 
-	if strings.HasSuffix(strings.ToLower(styleValue), "!important") {
-		styleValue = strings.TrimSpace(styleValue[:len(styleValue)-len("!important")])
-	}
+	styleValue = ftailStripImportant(styleValue)
 
-	attrValue, hasAttr := emulateGetAttr101(attrs, "color-interpolation-filters")
+	attrValue, hasAttr := emulateGetAttr101(attrs, ftailCIFAttr)
 	if !hasAttr || strings.EqualFold(strings.TrimSpace(attrValue), styleValue) {
 		// No attribute to override: ftFirstOf already falls
 		// through to the style declaration.
 		return "", false
 	}
 
-	var b strings.Builder
-
-	b.WriteByte('<')
-	b.WriteString(rawName)
-
-	for _, attr := range attrs {
-		low := strings.ToLower(attr.name)
-
-		if low == "color-interpolation-filters" {
-			continue
-		}
-
-		value := attr.value
-
-		if low == "style" {
-			value = sbStripStyle(value, []string{"color-interpolation-filters"})
-			if value == "" {
-				continue
-			}
-		}
-
-		b.WriteString(" " + attr.name + "=\"" + strings.ReplaceAll(value, "\"", "&quot;") + "\"")
-	}
-
-	b.WriteString(" color-interpolation-filters=\"" + strings.ReplaceAll(styleValue, "\"", "&quot;") + "\"")
-
-	if selfClose {
-		b.WriteString("/>")
-	} else {
-		b.WriteByte('>')
-	}
-
-	return b.String(), true
+	return ftailBuildInterpTag(rawName, attrs, styleValue, selfClose), true
 }
 
 // EmulateSVGPointLightFalloff rewrites rect, circle and ellipse shapes
@@ -229,27 +257,27 @@ func EmulateSVGPointLightFalloff(data []byte) []byte {
 
 		start := pos + rel
 
-		end, ok := ftTagEnd(data, start)
-		if !ok {
+		end, tagOK := ftTagEnd(data, start)
+		if !tagOK {
 			break
 		}
 
 		name, attrs, selfClose := ftParseTag(data, start, end)
 
-		if name == "svg" && rootScale == 0 {
-			rootScale = ftRootScale(ftAttrMap(attrs))
-		}
+		rootScale = ftailUpdateRootScale(name, attrs, rootScale)
 
-		replaced, ok := ftailPointShape(name, attrs, selfClose, floods, rootScale)
-		if !ok {
+		replaced, shapeOK := ftailPointShape(name, attrs, selfClose, floods, rootScale)
+		if !shapeOK {
 			pos = end + 1
 
 			continue
 		}
 
 		changed = true
+
 		out.Write(data[flush:start])
 		out.WriteString(replaced)
+
 		flush = end + 1
 		pos = flush
 	}
@@ -263,61 +291,122 @@ func EmulateSVGPointLightFalloff(data []byte) []byte {
 	return out.Bytes()
 }
 
+func ftailUpdateRootScale(name string, attrs []ftAttr, rootScale float64) float64 {
+	if name != ftailSVGTag || rootScale != 0 {
+		return rootScale
+	}
+
+	return ftRootScale(ftAttrMap(attrs))
+}
+
+type ftailPointInput struct {
+	index map[string]string
+	flood FilterFlood
+	boxX  float64
+	boxY  float64
+	boxW  float64
+	boxH  float64
+}
+
+func ftailResolvePointLight(name string, attrs []ftAttr,
+	floods map[string]FilterFlood) (ftailPointInput, bool) {
+	var emptyInput ftailPointInput
+
+	switch name {
+	case ftailRectTag, ftailCircleTag, ftailEllipseTag:
+	default:
+		return emptyInput, false
+	}
+
+	index := ftAttrMap(attrs)
+
+	ref := strings.TrimSpace(index[ftailFilterName])
+	if ref == "" {
+		ref = strings.TrimSpace(ftStyleDecls(index[ftailStyleName])[ftailFilterName])
+	}
+
+	paintID := ftPaintID(ref)
+	if paintID == "" {
+		return emptyInput, false
+	}
+
+	flood, found := floods[paintID]
+	if !found || flood.Light == nil || !flood.Light.Point {
+		return emptyInput, false
+	}
+
+	boxX, boxY, boxW, boxH, boxOK := ftFloodBox(name, index)
+	if !boxOK {
+		return emptyInput, false
+	}
+
+	return ftailPointInput{index: index, flood: flood, boxX: boxX, boxY: boxY, boxW: boxW, boxH: boxH}, true
+}
+
+func ftailWritePointGrid(builder *strings.Builder, light EmulatedLighting,
+	index map[string]string, regionX, regionY, regionW, regionH float64) {
+	cellW := regionW / ftailPointCells
+	cellH := regionH / ftailPointCells
+
+	for row := range ftailPointCells {
+		for col := range ftailPointCells {
+			cellX := regionX + float64(col)*cellW
+			cellY := regionY + float64(row)*cellH
+			shade := light.ShadeAt(0, 0, cellX+cellW/ftTwoF, cellY+cellH/ftTwoF)
+			ftWriteLitRect(builder, index, cellX, cellY, cellW, cellH, shade)
+		}
+	}
+}
+
+func ftailWritePointBands(builder *strings.Builder, name string, light EmulatedLighting,
+	index map[string]string, input ftailPointInput, unit float64) {
+	if name != ftailRectTag || unit <= 0 {
+		return
+	}
+
+	centerX, centerY := input.boxX+input.boxW/ftTwoF, input.boxY+input.boxH/ftTwoF
+	bandLight := light
+	dx, dy := light.PointX-centerX, light.PointY-centerY
+	bandLight.Point = false
+	bandLight.Azimuth = math.Atan2(dy, dx) / ftDegToRad
+	bandLight.Elevation = math.Atan2(light.PointZ, math.Hypot(dx, dy)) / ftDegToRad
+
+	left, right := input.boxX-unit, input.boxX+input.boxW-unit
+	top, bottom := input.boxY-unit, input.boxY+input.boxH-unit
+	spanX, spanY := input.boxW-unit, input.boxH-unit
+
+	if spanX > 0 && spanY > 0 {
+		band := ftLightBandPx * unit
+		ftWriteLitRect(builder, index, left, top+band, band, spanY-unit, bandLight.ShadeAt(1, 0, centerX, centerY))
+		ftWriteLitRect(builder, index, right, top+band, band, spanY-unit, bandLight.ShadeAt(-1, 0, centerX, centerY))
+		ftWriteLitRect(builder, index, left+band, top, spanX-unit, band, bandLight.ShadeAt(0, 1, centerX, centerY))
+		ftWriteLitRect(builder, index, left+band, bottom, spanX-unit, band, bandLight.ShadeAt(0, -1, centerX, centerY))
+	}
+}
+
 func ftailPointShape(name string, attrs []ftAttr, selfClose bool,
 	floods map[string]FilterFlood, rootScale float64) (string, bool) {
 	if !selfClose {
 		return "", false
 	}
 
-	switch name {
-	case "rect", "circle", "ellipse":
-	default:
+	input, resolvedOK := ftailResolvePointLight(name, attrs, floods)
+	if !resolvedOK {
 		return "", false
 	}
 
-	index := ftAttrMap(attrs)
+	regionX, regionY := input.boxX+input.flood.X*input.boxW, input.boxY+input.flood.Y*input.boxH
+	regionW, regionH := input.flood.W*input.boxW, input.flood.H*input.boxH
 
-	ref := strings.TrimSpace(index["filter"])
-	if ref == "" {
-		ref = strings.TrimSpace(ftStyleDecls(index["style"])["filter"])
-	}
-
-	id := ftPaintID(ref)
-	if id == "" {
-		return "", false
-	}
-
-	flood, found := floods[id]
-	if !found || flood.Light == nil || !flood.Light.Point {
-		return "", false
-	}
-
-	boxX, boxY, boxW, boxH, boxOK := ftFloodBox(name, index)
-	if !boxOK {
-		return "", false
-	}
-
-	regionX, regionY := boxX+flood.X*boxW, boxY+flood.Y*boxH
-	regionW, regionH := flood.W*boxW, flood.H*boxH
 	if regionW <= 0 || regionH <= 0 {
 		return "", false
 	}
 
-	light := *flood.Light
+	light := *input.flood.Light
 
-	var b strings.Builder
+	var builder strings.Builder
 
-	cellW := regionW / ftailPointCells
-	cellH := regionH / ftailPointCells
-
-	for row := range ftailPointCells {
-		for col := range ftailPointCells {
-			x := regionX + float64(col)*cellW
-			y := regionY + float64(row)*cellH
-			shade := light.ShadeAt(0, 0, x+cellW/2, y+cellH/2)
-			ftWriteLitRect(&b, index, x, y, cellW, cellH, shade)
-		}
-	}
+	ftailWritePointGrid(&builder, light, input.index, regionX, regionY, regionW, regionH)
 
 	// Rect outline bands: same center-based distant equivalent as
 	// ftLitShape in filter_emulate.go, painted over the grid edges.
@@ -326,28 +415,9 @@ func ftailPointShape(name string, attrs []ftAttr, selfClose bool,
 		unit = 1 / rootScale
 	}
 
-	if name == "rect" && unit > 0 {
-		centerX, centerY := boxX+boxW/2, boxY+boxH/2
-		bandLight := light
-		dx, dy := light.PointX-centerX, light.PointY-centerY
-		bandLight.Point = false
-		bandLight.Azimuth = math.Atan2(dy, dx) / ftDegToRad
-		bandLight.Elevation = math.Atan2(light.PointZ, math.Hypot(dx, dy)) / ftDegToRad
+	ftailWritePointBands(&builder, name, light, input.index, input, unit)
 
-		left, right := boxX-unit, boxX+boxW-unit
-		top, bottom := boxY-unit, boxY+boxH-unit
-		spanX, spanY := boxW-unit, boxH-unit
-
-		if spanX > 0 && spanY > 0 {
-			band := ftLightBandPx * unit
-			ftWriteLitRect(&b, index, left, top+band, band, spanY-unit, bandLight.ShadeAt(1, 0, centerX, centerY))
-			ftWriteLitRect(&b, index, right, top+band, band, spanY-unit, bandLight.ShadeAt(-1, 0, centerX, centerY))
-			ftWriteLitRect(&b, index, left+band, top, spanX-unit, band, bandLight.ShadeAt(0, 1, centerX, centerY))
-			ftWriteLitRect(&b, index, left+band, bottom, spanX-unit, band, bandLight.ShadeAt(0, -1, centerX, centerY))
-		}
-	}
-
-	return b.String(), true
+	return builder.String(), true
 }
 
 // EmulateSVGFillTilesTail rewrites circle, ellipse and polygon shapes
@@ -355,17 +425,33 @@ func ftailPointShape(name string, attrs []ftAttr, selfClose bool,
 // fill-position, fill-repeat or fill-size into one settled-area piece
 // per tile. Plain rects stay with EmulateSVGFillTiles. It returns data
 // unchanged when no shape qualifies.
-func EmulateSVGFillTilesTail(data []byte) []byte {
-	if !bytesContainsFold(data, []byte("fill-repeat")) && !bytesContainsFold(data, []byte("fill-size")) &&
-		!bytesContainsFold(data, []byte("fill-position")) && !bytesContainsFold(data, []byte("fill-origin")) {
-		return data
+func ftailTailGradients(data []byte) (map[string]*ftGradient, bool) {
+	if !ftFillTilesMayRewrite(data) {
+		return nil, false
 	}
 
 	grads := ftCollectGradients(data)
 	if len(grads) == 0 {
+		return nil, false
+	}
+
+	return grads, true
+}
+
+func ftailTailTagSkippable(rawName string, selfClose, isClose bool) bool {
+	return isClose || !selfClose || rawName == ""
+}
+
+func EmulateSVGFillTilesTail(data []byte) []byte {
+	grads, setupOK := ftailTailGradients(data)
+	if !setupOK {
 		return data
 	}
 
+	return ftailFillTilesTailLoop(data, grads)
+}
+
+func ftailFillTilesTailLoop(data []byte, grads map[string]*ftGradient) []byte {
 	var out bytes.Buffer
 
 	flush, pos, tags := 0, 0, 0
@@ -391,7 +477,7 @@ func EmulateSVGFillTilesTail(data []byte) []byte {
 		}
 
 		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-		if isClose || !selfClose || rawName == "" {
+		if ftailTailTagSkippable(rawName, selfClose, isClose) {
 			pos = end + 1
 
 			continue
@@ -407,11 +493,12 @@ func EmulateSVGFillTilesTail(data []byte) []byte {
 		next = usedNext
 
 		if !changed {
-			out.Grow(len(data) + len(data)/4 + 64)
+			out.Grow(len(data) + len(data)/4 + ftBufferGrowSlack)
 		}
 
 		out.Write(data[flush:start])
 		out.WriteString(replacement)
+
 		changed = true
 		flush = end + 1
 		pos = flush
@@ -426,9 +513,28 @@ func EmulateSVGFillTilesTail(data []byte) []byte {
 	return out.Bytes()
 }
 
+func ftailIsTailShape(lower string) bool {
+	switch lower {
+	case ftailRectTag, ftailCircleTag, ftailEllipseTag, ftailPolygonTag:
+		return true
+	default:
+		return false
+	}
+}
+
+func ftailHasClipOrPaintOrder(attrs []emulateAttr) bool {
+	return strokeAlignRaw(attrs, "clip-path") != "" || strokeAlignRaw(attrs, "paint-order") != ""
+}
+
 // ftailRewriteSafe rewrites one tail shape, turning a canvas panic
 // into a skipped shape.
 func ftailRewriteSafe(rawName string, attrs []emulateAttr,
+	grads map[string]*ftGradient, next int) (string, int, bool) {
+	return ftailRewriteSafeInner(rawName, attrs, grads, next)
+}
+
+//nolint:nonamedreturns // defer-recover must override the result values
+func ftailRewriteSafeInner(rawName string, attrs []emulateAttr,
 	grads map[string]*ftGradient, next int) (out string, usedNext int, ok bool) {
 	defer func() {
 		if recover() != nil {
@@ -438,61 +544,125 @@ func ftailRewriteSafe(rawName string, attrs []emulateAttr,
 
 	lower := strings.ToLower(rawName)
 
-	switch lower {
-	case "rect", "circle", "ellipse", "polygon":
-	default:
+	if !ftailIsTailShape(lower) {
 		return "", next, false
 	}
 
-	if strokeAlignRaw(attrs, "clip-path") != "" || strokeAlignRaw(attrs, "paint-order") != "" {
+	if ftailHasClipOrPaintOrder(attrs) {
 		return "", next, false
 	}
 
-	for _, marker := range []string{"marker-start", "marker-mid", "marker-end"} {
-		if strokeAlignRaw(attrs, marker) != "" {
-			return "", next, false
-		}
+	if ftailHasMarkerAttrs(attrs) {
+		return "", next, false
 	}
 
 	index := strokeAlignAttrMap(attrs)
 	stroke := strokeAlignReadStroke(attrs)
 
-	if lower == "rect" {
-		rounded := strokeAlignNum(index, "rx") != 0 || strokeAlignNum(index, "ry") != 0
-		if !rounded && !stroke.visible() {
-			// A plain unstroked rect is EmulateSVGFillTiles' case.
-			return "", next, false
+	if ftailIsPlainRect(lower, index, stroke) {
+		// A plain unstroked rect is EmulateSVGFillTiles' case.
+		return "", next, false
+	}
+
+	spec, grad, specGradOK := ftailResolveTailSpecAndGradient(attrs, grads)
+	if !specGradOK {
+		return "", next, false
+	}
+
+	area, rects, rectsOK := ftailTileRectsForShape(lower, attrs, spec, stroke.width)
+	if !rectsOK {
+		return "", next, false
+	}
+
+	fillOpacity := strokeAlignRaw(attrs, ftailFillOpacity)
+
+	piecesText, usedNext, wrote := ftailWriteTilePieces(attrs, grad, area, rects, fillOpacity, next)
+	next = usedNext
+
+	if !wrote {
+		return "", next, false
+	}
+
+	var text strings.Builder
+
+	text.WriteString(piecesText)
+
+	if stroke.visible() {
+		// Repaint the outline over the tiled fill: the authored tag
+		// without its fill paint or tiling properties.
+		text.WriteString(sbEmitTag(rawName, attrs, ftailBaseDrop(), ftailBaseDrop(),
+			[][2]string{{ftailFillAttr, ftailFillNone}}))
+	}
+
+	return text.String(), next, true
+}
+
+func ftailHasMarkerAttrs(attrs []emulateAttr) bool {
+	for _, marker := range []string{"marker-start", "marker-mid", "marker-end"} {
+		if strokeAlignRaw(attrs, marker) != "" {
+			return true
 		}
 	}
 
-	spec := ftailTileSpec(attrs)
-	if !spec.Active() {
-		return "", next, false
+	return false
+}
+
+func ftailIsPlainRect(lower string, index map[string]string, stroke strokeAlignStroke) bool {
+	if lower != ftailRectTag {
+		return false
 	}
 
-	paint := strokeAlignPaintToken(strokeAlignRaw(attrs, "fill"))
-	if paint == "" || strings.EqualFold(paint, "none") {
+	rounded := strokeAlignNum(index, "rx") != 0 || strokeAlignNum(index, "ry") != 0
+
+	return !rounded && !stroke.visible()
+}
+
+func ftailResolveTailSpecAndGradient(attrs []emulateAttr,
+	grads map[string]*ftGradient) (FillTileSpec, *ftGradient, bool) {
+	emptySpec := FillTileSpec{Origin: "", Repeat: "", Size: "", Position: "", Break: ""}
+
+	spec := ftailTileSpec(attrs)
+	if !spec.Active() {
+		return emptySpec, nil, false
+	}
+
+	grad, gradOK := ftailResolveTileGradient(attrs, grads)
+	if !gradOK {
+		return emptySpec, nil, false
+	}
+
+	return spec, grad, true
+}
+
+func ftailResolveTileGradient(attrs []emulateAttr,
+	grads map[string]*ftGradient) (*ftGradient, bool) {
+	paint := strokeAlignPaintToken(strokeAlignRaw(attrs, ftailFillAttr))
+	if paint == "" || strings.EqualFold(paint, ftailFillNone) {
 		paint = strokeAlignPaintToken(strokeAlignRaw(attrs, "fill-image"))
 	}
 
-	if paint == "" || strings.EqualFold(paint, "none") ||
+	if paint == "" || strings.EqualFold(paint, ftailFillNone) ||
 		strings.HasPrefix(strings.ToLower(paint), "context-") {
-		return "", next, false
+		return nil, false
 	}
 
-	id := ftPaintID(paint)
-	if id == "" {
-		return "", next, false
+	paintID := ftPaintID(paint)
+	if paintID == "" {
+		return nil, false
 	}
 
-	grad := grads[id]
+	grad := grads[paintID]
 	if grad == nil || len(grad.stops) == 0 {
-		return "", next, false
+		return nil, false
 	}
 
+	return grad, true
+}
+
+func ftailSettledTileArea(lower string, attrs []emulateAttr) (*canvas.Path, *canvas.Path, bool) {
 	shape := strokeAlignShape(lower, attrs)
 	if shape == nil || shape.Empty() {
-		return "", next, false
+		return nil, nil, false
 	}
 
 	rule := canvas.NonZero
@@ -502,53 +672,69 @@ func ftailRewriteSafe(rawName string, attrs []emulateAttr,
 
 	area := strokeAlignSafe(func() *canvas.Path { return shape.Settle(rule) })
 	if area == nil || area.Empty() {
-		return "", next, false
+		return nil, nil, false
+	}
+
+	return shape, area, true
+}
+
+func ftailTileRectsForShape(lower string, attrs []emulateAttr,
+	spec FillTileSpec, strokeWidth float64) (*canvas.Path, []TileRect, bool) {
+	shape, area, settledOK := ftailSettledTileArea(lower, attrs)
+	if !settledOK {
+		return nil, nil, false
 	}
 
 	bounds := ftailTileRectOf(shape.Bounds())
 	if bounds.W() <= ftTileEpsilon || bounds.H() <= ftTileEpsilon {
-		return "", next, false
+		return nil, nil, false
 	}
 
-	placeBox, okPlace := FillBreakPlacement(spec.Break, []TileRect{bounds}, 0)
-	if !okPlace {
-		return "", next, false
+	placeBox, placementOK := FillBreakPlacement(spec.Break, []TileRect{bounds}, 0)
+	if !placementOK {
+		return nil, nil, false
 	}
 
-	originBox := FillOriginBox(spec.Origin, placeBox, stroke.width)
+	originBox := FillOriginBox(spec.Origin, placeBox, strokeWidth)
 
-	rects, okTiles := TileRects(spec, originBox, bounds, NaturalTileSize{})
-	if !okTiles || len(rects) == 0 {
-		return "", next, false
+	rects, tilesOK := TileRects(spec, originBox, bounds, NaturalTileSize{W: 0, H: 0})
+	if !tilesOK || len(rects) == 0 {
+		return nil, nil, false
 	}
 
 	if len(rects) == 1 && ftSameRect(rects[0], bounds) {
-		return "", next, false
+		return nil, nil, false
 	}
 
-	fillOpacity := strokeAlignRaw(attrs, "fill-opacity")
+	return area, rects, true
+}
 
+func ftailWriteTilePieces(attrs []emulateAttr, grad *ftGradient, area *canvas.Path,
+	rects []TileRect, fillOpacity string, next int) (string, int, bool) {
 	var pieces strings.Builder
 
 	wrote := false
 
 	for _, tile := range rects {
-		tile := tile
 		piece := strokeAlignSafe(func() *canvas.Path {
 			return area.And(canvas.Rectangle(tile.W(), tile.H()).Translate(tile.X0, tile.Y0))
 		})
+
 		if piece == nil || piece.Empty() {
 			continue
 		}
 
 		next++
+
 		defs, ref, mapped := ftailMapGradient(grad, tile, ftailTileRectOf(piece.FastBounds()), next)
+
 		if !mapped {
 			continue
 		}
 
 		pieces.WriteString(defs)
 		pieces.WriteString(ftailPieceTag(attrs, piece.ToSVG(), ref, fillOpacity))
+
 		wrote = true
 	}
 
@@ -556,18 +742,7 @@ func ftailRewriteSafe(rawName string, attrs []emulateAttr,
 		return "", next, false
 	}
 
-	var text strings.Builder
-
-	text.WriteString(pieces.String())
-
-	if stroke.visible() {
-		// Repaint the outline over the tiled fill: the authored tag
-		// without its fill paint or tiling properties.
-		text.WriteString(sbEmitTag(rawName, attrs, ftailBaseDrop(), ftailBaseDrop(),
-			[][2]string{{"fill", "none"}}))
-	}
-
-	return text.String(), next, true
+	return pieces.String(), next, true
 }
 
 func ftailTileSpec(attrs []emulateAttr) FillTileSpec {
@@ -597,7 +772,7 @@ func ftailBaseDrop() []string {
 	}
 }
 
-func ftailPieceTag(attrs []emulateAttr, d, ref, fillOpacity string) string {
+func ftailPieceTag(attrs []emulateAttr, pathData, ref, fillOpacity string) string {
 	drop := []string{
 		"id", "pathlength", "vector-effect", "paint-order", "fill-rule",
 		"d", "points", "x", "y", "width", "height", "rx", "ry", "cx", "cy", "r",
@@ -608,9 +783,9 @@ func ftailPieceTag(attrs []emulateAttr, d, ref, fillOpacity string) string {
 		"marker-start", "marker-mid", "marker-end",
 	}
 
-	set := [][2]string{{"d", d}, {"fill", ref}, {"stroke", "none"}}
+	set := [][2]string{{"d", pathData}, {ftailFillAttr, ref}, {ftailStrokeAttr, ftailFillNone}}
 	if fillOpacity != "" {
-		set = append(set, [2]string{"fill-opacity", fillOpacity})
+		set = append(set, [2]string{ftailFillOpacity, fillOpacity})
 	}
 
 	return sbEmitTag("path", attrs, drop, drop, set)
@@ -622,53 +797,5 @@ func ftailPieceTag(attrs []emulateAttr, d, ref, fillOpacity string) string {
 // fractions to piece fractions exactly as upstream mapGradient does
 // (paint_ext_tile.go:205-218).
 func ftailMapGradient(grad *ftGradient, tile, piece TileRect, next int) (string, string, bool) {
-	if piece.W() <= ftTileEpsilon || piece.H() <= ftTileEpsilon {
-		return "", "", false
-	}
-
-	pctX := func(f float64) string {
-		return strconv.FormatFloat((tile.X0+f*tile.W()-piece.X0)/piece.W()*100, 'g', 8, 64) + "%"
-	}
-	pctY := func(f float64) string {
-		return strconv.FormatFloat((tile.Y0+f*tile.H()-piece.Y0)/piece.H()*100, 'g', 8, 64) + "%"
-	}
-	pctR := func(f float64) string {
-		return strconv.FormatFloat(f*math.Max(tile.W(), tile.H())/math.Max(piece.W(), piece.H())*100, 'g', 8, 64) + "%"
-	}
-
-	id := ftailGradPrefix + strconv.Itoa(next)
-
-	var head, tail string
-
-	if grad.radial {
-		cx, okCx := ftPercentCoord(grad.attrs["cx"], 0.5)
-		cy, okCy := ftPercentCoord(grad.attrs["cy"], 0.5)
-		rad, okR := ftPercentCoord(grad.attrs["r"], 0.5)
-		fx, okFx := ftPercentCoord(grad.attrs["fx"], cx)
-		fy, okFy := ftPercentCoord(grad.attrs["fy"], cy)
-		fr, okFr := ftPercentCoord(grad.attrs["fr"], 0)
-
-		if !(okCx && okCy && okR && okFx && okFy && okFr) {
-			return "", "", false
-		}
-
-		head = `<radialGradient id="` + id + `" cx="` + pctX(cx) + `" cy="` + pctY(cy) + `" r="` + pctR(rad) +
-			`" fx="` + pctX(fx) + `" fy="` + pctY(fy) + `" fr="` + pctR(fr) + `">`
-		tail = "</radialGradient>"
-	} else {
-		x1, ok1 := ftPercentCoord(grad.attrs["x1"], 0)
-		y1, ok2 := ftPercentCoord(grad.attrs["y1"], 0)
-		x2, ok3 := ftPercentCoord(grad.attrs["x2"], 1)
-		y2, ok4 := ftPercentCoord(grad.attrs["y2"], 0)
-
-		if !(ok1 && ok2 && ok3 && ok4) {
-			return "", "", false
-		}
-
-		head = `<linearGradient id="` + id + `" x1="` + pctX(x1) + `" y1="` + pctY(y1) +
-			`" x2="` + pctX(x2) + `" y2="` + pctY(y2) + `">`
-		tail = "</linearGradient>"
-	}
-
-	return "<defs>" + head + strings.Join(grad.stops, "") + tail + "</defs>", "url(#" + id + ")", true
+	return ftMapGradientWithID(grad, tile, piece, ftailGradPrefix+strconv.Itoa(next))
 }

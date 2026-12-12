@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
 // Recheck pins for the draft families that stay partial: 98.6.1 to 98.6.5
@@ -63,6 +65,7 @@ func TestPrintDraftRecheckBlockStepLineGridLineSnap(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{margin:0;width:120pt;font-size:12pt;line-height:16pt"
+
 	const body = "<p>alpha beta gamma delta epsilon zeta</p>"
 
 	control := printBoxOps(t, rules+"}", body, true)
@@ -88,6 +91,7 @@ func TestPrintDraftRecheckBlockStepLineGridLineSnap(t *testing.T) {
 		changed := printBoxOps(t, rules+";"+tc.declaration+"}", body, true)
 		if len(changed.Texts) != len(control.Texts) || len(changed.Texts) == 0 {
 			t.Errorf("%s: got %d runs, want control run count %d", tc.declaration, len(changed.Texts), len(control.Texts))
+
 			continue
 		}
 
@@ -141,6 +145,15 @@ func TestPrintDraftRecheckBlockStepLineGridLineSnap(t *testing.T) {
 // shaped like the upstream consumers. Upstream Blinkless moves ink for
 // wrap-before:line, wrap-after:line, a wrap-inside:avoid group that does
 // not fit the line remainder, a wrap-flow:both exclusion, a
+// draftsRecheckCase is one row of the recheck geometry table.
+type draftsRecheckCase struct {
+	name  string
+	rules string
+	body  string
+	style string // inline style added to the marked element, empty for control
+	mark  string // element substring the style attaches to; see impl below
+}
+
 // wrap-through:none subtree inside a float, flow-into content received by
 // a flow-from region, continue:discard past a definite height, and
 // flow-tolerance in a masonry grid. Batch 7 wired those consumers
@@ -151,16 +164,9 @@ func TestPrintDraftRecheckBlockStepLineGridLineSnap(t *testing.T) {
 // copy-into are storage-only, so those still reproduce the control
 // exactly. The continue control assert keeps that probe non-vacuous:
 // the control box must paint overflow lines for the clamp to drop.
-func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		name  string
-		rules string
-		body  string
-		style string // inline style added to the marked element, empty for control
-		mark  string // element substring the style attaches to; see impl below
-	}{
+// draftsRecheckCases returns the recheck geometry table.
+func draftsRecheckCases() []draftsRecheckCase {
+	return []draftsRecheckCase{
 		{
 			name:  "wrap-before line",
 			rules: "p{margin:0;width:200pt;font-size:12pt}",
@@ -187,7 +193,8 @@ func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
 		{
 			name:  "wrap-flow both exclusion",
 			rules: ".w{width:200pt}.exc{width:60pt;height:30pt}",
-			body:  `<div class="w"><div class="exc">EXC</div><p style="margin:0">alpha beta gamma delta epsilon zeta eta theta</p></div>`,
+			body: `<div class="w"><div class="exc">EXC</div><p style="margin:0">alpha beta gamma delta epsilon zeta eta the` +
+				`ta</p></div>`,
 			style: "wrap-flow:both",
 			mark:  `<div class="exc">`,
 		},
@@ -211,45 +218,75 @@ func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
 			body:  `<div class="b">Alpha</div>`,
 			style: "box-snap:block-start;copy-into:title content",
 			mark:  `<div class="b">`,
-		},
-	}
+		}}
+}
+
+func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
+	t.Parallel()
+
+	cases := draftsRecheckCases()
 
 	for _, tc := range cases {
-		control := printBoxOps(t, tc.rules, tc.body, true)
-		if len(control.Texts) == 0 {
-			t.Fatalf("%s: control has no text runs", tc.name)
+		draftsRecheckCaseCheck(t, tc)
+	}
+
+	draftsRecheckCheckFlow(t)
+
+	draftsRecheckCheckMasonry(t)
+}
+
+// draftsRecheckCaseCheck runs one recheck row against its control.
+func draftsRecheckCaseCheck(t *testing.T, tc draftsRecheckCase) {
+	t.Helper()
+
+	control := printBoxOps(t, tc.rules, tc.body, true)
+	if len(control.Texts) == 0 {
+		t.Fatalf("%s: control has no text runs", tc.name)
+	}
+
+	if tc.name == "continue discard past height" && len(control.Texts) < 2 {
+		t.Fatalf("%s: control paints %d runs, want overflow lines for a clamp probe", tc.name, len(control.Texts))
+	}
+
+	changedBody := tc.body
+	if tc.style != "" {
+		if !strings.Contains(changedBody, tc.mark) {
+			t.Fatalf("%s: mark %q not in body %q", tc.name, tc.mark, changedBody)
 		}
 
-		if tc.name == "continue discard past height" && len(control.Texts) < 2 {
-			t.Fatalf("%s: control paints %d runs, want overflow lines for a clamp probe", tc.name, len(control.Texts))
+		changedBody = strings.Replace(changedBody, tc.mark,
+			strings.Replace(tc.mark, ">", ` style="`+tc.style+`">`, 1), 1)
+	}
+
+	changed := printBoxOps(t, tc.rules, changedBody, true)
+	moved := !reflect.DeepEqual(changed.Texts, control.Texts) || !reflect.DeepEqual(changed.Fills, control.Fills)
+
+	draftsRecheckCheckMoved(t, tc.name, moved, changed, control)
+}
+
+// draftsRecheckCheckMoved pins whether the changed ops move
+// from control for the named row.
+func draftsRecheckCheckMoved(t *testing.T, name string, moved bool, changed, control *pdf.PageOps) {
+	t.Helper()
+
+	switch name {
+	case "wrap-before line", "wrap-after line", "wrap-flow both exclusion",
+		"wrap-through none inside float", "continue discard past height":
+		if !moved {
+			t.Errorf("%s: ops unchanged from control, want the wired consumer to move ink; texts %+v", name, changed.Texts)
 		}
-
-		changedBody := tc.body
-		if tc.style != "" {
-			if !strings.Contains(changedBody, tc.mark) {
-				t.Fatalf("%s: mark %q not in body %q", tc.name, tc.mark, changedBody)
-			}
-
-			changedBody = strings.Replace(changedBody, tc.mark,
-				strings.Replace(tc.mark, ">", ` style="`+tc.style+`">`, 1), 1)
-		}
-
-		changed := printBoxOps(t, tc.rules, changedBody, true)
-		moved := !reflect.DeepEqual(changed.Texts, control.Texts) || !reflect.DeepEqual(changed.Fills, control.Fills)
-
-		switch tc.name {
-		case "wrap-before line", "wrap-after line", "wrap-flow both exclusion",
-			"wrap-through none inside float", "continue discard past height":
-			if !moved {
-				t.Errorf("%s: ops unchanged from control, want the wired consumer to move ink; texts %+v", tc.name, changed.Texts)
-			}
-		default:
-			if moved {
-				t.Errorf("%s changed ops: got texts %+v fills %+v, control texts %+v fills %+v",
-					tc.name, changed.Texts, changed.Fills, control.Texts, control.Texts)
-			}
+	default:
+		if moved {
+			t.Errorf("%s changed ops: got texts %+v fills %+v, control texts %+v fills %+v",
+				name, changed.Texts, changed.Fills, control.Texts, control.Texts)
 		}
 	}
+}
+
+// draftsRecheckCheckFlow pins the flow-into/flow-from region
+// replacement against its control.
+func draftsRecheckCheckFlow(t *testing.T) {
+	t.Helper()
 
 	// Named-flow move: upstream flow-into content paints inside the
 	// flow-from region and leaves the source position. Batch 7 wired
@@ -265,6 +302,7 @@ func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
 	flowChanged := printBoxOps(t,
 		"p{margin:0}.reg{height:40pt;flow-from:story;region-fragment:break}.src{flow-into:story}",
 		flowBody, true)
+
 	if reflect.DeepEqual(flowChanged.Texts, flowControl.Texts) {
 		t.Errorf("flow-into/flow-from/region-fragment: ops unchanged from control, want flowed content in the region")
 	}
@@ -274,12 +312,20 @@ func TestPrintNamedFlowRecheckGeometry(t *testing.T) {
 			t.Errorf("flow-into/flow-from: region own text %q still paints, want it replaced by flowed content", run.Text)
 		}
 	}
+}
+
+// draftsRecheckCheckMasonry pins the flow-tolerance infinite
+// vs 0px placement difference.
+func draftsRecheckCheckMasonry(t *testing.T) {
+	t.Helper()
 
 	// Masonry tolerance: upstream infinite lets item b leave the
 	// shortest column while 0px keeps it there. Batch 7 reads the
 	// tolerance in emitMasonryItems (flow_wrap_wire.go), so the two
 	// forms must place item b differently from each other.
-	const masonryRules = ".g{display:grid;grid-template-rows:masonry;grid-template-columns:100pt 100pt;column-gap:10pt;width:210pt}"
+	const masonryRules = ".g{display:grid;grid-template-rows:masonry;grid-template-columns:100pt 100pt;column-gap:10pt" +
+		";width:210pt}"
+
 	const masonryBody = `<div class="g"><div style="height:20pt">item a</div><div style="height:60pt">item b</div></div>`
 
 	masonryControl := printBoxOps(t, masonryRules, masonryBody, true)

@@ -111,8 +111,10 @@ func strokeAlignProbe(t *testing.T, label string, canvas strokeAlignCanvas, view
 	}
 }
 
-func strokeAlignBand(t *testing.T, label string, canvas strokeAlignCanvas, viewW, viewH, x0, x1, y0, y1, lo, hi float64) {
+func strokeAlignBand(t *testing.T, label string, canvas strokeAlignCanvas, viewW, x0, x1, y0, y1, lo, hi float64) {
 	t.Helper()
+
+	const viewH = 80.0
 
 	got := canvas.coverage(viewW, viewH, x0, x1, y0, y1)
 	if got < lo || got > hi {
@@ -128,7 +130,8 @@ const strokeAlignRectBody = `<svg width="100" height="80" viewBox="0 0 100 80">`
 
 // strokeAlignRectProbes checks the four bands around the left edge:
 // 9 outside, 3 outside, 3 inside and 9 inside, plus the empty middle.
-func strokeAlignRectProbes(t *testing.T, label string, canvas strokeAlignCanvas, outside9, outside3, inside3, inside9 bool) {
+func strokeAlignRectProbes(t *testing.T, label string, canvas strokeAlignCanvas, outside9, outside3, inside3,
+	inside9 bool) {
 	t.Helper()
 
 	strokeAlignProbe(t, label, canvas, 100, 80, 11, 40, outside9)
@@ -170,12 +173,12 @@ func TestPrintSVGStrokeAlignClosedPolygon(t *testing.T) {
 	// covers y 71..76 of 71..82 (about half, plus antialiased edge
 	// pixels); inner covers none of it and outer covers all of it.
 	// Above the base inside the triangle the pattern reverses.
-	strokeAlignBand(t, "center below base", control, 120, 80, 40, 80, 71, 82, 0.35, 0.60)
-	strokeAlignBand(t, "inner below base", inner, 120, 80, 40, 80, 71, 82, 0, 0.03)
-	strokeAlignBand(t, "outer below base", outer, 120, 80, 40, 80, 71, 82, 0.95, 1)
-	strokeAlignBand(t, "center above base", control, 120, 80, 40, 80, 58, 69, 0.35, 0.60)
-	strokeAlignBand(t, "inner above base", inner, 120, 80, 40, 80, 58, 69, 0.95, 1)
-	strokeAlignBand(t, "outer above base", outer, 120, 80, 40, 80, 58, 69, 0, 0.03)
+	strokeAlignBand(t, "center below base", control, 120, 40, 80, 71, 82, 0.35, 0.60)
+	strokeAlignBand(t, "inner below base", inner, 120, 40, 80, 71, 82, 0, 0.03)
+	strokeAlignBand(t, "outer below base", outer, 120, 40, 80, 71, 82, 0.95, 1)
+	strokeAlignBand(t, "center above base", control, 120, 40, 80, 58, 69, 0.35, 0.60)
+	strokeAlignBand(t, "inner above base", inner, 120, 40, 80, 58, 69, 0.95, 1)
+	strokeAlignBand(t, "outer above base", outer, 120, 40, 80, 58, 69, 0, 0.03)
 
 	t.Run("child override beats inherited alignment", func(t *testing.T) {
 		t.Parallel()
@@ -200,18 +203,18 @@ func TestPrintSVGStrokeAlignAliasesRect(t *testing.T) {
 
 	control := render("")
 	strokeAlignRectProbes(t, "control center", control, false, true, true, false)
-	strokeAlignBand(t, "control outside band", control, 100, 80, 8, 19, 32, 48, 0.35, 0.55)
-	strokeAlignBand(t, "control inside band", control, 100, 80, 21, 32, 32, 48, 0.35, 0.55)
+	strokeAlignBand(t, "control outside band", control, 100, 8, 19, 32, 48, 0.35, 0.55)
+	strokeAlignBand(t, "control inside band", control, 100, 21, 32, 32, 48, 0.35, 0.55)
 
 	inner := render("#p{stroke-alignment:inner}")
 	strokeAlignRectProbes(t, "inner", inner, false, false, true, true)
-	strokeAlignBand(t, "inner outside band", inner, 100, 80, 8, 19, 32, 48, 0, 0.03)
-	strokeAlignBand(t, "inner inside band", inner, 100, 80, 21, 32, 32, 48, 0.95, 1)
+	strokeAlignBand(t, "inner outside band", inner, 100, 8, 19, 32, 48, 0, 0.03)
+	strokeAlignBand(t, "inner inside band", inner, 100, 21, 32, 32, 48, 0.95, 1)
 
 	outer := render("#p{stroke-alignment:outer}")
 	strokeAlignRectProbes(t, "outer", outer, true, true, false, false)
-	strokeAlignBand(t, "outer outside band", outer, 100, 80, 8, 19, 32, 48, 0.95, 1)
-	strokeAlignBand(t, "outer inside band", outer, 100, 80, 21, 32, 32, 48, 0, 0.03)
+	strokeAlignBand(t, "outer outside band", outer, 100, 8, 19, 32, 48, 0.95, 1)
+	strokeAlignBand(t, "outer inside band", outer, 100, 21, 32, 32, 48, 0, 0.03)
 
 	// The other spelling: inset is inner and outset is outer.
 	strokeAlignRectProbes(t, "stroke-align inset", render("#p{stroke-align:inset}"), false, false, true, true)
@@ -306,14 +309,14 @@ func TestPrintSVGStrokeAlignDashButt(t *testing.T) {
 	outer := strokeAlignSample(t, svgPaintPDF(t, "#p{stroke-alignment:outer}", body))
 
 	// Inside band below the top edge, x 24..56 is one dash period.
-	strokeAlignBand(t, "dashed center inside", control, 100, 80, 24, 56, 21, 32, 0.30, 0.45)
-	strokeAlignBand(t, "dashed inner inside", inner, 100, 80, 24, 56, 21, 32, 0.65, 0.85)
-	strokeAlignBand(t, "dashed outer inside", outer, 100, 80, 24, 56, 21, 32, 0, 0.03)
+	strokeAlignBand(t, "dashed center inside", control, 100, 24, 56, 21, 32, 0.30, 0.45)
+	strokeAlignBand(t, "dashed inner inside", inner, 100, 24, 56, 21, 32, 0.65, 0.85)
+	strokeAlignBand(t, "dashed outer inside", outer, 100, 24, 56, 21, 32, 0, 0.03)
 
 	// Outside band above the top edge reverses inner and outer.
-	strokeAlignBand(t, "dashed center outside", control, 100, 80, 24, 56, 8, 19, 0.30, 0.45)
-	strokeAlignBand(t, "dashed inner outside", inner, 100, 80, 24, 56, 8, 19, 0, 0.03)
-	strokeAlignBand(t, "dashed outer outside", outer, 100, 80, 24, 56, 8, 19, 0.65, 0.85)
+	strokeAlignBand(t, "dashed center outside", control, 100, 24, 56, 8, 19, 0.30, 0.45)
+	strokeAlignBand(t, "dashed inner outside", inner, 100, 24, 56, 8, 19, 0, 0.03)
+	strokeAlignBand(t, "dashed outer outside", outer, 100, 24, 56, 8, 19, 0.65, 0.85)
 
 	t.Run("round cap dashed keeps centered stroke", func(t *testing.T) {
 		t.Parallel()

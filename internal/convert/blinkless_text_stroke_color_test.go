@@ -25,6 +25,7 @@ func strokeColorContent(t *testing.T, decl string) string {
 	t.Helper()
 
 	const rules = "span{font-size:14pt;"
+
 	content := fontSelContent(t, rules+decl+"}", "<span>ink</span>")
 
 	ops := textPaintOps(t, decl, "ink")

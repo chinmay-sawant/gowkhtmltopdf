@@ -28,6 +28,62 @@ import (
 // flattened to plain values so the proposed style fields stay
 // strings and floats.
 
+// Property names of the row-rule and rule* families, plus the keyword
+// values the validators and painters compare against.
+const (
+	printGapRowRuleProp           = "row-rule"
+	printGapRuleProp              = "rule"
+	printGapRowRuleWidthProp      = "row-rule-width"
+	printGapRuleWidthProp         = "rule-width"
+	printGapRowRuleStyleProp      = "row-rule-style"
+	printGapRuleStyleProp         = "rule-style"
+	printGapRowRuleColorProp      = "row-rule-color"
+	printGapRuleColorProp         = "rule-color"
+	printGapRowRuleBreakProp      = "row-rule-break"
+	printGapRuleBreakProp         = "rule-break"
+	printGapRowRuleVisibilityProp = "row-rule-visibility-items"
+	printGapRuleVisibilityProp    = "rule-visibility-items"
+	printGapRuleOverlapProp       = "rule-overlap"
+
+	printGapColumnRuleProp      = "column-rule"
+	printGapColumnRuleWidthProp = "column-rule-width"
+	printGapColumnRuleStyleProp = "column-rule-style"
+	printGapColumnRuleColorProp = "column-rule-color"
+	printGapColumnRuleBreakProp = "column-rule-break"
+	printGapColumnRuleInsetProp = "column-rule-inset"
+
+	printGapRowRuleInsetProp              = "row-rule-inset"
+	printGapRuleInsetProp                 = "rule-inset"
+	printGapRowRuleInsetStartProp         = "row-rule-inset-start"
+	printGapRowRuleInsetEndProp           = "row-rule-inset-end"
+	printGapRuleInsetStartProp            = "rule-inset-start"
+	printGapRuleInsetEndProp              = "rule-inset-end"
+	printGapRowRuleInsetCapProp           = "row-rule-inset-cap"
+	printGapRowRuleInsetJunctionProp      = "row-rule-inset-junction"
+	printGapRuleInsetCapProp              = "rule-inset-cap"
+	printGapRuleInsetJunctionProp         = "rule-inset-junction"
+	printGapRowRuleInsetCapStartProp      = "row-rule-inset-cap-start"
+	printGapRowRuleInsetCapEndProp        = "row-rule-inset-cap-end"
+	printGapRowRuleInsetJunctionStartProp = "row-rule-inset-junction-start"
+	printGapRowRuleInsetJunctionEndProp   = "row-rule-inset-junction-end"
+
+	printGapRowOverColumn     = "row-over-column"
+	printGapColumnOverRow     = "column-over-row"
+	printGapBreakIntersection = "intersection"
+	printGapVisibilityAround  = "around"
+	printGapVisibilityBetween = "between"
+
+	printGapRowAxis    = "row"
+	printGapColumnAxis = "column"
+
+	printGapRuleFontSize = 16
+)
+
+// zeroPrintGapRuleInset is the initial inset value.
+func zeroPrintGapRuleInset() PrintGapRuleInset {
+	return PrintGapRuleInset{Value: 0, Percent: false, OverlapJoin: false}
+}
+
 // PrintGapRuleInset is one parsed <inset-value>. Percent holds a
 // percentage number, OverlapJoin marks the overlap-join keyword, and
 // otherwise Value is a length in points (negative lengths are legal
@@ -74,12 +130,17 @@ type PrintRowRuleState struct {
 // unless rule-overlap says column-over-row).
 func DefaultPrintRowRuleState(current [3]float64) PrintRowRuleState {
 	return PrintRowRuleState{
-		Width:      borderWidth(mediumKeyword, 0),
-		Style:      cssDisplayNone,
-		Color:      current,
-		Break:      contentNormal,
-		Visibility: contentNormal,
-		Overlap:    "row-over-column",
+		Width:         borderWidth(mediumKeyword, 0),
+		Style:         cssDisplayNone,
+		Color:         current,
+		ColorSet:      false,
+		Break:         contentNormal,
+		Visibility:    contentNormal,
+		Overlap:       printGapRowOverColumn,
+		CapStart:      zeroPrintGapRuleInset(),
+		CapEnd:        zeroPrintGapRuleInset(),
+		JunctionStart: zeroPrintGapRuleInset(),
+		JunctionEnd:   zeroPrintGapRuleInset(),
 	}
 }
 
@@ -106,28 +167,28 @@ func (s PrintRowRuleState) Paints() bool {
 func ParsePrintGapRuleInset(raw string, fsize float64) (PrintGapRuleInset, bool) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		return PrintGapRuleInset{}, false
+		return zeroPrintGapRuleInset(), false
 	}
 
 	if strings.EqualFold(trimmed, "overlap-join") {
-		return PrintGapRuleInset{OverlapJoin: true}, true
+		return PrintGapRuleInset{Value: 0, Percent: false, OverlapJoin: true}, true
 	}
 
 	if percent, unit, ok := css.ParseLength(trimmed); ok && unit == "%" {
-		return PrintGapRuleInset{Value: percent, Percent: true}, true
+		return PrintGapRuleInset{Value: percent, Percent: true, OverlapJoin: false}, true
 	}
 
 	if strings.EqualFold(trimmed, overflowAuto) || strings.EqualFold(trimmed, inheritKeyword) ||
 		strings.EqualFold(trimmed, cssKeywordInitial) {
-		return PrintGapRuleInset{}, false
+		return zeroPrintGapRuleInset(), false
 	}
 
 	length, ok := lengthBox(trimmed, fsize, 0, overflowAuto)
 	if !ok {
-		return PrintGapRuleInset{}, false
+		return zeroPrintGapRuleInset(), false
 	}
 
-	return PrintGapRuleInset{Value: length}, true
+	return PrintGapRuleInset{Value: length, Percent: false, OverlapJoin: false}, true
 }
 
 func printGapRuleInsetTokenAccepted(token string) bool {
@@ -240,7 +301,7 @@ func printGapRuleClassifyShorthandToken(
 		return true
 	}
 
-	if _, ok := printGapRuleWidthToken(token, 16); ok {
+	if _, ok := printGapRuleWidthToken(token, printGapRuleFontSize); ok {
 		if *seenWidth {
 			return false
 		}
@@ -265,7 +326,7 @@ func printGapRuleClassifyShorthandToken(
 
 func printGapRuleInsetPairAccepted(value string) bool {
 	fields := strings.Fields(value)
-	if len(fields) == 0 || len(fields) > 2 {
+	if len(fields) == 0 || len(fields) > two {
 		return false
 	}
 
@@ -298,6 +359,76 @@ func printGapRuleInsetAccepted(value string) bool {
 // through, matching the other family gates. Names outside this family
 // (including every column-rule* longhand, owned by the column family)
 // pass through unchanged.
+// validPrintGapRuleListValue validates the width, style, and color
+// list longhands. handled is false outside those names.
+func validPrintGapRuleListValue(prop, value string) (bool, bool) {
+	switch prop {
+	case printGapRowRuleWidthProp, printGapRuleWidthProp:
+		return true, printGapRuleTokenList(value, func(token string) bool {
+			_, ok := printGapRuleWidthToken(token, printGapRuleFontSize)
+
+			return ok
+		})
+	case printGapRowRuleStyleProp, printGapRuleStyleProp:
+		return true, printGapRuleTokenList(value, func(token string) bool {
+			_, ok := printGapRuleStyleToken(token)
+
+			return ok
+		})
+	case printGapRowRuleColorProp, printGapRuleColorProp:
+		return true, printGapRuleTokenList(value, func(token string) bool {
+			_, ok := printGapRuleColorToken(token, [3]float64{})
+
+			return ok
+		})
+	default:
+		return false, false
+	}
+}
+
+// validPrintGapRuleKeywordValue validates the break, visibility, and
+// overlap keyword longhands.
+func validPrintGapRuleKeywordValue(prop, value string) (bool, bool) {
+	switch prop {
+	case printGapRowRuleBreakProp, printGapRuleBreakProp:
+		_, ok := printGapRuleKeyword(value, cssDisplayNone, contentNormal, printGapBreakIntersection)
+
+		return true, ok
+	case printGapRowRuleVisibilityProp, printGapRuleVisibilityProp:
+		_, ok := printGapRuleKeyword(
+			value, allProperty, printGapVisibilityAround, printGapVisibilityBetween, contentNormal,
+		)
+
+		return true, ok
+	case printGapRuleOverlapProp:
+		_, ok := printGapRuleKeyword(value, printGapRowOverColumn, printGapColumnOverRow)
+
+		return true, ok
+	default:
+		return false, false
+	}
+}
+
+// validPrintGapRuleInsetValue validates the inset longhands and
+// shorthands of this family.
+func validPrintGapRuleInsetValue(prop, value string) (bool, bool) {
+	switch prop {
+	case printGapRowRuleInsetCapStartProp, printGapRowRuleInsetCapEndProp,
+		printGapRowRuleInsetJunctionStartProp, printGapRowRuleInsetJunctionEndProp,
+		printGapRowRuleInsetStartProp, printGapRowRuleInsetEndProp,
+		printGapRuleInsetStartProp, printGapRuleInsetEndProp:
+		return true, printGapRuleTokenList(value, printGapRuleInsetTokenAccepted) &&
+			len(strings.Fields(value)) == 1
+	case printGapRowRuleInsetCapProp, printGapRowRuleInsetJunctionProp,
+		printGapRuleInsetCapProp, printGapRuleInsetJunctionProp:
+		return true, printGapRuleInsetPairAccepted(value)
+	case printGapRowRuleInsetProp, printGapRuleInsetProp:
+		return true, printGapRuleInsetAccepted(value)
+	default:
+		return false, false
+	}
+}
+
 func ValidPrintGapRuleCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -308,119 +439,57 @@ func ValidPrintGapRuleCascadeValue(prop, value string) bool {
 	}
 
 	switch prop {
-	case "row-rule", "rule":
+	case printGapRowRuleProp, printGapRuleProp:
 		return printGapRuleShorthandAccepted(value)
-	case "row-rule-width", "rule-width":
-		return printGapRuleTokenList(value, func(token string) bool {
-			_, ok := printGapRuleWidthToken(token, 16)
-
-			return ok
-		})
-	case "row-rule-style", "rule-style":
-		return printGapRuleTokenList(value, func(token string) bool {
-			_, ok := printGapRuleStyleToken(token)
-
-			return ok
-		})
-	case "row-rule-color", "rule-color":
-		return printGapRuleTokenList(value, func(token string) bool {
-			_, ok := printGapRuleColorToken(token, [3]float64{})
-
-			return ok
-		})
-	case "row-rule-break", "rule-break":
-		_, ok := printGapRuleKeyword(value, cssDisplayNone, contentNormal, "intersection")
-
-		return ok
-	case "row-rule-visibility-items", "rule-visibility-items":
-		_, ok := printGapRuleKeyword(value, "all", "around", "between", contentNormal)
-
-		return ok
-	case "rule-overlap":
-		_, ok := printGapRuleKeyword(value, "row-over-column", "column-over-row")
-
-		return ok
-	case "row-rule-inset-cap-start", "row-rule-inset-cap-end",
-		"row-rule-inset-junction-start", "row-rule-inset-junction-end",
-		"row-rule-inset-start", "row-rule-inset-end",
-		"rule-inset-start", "rule-inset-end":
-		return printGapRuleTokenList(value, printGapRuleInsetTokenAccepted) &&
-			len(strings.Fields(value)) == 1
-	case "row-rule-inset-cap", "row-rule-inset-junction",
-		"rule-inset-cap", "rule-inset-junction":
-		return printGapRuleInsetPairAccepted(value)
-	case "row-rule-inset", "rule-inset":
-		return printGapRuleInsetAccepted(value)
 	default:
+		if handled, valid := validPrintGapRuleListValue(prop, value); handled {
+			return valid
+		}
+
+		if handled, valid := validPrintGapRuleKeywordValue(prop, value); handled {
+			return valid
+		}
+
+		if handled, valid := validPrintGapRuleInsetValue(prop, value); handled {
+			return valid
+		}
+
 		return true
 	}
 }
 
-// ApplyPrintRowRuleValue stores one row-rule or rule* declaration in
-// state. The rule* names set the row half here; the column half is the
-// column family's fields. It returns true for every owned name, even
-// when the value is malformed: a malformed value parses fully before
-// any field moves, so the earlier valid winner stays intact.
-func ApplyPrintRowRuleValue(
-	state *PrintRowRuleState, prop, value string, fsize float64, current [3]float64,
-) bool {
+// applyPrintRowRuleInsetSidesProp handles the single-side inset names.
+// handled is false outside those names.
+func applyPrintRowRuleInsetSidesProp(state *PrintRowRuleState, prop, value string, fsize float64) bool {
 	switch prop {
-	case "row-rule", "rule":
-		if !printGapRuleShorthandAccepted(value) {
-			return true
-		}
-
-		width, ruleStyle, color, ok := parseRuleShorthand(value, fsize, current)
-		if !ok {
-			return true
-		}
-
-		state.Width = width
-		state.Style = ruleStyle
-		state.Color = color
-		state.ColorSet = true
-	case "row-rule-width", "rule-width":
-		if width, ok := printGapRuleFirstWidth(value, fsize); ok {
-			state.Width = width
-		}
-	case "row-rule-style", "rule-style":
-		if ruleStyle, ok := printGapRuleFirstStyle(value); ok {
-			state.Style = ruleStyle
-		}
-	case "row-rule-color", "rule-color":
-		if color, ok := printGapRuleFirstColor(value, current); ok {
-			state.Color = color
-			state.ColorSet = true
-		}
-	case "row-rule-break", "rule-break":
-		if keyword, ok := printGapRuleKeyword(value, cssDisplayNone, contentNormal, "intersection"); ok {
-			state.Break = keyword
-		}
-	case "row-rule-visibility-items", "rule-visibility-items":
-		if keyword, ok := printGapRuleKeyword(value, "all", "around", "between", contentNormal); ok {
-			state.Visibility = keyword
-		}
-	case "rule-overlap":
-		if keyword, ok := printGapRuleKeyword(value, "row-over-column", "column-over-row"); ok {
-			state.Overlap = keyword
-		}
-	case "row-rule-inset-cap-start":
+	case printGapRowRuleInsetCapStartProp:
 		applyPrintGapRuleInsetSide(value, fsize, &state.CapStart)
-	case "row-rule-inset-cap-end":
+	case printGapRowRuleInsetCapEndProp:
 		applyPrintGapRuleInsetSide(value, fsize, &state.CapEnd)
-	case "row-rule-inset-junction-start":
+	case printGapRowRuleInsetJunctionStartProp:
 		applyPrintGapRuleInsetSide(value, fsize, &state.JunctionStart)
-	case "row-rule-inset-junction-end":
+	case printGapRowRuleInsetJunctionEndProp:
 		applyPrintGapRuleInsetSide(value, fsize, &state.JunctionEnd)
-	case "row-rule-inset-start", "rule-inset-start":
+	case printGapRowRuleInsetStartProp, printGapRuleInsetStartProp:
 		applyPrintGapRuleInsetSides(state, value, fsize, true)
-	case "row-rule-inset-end", "rule-inset-end":
+	case printGapRowRuleInsetEndProp, printGapRuleInsetEndProp:
 		applyPrintGapRuleInsetSides(state, value, fsize, false)
-	case "row-rule-inset-cap", "rule-inset-cap":
+	default:
+		return false
+	}
+
+	return true
+}
+
+// applyPrintRowRuleInsetPairsProp handles the pair and full inset
+// shorthand names.
+func applyPrintRowRuleInsetPairsProp(state *PrintRowRuleState, prop, value string, fsize float64) bool {
+	switch prop {
+	case printGapRowRuleInsetCapProp, printGapRuleInsetCapProp:
 		applyPrintGapRuleInsetPair(value, fsize, &state.CapStart, &state.CapEnd)
-	case "row-rule-inset-junction", "rule-inset-junction":
+	case printGapRowRuleInsetJunctionProp, printGapRuleInsetJunctionProp:
 		applyPrintGapRuleInsetPair(value, fsize, &state.JunctionStart, &state.JunctionEnd)
-	case "row-rule-inset", "rule-inset":
+	case printGapRowRuleInsetProp, printGapRuleInsetProp:
 		applyPrintGapRuleInsetFull(state, value, fsize)
 	default:
 		return false
@@ -429,11 +498,121 @@ func ApplyPrintRowRuleValue(
 	return true
 }
 
+// ApplyPrintRowRuleValue stores one row-rule or rule* declaration in
+// state. The rule* names set the row half here; the column half is the
+// column family's fields. It returns true for every owned name, even
+// when the value is malformed: a malformed value parses fully before
+// any field moves, so the earlier valid winner stays intact.
+// applyPrintRowRuleShorthandProp handles the row-rule and rule
+// shorthand names.
+func applyPrintRowRuleShorthandProp(
+	state *PrintRowRuleState, prop, value string, fsize float64, current [3]float64,
+) bool {
+	if prop != printGapRowRuleProp && prop != printGapRuleProp {
+		return false
+	}
+
+	if !printGapRuleShorthandAccepted(value) {
+		return true
+	}
+
+	width, ruleStyle, color, ok := parseRuleShorthand(value, fsize, current)
+	if !ok {
+		return true
+	}
+
+	state.Width = width
+	state.Style = ruleStyle
+	state.Color = color
+	state.ColorSet = true
+
+	return true
+}
+
+// applyPrintRowRuleCoreValue handles the width, style, and color list
+// names. handled is false outside those names.
+func applyPrintRowRuleCoreValue(
+	state *PrintRowRuleState, prop, value string, fsize float64, current [3]float64,
+) bool {
+	switch prop {
+	case printGapRowRuleWidthProp, printGapRuleWidthProp:
+		if width, ok := printGapRuleFirstWidth(value, fsize); ok {
+			state.Width = width
+		}
+	case printGapRowRuleStyleProp, printGapRuleStyleProp:
+		if ruleStyle, ok := printGapRuleFirstStyle(value); ok {
+			state.Style = ruleStyle
+		}
+	case printGapRowRuleColorProp, printGapRuleColorProp:
+		if color, ok := printGapRuleFirstColor(value, current); ok {
+			state.Color = color
+			state.ColorSet = true
+		}
+	default:
+		return false
+	}
+
+	return true
+}
+
+// applyPrintRowRuleKeywordValue handles the break, visibility, and
+// overlap keyword names.
+func applyPrintRowRuleKeywordValue(state *PrintRowRuleState, prop, value string) bool {
+	switch prop {
+	case printGapRowRuleBreakProp, printGapRuleBreakProp:
+		if keyword, ok := printGapRuleKeyword(
+			value, cssDisplayNone, contentNormal, printGapBreakIntersection,
+		); ok {
+			state.Break = keyword
+		}
+	case printGapRowRuleVisibilityProp, printGapRuleVisibilityProp:
+		if keyword, ok := printGapRuleKeyword(
+			value, allProperty, printGapVisibilityAround, printGapVisibilityBetween, contentNormal,
+		); ok {
+			state.Visibility = keyword
+		}
+	case printGapRuleOverlapProp:
+		if keyword, ok := printGapRuleKeyword(value, printGapRowOverColumn, printGapColumnOverRow); ok {
+			state.Overlap = keyword
+		}
+	default:
+		return false
+	}
+
+	return true
+}
+
+func ApplyPrintRowRuleValue(
+	state *PrintRowRuleState, prop, value string, fsize float64, current [3]float64,
+) bool {
+	if applyPrintRowRuleShorthandProp(state, prop, value, fsize, current) {
+		return true
+	}
+
+	if applyPrintRowRuleCoreValue(state, prop, value, fsize, current) {
+		return true
+	}
+
+	if applyPrintRowRuleKeywordValue(state, prop, value) {
+		return true
+	}
+
+	if applyPrintRowRuleInsetSidesProp(state, prop, value, fsize) {
+		return true
+	}
+
+	if applyPrintRowRuleInsetPairsProp(state, prop, value, fsize) {
+		return true
+	}
+
+	return false
+}
+
 func printGapRuleFirstWidth(value string, fsize float64) (float64, bool) {
 	var first float64
 
 	seen := false
-	ok := printGapRuleTokenList(value, func(token string) bool {
+	tokenListOK := printGapRuleTokenList(value, func(token string) bool {
 		width, parsed := printGapRuleWidthToken(token, fsize)
 		if !parsed {
 			return false
@@ -446,14 +625,14 @@ func printGapRuleFirstWidth(value string, fsize float64) (float64, bool) {
 		return true
 	})
 
-	return first, ok && seen
+	return first, tokenListOK && seen
 }
 
 func printGapRuleFirstStyle(value string) (string, bool) {
 	var first string
 
 	seen := false
-	ok := printGapRuleTokenList(value, func(token string) bool {
+	tokenListOK := printGapRuleTokenList(value, func(token string) bool {
 		ruleStyle, parsed := printGapRuleStyleToken(token)
 		if !parsed {
 			return false
@@ -466,14 +645,14 @@ func printGapRuleFirstStyle(value string) (string, bool) {
 		return true
 	})
 
-	return first, ok && seen
+	return first, tokenListOK && seen
 }
 
 func printGapRuleFirstColor(value string, current [3]float64) ([3]float64, bool) {
 	var first [3]float64
 
 	seen := false
-	ok := printGapRuleTokenList(value, func(token string) bool {
+	tokenListOK := printGapRuleTokenList(value, func(token string) bool {
 		color, parsed := printGapRuleColorToken(token, current)
 		if !parsed {
 			return false
@@ -486,7 +665,7 @@ func printGapRuleFirstColor(value string, current [3]float64) ([3]float64, bool)
 		return true
 	})
 
-	return first, ok && seen
+	return first, tokenListOK && seen
 }
 
 func applyPrintGapRuleInsetSide(
@@ -514,19 +693,20 @@ func applyPrintGapRuleInsetSides(state *PrintRowRuleState, value string, fsize f
 
 func printGapRuleInsetPairValues(value string, fsize float64) (PrintGapRuleInset, PrintGapRuleInset, bool) {
 	fields := strings.Fields(value)
-	if len(fields) == 0 || len(fields) > 2 {
-		return PrintGapRuleInset{}, PrintGapRuleInset{}, false
+	if len(fields) == 0 || len(fields) > two {
+		return zeroPrintGapRuleInset(), zeroPrintGapRuleInset(), false
 	}
 
-	start, ok := ParsePrintGapRuleInset(fields[0], fsize)
-	if !ok {
-		return PrintGapRuleInset{}, PrintGapRuleInset{}, false
+	start, parsedOK := ParsePrintGapRuleInset(fields[0], fsize)
+	if !parsedOK {
+		return zeroPrintGapRuleInset(), zeroPrintGapRuleInset(), false
 	}
 
 	end := start
-	if len(fields) == 2 {
-		if end, ok = ParsePrintGapRuleInset(fields[1], fsize); !ok {
-			return PrintGapRuleInset{}, PrintGapRuleInset{}, false
+
+	if len(fields) == two {
+		if end, parsedOK = ParsePrintGapRuleInset(fields[1], fsize); !parsedOK {
+			return zeroPrintGapRuleInset(), zeroPrintGapRuleInset(), false
 		}
 	}
 
@@ -549,6 +729,7 @@ func applyPrintGapRuleInsetPair(
 func applyPrintGapRuleInsetFull(state *PrintRowRuleState, value string, fsize float64) {
 	capPart, junctionPart, hasJunction := strings.Cut(value, "/")
 	capStart, capEnd, ok := printGapRuleInsetPairValues(capPart, fsize)
+
 	if !ok {
 		return
 	}
@@ -582,78 +763,118 @@ type PrintGapRuleDecl struct {
 // currentColor). An unreadable value returns ok false. Expansion is
 // cascade-time work only, like the other expanders; it never runs per
 // cell.
+// expandPrintGapRuleLonghandDeclaration duplicates one rule-*
+// longhand onto its column and row forms.
+func expandPrintGapRuleLonghandDeclaration(prop, value string) ([]PrintGapRuleDecl, bool) {
+	switch prop {
+	case printGapRuleWidthProp:
+		return duplicatePrintGapLonghand(
+			value, printGapColumnRuleWidthProp, printGapRowRuleWidthProp, validPrintGapRuleWidthList,
+		)
+	case printGapRuleStyleProp:
+		return duplicatePrintGapLonghand(
+			value, printGapColumnRuleStyleProp, printGapRowRuleStyleProp, validPrintGapRuleStyleList,
+		)
+	case printGapRuleColorProp:
+		return duplicatePrintGapLonghand(
+			value, printGapColumnRuleColorProp, printGapRowRuleColorProp, validPrintGapRuleColorList,
+		)
+	default:
+		return duplicatePrintGapLonghand(
+			value, printGapColumnRuleBreakProp, printGapRowRuleBreakProp, validPrintGapRuleBreakValue,
+		)
+	}
+}
+
+// expandPrintGapRulePairDeclaration expands the inset pair and full
+// inset shorthands.
+func expandPrintGapRulePairDeclaration(prop, value string) ([]PrintGapRuleDecl, bool) {
+	switch prop {
+	case printGapRowRuleInsetCapProp:
+		return expandPrintGapInsetPair(value, printGapRowRuleInsetCapStartProp, printGapRowRuleInsetCapEndProp)
+	case printGapRowRuleInsetJunctionProp:
+		return expandPrintGapInsetPair(
+			value, printGapRowRuleInsetJunctionStartProp, printGapRowRuleInsetJunctionEndProp,
+		)
+	case printGapRuleInsetCapProp:
+		return expandPrintBothAxisPair(value, "-rule-inset-cap-start", "-rule-inset-cap-end")
+	case printGapRuleInsetJunctionProp:
+		return expandPrintBothAxisPair(
+			value, "-rule-inset-junction-start", "-rule-inset-junction-end",
+		)
+	case printGapRowRuleInsetProp:
+		return expandPrintPrefixedInset(value, printGapRowRuleInsetProp)
+	default:
+		return expandPrintBothAxisInset(value)
+	}
+}
+
+// expandPrintGapRuleInsetDeclaration expands every inset name of this
+// family: single-side names here, pair and full names in the pair
+// helper.
+func expandPrintGapRuleInsetDeclaration(prop, value string) ([]PrintGapRuleDecl, bool) {
+	switch prop {
+	case printGapRowRuleInsetStartProp:
+		return expandPrintInsetSide(value, printGapRowRuleInsetProp, "start")
+	case printGapRowRuleInsetEndProp:
+		return expandPrintInsetSide(value, printGapRowRuleInsetProp, "end")
+	case printGapRuleInsetStartProp:
+		return expandPrintInsetSide(value, namedFlowKeywordBoth, "start")
+	case printGapRuleInsetEndProp:
+		return expandPrintInsetSide(value, namedFlowKeywordBoth, "end")
+	default:
+		return expandPrintGapRulePairDeclaration(prop, value)
+	}
+}
+
 func ExpandPrintGapRuleDeclaration(prop, value string) ([]PrintGapRuleDecl, bool) {
 	switch prop {
-	case "row-rule":
+	case printGapRowRuleProp:
 		return expandPrintRowRuleShorthand(value)
-	case "rule":
+	case printGapRuleProp:
 		if !printGapRuleShorthandAccepted(value) {
 			return nil, false
 		}
 
 		return []PrintGapRuleDecl{
-			{Prop: "column-rule", Val: value},
-			{Prop: "row-rule", Val: value},
+			{Prop: printGapColumnRuleProp, Val: value},
+			{Prop: printGapRowRuleProp, Val: value},
 		}, true
-	case "rule-width":
-		return duplicatePrintGapLonghand(value, "column-rule-width", "row-rule-width", validPrintGapRuleWidthList)
-	case "rule-style":
-		return duplicatePrintGapLonghand(value, "column-rule-style", "row-rule-style", validPrintGapRuleStyleList)
-	case "rule-color":
-		return duplicatePrintGapLonghand(value, "column-rule-color", "row-rule-color", validPrintGapRuleColorList)
-	case "rule-break":
-		return duplicatePrintGapLonghand(value, "column-rule-break", "row-rule-break", validPrintGapRuleBreakValue)
-	case "rule-visibility-items":
+	case printGapRuleWidthProp, printGapRuleStyleProp, printGapRuleColorProp, printGapRuleBreakProp:
+		return expandPrintGapRuleLonghandDeclaration(prop, value)
+	case printGapRuleVisibilityProp:
 		if !ValidPrintGapRuleCascadeValue(prop, value) {
 			return nil, false
 		}
 
 		return []PrintGapRuleDecl{
-			{Prop: "row-rule-visibility-items", Val: strings.TrimSpace(value)},
+			{Prop: printGapRowRuleVisibilityProp, Val: strings.TrimSpace(value)},
 		}, true
-	case "row-rule-inset-cap":
-		return expandPrintGapInsetPair(value, "row-rule-inset-cap-start", "row-rule-inset-cap-end")
-	case "row-rule-inset-junction":
-		return expandPrintGapInsetPair(
-			value, "row-rule-inset-junction-start", "row-rule-inset-junction-end",
-		)
-	case "rule-inset-cap":
-		return expandPrintBothAxisPair(value, "-rule-inset-cap-start", "-rule-inset-cap-end")
-	case "rule-inset-junction":
-		return expandPrintBothAxisPair(
-			value, "-rule-inset-junction-start", "-rule-inset-junction-end",
-		)
-	case "row-rule-inset":
-		return expandPrintPrefixedInset(value, "row-rule-inset")
-	case "rule-inset":
-		return expandPrintBothAxisInset(value)
-	case "row-rule-inset-start":
-		return expandPrintInsetSide(value, "row-rule-inset", "start")
-	case "row-rule-inset-end":
-		return expandPrintInsetSide(value, "row-rule-inset", "end")
-	case "rule-inset-start":
-		return expandPrintInsetSide(value, "both", "start")
-	case "rule-inset-end":
-		return expandPrintInsetSide(value, "both", "end")
+	case printGapRowRuleInsetCapProp, printGapRowRuleInsetJunctionProp,
+		printGapRuleInsetCapProp, printGapRuleInsetJunctionProp,
+		printGapRowRuleInsetProp, printGapRuleInsetProp,
+		printGapRowRuleInsetStartProp, printGapRowRuleInsetEndProp,
+		printGapRuleInsetStartProp, printGapRuleInsetEndProp:
+		return expandPrintGapRuleInsetDeclaration(prop, value)
 	default:
 		return nil, false
 	}
 }
 
 func validPrintGapRuleWidthList(value string) bool {
-	return ValidPrintGapRuleCascadeValue("row-rule-width", value)
+	return ValidPrintGapRuleCascadeValue(printGapRowRuleWidthProp, value)
 }
 
 func validPrintGapRuleStyleList(value string) bool {
-	return ValidPrintGapRuleCascadeValue("row-rule-style", value)
+	return ValidPrintGapRuleCascadeValue(printGapRowRuleStyleProp, value)
 }
 
 func validPrintGapRuleColorList(value string) bool {
-	return ValidPrintGapRuleCascadeValue("row-rule-color", value)
+	return ValidPrintGapRuleCascadeValue(printGapRowRuleColorProp, value)
 }
 
 func validPrintGapRuleBreakValue(value string) bool {
-	return ValidPrintGapRuleCascadeValue("row-rule-break", value)
+	return ValidPrintGapRuleCascadeValue(printGapRowRuleBreakProp, value)
 }
 
 func duplicatePrintGapLonghand(
@@ -695,9 +916,9 @@ func expandPrintRowRuleShorthand(value string) ([]PrintGapRuleDecl, bool) {
 	}
 
 	return []PrintGapRuleDecl{
-		{Prop: "row-rule-width", Val: width},
-		{Prop: "row-rule-style", Val: ruleStyle},
-		{Prop: "row-rule-color", Val: color},
+		{Prop: printGapRowRuleWidthProp, Val: width},
+		{Prop: printGapRowRuleStyleProp, Val: ruleStyle},
+		{Prop: printGapRowRuleColorProp, Val: color},
 	}, true
 }
 
@@ -708,14 +929,14 @@ func isPrintGapRuleStyleToken(token string) bool {
 }
 
 func isPrintGapRuleWidthToken(token string) bool {
-	_, ok := printGapRuleWidthToken(token, 16)
+	_, ok := printGapRuleWidthToken(token, printGapRuleFontSize)
 
 	return ok
 }
 
 func expandPrintGapInsetPair(value, startProp, endProp string) ([]PrintGapRuleDecl, bool) {
 	fields := strings.Fields(value)
-	if len(fields) == 0 || len(fields) > 2 {
+	if len(fields) == 0 || len(fields) > two {
 		return nil, false
 	}
 
@@ -726,7 +947,7 @@ func expandPrintGapInsetPair(value, startProp, endProp string) ([]PrintGapRuleDe
 	}
 
 	end := fields[0]
-	if len(fields) == 2 {
+	if len(fields) == two {
 		end = fields[1]
 	}
 
@@ -737,12 +958,12 @@ func expandPrintGapInsetPair(value, startProp, endProp string) ([]PrintGapRuleDe
 }
 
 func expandPrintBothAxisPair(value, startSuffix, endSuffix string) ([]PrintGapRuleDecl, bool) {
-	row, ok := expandPrintGapInsetPair(value, "row"+startSuffix, "row"+endSuffix)
+	row, ok := expandPrintGapInsetPair(value, printGapRowAxis+startSuffix, printGapRowAxis+endSuffix)
 	if !ok {
 		return nil, false
 	}
 
-	column, columnOK := expandPrintGapInsetPair(value, "column"+startSuffix, "column"+endSuffix)
+	column, columnOK := expandPrintGapInsetPair(value, printGapColumnAxis+startSuffix, printGapColumnAxis+endSuffix)
 	if !columnOK {
 		return nil, false
 	}
@@ -753,6 +974,7 @@ func expandPrintBothAxisPair(value, startSuffix, endSuffix string) ([]PrintGapRu
 func expandPrintPrefixedInset(value, prefix string) ([]PrintGapRuleDecl, bool) {
 	capPart, junctionPart, hasJunction := strings.Cut(value, "/")
 	capDecls, parsed := expandPrintGapInsetPair(capPart, prefix+"-cap-start", prefix+"-cap-end")
+
 	if !parsed {
 		return nil, false
 	}
@@ -773,12 +995,12 @@ func expandPrintPrefixedInset(value, prefix string) ([]PrintGapRuleDecl, bool) {
 }
 
 func expandPrintBothAxisInset(value string) ([]PrintGapRuleDecl, bool) {
-	row, ok := expandPrintPrefixedInset(value, "row-rule-inset")
+	row, ok := expandPrintPrefixedInset(value, printGapRowRuleInsetProp)
 	if !ok {
 		return nil, false
 	}
 
-	column, columnOK := expandPrintPrefixedInset(value, "column-rule-inset")
+	column, columnOK := expandPrintPrefixedInset(value, printGapColumnRuleInsetProp)
 	if !columnOK {
 		return nil, false
 	}
@@ -802,12 +1024,12 @@ func expandPrintInsetSide(value, axes, side string) ([]PrintGapRuleDecl, bool) {
 		)
 	}
 
-	if axes == "both" || axes == "row-rule-inset" {
-		add("row")
+	if axes == namedFlowKeywordBoth || axes == printGapRowRuleInsetProp {
+		add(printGapRowAxis)
 	}
 
-	if axes == "both" {
-		add("column")
+	if axes == namedFlowKeywordBoth {
+		add(printGapColumnAxis)
 	}
 
 	return decls, true
@@ -845,7 +1067,7 @@ type PrintGapRuleCell struct {
 // PrintGapRulePaintsAround reports whether a rule is also drawn on the
 // content edges (row-rule-visibility-items: around or all).
 func PrintGapRulePaintsAround(visibility string) bool {
-	return visibility == "around" || visibility == "all"
+	return visibility == printGapVisibilityAround || visibility == allProperty
 }
 
 // PrintGapRuleColumnPaintedLast reports the crossing priority from
@@ -853,7 +1075,7 @@ func PrintGapRulePaintsAround(visibility string) bool {
 // wins at junctions. Every other value (including the initial
 // row-over-column) paints the row rule last.
 func PrintGapRuleColumnPaintedLast(overlap string) bool {
-	return overlap == "column-over-row"
+	return overlap == printGapColumnOverRow
 }
 
 // PrintRowRuleCenter returns the centerline y of a row gap that starts
@@ -876,14 +1098,14 @@ func printGapRuleEndpointAt(
 
 	switch {
 	case idx == 0:
-		return printGapRuleEndpoint{pos: boundsStart, start: true}
+		return printGapRuleEndpoint{pos: boundsStart, start: true, junction: false, crossSize: 0}
 	case idx == 2*count+1:
-		return printGapRuleEndpoint{pos: boundsEnd}
+		return printGapRuleEndpoint{pos: boundsEnd, start: false, junction: false, crossSize: 0}
 	case idx%2 == 1:
 		junction := junctions[(idx-1)/2]
 
 		return printGapRuleEndpoint{
-			pos: junction.Start, junction: true, crossSize: junction.CrossSize,
+			pos: junction.Start, start: false, junction: true, crossSize: junction.CrossSize,
 		}
 	default:
 		junction := junctions[idx/2-1]
@@ -943,7 +1165,7 @@ func printGapRuleInsetOffset(
 			return 0
 		}
 
-		return endpoint.crossSize * inset.Value / 100
+		return endpoint.crossSize * inset.Value / oneHundred
 	default:
 		return inset.Value * scale
 	}
@@ -983,8 +1205,8 @@ func ForEachPrintGapRuleSegment(
 		return
 	}
 
-	total := 2 + 2*len(junctions)
-	if total < 2 {
+	total := two + two*len(junctions)
+	if total < two {
 		return
 	}
 
@@ -999,7 +1221,7 @@ func ForEachPrintGapRuleSegment(
 	for idx := 0; idx+1 < total; {
 		first := printGapRuleEndpointAt(boundsStart, boundsEnd, junctions, idx)
 		last := printGapRuleEndpointAt(boundsStart, boundsEnd, junctions, idx+1)
-		next := idx + 2
+		next := idx + two
 
 		if printGapRuleDiscontiguous(spans, first.pos, last.pos) {
 			idx = next
@@ -1013,15 +1235,16 @@ func ForEachPrintGapRuleSegment(
 				break
 			}
 
-			if brk == "intersection" && !printGapRuleFlanked(junctions, first.pos, candidate.pos) {
+			if brk == printGapBreakIntersection && !printGapRuleFlanked(junctions, first.pos, candidate.pos) {
 				break
 			}
 
 			last = candidate
-			next += 2
+			next += two
 		}
 
 		emit(printGapRuleOffsetSegment(insets, first, last, crossRuleW, scale))
+
 		idx = next
 	}
 }
@@ -1120,7 +1343,7 @@ func printGridColumnGapFlanked(cells []PrintGapRuleCell, columnGapIndex, rowInde
 func PrintGridRowGapSpans(
 	cells []PrintGapRuleCell, cols []float64, columnGap, contentX float64, gapIndex int,
 ) []PrintGapRuleSpan {
-	var spans []PrintGapRuleSpan
+	spans := make([]PrintGapRuleSpan, 0, len(cells))
 
 	for _, cell := range cells {
 		if cell.Row > gapIndex || cell.Row+cell.RowSpan-1 < gapIndex+1 {
@@ -1132,6 +1355,10 @@ func PrintGridRowGapSpans(
 		end := printGridColumnTrackStart(contentX, cols, columnGap, last) + cols[last]
 
 		spans = append(spans, PrintGapRuleSpan{Start: start, End: end})
+	}
+
+	if len(spans) == 0 {
+		return nil
 	}
 
 	return spans
@@ -1221,6 +1448,62 @@ func applyRowRuleProps(style *ResolvedStyle, prop, value string, fsize float64) 
 // without a painting row rule return before any work. This painter
 // covers inter-row gaps only; the visibility around/all content-edge
 // lines are painted by paintGridRowRuleEdges in grid_rule_inset.go.
+// printGapRuleCells converts placed grid boxes to plain placements.
+func printGapRuleCells(pboxes []gridPlacedBox) []PrintGapRuleCell {
+	cells := make([]PrintGapRuleCell, len(pboxes))
+
+	for idx := range pboxes {
+		cells[idx] = PrintGapRuleCell{
+			Row:     pboxes[idx].row,
+			Col:     pboxes[idx].col,
+			RowSpan: pboxes[idx].rowSpan,
+			ColSpan: pboxes[idx].colSpan,
+		}
+	}
+
+	return cells
+}
+
+// printGridContentBoundsEnd is the right content edge after the last
+// column track and its preceding gaps.
+func printGridContentBoundsEnd(contentX float64, cols []float64, columnGap float64) float64 {
+	boundsEnd := contentX
+
+	for idx, colW := range cols {
+		if idx > 0 {
+			boundsEnd += columnGap
+		}
+
+		boundsEnd += colW
+	}
+
+	return boundsEnd
+}
+
+// printGridRowRulePaintParams resolves the scaled rule width, the
+// paint color, and the crossing column rule width. ok is false when
+// the scaled width is not positive.
+func (e *engine) printGridRowRulePaintParams(
+	sty ResolvedStyle, state PrintRowRuleState,
+) ([3]float64, float64, float64, bool) {
+	ruleW := e.scalePt(state.Width)
+	if ruleW <= 0 {
+		return [3]float64{}, 0, 0, false
+	}
+
+	col := state.Color
+	if !state.ColorSet {
+		col = sty.Color
+	}
+
+	crossW := 0.0
+	if sty.ColumnRuleStyle != "" && sty.ColumnRuleStyle != cssDisplayNone {
+		crossW = e.scalePt(sty.ColumnRuleWidth)
+	}
+
+	return col, ruleW, crossW, true
+}
+
 func (e *engine) paintGridRowRules(
 	sty ResolvedStyle, pboxes []gridPlacedBox, cols []float64,
 	columnGap, rowGap, contentX, posY float64, rows, rowYs []float64,
@@ -1234,43 +1517,15 @@ func (e *engine) paintGridRowRules(
 		return
 	}
 
-	ruleW := e.scalePt(state.Width)
-	if ruleW <= 0 {
+	col, ruleW, crossW, ok := e.printGridRowRulePaintParams(sty, state)
+	if !ok {
 		return
 	}
 
-	col := state.Color
-	if !state.ColorSet {
-		col = sty.Color
-	}
+	cells := printGapRuleCells(pboxes)
+	boundsEnd := printGridContentBoundsEnd(contentX, cols, columnGap)
 
-	crossW := 0.0
-	if sty.ColumnRuleStyle != "" && sty.ColumnRuleStyle != cssDisplayNone {
-		crossW = e.scalePt(sty.ColumnRuleWidth)
-	}
-
-	cells := make([]PrintGapRuleCell, len(pboxes))
-
-	for idx := range pboxes {
-		cells[idx] = PrintGapRuleCell{
-			Row:     pboxes[idx].row,
-			Col:     pboxes[idx].col,
-			RowSpan: pboxes[idx].rowSpan,
-			ColSpan: pboxes[idx].colSpan,
-		}
-	}
-
-	boundsEnd := contentX
-
-	for idx, colW := range cols {
-		if idx > 0 {
-			boundsEnd += columnGap
-		}
-
-		boundsEnd += colW
-	}
-
-	for gapIndex := 0; gapIndex < len(rows)-1; gapIndex++ {
+	for gapIndex := range len(rows) - 1 {
 		gapTop := posY + rowYs[gapIndex] + rows[gapIndex]
 		centerY := PrintRowRuleCenter(gapTop, rowGap)
 		junctions := PrintGridRowGapJunctions(cells, cols, columnGap, contentX, gapIndex)

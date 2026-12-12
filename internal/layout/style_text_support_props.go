@@ -1,9 +1,13 @@
-//nolint:cyclop,varnamelen // text support property parsers
+//nolint:cyclop // text support property parsers
 package layout
 
 import (
 	"strconv"
 	"strings"
+)
+
+const (
+	glyphOrientationVerticalRightAngle = 90
 )
 
 // applyTextSupportProps is the re-added advanced text support group. It owns
@@ -28,7 +32,7 @@ func applyTextSupportProps(
 	}
 
 	switch prop {
-	case "unicode-bidi":
+	case unicodeBidiProperty:
 		if isUnicodeBidiValue(val) {
 			style.UnicodeBidi = val
 		}
@@ -97,7 +101,7 @@ func glyphOrientationVerticalDegreesValue(val string) (int, bool) {
 	case "0", "0deg":
 		return 0, true
 	case "90", "90deg":
-		return 90, true
+		return glyphOrientationVerticalRightAngle, true
 	default:
 		return 0, false
 	}
@@ -210,7 +214,7 @@ func applyTextDecorationSkipShorthand(style *ResolvedStyle, val string) bool {
 		setTextDecorationSkipInitial(style)
 		style.TextDecorationSkip = val
 		style.TextDecorationSkipBox = columnSpanAll
-	case "spaces":
+	case RubyOverhangSpaces:
 		setTextDecorationSkipInitial(style)
 		style.TextDecorationSkip = val
 		style.TextDecorationSkipSpaces = columnSpanAll

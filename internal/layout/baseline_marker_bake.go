@@ -2,6 +2,14 @@ package layout
 
 import "strings"
 
+const (
+	svgShapePathTag = "path"
+)
+
+const (
+	polygonKeyword = "polygon"
+)
+
 // baseline-shift (98.3.2) and marker-side (99.2.9) consumers plus the
 // -webkit-text-stroke shorthand cascade expansion (98.7.21).
 //
@@ -36,13 +44,15 @@ import "strings"
 // gate is the available proxy: the shift applies to inline-level boxes
 // only, so a block container's own declaration does not move the text
 // directly inside it.
+//
+//nolint:cyclop // baselineShiftValue keeps its decision branches together
 func (e *engine) baselineShiftValue(style *ResolvedStyle) float64 {
 	if style == nil {
 		return 0
 	}
 
 	switch strings.ToLower(strings.TrimSpace(style.Display)) {
-	case "", "inline", "inline-block", "inline-flex", "inline-grid", "inline-table":
+	case "", floatRefInline, "inline-block", "inline-flex", "inline-grid", "inline-table":
 	default:
 		return 0
 	}
@@ -90,7 +100,8 @@ func svgMarkerSideAttr(style *ResolvedStyle) string {
 // marker-side, mirroring upstream svgMarkedShape (svgleft_attrs.go:21-28).
 func svgMarkedShapeName(name string) bool {
 	switch name {
-	case "path", "line", "polyline", "polygon", "rect", "circle", "ellipse":
+	case svgShapePathTag, namedFlowKeywordLine, "polyline", polygonKeyword,
+		objectViewBoxRectShape, listStyleCircle, shapeEllipseKeyword:
 		return true
 	default:
 		return false
@@ -107,6 +118,8 @@ func svgMarkedShapeName(name string) bool {
 // time. A value this function cannot classify (var(), a CSS-wide
 // keyword, an unknown token) returns false and keeps the raw shorthand
 // key on the existing post-cascade path.
+//
+//nolint:cyclop // expandTextStrokeDeclaration keeps its decision branches together
 func expandTextStrokeDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 	if prop != textStrokeProp {
 		return nil, false
@@ -121,7 +134,7 @@ func expandTextStrokeDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 
 	for _, token := range splitOutsideParens(trimmed) {
 		if widthToken == "" {
-			if _, ok := parseTextStrokeWidth(token, 16); ok {
+			if _, ok := parseTextStrokeWidth(token, containValidateFontSize); ok {
 				widthToken = token
 
 				continue

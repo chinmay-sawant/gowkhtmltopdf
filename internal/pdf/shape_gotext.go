@@ -104,14 +104,10 @@ const maxShapeRunBytes = 1 << 20
 func ShapeGlyphsWithFeaturesLanguage(
 	text string, fnt *Font, size float64, features []shaping.FontFeature, lang string,
 ) ([]ShapedGlyph, bool) {
-	if text == "" || fnt == nil || len(text) > maxShapeRunBytes {
-		return nil, false
-	}
-
 	feats := mergeFontFeatures(text, features)
 	langOverride := shapingLanguageOverride(lang)
 
-	if !fnt.hasGSUB() && !fnt.hasGPOS() && len(feats) == 0 && langOverride == "" {
+	if !canShapeGlyphRun(text, fnt, feats, langOverride) {
 		return nil, false
 	}
 
@@ -138,7 +134,35 @@ func ShapeGlyphsWithFeaturesLanguage(
 	input.Size = shapedMeasureSize
 	inputs := seg.Split(input, singleFaceMap{face})
 	rev := fnt.reverseCmap()
-	glyphs := make([]ShapedGlyph, 0, len(text))
+	glyphs := shapeGlyphsFromInputs(shaper, inputs, face, feats, rev, size, len(text))
+
+	if len(glyphs) == 0 {
+		return nil, false
+	}
+
+	return glyphs, true
+}
+
+// canShapeGlyphRun reports whether the run is in bounds and shaping can
+// change it: the face has GSUB/GPOS, explicit features were requested, or a
+// language override applies.
+func canShapeGlyphRun(
+	text string, fnt *Font, feats []shaping.FontFeature, langOverride language.Language,
+) bool {
+	if text == "" || fnt == nil || len(text) > maxShapeRunBytes {
+		return false
+	}
+
+	return fnt.hasGSUB() || fnt.hasGPOS() || len(feats) != 0 || langOverride != ""
+}
+
+// shapeGlyphsFromInputs shapes every segment input and collects the
+// non-empty glyphs with reverse-cmap runes and scaled advances.
+func shapeGlyphsFromInputs(
+	shaper *shaping.HarfbuzzShaper, inputs []shaping.Input, face *gtfont.Face,
+	feats []shaping.FontFeature, rev map[uint16]rune, size float64, textLen int,
+) []ShapedGlyph {
+	glyphs := make([]ShapedGlyph, 0, textLen)
 
 	for _, inVal := range inputs {
 		if inVal.Face == nil {
@@ -148,27 +172,23 @@ func ShapeGlyphsWithFeaturesLanguage(
 		inVal.FontFeatures = feats
 		out := shaper.Shape(inVal)
 
-		for _, g := range out.Glyphs {
-			if g.GlyphID == gtfont.EmptyGlyph {
+		for _, glyph := range out.Glyphs {
+			if glyph.GlyphID == gtfont.EmptyGlyph {
 				continue
 			}
 
-			gid := uint16(g.GlyphID) //nolint:gosec // font cmap ids are uint16; wider ids cannot reverse-map
+			gid := uint16(glyph.GlyphID) //nolint:gosec // font cmap ids are uint16; wider ids cannot reverse-map
 			glyphs = append(glyphs, ShapedGlyph{
 				GlyphID:      gid,
 				Rune:         rev[gid],
-				Advance:      float64(g.Advance) / shapedMeasureSize * size,
-				ClusterStart: g.TextIndex(),
-				ClusterLen:   g.RunesCount(),
+				Advance:      float64(glyph.Advance) / shapedMeasureSize * size,
+				ClusterStart: glyph.TextIndex(),
+				ClusterLen:   glyph.RunesCount(),
 			})
 		}
 	}
 
-	if len(glyphs) == 0 {
-		return nil, false
-	}
-
-	return glyphs, true
+	return glyphs
 }
 
 // ShapedAdvanceWithFeaturesLanguage returns the total shaped advance of

@@ -1,4 +1,4 @@
-//nolint:cyclop,funlen,varnamelen // image adjustment layout tests
+//nolint:cyclop,funlen // image adjustment layout tests
 package layout
 
 import (

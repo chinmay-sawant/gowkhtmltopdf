@@ -159,22 +159,29 @@ func parseBookmarkStyle(styleAttr string, baseLevel int) (int, string, bool) {
 
 		key := strings.ToLower(strings.TrimSpace(parts[0]))
 		val := strings.TrimSpace(parts[1])
+		lvl, title, open = applyBookmarkDecl(key, val, lvl, title, open)
+	}
 
-		switch key {
-		case "bookmark-level":
-			if val == "none" {
-				lvl = 0
-			} else if n, err := strconv.Atoi(val); err == nil && n >= 0 {
-				lvl = n
-			}
-		case "bookmark-label":
-			title = strings.Trim(val, "'\"")
-		case "bookmark-state":
-			if strings.EqualFold(val, "closed") {
-				open = false
-			} else if strings.EqualFold(val, "open") {
-				open = true
-			}
+	return lvl, title, open
+}
+
+// applyBookmarkDecl applies one bookmark-* declaration to the running
+// level, label, and open state from the inline style.
+func applyBookmarkDecl(key, val string, lvl int, title string, open bool) (int, string, bool) {
+	switch key {
+	case "bookmark-level":
+		if val == "none" {
+			lvl = 0
+		} else if n, err := strconv.Atoi(val); err == nil && n >= 0 {
+			lvl = n
+		}
+	case "bookmark-label":
+		title = strings.Trim(val, "'\"")
+	case "bookmark-state":
+		if strings.EqualFold(val, "closed") {
+			open = false
+		} else if strings.EqualFold(val, "open") {
+			open = true
 		}
 	}
 
@@ -227,22 +234,7 @@ func CollectHeadingsWithProps(root *html.Node, propsFor func(*html.Node) Bookmar
 
 		lvl, title, open := parseBookmarkStyle(node.Attribute("style"), headingLevel(node.Name))
 
-		if propsFor != nil {
-			props := propsFor(node)
-			if props.LevelSet {
-				lvl = props.Level
-			}
-
-			if props.LabelSet {
-				if label := unquoteBookmarkLabel(props.Label); label != "" {
-					title = label
-				}
-			}
-
-			if props.OpenSet {
-				open = props.Open
-			}
-		}
+		lvl, title, open = applyBookmarkProps(node, propsFor, lvl, title, open)
 
 		if lvl <= 0 {
 			return
@@ -261,6 +253,35 @@ func CollectHeadingsWithProps(root *html.Node, propsFor func(*html.Node) Bookmar
 	})
 
 	return out
+}
+
+// applyBookmarkProps overlays resolved bookmark-* cascade values on the
+// inline-style level, label, and open state. A nil propsFor keeps the
+// inline values unchanged.
+func applyBookmarkProps(
+	node *html.Node, propsFor func(*html.Node) BookmarkProps, lvl int, title string, open bool,
+) (int, string, bool) {
+	if propsFor == nil {
+		return lvl, title, open
+	}
+
+	props := propsFor(node)
+
+	if props.LevelSet {
+		lvl = props.Level
+	}
+
+	if props.LabelSet {
+		if label := unquoteBookmarkLabel(props.Label); label != "" {
+			title = label
+		}
+	}
+
+	if props.OpenSet {
+		open = props.Open
+	}
+
+	return lvl, title, open
 }
 
 // Lookup fills Page/X/Y/W/H of each heading whose node appears in locs

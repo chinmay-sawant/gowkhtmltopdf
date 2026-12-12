@@ -57,19 +57,19 @@ import (
 func draftNonInheritingProp(key string) (string, bool) {
 	switch key {
 	case draftFrameSizingKey:
-		return "frame-sizing", true
+		return frameSizingProp, true
 	case draftMinIntrinsicSizingKey:
-		return "min-intrinsic-sizing", true
+		return minIntrinsicSizingProp, true
 	case draftBlockStepKey:
-		return "block-step", true
+		return blockStepProp, true
 	case draftBlockStepSizeKey:
-		return "block-step-size", true
+		return blockStepSizeProp, true
 	case draftBlockStepInsertKey:
-		return "block-step-insert", true
+		return blockStepInsertProp, true
 	case draftBlockStepAlignKey:
-		return "block-step-align", true
+		return blockStepAlignProp, true
 	case draftBlockStepRoundKey:
-		return "block-step-round", true
+		return blockStepRoundProp, true
 	default:
 		return "", false
 	}
@@ -97,6 +97,8 @@ func draftKeyNeedsStrip(key string, raw map[string]string) bool {
 // absent value, inline boxes (the property does not apply to them),
 // explicit content-based widths, and vertical writing modes (where
 // this width measure is not the inline axis) never compress.
+//
+//nolint:cyclop // minIntrinsicCompressed keeps its decision branches together
 func minIntrinsicCompressed(style ResolvedStyle) bool {
 	if style.Display == cssDisplayInline {
 		return false
@@ -111,17 +113,17 @@ func minIntrinsicCompressed(style ResolvedStyle) bool {
 	}
 
 	text := draftPropValue(&style, draftMinIntrinsicSizingKey)
-	if text == "" || text == "legacy" {
+	if text == "" || text == legacyDraftKeyword {
 		return false
 	}
 
 	for _, token := range strings.Fields(text) {
 		switch token {
-		case "zero-if-scroll":
+		case zeroIfScrollValue:
 			if flexAutoMinSizeIsZero(style.OverflowX) {
 				return true
 			}
-		case "zero-if-extrinsic":
+		case zeroIfExtrinsicValue:
 			if style.Width >= 0 || style.MaxWidth >= 0 {
 				return true
 			}

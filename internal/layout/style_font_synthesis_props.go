@@ -79,7 +79,7 @@ func applyFontSynthesisShorthand(style *ResolvedStyle, raw string) bool {
 			styleAllow = true
 		case fontVariantCapsSmall:
 			smallCaps = true
-		case "position":
+		case propPosition:
 			position = true
 		default:
 			return false

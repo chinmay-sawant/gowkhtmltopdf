@@ -16,7 +16,7 @@ package layout
 // this file and reuses prettyLineWidth.
 const (
 	textWrapStyleAuto    = "auto"
-	textWrapStyleBalance = "balance"
+	textWrapStyleBalance = balanceKeyword
 	textWrapStyleStable  = "stable"
 	textWrapStylePretty  = "pretty"
 )
@@ -206,7 +206,8 @@ func prettyPackStats(items []inlineItem, width float64) (int, int, bool) {
 	lines := 0
 	adv := 0.0
 	words := 0
-	lastWords := 0
+
+	var lastWords int
 
 	for _, item := range items {
 		if item.forceBreak {
@@ -217,7 +218,6 @@ func prettyPackStats(items []inlineItem, width float64) (int, int, bool) {
 
 		if adv > 0 && adv+itemW > width+1e-6 {
 			lines++
-			lastWords = words
 			adv = 0
 			words = 0
 		}

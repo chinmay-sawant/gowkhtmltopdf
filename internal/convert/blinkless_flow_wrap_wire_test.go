@@ -29,7 +29,7 @@ func flowWrapRun(t *testing.T, ops *pdf.PageOps, want string) pdf.TextRun {
 
 	t.Fatalf("no text run containing %q in %+v", want, ops.Texts)
 
-	return pdf.TextRun{} //nolint:exhaustruct // unreachable after Fatalf
+	return pdf.TextRun{}
 }
 
 func flowWrapFill(t *testing.T, ops *pdf.PageOps, r, g, b float64) pdf.FillRect {
@@ -43,7 +43,7 @@ func flowWrapFill(t *testing.T, ops *pdf.PageOps, r, g, b float64) pdf.FillRect 
 
 	t.Fatalf("no fill near rgb(%g,%g,%g) in %+v", r, g, b, ops.Fills)
 
-	return pdf.FillRect{} //nolint:exhaustruct // unreachable after Fatalf
+	return pdf.FillRect{}
 }
 
 func flowWrapInBand(run pdf.TextRun, fill pdf.FillRect) bool {
@@ -62,6 +62,7 @@ func TestPrintFlowWrapContinueDiscard(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{margin:0}.c{width:120pt;height:12pt;font-size:12pt;line-height:12pt}"
+
 	const body = `<div class="c">alpha beta gamma delta epsilon zeta eta theta iota kappa</div>`
 
 	control := printBoxOps(t, rules, body, true)
@@ -170,6 +171,7 @@ func TestPrintFlowWrapInsideAvoid(t *testing.T) {
 	t.Parallel()
 
 	const rules = "body{font-family:monospace;font-size:10pt;line-height:12pt;margin:0;width:200pt}p{margin:0}"
+
 	body := `<p>aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa ` +
 		`<span>cccccccccccc dddddddddddd eeee</span></p>`
 
@@ -195,6 +197,7 @@ func TestPrintFlowWrapFlexBreaks(t *testing.T) {
 	t.Parallel()
 
 	const rules = ".f{display:flex;flex-wrap:wrap;width:200pt;font-size:12pt}.i{width:80pt}"
+
 	const body = `<div class="f"><div class="i">alpha</div><div class="i">beta</div><div class="i">gamma</div></div>`
 
 	control := printBoxOps(t, rules, body, true)
@@ -204,14 +207,16 @@ func TestPrintFlowWrapFlexBreaks(t *testing.T) {
 	}
 
 	before := printBoxOps(t, rules,
-		`<div class="f"><div class="i">alpha</div><div class="i" style="wrap-before:flex">beta</div><div class="i">gamma</div></div>`, true)
+		`<div class="f"><div class="i">alpha</div><div class="i" style="wrap-before:flex">beta</div><div class="i">gamma<`+
+			`/div></div>`, true)
 
 	if flowWrapSameLine(flowWrapRun(t, before, "alpha"), flowWrapRun(t, before, "beta")) {
 		t.Errorf("wrap-before:flex kept beta on the first flex line: %+v", before.Texts)
 	}
 
 	after := printBoxOps(t, rules,
-		`<div class="f"><div class="i" style="wrap-after:flex">alpha</div><div class="i">beta</div><div class="i">gamma</div></div>`, true)
+		`<div class="f"><div class="i" style="wrap-after:flex">alpha</div><div class="i">beta</div><div class="i">gamma</`+
+			`div></div>`, true)
 
 	if flowWrapSameLine(flowWrapRun(t, after, "alpha"), flowWrapRun(t, after, "beta")) {
 		t.Errorf("wrap-after:flex kept beta beside alpha: %+v", after.Texts)
@@ -226,7 +231,9 @@ func TestPrintFlowWrapFlexBreaks(t *testing.T) {
 func TestPrintFlowWrapToleranceMasonry(t *testing.T) {
 	t.Parallel()
 
-	const rules = ".g{display:grid;grid-template-rows:masonry;grid-template-columns:100pt 100pt;column-gap:10pt;width:210pt;font-size:12pt}"
+	const rules = ".g{display:grid;grid-template-rows:masonry;grid-template-columns:100pt 100pt;column-gap:10pt;width:" +
+		"210pt;font-size:12pt}"
+
 	const body = `<div class="g"><div style="height:20pt">itema</div><div style="height:60pt">itemb</div></div>`
 
 	infinite := printBoxOps(t, rules+".g{flow-tolerance:infinite}", body, true)
@@ -260,7 +267,9 @@ func TestPrintFlowWrapFlowExclusion(t *testing.T) {
 	t.Parallel()
 
 	const rules = ".w{width:200pt;font-size:12pt;line-height:14pt}.exc{width:60pt;height:30pt}"
-	const body = `<div class="w"><div class="exc">EXC</div><p style="margin:0">alpha beta gamma delta epsilon zeta eta theta</p></div>`
+
+	const body = `<div class="w"><div class="exc">EXC</div><p style="margin:0">alpha beta gamma delta epsilon zeta eta` +
+		` theta</p></div>`
 
 	control := printBoxOps(t, rules, body, true)
 	controlAlpha := flowWrapRun(t, control, "alpha")
@@ -301,6 +310,7 @@ func TestPrintFlowWrapThroughNone(t *testing.T) {
 	t.Parallel()
 
 	const rules = ".w{width:200pt;font-size:12pt;line-height:14pt}.f{float:left;width:60pt;height:30pt}"
+
 	const body = `<div class="w"><div class="f">FFLT</div><div>alpha beta gamma delta epsilon zeta</div></div>`
 
 	control := printBoxOps(t, rules, body, true)
@@ -325,6 +335,7 @@ func TestPrintFlowWrapNamedFlowRegion(t *testing.T) {
 
 	const rules = "p{margin:0;font-size:12pt;line-height:14pt}" +
 		".sp{height:50pt}.reg{height:40pt;background:#a9c8f5}"
+
 	const body = `<div class="src"><p>AlphaStory</p></div><div class="sp"></div><div class="reg">RegionOne</div>`
 
 	control := printBoxOps(t, rules, body, true)
@@ -360,8 +371,10 @@ func TestPrintFlowWrapRegionFragmentBreak(t *testing.T) {
 	const rules = "body{font-family:monospace;font-size:10pt;margin:0}" +
 		"p{margin:0}#b{flow-from:article;height:24pt;width:200pt;background:#a9c8f5}" +
 		"#c{flow-from:article;width:200pt;background:#f3b8b8}"
+
 	words := "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima " +
 		"mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu"
+
 	body := `<div style="flow-into:article content"><p style="region-fragment:break">` + words + `</p></div>` +
 		`<div id="b"></div><div class="sp" style="height:6pt"></div><div id="c"></div>`
 
@@ -402,7 +415,6 @@ func TestPrintFlowWrapRegionFragmentBreak(t *testing.T) {
 	if !flowWrapInBand(flowWrapRun(t, auto, "zulu"), autoC) {
 		t.Errorf("region-fragment:auto zulu outside second region band %+v: %+v", autoC, auto.Texts)
 	}
-
 }
 
 // TestPrintFlowWrapBoxSnapCopyIntoStorage pins 102.7.1 box-snap and
@@ -412,6 +424,7 @@ func TestPrintFlowWrapBoxSnapCopyIntoStorage(t *testing.T) {
 	t.Parallel()
 
 	const rules = ".b{width:120pt;font-size:12pt}p{margin:0}"
+
 	const body = `<div class="b"><p>AlphaText</p></div>`
 
 	control := printBoxOps(t, rules, body, true)

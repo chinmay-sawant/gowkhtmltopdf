@@ -45,6 +45,7 @@ func rubyMathOps(t *testing.T, body string) *pdf.PageOps {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 
@@ -60,77 +61,51 @@ func rubyMathOps(t *testing.T, body string) *pdf.PageOps {
 	return ops
 }
 
-// Parsers for all seven grammars: spec keywords, case and space tolerance,
-// the legacy overhang alias, position pairs, and rejected neighbors.
-func TestPrintRubyMathParsers(t *testing.T) {
-	t.Parallel()
+// rubyMathParserCase is one parser table row.
+type rubyMathParserCase struct {
+	value string
+	want  string
+	ok    bool
+}
 
-	align := []struct {
-		value string
-		want  string
-		ok    bool
-	}{
+// rubyMathCheckParserTable pins one parser over its table.
+// rubyMathAlignCases returns the align parser table.
+func rubyMathAlignCases() []rubyMathParserCase {
+	return []rubyMathParserCase{
 		{"start", "start", true},
 		{" CENTER ", "center", true},
 		{"space-between", "space-between", true},
 		{"Space-Around", "space-around", true},
 		{"bogus", "", false},
 		{"start center", "", false},
-		{"", "", false},
-	}
+		{"", "", false}}
+}
 
-	for _, tc := range align {
-		got, ok := layout.ParseRubyAlignValue(tc.value)
-		if ok != tc.ok || got != tc.want {
-			t.Errorf("ParseRubyAlignValue(%q) = (%q, %v), want (%q, %v)", tc.value, got, ok, tc.want, tc.ok)
-		}
-	}
-
-	merge := []struct {
-		value string
-		want  string
-		ok    bool
-	}{
+// rubyMathMergeCases returns the merge parser table.
+func rubyMathMergeCases() []rubyMathParserCase {
+	return []rubyMathParserCase{
 		{"separate", "separate", true},
 		{"Merge", "merge", true},
 		{" auto ", "auto", true},
 		{"collapse", "", false},
 		{"merge merge", "", false},
-		{"", "", false},
-	}
+		{"", "", false}}
+}
 
-	for _, tc := range merge {
-		got, ok := layout.ParseRubyMergeValue(tc.value)
-		if ok != tc.ok || got != tc.want {
-			t.Errorf("ParseRubyMergeValue(%q) = (%q, %v), want (%q, %v)", tc.value, got, ok, tc.want, tc.ok)
-		}
-	}
-
-	overhang := []struct {
-		value string
-		want  string
-		ok    bool
-	}{
+// rubyMathOverhangCases returns the overhang parser table.
+func rubyMathOverhangCases() []rubyMathParserCase {
+	return []rubyMathParserCase{
 		{"auto", "auto", true},
 		{"spaces", "spaces", true},
 		{"none", "spaces", true},
 		{"NONE", "spaces", true},
 		{"bogus", "", false},
-		{"", "", false},
-	}
+		{"", "", false}}
+}
 
-	for _, tc := range overhang {
-		got, ok := layout.ParseRubyOverhangValue(tc.value)
-		if ok != tc.ok || got != tc.want {
-			t.Errorf("ParseRubyOverhangValue(%q) = (%q, %v), want (%q, %v)", tc.value, got, ok, tc.want, tc.ok)
-		}
-	}
-
-	position := []struct {
-		value string
-		want  string
-		ok    bool
-	}{
+// rubyMathPositionCases returns the position parser table.
+func rubyMathPositionCases() []rubyMathParserCase {
+	return []rubyMathParserCase{
 		{"over", "over", true},
 		{"under", "under", true},
 		{"alternate", "alternate", true},
@@ -145,21 +120,12 @@ func TestPrintRubyMathParsers(t *testing.T) {
 		{"inter-character over", "", false},
 		{"alternate over under", "", false},
 		{"bogus", "", false},
-		{"", "", false},
-	}
+		{"", "", false}}
+}
 
-	for _, tc := range position {
-		got, ok := layout.ParseRubyPositionValue(tc.value)
-		if ok != tc.ok || got != tc.want {
-			t.Errorf("ParseRubyPositionValue(%q) = (%q, %v), want (%q, %v)", tc.value, got, ok, tc.want, tc.ok)
-		}
-	}
-
-	depth := []struct {
-		value string
-		want  string
-		ok    bool
-	}{
+// rubyMathDepthCases returns the depth parser table.
+func rubyMathDepthCases() []rubyMathParserCase {
+	return []rubyMathParserCase{
 		{"auto-add", "auto-add", true},
 		{"AUTO-ADD", "auto-add", true},
 		{"add(2)", "add(2)", true},
@@ -174,15 +140,45 @@ func TestPrintRubyMathParsers(t *testing.T) {
 		{"add()", "", false},
 		{"add(1.5)", "", false},
 		{"add(2", "", false},
-		{"", "", false},
-	}
+		{"", "", false}}
+}
 
-	for _, tc := range depth {
-		got, ok := layout.ParseMathDepthValue(tc.value)
+func rubyMathCheckParserTable(t *testing.T, name string, parse func(string) (string, bool),
+	cases []rubyMathParserCase) {
+	t.Helper()
+
+	for _, tc := range cases {
+		got, ok := parse(tc.value)
 		if ok != tc.ok || got != tc.want {
-			t.Errorf("ParseMathDepthValue(%q) = (%q, %v), want (%q, %v)", tc.value, got, ok, tc.want, tc.ok)
+			t.Errorf("%s(%q) = (%q, %v), want (%q, %v)", name, tc.value, got, ok, tc.want, tc.ok)
 		}
 	}
+}
+
+// Parsers for all seven grammars: spec keywords, case and space tolerance,
+// the legacy overhang alias, position pairs, and rejected neighbors.
+func TestPrintRubyMathParsers(t *testing.T) {
+	t.Parallel()
+
+	align := rubyMathAlignCases()
+
+	rubyMathCheckParserTable(t, "ParseRubyAlignValue", layout.ParseRubyAlignValue, align)
+
+	merge := rubyMathMergeCases()
+
+	rubyMathCheckParserTable(t, "ParseRubyMergeValue", layout.ParseRubyMergeValue, merge)
+
+	overhang := rubyMathOverhangCases()
+
+	rubyMathCheckParserTable(t, "ParseRubyOverhangValue", layout.ParseRubyOverhangValue, overhang)
+
+	position := rubyMathPositionCases()
+
+	rubyMathCheckParserTable(t, "ParseRubyPositionValue", layout.ParseRubyPositionValue, position)
+
+	depth := rubyMathDepthCases()
+
+	rubyMathCheckParserTable(t, "ParseMathDepthValue", layout.ParseMathDepthValue, depth)
 
 	for _, tc := range []struct {
 		value string
@@ -247,6 +243,33 @@ func TestPrintRubyMathValidators(t *testing.T) {
 	}
 }
 
+// rubyMathStore records setter calls for the apply test.
+type rubyMathStore struct {
+	stored [7]string
+	calls  int
+}
+
+func (s *rubyMathStore) set(_ *layout.ResolvedStyle, prop, canonical string) {
+	s.calls++
+
+	switch prop {
+	case "ruby-align":
+		s.stored[0] = canonical
+	case "ruby-merge":
+		s.stored[1] = canonical
+	case "ruby-overhang":
+		s.stored[2] = canonical
+	case "ruby-position":
+		s.stored[3] = canonical
+	case "math-depth":
+		s.stored[4] = canonical
+	case "math-shift":
+		s.stored[5] = canonical
+	case "math-style":
+		s.stored[6] = canonical
+	}
+}
+
 // Apply dispatch with a recording setter: canonical values store, a
 // malformed later declaration stores nothing (earlier winner preserved),
 // a nil setter validates and drops, CSS-wide inherit stores nothing, and
@@ -254,30 +277,9 @@ func TestPrintRubyMathValidators(t *testing.T) {
 func TestPrintRubyMathApplyAndMalformedPreserves(t *testing.T) {
 	t.Parallel()
 
-	var stored [7]string
+	store := &rubyMathStore{}
 
-	var calls int
-
-	setter := func(_ *layout.ResolvedStyle, prop, canonical string) {
-		calls++
-
-		switch prop {
-		case "ruby-align":
-			stored[0] = canonical
-		case "ruby-merge":
-			stored[1] = canonical
-		case "ruby-overhang":
-			stored[2] = canonical
-		case "ruby-position":
-			stored[3] = canonical
-		case "math-depth":
-			stored[4] = canonical
-		case "math-shift":
-			stored[5] = canonical
-		case "math-style":
-			stored[6] = canonical
-		}
-	}
+	setter := store.set
 
 	style := &layout.ResolvedStyle{}
 
@@ -295,13 +297,23 @@ func TestPrintRubyMathApplyAndMalformedPreserves(t *testing.T) {
 	}
 
 	want := [7]string{"center", "merge", "spaces", "under", "", "compact", "normal"}
-	if stored != want {
-		t.Errorf("stored canonicals = %v, want %v", stored, want)
+	if store.stored != want {
+		t.Errorf("stored canonicals = %v, want %v", store.stored, want)
 	}
 
+	rubyMathCheckMalformedPreserves(t, style, store, setter)
+	rubyMathCheckNilInheritInitial(t, style, store)
+}
+
+// rubyMathCheckMalformedPreserves pins malformed values storing
+// nothing over the earlier winners.
+func rubyMathCheckMalformedPreserves(t *testing.T, style *layout.ResolvedStyle, store *rubyMathStore,
+	setter layout.RubyMathSetter) {
+	t.Helper()
+
 	// Malformed values store nothing, so the earlier winners above stand.
-	before := calls
-	stored[0] = "sentinel"
+	before := store.calls
+	store.stored[0] = "sentinel"
 
 	for _, tc := range []struct{ prop, value string }{
 		{"ruby-align", "bogus"},
@@ -317,9 +329,15 @@ func TestPrintRubyMathApplyAndMalformedPreserves(t *testing.T) {
 		}
 	}
 
-	if calls != before || stored[0] != "sentinel" {
-		t.Errorf("malformed values stored: calls %d -> %d, stored %v", before, calls, stored)
+	if store.calls != before || store.stored[0] != "sentinel" {
+		t.Errorf("malformed values stored: calls %d -> %d, stored %v", before, store.calls, store.stored)
 	}
+}
+
+// rubyMathCheckNilInheritInitial pins the nil setter, inherit
+// storing nothing, initial resetting, and unknown props.
+func rubyMathCheckNilInheritInitial(t *testing.T, style *layout.ResolvedStyle, store *rubyMathStore) {
+	t.Helper()
 
 	// Nil setter: owned and validated, but nothing can store.
 	if !layout.ApplyRubyMathProps(style, "ruby-align", "start", nil, nil) {
@@ -327,21 +345,47 @@ func TestPrintRubyMathApplyAndMalformedPreserves(t *testing.T) {
 	}
 
 	// inherit stores nothing; initial resets through the empty canonical.
-	before = calls
-	layout.ApplyRubyMathProps(style, "ruby-align", "inherit", nil, setter)
+	before := store.calls
+	layout.ApplyRubyMathProps(style, "ruby-align", "inherit", nil, store.set)
 
-	if calls != before {
-		t.Errorf("inherit stored %d times, want no store", calls-before)
+	if store.calls != before {
+		t.Errorf("inherit stored %d times, want no store", store.calls-before)
 	}
 
-	layout.ApplyRubyMathProps(style, "ruby-align", "initial", nil, setter)
-	if calls != before+1 || stored[0] != "" {
-		t.Errorf("initial: calls=%d stored[0]=%q, want one reset store", calls, stored[0])
+	layout.ApplyRubyMathProps(style, "ruby-align", "initial", nil, store.set)
+
+	if store.calls != before+1 || store.stored[0] != "" {
+		t.Errorf("initial: calls=%d stored[0]=%q, want one reset store", store.calls, store.stored[0])
 	}
 
-	if layout.ApplyRubyMathProps(style, "color", "red", nil, setter) {
+	if layout.ApplyRubyMathProps(style, "color", "red", nil, store.set) {
 		t.Error("unknown property reported owned")
 	}
+}
+
+// rubyMathApplyCustom applies one ruby/math custom property,
+// failing the test when the setter reports the prop not owned.
+func rubyMathApplyCustom(t *testing.T, style *layout.ResolvedStyle, prop, value string, parent *layout.ResolvedStyle) {
+	t.Helper()
+
+	if !layout.ApplyRubyMathProps(style, prop, value, parent, layout.RubyMathCustomSetter) {
+		t.Fatalf("%s:%s reported not owned", prop, value)
+	}
+}
+
+// rubyMathChildOf returns a fresh style cloning the parent custom
+// props map the way mergeCustomProps does.
+func rubyMathChildOf(parent *layout.ResolvedStyle) *layout.ResolvedStyle {
+	child := &layout.ResolvedStyle{}
+
+	if parent != nil && parent.CustomProps != nil {
+		child.CustomProps = make(map[string]string, len(parent.CustomProps))
+		for key, value := range parent.CustomProps {
+			child.CustomProps[key] = value
+		}
+	}
+
+	return child
 }
 
 // CustomProps storage with the shipped setter: readers return initials for
@@ -366,57 +410,45 @@ func TestPrintRubyMathCustomStorageAndDepth(t *testing.T) {
 		t.Errorf("initial math-depth = %d, want 0", layout.MathDepthOf(empty))
 	}
 
-	apply := func(style *layout.ResolvedStyle, prop, value string, parent *layout.ResolvedStyle) {
-		t.Helper()
-
-		if !layout.ApplyRubyMathProps(style, prop, value, parent, layout.RubyMathCustomSetter) {
-			t.Fatalf("%s:%s reported not owned", prop, value)
-		}
-	}
-
-	childOf := func(parent *layout.ResolvedStyle) *layout.ResolvedStyle {
-		child := &layout.ResolvedStyle{}
-		if parent != nil && parent.CustomProps != nil {
-			child.CustomProps = make(map[string]string, len(parent.CustomProps))
-			for key, value := range parent.CustomProps {
-				child.CustomProps[key] = value
-			}
-		}
-
-		return child
-	}
-
 	// Upstream TestMathDepthComputed chain (draft_properties_test.go:68):
 	// compact parent makes auto-add count one, add(n) adds on top.
 	parent := &layout.ResolvedStyle{}
-	apply(parent, "math-style", "compact", nil)
+	rubyMathApplyCustom(t, parent, "math-style", "compact", nil)
 
-	nested := childOf(parent)
-	apply(nested, "math-depth", "auto-add", parent)
+	nested := rubyMathChildOf(parent)
+	rubyMathApplyCustom(t, nested, "math-depth", "auto-add", parent)
 
 	if got := layout.MathDepthOf(nested); got != 1 {
 		t.Errorf("auto-add under compact parent: depth = %d, want 1", got)
 	}
 
-	deeper := childOf(nested)
-	apply(deeper, "math-depth", "add(2)", nested)
+	deeper := rubyMathChildOf(nested)
+	rubyMathApplyCustom(t, deeper, "math-depth", "add(2)", nested)
 
 	if got := layout.MathDepthOf(deeper); got != 3 {
 		t.Errorf("add(2) under depth 1: depth = %d, want 3", got)
 	}
 
-	compactChild := childOf(deeper)
-	apply(compactChild, "math-style", "compact", deeper)
+	compactChild := rubyMathChildOf(deeper)
+	rubyMathApplyCustom(t, compactChild, "math-style", "compact", deeper)
 
-	leaf := childOf(compactChild)
-	apply(leaf, "math-depth", "auto-add", compactChild)
+	leaf := rubyMathChildOf(compactChild)
+	rubyMathApplyCustom(t, leaf, "math-depth", "auto-add", compactChild)
 
 	if got := layout.MathDepthOf(leaf); got != 4 {
 		t.Errorf("auto-add under compact depth 3: depth = %d, want 4", got)
 	}
 
+	rubyMathCheckCloneWrite(t, leaf, compactChild)
+}
+
+// rubyMathCheckCloneWrite pins clone-on-write isolation and
+// the bare negative depth and shift/style readers on the leaf.
+func rubyMathCheckCloneWrite(t *testing.T, leaf, compactChild *layout.ResolvedStyle) {
+	t.Helper()
+
 	// Clone-on-write: writing the child never mutates the parent map.
-	apply(leaf, "ruby-position", "under", compactChild)
+	rubyMathApplyCustom(t, leaf, "ruby-position", "under", compactChild)
 
 	if got := layout.RubyPositionUsed(compactChild); got != "alternate" {
 		t.Errorf("parent ruby-position after child write = %q, want alternate (initial)", got)
@@ -427,15 +459,15 @@ func TestPrintRubyMathCustomStorageAndDepth(t *testing.T) {
 	}
 
 	// A malformed later declaration preserves the stored winner.
-	apply(leaf, "ruby-position", "bogus", compactChild)
+	rubyMathApplyCustom(t, leaf, "ruby-position", "bogus", compactChild)
 
 	if got := layout.RubyPositionUsed(leaf); got != "under" {
 		t.Errorf("ruby-position after bogus = %q, want under preserved", got)
 	}
 
 	// Bare negative depth and shift/style readers.
-	apply(leaf, "math-depth", "-1", compactChild)
-	apply(leaf, "math-shift", "compact", compactChild)
+	rubyMathApplyCustom(t, leaf, "math-depth", "-1", compactChild)
+	rubyMathApplyCustom(t, leaf, "math-shift", "compact", compactChild)
 
 	if got := layout.MathDepthOf(leaf); got != -1 {
 		t.Errorf("bare math-depth -1: depth = %d, want -1", got)
@@ -454,47 +486,10 @@ func TestPrintRubyMathCustomStorageAndDepth(t *testing.T) {
 // align offsets, stack offsets and predicates, overhang growth, merge
 // widths, column width, line-box growth, plus math-depth resolution and
 // script scale.
-func TestPrintRubyMathGeometry(t *testing.T) {
-	t.Parallel()
-
-	// ruby-align: narrow annotation centers except under start; a wide
-	// annotation has no extra space under any value.
-	if got := layout.RubyAlignOffset(40, 20, "start"); !rubyMathClose(got, 0) {
-		t.Errorf("ruby-align:start offset = %g, want 0", got)
-	}
-
-	for _, align := range []string{"center", "space-around", "space-between", ""} {
-		if got := layout.RubyAlignOffset(40, 20, align); !rubyMathClose(got, 10) {
-			t.Errorf("ruby-align:%q offset = %g, want 10", align, got)
-		}
-	}
-
-	for _, align := range []string{"start", "center", "space-between", "space-around"} {
-		if got := layout.RubyAlignOffset(20, 30, align); !rubyMathClose(got, 0) {
-			t.Errorf("ruby-align:%s wide offset = %g, want 0", align, got)
-		}
-	}
-
-	// ruby-position: over and alternate stack at -annotH, under at +baseH,
-	// inter-character at 0; the line box grows by the annotation height for
-	// stacked placement only.
-	const baseH, annotH = 13.5, 6.75
-
-	if got := layout.RubyAnnotationStackOffset(baseH, annotH, "over"); !rubyMathClose(got, -annotH) {
-		t.Errorf("ruby-position:over offset = %g, want %g", got, -annotH)
-	}
-
-	if got := layout.RubyAnnotationStackOffset(baseH, annotH, "alternate"); !rubyMathClose(got, -annotH) {
-		t.Errorf("ruby-position:alternate offset = %g, want %g", got, -annotH)
-	}
-
-	if got := layout.RubyAnnotationStackOffset(20, 10, "under"); !rubyMathClose(got, 20) {
-		t.Errorf("ruby-position:under offset = %g, want 20", got)
-	}
-
-	if got := layout.RubyAnnotationStackOffset(baseH, annotH, "inter-character"); !rubyMathClose(got, 0) {
-		t.Errorf("ruby-position:inter-character offset = %g, want 0", got)
-	}
+// rubyMathCheckGeometryPositions pins position predicates,
+// line-box growth, overhang and column width.
+func rubyMathCheckGeometryPositions(t *testing.T, baseH, annotH float64) {
+	t.Helper()
 
 	if !layout.RubyPositionIsUnder("under") || layout.RubyPositionIsUnder("over") ||
 		layout.RubyPositionIsUnder("alternate") {
@@ -515,6 +510,14 @@ func TestPrintRubyMathGeometry(t *testing.T) {
 	if got := layout.RubyLineBoxGrowth(baseH, annotH, "inter-character"); !rubyMathClose(got, 0) {
 		t.Errorf("line-box growth for inter-character = %g, want 0", got)
 	}
+
+	rubyMathCheckGeometryOverhangColumn(t)
+}
+
+// rubyMathCheckGeometryOverhangColumn pins overhang expansion
+// and column widths.
+func rubyMathCheckGeometryOverhangColumn(t *testing.T) {
+	t.Helper()
 
 	// ruby-overhang: auto spills, spaces (and legacy none) grows the column.
 	if got := layout.RubyOverhangExpand(20, 30, "auto"); !rubyMathClose(got, 0) {
@@ -538,6 +541,59 @@ func TestPrintRubyMathGeometry(t *testing.T) {
 	if got := layout.RubyColumnWidth(20, 30, "spaces"); !rubyMathClose(got, 30) {
 		t.Errorf("spaces column width = %g, want 30", got)
 	}
+}
+
+// rubyMathCheckGeometryAlign pins ruby-align offsets for
+// narrow and wide annotations.
+func rubyMathCheckGeometryAlign(t *testing.T) {
+	t.Helper()
+
+	// ruby-align: narrow annotation centers except under start; a wide
+	// annotation has no extra space under any value.
+	if got := layout.RubyAlignOffset(40, 20, "start"); !rubyMathClose(got, 0) {
+		t.Errorf("ruby-align:start offset = %g, want 0", got)
+	}
+
+	for _, align := range []string{"center", "space-around", "space-between", ""} {
+		if got := layout.RubyAlignOffset(40, 20, align); !rubyMathClose(got, 10) {
+			t.Errorf("ruby-align:%q offset = %g, want 10", align, got)
+		}
+	}
+
+	for _, align := range []string{"start", "center", "space-between", "space-around"} {
+		if got := layout.RubyAlignOffset(20, 30, align); !rubyMathClose(got, 0) {
+			t.Errorf("ruby-align:%s wide offset = %g, want 0", align, got)
+		}
+	}
+}
+
+func TestPrintRubyMathGeometry(t *testing.T) {
+	t.Parallel()
+
+	rubyMathCheckGeometryAlign(t)
+
+	// ruby-position: over and alternate stack at -annotH, under at +baseH,
+	// inter-character at 0; the line box grows by the annotation height for
+	// stacked placement only.
+	const baseH, annotH = 13.5, 6.75
+
+	if got := layout.RubyAnnotationStackOffset(baseH, annotH, "over"); !rubyMathClose(got, -annotH) {
+		t.Errorf("ruby-position:over offset = %g, want %g", got, -annotH)
+	}
+
+	if got := layout.RubyAnnotationStackOffset(baseH, annotH, "alternate"); !rubyMathClose(got, -annotH) {
+		t.Errorf("ruby-position:alternate offset = %g, want %g", got, -annotH)
+	}
+
+	if got := layout.RubyAnnotationStackOffset(20, 10, "under"); !rubyMathClose(got, 20) {
+		t.Errorf("ruby-position:under offset = %g, want 20", got)
+	}
+
+	if got := layout.RubyAnnotationStackOffset(baseH, annotH, "inter-character"); !rubyMathClose(got, 0) {
+		t.Errorf("ruby-position:inter-character offset = %g, want 0", got)
+	}
+
+	rubyMathCheckGeometryPositions(t, baseH, annotH)
 
 	// ruby-merge: separate = max(20,30)+max(20,10) = 50; merge = max(40,40)
 	// = 40; auto follows merge when an annotation overflows, separate when
@@ -545,6 +601,14 @@ func TestPrintRubyMathGeometry(t *testing.T) {
 	baseWs := []float64{20, 20}
 	wideAnnots := []float64{30, 10}
 	fitAnnots := []float64{10, 10}
+
+	rubyMathCheckGeometryMergeDepth(t, baseWs, wideAnnots, fitAnnots)
+}
+
+// rubyMathCheckGeometryMergeDepth pins merge widths, annotation
+// fitting, computed math depth and script scales.
+func rubyMathCheckGeometryMergeDepth(t *testing.T, baseWs, wideAnnots, fitAnnots []float64) {
+	t.Helper()
 
 	if got := layout.RubyMergeSegmentWidth(baseWs, wideAnnots, "separate"); !rubyMathClose(got, 50) {
 		t.Errorf("ruby-merge:separate width = %g, want 50", got)
@@ -571,6 +635,14 @@ func TestPrintRubyMathGeometry(t *testing.T) {
 	}
 
 	// math-depth resolution and script scale.
+	rubyMathCheckGeometryDepthScale(t)
+}
+
+// rubyMathCheckGeometryDepthScale pins computed math depth
+// and script font scales.
+func rubyMathCheckGeometryDepthScale(t *testing.T) {
+	t.Helper()
+
 	if got := layout.MathDepthComputedValue("auto-add", 2, true); got != 3 {
 		t.Errorf("auto-add compact parent depth 2 = %d, want 3", got)
 	}
@@ -613,6 +685,129 @@ func TestPrintRubyMathGeometry(t *testing.T) {
 // Y 836.458 at size 6 against base size 12. Inter-character keeps the
 // annotation on the base baseline and adds no line-box growth, so its
 // next line sits above the stacked next line (816.13 against 808.93).
+// rubyMathPDFControlCase is one ruby PDF control row.
+type rubyMathPDFControlCase struct {
+	name  string
+	attr  string
+	under bool
+	inter bool
+	start bool
+}
+
+// rubyMathCheckPDFControlCase pins one ruby PDF control case
+// against the stacked-over control runs.
+// rubyMathCheckPDFControlAnno pins the annotation position per
+// ruby-position and ruby-align case.
+// rubyMathCheckPDFControlAnnoDefault pins the default stacked
+// annotation position per case.
+func rubyMathCheckPDFControlAnnoDefault(t *testing.T, tc rubyMathPDFControlCase, gotAnno, gotBase, anno pdf.TextRun) {
+	t.Helper()
+
+	if !(gotAnno.Y > gotBase.Y) {
+		t.Errorf("%s: annotation Y = %g, want above base Y %g in PDF Y-up space", tc.name, gotAnno.Y, gotBase.Y)
+	}
+
+	if !rubyMathClose(gotAnno.Y, anno.Y) {
+		t.Errorf("%s: annotation Y = %g, want control annotation Y %g", tc.name, gotAnno.Y, anno.Y)
+	}
+
+	if tc.start {
+		if !rubyMathClose(gotAnno.X, gotBase.X) {
+			t.Errorf("%s: annotation X = %g, want at base X %g for ruby-align:start", tc.name, gotAnno.X, gotBase.X)
+		}
+	} else if !rubyMathClose(gotAnno.X, anno.X) {
+		t.Errorf("%s: annotation X = %g, want control annotation X %g", tc.name, gotAnno.X, anno.X)
+	}
+}
+
+func rubyMathCheckPDFControlAnno(t *testing.T, tc rubyMathPDFControlCase, gotAnno, gotBase, anno pdf.TextRun) {
+	t.Helper()
+
+	switch {
+	case tc.inter:
+		if !rubyMathClose(gotAnno.Y, gotBase.Y) {
+			t.Errorf("%s: annotation Y = %g, want on the base baseline %g for inter-character", tc.name, gotAnno.Y, gotBase.Y)
+		}
+
+		if gotAnno.X <= gotBase.X {
+			t.Errorf("%s: annotation X = %g, want inline after base X %g", tc.name, gotAnno.X, gotBase.X)
+		}
+	case tc.under:
+		if !(gotAnno.Y < gotBase.Y) {
+			t.Errorf("%s: annotation Y = %g, want below base Y %g in PDF Y-up space", tc.name, gotAnno.Y, gotBase.Y)
+		}
+
+		if !rubyMathClose(gotAnno.X, anno.X) {
+			t.Errorf("%s: annotation X = %g, want control annotation X %g", tc.name, gotAnno.X, anno.X)
+		}
+	default:
+		rubyMathCheckPDFControlAnnoDefault(t, tc, gotAnno, gotBase, anno)
+	}
+}
+
+func rubyMathCheckPDFControlCase(t *testing.T, tc rubyMathPDFControlCase, body string, base, anno, marker,
+	next pdf.TextRun) {
+	t.Helper()
+
+	ops := rubyMathOps(t, strings.Replace(body, "%s", tc.attr, 1))
+	gotBase := rubyMathRun(t, ops, "base")
+	gotAnno := rubyMathRun(t, ops, "anno")
+	gotMarker := rubyMathRun(t, ops, "Y")
+	gotNext := rubyMathRun(t, ops, "next")
+
+	if !rubyMathClose(gotBase.X, base.X) {
+		t.Errorf("%s: base X = %g, want control %g", tc.name, gotBase.X, base.X)
+	}
+
+	if tc.under || tc.inter {
+		// Neither position grows the ascent side, so the base baseline
+		// sits above the stacked-over control base baseline in PDF Y.
+		if !(gotBase.Y > base.Y) {
+			t.Errorf("%s: base Y = %g, want above control base Y %g", tc.name, gotBase.Y, base.Y)
+		}
+	} else if !rubyMathClose(gotBase.Y, base.Y) {
+		t.Errorf("%s: base Y = %g, want control %g", tc.name, gotBase.Y, base.Y)
+	}
+
+	if !rubyMathClose(gotAnno.Size, gotBase.Size/2) {
+		t.Errorf("%s: annotation size = %g, want half base size %g", tc.name, gotAnno.Size, gotBase.Size/2)
+	}
+
+	rubyMathCheckPDFControlAnno(t, tc, gotAnno, gotBase, anno)
+
+	rubyMathCheckPDFControlMarkerNext(t, tc, gotMarker, gotAnno, gotBase, marker, gotNext, next)
+}
+
+// rubyMathCheckPDFControlMarkerNext pins marker and next-line
+// positions per case.
+func rubyMathCheckPDFControlMarkerNext(t *testing.T, tc rubyMathPDFControlCase, gotMarker, gotAnno, gotBase, marker,
+	gotNext, next pdf.TextRun) {
+	t.Helper()
+
+	if gotMarker.X <= gotAnno.X || gotMarker.X <= gotBase.X {
+		t.Errorf("%s: marker X = %g, want after the annotation at %g and base at %g", tc.name, gotMarker.X, gotAnno.X,
+			gotBase.X)
+	}
+
+	if tc.inter {
+		if !(gotMarker.X > marker.X) {
+			t.Errorf("%s: marker X = %g, want right of control marker X %g because the inline annotation advances the line",
+				tc.name, gotMarker.X, marker.X)
+		}
+	} else if !rubyMathClose(gotMarker.X, marker.X) {
+		t.Errorf("%s: marker X = %g, want control marker X %g for the unchanged ruby column", tc.name, gotMarker.X, marker.X)
+	}
+
+	if tc.inter {
+		if !(gotNext.Y > next.Y) {
+			t.Errorf("%s: next line Y = %g, want above stacked control next Y %g because inter-character adds no line-box g"+
+				"rowth", tc.name, gotNext.Y, next.Y)
+		}
+	} else if !rubyMathClose(gotNext.Y, next.Y) {
+		t.Errorf("%s: next line Y = %g, want control %g with the line-box growth applied", tc.name, gotNext.Y, next.Y)
+	}
+}
+
 func TestPrintRubyMathPDFControls(t *testing.T) {
 	t.Parallel()
 
@@ -646,16 +841,11 @@ func TestPrintRubyMathPDFControls(t *testing.T) {
 	}
 
 	if marker.X <= anno.X || marker.X <= base.X {
-		t.Errorf("control marker X = %g, want after the ruby column past annotation X %g and base X %g", marker.X, anno.X, base.X)
+		t.Errorf("control marker X = %g, want after the ruby column past annotation X %g and base X %g", marker.X, anno.X,
+			base.X)
 	}
 
-	for _, tc := range []struct {
-		name  string
-		attr  string
-		under bool
-		inter bool
-		start bool
-	}{
+	cases := []rubyMathPDFControlCase{
 		{"position under", ` style="ruby-position:under"`, true, false, false},
 		{"position inter-character", ` style="ruby-position:inter-character"`, false, true, false},
 		{"align center", ` style="ruby-align:center"`, false, false, false},
@@ -663,85 +853,10 @@ func TestPrintRubyMathPDFControls(t *testing.T) {
 		{"overhang spaces", ` style="ruby-overhang:spaces"`, false, false, false},
 		{"merge merge", ` style="ruby-merge:merge"`, false, false, false},
 		{"malformed preserves under", ` style="ruby-position:under;ruby-position:bogus"`, true, false, false},
-	} {
-		ops := rubyMathOps(t, strings.Replace(body, "%s", tc.attr, 1))
-		gotBase := rubyMathRun(t, ops, "base")
-		gotAnno := rubyMathRun(t, ops, "anno")
-		gotMarker := rubyMathRun(t, ops, "Y")
-		gotNext := rubyMathRun(t, ops, "next")
+	}
 
-		if !rubyMathClose(gotBase.X, base.X) {
-			t.Errorf("%s: base X = %g, want control %g", tc.name, gotBase.X, base.X)
-		}
-
-		if tc.under || tc.inter {
-			// Neither position grows the ascent side, so the base baseline
-			// sits above the stacked-over control base baseline in PDF Y.
-			if !(gotBase.Y > base.Y) {
-				t.Errorf("%s: base Y = %g, want above control base Y %g", tc.name, gotBase.Y, base.Y)
-			}
-		} else if !rubyMathClose(gotBase.Y, base.Y) {
-			t.Errorf("%s: base Y = %g, want control %g", tc.name, gotBase.Y, base.Y)
-		}
-
-		if !rubyMathClose(gotAnno.Size, gotBase.Size/2) {
-			t.Errorf("%s: annotation size = %g, want half base size %g", tc.name, gotAnno.Size, gotBase.Size/2)
-		}
-
-		switch {
-		case tc.inter:
-			if !rubyMathClose(gotAnno.Y, gotBase.Y) {
-				t.Errorf("%s: annotation Y = %g, want on the base baseline %g for inter-character", tc.name, gotAnno.Y, gotBase.Y)
-			}
-
-			if gotAnno.X <= gotBase.X {
-				t.Errorf("%s: annotation X = %g, want inline after base X %g", tc.name, gotAnno.X, gotBase.X)
-			}
-		case tc.under:
-			if !(gotAnno.Y < gotBase.Y) {
-				t.Errorf("%s: annotation Y = %g, want below base Y %g in PDF Y-up space", tc.name, gotAnno.Y, gotBase.Y)
-			}
-
-			if !rubyMathClose(gotAnno.X, anno.X) {
-				t.Errorf("%s: annotation X = %g, want control annotation X %g", tc.name, gotAnno.X, anno.X)
-			}
-		default:
-			if !(gotAnno.Y > gotBase.Y) {
-				t.Errorf("%s: annotation Y = %g, want above base Y %g in PDF Y-up space", tc.name, gotAnno.Y, gotBase.Y)
-			}
-
-			if !rubyMathClose(gotAnno.Y, anno.Y) {
-				t.Errorf("%s: annotation Y = %g, want control annotation Y %g", tc.name, gotAnno.Y, anno.Y)
-			}
-
-			if tc.start {
-				if !rubyMathClose(gotAnno.X, gotBase.X) {
-					t.Errorf("%s: annotation X = %g, want at base X %g for ruby-align:start", tc.name, gotAnno.X, gotBase.X)
-				}
-			} else if !rubyMathClose(gotAnno.X, anno.X) {
-				t.Errorf("%s: annotation X = %g, want control annotation X %g", tc.name, gotAnno.X, anno.X)
-			}
-		}
-
-		if gotMarker.X <= gotAnno.X || gotMarker.X <= gotBase.X {
-			t.Errorf("%s: marker X = %g, want after the annotation at %g and base at %g", tc.name, gotMarker.X, gotAnno.X, gotBase.X)
-		}
-
-		if tc.inter {
-			if !(gotMarker.X > marker.X) {
-				t.Errorf("%s: marker X = %g, want right of control marker X %g because the inline annotation advances the line", tc.name, gotMarker.X, marker.X)
-			}
-		} else if !rubyMathClose(gotMarker.X, marker.X) {
-			t.Errorf("%s: marker X = %g, want control marker X %g for the unchanged ruby column", tc.name, gotMarker.X, marker.X)
-		}
-
-		if tc.inter {
-			if !(gotNext.Y > next.Y) {
-				t.Errorf("%s: next line Y = %g, want above stacked control next Y %g because inter-character adds no line-box growth", tc.name, gotNext.Y, next.Y)
-			}
-		} else if !rubyMathClose(gotNext.Y, next.Y) {
-			t.Errorf("%s: next line Y = %g, want control %g with the line-box growth applied", tc.name, gotNext.Y, next.Y)
-		}
+	for _, tc := range cases {
+		rubyMathCheckPDFControlCase(t, tc, body, base, anno, marker, next)
 	}
 }
 

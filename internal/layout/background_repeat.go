@@ -4,8 +4,8 @@ import "strings"
 
 const (
 	backgroundRepeatShorthandTwoValues = 2
-	backgroundRepeatRepeat             = "repeat"
-	backgroundRepeatNoRepeat           = "no-repeat"
+	backgroundRepeatRepeat             = maskRepeatRepeat
+	backgroundRepeatNoRepeat           = maskRepeatNoRepeat
 )
 
 // backgroundRepeatAxes resolves the independent horizontal and vertical

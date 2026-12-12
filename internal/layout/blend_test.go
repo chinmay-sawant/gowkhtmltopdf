@@ -151,7 +151,7 @@ func TestIsolationClearsInheritedOperationBlendScope(t *testing.T) {
 // rely on: balanced begin/end markers around exactly the element's ops, with
 // inner groups nested inside outer groups.
 //
-//nolint:cyclop,funlen,varnamelen // marker census and nesting walk are explicit
+//nolint:cyclop,funlen // marker census and nesting walk are explicit
 func TestBlendGroupMarkersNestAroundSubtree(t *testing.T) {
 	t.Parallel()
 

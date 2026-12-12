@@ -304,8 +304,10 @@ func tagHeading(name string, parent *pdf.StructElem, sctx *structureContext) *pd
 
 // tagTable handles table structure creation (Table, TR, TH, TD, Caption).
 //
-//nolint:cyclop,gocognit,varnamelen,wsl,lll // table and grid structure hierarchy mapping
-func tagTable(b *box, parent *pdf.StructElem, ops []Op, doc *pdf.Document, sctx *structureContext) (*pdf.StructElem, error) {
+//nolint:cyclop,gocognit,varnamelen,wsl // table and grid structure hierarchy mapping
+func tagTable(
+	b *box, parent *pdf.StructElem, ops []Op, doc *pdf.Document, sctx *structureContext,
+) (*pdf.StructElem, error) {
 	tableElem := parent.NewChild(pdf.StructTable)
 
 	for _, child := range b.children {
@@ -421,7 +423,7 @@ func mapSemanticOps(b *box, targetElem *pdf.StructElem, ops []Op) {
 // container's kids by visual placement instead of source order.
 func readingFlowVisual(flow string) bool {
 	switch flow {
-	case "flex-visual", "flex-flow", "grid-rows", "grid-columns", "grid-order":
+	case flexVisualKeyword, flexFlowProperty, "grid-rows", gridColumnsKeyword, gridOrderKeyword:
 		return true
 	default:
 		return false
@@ -430,14 +432,14 @@ func readingFlowVisual(flow string) bool {
 
 // readingCoordCmp compares two layout coordinates with the same tolerance
 // nearLayout uses, so boxes on one visual line tie on that axis.
-func readingCoordCmp(a, b float64) int {
+func readingCoordCmp(coordA, coordB float64) int {
 	const epsilon = 0.01
 
-	if a < b-epsilon {
+	if coordA < coordB-epsilon {
 		return -1
 	}
 
-	if a > b+epsilon {
+	if coordA > coordB+epsilon {
 		return 1
 	}
 
@@ -465,15 +467,17 @@ func readingFlexOrderValue(child *box) int {
 // axis; columns read left to right (right to left under rtl), then top
 // to bottom. grid-order puts the order-modified value first, then DOM
 // source order, so it behaves as normal when no kid sets order.
-func readingVisualLess(container, a, b *box, flow string) bool {
-	if a == nil || b == nil {
+//
+//nolint:cyclop // readingVisualLess keeps its decision branches together
+func readingVisualLess(container, childA, childB *box, flow string) bool {
+	if childA == nil || childB == nil {
 		return false
 	}
 
 	rtl := container != nil && container.style != nil && container.style.Direction == cssDirectionRTL
 
 	inlineCmp := func() int {
-		cmp := readingCoordCmp(a.x, b.x)
+		cmp := readingCoordCmp(childA.x, childB.x)
 		if rtl {
 			return -cmp
 		}
@@ -482,35 +486,35 @@ func readingVisualLess(container, a, b *box, flow string) bool {
 	}
 
 	switch flow {
-	case "flex-visual", "flex-flow":
+	case flexVisualKeyword, flexFlowProperty:
 		if container != nil && container.style != nil &&
 			(container.style.FlexDirection == fxCol || container.style.FlexDirection == fxColRev) {
 			if cmp := inlineCmp(); cmp != 0 {
 				return cmp < 0
 			}
 
-			return readingCoordCmp(a.y, b.y) < 0
+			return readingCoordCmp(childA.y, childB.y) < 0
 		}
 
-		if cmp := readingCoordCmp(a.y, b.y); cmp != 0 {
+		if cmp := readingCoordCmp(childA.y, childB.y); cmp != 0 {
 			return cmp < 0
 		}
 
 		return inlineCmp() < 0
-	case "grid-columns":
+	case gridColumnsKeyword:
 		if cmp := inlineCmp(); cmp != 0 {
 			return cmp < 0
 		}
 
-		return readingCoordCmp(a.y, b.y) < 0
-	case "grid-order":
-		if oa, ob := readingFlexOrderValue(a), readingFlexOrderValue(b); oa != ob {
+		return readingCoordCmp(childA.y, childB.y) < 0
+	case gridOrderKeyword:
+		if oa, ob := readingFlexOrderValue(childA), readingFlexOrderValue(childB); oa != ob {
 			return oa < ob
 		}
 
-		return readingSourceLess(a, b)
+		return readingSourceLess(childA, childB)
 	default: // grid-rows
-		if cmp := readingCoordCmp(a.y, b.y); cmp != 0 {
+		if cmp := readingCoordCmp(childA.y, childB.y); cmp != 0 {
 			return cmp < 0
 		}
 
@@ -546,18 +550,18 @@ func readingSourceLess(a, b *box) bool {
 	return false
 }
 
-func readingChildLess(container, a, b *box, flow string, useOrder bool) bool {
+func readingChildLess(container, childA, childB *box, flow string, useOrder bool) bool {
 	if useOrder {
-		if oa, ob := readingOrderValue(a), readingOrderValue(b); oa != ob {
+		if oa, ob := readingOrderValue(childA), readingOrderValue(childB); oa != ob {
 			return oa < ob
 		}
 	}
 
 	switch {
-	case flow == "source-order" || flow == "normal":
-		return readingSourceLess(a, b)
+	case flow == sourceOrderKeyword || flow == "normal":
+		return readingSourceLess(childA, childB)
 	case readingFlowVisual(flow):
-		return readingVisualLess(container, a, b, flow)
+		return readingVisualLess(container, childA, childB, flow)
 	default:
 		return false
 	}
@@ -566,6 +570,8 @@ func readingChildLess(container, a, b *box, flow string, useOrder bool) bool {
 // readingTreeIsDOMOrder reports whether kids already appear in DOM
 // sibling order. Flex and grid layout store kids in placement order, so
 // tree order alone cannot prove DOM order for them.
+//
+//nolint:cyclop // readingTreeIsDOMOrder keeps its decision branches together
 func readingTreeIsDOMOrder(children []*box) bool {
 	if len(children) == 0 {
 		return true
@@ -619,23 +625,25 @@ func readingTreeIsDOMOrder(children []*box) bool {
 // order and records each on the op's StructElem (paint.go AllocMCID), so
 // ParentTree and content ranges stay bound to the right element while
 // the structure /K order carries the reading order.
-func orderedStructureChildren(b *box) []*box {
-	if b == nil {
+//
+//nolint:cyclop // orderedStructureChildren keeps its decision branches together
+func orderedStructureChildren(boxNode *box) []*box {
+	if boxNode == nil {
 		return nil
 	}
 
-	if len(b.children) < 2 { //nolint:mnd // one kid needs no order
-		return b.children
+	if len(boxNode.children) < 2 { //nolint:mnd // one kid needs no order
+		return boxNode.children
 	}
 
 	flow := ""
-	if b.style != nil {
-		flow = b.style.ReadingFlow
+	if boxNode.style != nil {
+		flow = boxNode.style.ReadingFlow
 	}
 
 	hasOrder := false
 
-	for _, child := range b.children {
+	for _, child := range boxNode.children {
 		if child != nil && child.style != nil && child.style.ReadingOrderSet {
 			hasOrder = true
 
@@ -643,18 +651,18 @@ func orderedStructureChildren(b *box) []*box {
 		}
 	}
 
-	if !hasOrder && flow != "source-order" && flow != "normal" && !readingFlowVisual(flow) {
-		return b.children
+	if !hasOrder && flow != sourceOrderKeyword && flow != "normal" && !readingFlowVisual(flow) {
+		return boxNode.children
 	}
 
-	if !hasOrder && (flow == "source-order" || flow == "normal") && readingTreeIsDOMOrder(b.children) {
-		return b.children
+	if !hasOrder && (flow == sourceOrderKeyword || flow == "normal") && readingTreeIsDOMOrder(boxNode.children) {
+		return boxNode.children
 	}
 
-	ordered := make([]*box, len(b.children))
-	copy(ordered, b.children)
+	ordered := make([]*box, len(boxNode.children))
+	copy(ordered, boxNode.children)
 	sort.SliceStable(ordered, func(i, j int) bool {
-		return readingChildLess(b, ordered[i], ordered[j], flow, hasOrder)
+		return readingChildLess(boxNode, ordered[i], ordered[j], flow, hasOrder)
 	})
 
 	return ordered

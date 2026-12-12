@@ -11,6 +11,10 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	linePaddingProp = "line-padding"
+)
+
 // Values used by the line-padding length resolver.
 const (
 	linePaddingRemPx = 16 // px in one rem, for a length given in rem
@@ -23,7 +27,7 @@ func applyLinePaddingProps(
 	style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext,
 	parent *ResolvedStyle, hasParent bool,
 ) bool {
-	if prop != "line-padding" {
+	if prop != linePaddingProp {
 		return false
 	}
 
@@ -46,7 +50,7 @@ func linePaddingSpecified(
 	value string, fsize, viewportW float64, parent *ResolvedStyle, hasParent bool,
 ) (float64, bool) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
-	case cssKeywordInitial, cssKeywordRevert, "revert-layer":
+	case cssKeywordInitial, cssKeywordRevert, resetRevertLayer:
 		return 0, true
 	case inheritKeyword, cssKeywordUnset:
 		if hasParent && parent != nil {

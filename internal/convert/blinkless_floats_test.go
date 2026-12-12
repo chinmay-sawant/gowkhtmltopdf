@@ -47,7 +47,7 @@ func shapeFloatLines(ops *pdf.PageOps, needle string) []shapeLine {
 
 	sort.Slice(runs, func(i, j int) bool { return runs[i].Y > runs[j].Y })
 
-	var lines []shapeLine
+	lines := make([]shapeLine, 0, len(runs))
 
 	for _, run := range runs {
 		if n := len(lines); n > 0 && math.Abs(lines[n-1].y-run.Y) < 1 {
@@ -67,8 +67,10 @@ func shapeFloatLines(ops *pdf.PageOps, needle string) []shapeLine {
 	return lines
 }
 
-func shapeFloatTextY(t *testing.T, ops *pdf.PageOps, needle string) float64 {
+func shapeFloatTextY(t *testing.T, ops *pdf.PageOps) float64 {
 	t.Helper()
+
+	const needle = "MARKBELOW"
 
 	for _, run := range ops.Texts {
 		if strings.Contains(run.Text, needle) {
@@ -118,7 +120,7 @@ func TestPrintShapeFloatClear(t *testing.T) {
 		rules := fmt.Sprintf(shapeFloatBase, "left", "") + "#c{clear:" + clearDecl + "}"
 		bodyC := strings.ReplaceAll(body, "<p>", `<p id="c">`)
 
-		return shapeFloatTextY(t, printBoxOps(t, rules, bodyC, true), "MARKBELOW")
+		return shapeFloatTextY(t, printBoxOps(t, rules, bodyC, true))
 	}
 
 	noneY := yFor("none")
@@ -176,8 +178,8 @@ func TestPrintShapeFloatSide(t *testing.T) {
 		t.Errorf("float:none fill = %+v, want 80pt-wide in-flow box at x=0", noneFill)
 	}
 
-	noneY := shapeFloatTextY(t, opsFor("none"), "MARKBELOW")
-	leftY := shapeFloatTextY(t, opsFor("left"), "MARKBELOW")
+	noneY := shapeFloatTextY(t, opsFor("none"))
+	leftY := shapeFloatTextY(t, opsFor("left"))
 
 	if drop := leftY - noneY; drop < 70 || drop > 90 {
 		t.Errorf("in-flow text drop under float:none = %.2f, want ~80 (left %v none %v)", drop, leftY, noneY)
@@ -187,7 +189,7 @@ func TestPrintShapeFloatSide(t *testing.T) {
 	// text stays beside the float (left) instead of dropping below it.
 	bogus := printBoxOps(t, fmt.Sprintf(shapeFloatBase, "left;float:bogus", ""), body, true)
 
-	if bogusY := shapeFloatTextY(t, bogus, "MARKBELOW"); math.Abs(bogusY-leftY) > 0.01 {
+	if bogusY := shapeFloatTextY(t, bogus); math.Abs(bogusY-leftY) > 0.01 {
 		t.Errorf("float:left;float:bogus text y = %v, want preserved beside-float %v", bogusY, leftY)
 	}
 }
@@ -292,8 +294,18 @@ func TestPrintShapeFloatOutside(t *testing.T) {
 		t.Errorf("circle mid start %v should exceed top start %v by >10", circleLines[3].x, circleLines[0].x)
 	}
 
+	shapeFloatCheckTriangle(t, rectLow)
+	shapeFloatCheckRightTriangle(t)
+}
+
+// shapeFloatCheckTriangle pins the left-float triangle exclusion
+// and the malformed-polygon preservation against the rect control.
+func shapeFloatCheckTriangle(t *testing.T, rectLow float64) {
+	t.Helper()
+
 	triangleDecl := "shape-outside:polygon(0 0, 100% 0, 0 100%);"
 	triangleLines := shapeFloatLines(shapeFloatWrapOps(t, triangleDecl), "word")
+
 	if len(triangleLines) < 6 {
 		t.Fatalf("triangle lines = %d", len(triangleLines))
 	}
@@ -313,9 +325,16 @@ func TestPrintShapeFloatOutside(t *testing.T) {
 	// Malformed polygon (two points) preserves the earlier triangle.
 	brokenLines := shapeFloatLines(shapeFloatWrapOps(t,
 		triangleDecl+"shape-outside:polygon(0 0, 100% 0);"), "word")
+
 	if len(brokenLines) < 6 || math.Abs(brokenLines[5].x-triangleLines[5].x) > 0.01 {
 		t.Errorf("malformed polygon changed low start: %v vs %v", brokenLines, triangleLines)
 	}
+}
+
+// shapeFloatCheckRightTriangle pins the right-float mirrored
+// triangle: the top line is full width and lower lines narrow.
+func shapeFloatCheckRightTriangle(t *testing.T) {
+	t.Helper()
 
 	// Right float with the mirrored triangle: the hypotenuse is its left
 	// edge, so the top line is full width and lower lines narrow.
@@ -323,6 +342,7 @@ func TestPrintShapeFloatOutside(t *testing.T) {
 	rightRules := fmt.Sprintf(shapeFloatBase, "right", rightShape)
 	rightLines := shapeFloatLines(printBoxOps(t, rightRules,
 		`<main><div class="f"></div><p>`+shapeFloatWords(60)+`</p></main>`, true), "word")
+
 	if len(rightLines) < 6 {
 		t.Fatalf("right triangle lines = %d", len(rightLines))
 	}
@@ -343,6 +363,7 @@ func TestPrintShapeFloatMargin(t *testing.T) {
 
 	midX := func(decl string) float64 {
 		lines := shapeFloatLines(shapeFloatWrapOps(t, "shape-outside:circle(50%);"+decl), "word")
+
 		if len(lines) < 4 {
 			t.Fatalf("%s: lines %d", decl, len(lines))
 		}
@@ -557,6 +578,7 @@ func TestPrintShapeFloatImageThreshold(t *testing.T) {
 		rules := "main{width:240pt}" +
 			".f{float:left;width:80pt;height:80pt;background:red;shape-outside:url(" + url + ");" + decl + "}" +
 			"p{margin:0;font-size:10pt;line-height:12pt}"
+
 		ops := printBoxOps(t, rules, `<main><div class="f"></div><p>Text beside the float</p></main>`, true)
 		lines := shapeFloatLines(ops, "Text")
 

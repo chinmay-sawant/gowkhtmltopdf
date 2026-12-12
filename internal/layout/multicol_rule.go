@@ -61,6 +61,36 @@ const (
 	columnRuleOwnedKey              = "__column_rule_owned"
 )
 
+// Inset property names expanded by expandColumnRuleInsetDeclaration.
+const (
+	columnRuleInsetProp              = "column-rule-inset"
+	columnRuleInsetCapProp           = "column-rule-inset-cap"
+	columnRuleInsetJunctionProp      = "column-rule-inset-junction"
+	columnRuleInsetStartProp         = "column-rule-inset-start"
+	columnRuleInsetEndProp           = "column-rule-inset-end"
+	columnRuleInsetCapStartProp      = "column-rule-inset-cap-start"
+	columnRuleInsetCapEndProp        = "column-rule-inset-cap-end"
+	columnRuleInsetJunctionStartProp = "column-rule-inset-junction-start"
+	columnRuleInsetJunctionEndProp   = "column-rule-inset-junction-end"
+
+	columnRuleFontSize = 16
+)
+
+// zeroColumnRuleInset is the initial inset value.
+func zeroColumnRuleInset() columnRuleInset {
+	return columnRuleInset{value: 0, percent: false, overlapJoin: false}
+}
+
+// zeroColumnRuleInsets is the all-initial inset set.
+func zeroColumnRuleInsets() columnRuleInsets {
+	return columnRuleInsets{
+		capStart:      zeroColumnRuleInset(),
+		capEnd:        zeroColumnRuleInset(),
+		junctionStart: zeroColumnRuleInset(),
+		junctionEnd:   zeroColumnRuleInset(),
+	}
+}
+
 // columnRuleInset is one parsed <inset-value> (css-gaps-1). Percent holds
 // a percentage number; OverlapJoin marks the overlap-join keyword;
 // otherwise Value is a length in points. The zero value is the initial
@@ -79,28 +109,28 @@ type columnRuleInset struct {
 func parseColumnRuleInset(value string, fsize float64) (columnRuleInset, bool) {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
-		return columnRuleInset{}, false
+		return zeroColumnRuleInset(), false
 	}
 
 	if strings.EqualFold(trimmed, "overlap-join") {
-		return columnRuleInset{overlapJoin: true}, true
+		return columnRuleInset{value: 0, percent: false, overlapJoin: true}, true
 	}
 
 	if percent, unit, ok := css.ParseLength(trimmed); ok && unit == "%" {
-		return columnRuleInset{value: percent, percent: true}, true
+		return columnRuleInset{value: percent, percent: true, overlapJoin: false}, true
 	}
 
 	if strings.EqualFold(trimmed, overflowAuto) || strings.EqualFold(trimmed, inheritKeyword) ||
 		strings.EqualFold(trimmed, cssKeywordInitial) {
-		return columnRuleInset{}, false
+		return zeroColumnRuleInset(), false
 	}
 
 	length, ok := lengthBox(trimmed, fsize, 0, overflowAuto)
 	if !ok {
-		return columnRuleInset{}, false
+		return zeroColumnRuleInset(), false
 	}
 
-	return columnRuleInset{value: length}, true
+	return columnRuleInset{value: length, percent: false, overlapJoin: false}, true
 }
 
 // encodeColumnRuleInset renders one inset as its CustomProps stamp.
@@ -119,23 +149,23 @@ func encodeColumnRuleInset(inset columnRuleInset) string {
 // stamp is the initial zero inset.
 func decodeColumnRuleInset(stamp string) columnRuleInset {
 	if stamp == "overlap-join" {
-		return columnRuleInset{overlapJoin: true}
+		return columnRuleInset{value: 0, percent: false, overlapJoin: true}
 	}
 
 	if strings.HasSuffix(stamp, "%") {
 		if number, err := strconv.ParseFloat(strings.TrimSuffix(stamp, "%"), 64); err == nil {
-			return columnRuleInset{value: number, percent: true}
+			return columnRuleInset{value: number, percent: true, overlapJoin: false}
 		}
 
-		return columnRuleInset{}
+		return zeroColumnRuleInset()
 	}
 
 	number, err := strconv.ParseFloat(stamp, 64)
 	if err != nil {
-		return columnRuleInset{}
+		return zeroColumnRuleInset()
 	}
 
-	return columnRuleInset{value: number}
+	return columnRuleInset{value: number, percent: false, overlapJoin: false}
 }
 
 // columnRuleInsets is the four inset values that apply to column rules.
@@ -150,7 +180,7 @@ type columnRuleInsets struct {
 // no stamps reads as all-initial.
 func columnRuleInsetsFromStyle(style ResolvedStyle) columnRuleInsets {
 	if style.CustomProps == nil {
-		return columnRuleInsets{}
+		return zeroColumnRuleInsets()
 	}
 
 	return columnRuleInsets{
@@ -162,6 +192,8 @@ func columnRuleInsetsFromStyle(style ResolvedStyle) columnRuleInsets {
 }
 
 // columnRuleJunction is one crossing-gap interval along a column rule.
+//
+//nolint:unused // kept for the future grid consumer named in the file header
 type columnRuleJunction struct {
 	start, end float64 // interval along the rule, layout space
 	crossSize  float64 // crossing gap size, the percentage basis
@@ -169,6 +201,8 @@ type columnRuleJunction struct {
 }
 
 // columnRuleSpan is one child item interval covering the decorated gap.
+//
+//nolint:unused // kept for the future grid consumer named in the file header
 type columnRuleSpan struct {
 	start, end float64
 }
@@ -188,6 +222,8 @@ type columnRuleSegment struct {
 
 // columnRuleEndpointPair is one start and one end endpoint: the pair at
 // the gap bounds and at each junction.
+//
+//nolint:unused // kept for the future grid consumer named in the file header
 const columnRuleEndpointPair = 2
 
 // computeColumnRuleSegments computes the painted segments of one column
@@ -200,6 +236,8 @@ const columnRuleEndpointPair = 2
 // intersection, stays flanked by spanning items at every junction
 // strictly between its endpoints. Multicol passes no junctions or spans,
 // so each call returns the single cap-inset segment of the line.
+//
+//nolint:unused // kept for the future grid consumer named in the file header
 func (e *engine) computeColumnRuleSegments(
 	bounds [2]float64, insets columnRuleInsets, brk string,
 	junctions []columnRuleJunction, spans []columnRuleSpan, crossRuleW float64,
@@ -248,24 +286,28 @@ func (e *engine) computeColumnRuleSegments(
 
 // columnRuleEndpoints orders the segment endpoints of one rule. The list
 // alternates start and end endpoints starting from the start bound.
+//
+//nolint:unused // kept for the future grid consumer named in the file header
 func columnRuleEndpoints(bounds [2]float64, junctions []columnRuleJunction) []columnRuleEndpoint {
 	endpoints := make([]columnRuleEndpoint, 0, columnRuleEndpointPair+len(junctions)*columnRuleEndpointPair)
-	endpoints = append(endpoints, columnRuleEndpoint{pos: bounds[0], start: true})
+	endpoints = append(endpoints, columnRuleEndpoint{pos: bounds[0], start: true, junction: false, crossSize: 0})
 
 	for _, junction := range junctions {
 		endpoints = append(endpoints,
-			columnRuleEndpoint{pos: junction.start, junction: true, crossSize: junction.crossSize},
+			columnRuleEndpoint{pos: junction.start, start: false, junction: true, crossSize: junction.crossSize},
 			columnRuleEndpoint{pos: junction.end, start: true, junction: true, crossSize: junction.crossSize},
 		)
 	}
 
-	endpoints = append(endpoints, columnRuleEndpoint{pos: bounds[1]})
+	endpoints = append(endpoints, columnRuleEndpoint{pos: bounds[1], start: false, junction: false, crossSize: 0})
 
 	return endpoints
 }
 
 // columnRuleDiscontiguous reports whether the band from start to end
 // along the rule intersects a child item covering the gap.
+//
+//nolint:unused // kept for the future grid consumer named in the file header
 func columnRuleDiscontiguous(spans []columnRuleSpan, start, end float64) bool {
 	for _, span := range spans {
 		if span.start < end && span.end > start {
@@ -278,6 +320,8 @@ func columnRuleDiscontiguous(spans []columnRuleSpan, start, end float64) bool {
 
 // columnRuleFlanked reports whether every junction strictly between
 // start and end is flanked by spanning items on opposing sides.
+//
+//nolint:unused // kept for the future grid consumer named in the file header
 func columnRuleFlanked(junctions []columnRuleJunction, start, end float64) bool {
 	for _, junction := range junctions {
 		if start < junction.start && junction.end < end && !junction.flanked {
@@ -367,6 +411,52 @@ func columnRulePaintsEdges(style ResolvedStyle) bool {
 // touches a spanner band, in which case that end is a junction
 // endpoint (see column_rule_inset.go). A collapsed segment paints
 // nothing. The caller is emitColumnRules in multicol.go.
+// columnRulePaintParams resolves the scaled rule width and paint
+// color for column rules. ok is false when no rule paints.
+func (e *engine) columnRulePaintParams(style ResolvedStyle) (float64, [3]float64, bool) {
+	if style.ColumnRuleStyle == "" || style.ColumnRuleStyle == cssDisplayNone {
+		return 0, [3]float64{}, false
+	}
+
+	ruleW := e.scalePt(style.ColumnRuleWidth)
+	if ruleW <= 0 {
+		return 0, [3]float64{}, false
+	}
+
+	var col [3]float64
+	if style.ColumnRuleColorSet {
+		col = style.ColumnRuleColor
+	} else {
+		col = style.Color
+	}
+
+	return ruleW, col, true
+}
+
+// emitColumnRuleSegment paints one rule segment at one x position.
+func (e *engine) emitColumnRuleSegment(
+	style ResolvedStyle, segment columnRuleSegment, ruleX, ruleW float64, col [3]float64,
+) {
+	height := segment.end - segment.start
+	if height <= 0 {
+		return
+	}
+
+	e.emitBorderLine(ruleX, segment.start, 0, height, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
+}
+
+// paintColumnRuleContentEdges paints the content-edge rules for
+// visibility around or all.
+func (e *engine) paintColumnRuleContentEdges(
+	style ResolvedStyle, segments []columnRuleSegment, ruleW float64, col [3]float64, left, right float64,
+) {
+	for _, segment := range segments {
+		for _, x := range [2]float64{left, right} {
+			e.emitColumnRuleSegment(style, segment, x, ruleW, col)
+		}
+	}
+}
+
 func (e *engine) paintColumnRules(
 	style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64, edges columnRuleLineEdges,
 ) {
@@ -374,12 +464,8 @@ func (e *engine) paintColumnRules(
 		return
 	}
 
-	if style.ColumnRuleStyle == "" || style.ColumnRuleStyle == cssDisplayNone {
-		return
-	}
-
-	ruleW := e.scalePt(style.ColumnRuleWidth)
-	if ruleW <= 0 {
+	ruleW, col, ok := e.columnRulePaintParams(style)
+	if !ok {
 		return
 	}
 
@@ -394,23 +480,11 @@ func (e *engine) paintColumnRules(
 		e.columnRuleLineSegment(insets, brk, [2]float64{yTop, yTop + lineH}, edges),
 	}
 
-	var col [3]float64
-	if style.ColumnRuleColorSet {
-		col = style.ColumnRuleColor
-	} else {
-		col = style.Color
-	}
-
-	for i := 0; i < nCols-1; i++ {
-		ruleX := contentX + float64(i+1)*(colW+gap) - gap/2
+	for i := range nCols - 1 {
+		ruleX := contentX + float64(i+1)*(colW+gap) - gap/two
 
 		for _, segment := range segments {
-			height := segment.end - segment.start
-			if height <= 0 {
-				continue
-			}
-
-			e.emitBorderLine(ruleX, segment.start, 0, height, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
+			e.emitColumnRuleSegment(style, segment, ruleX, ruleW, col)
 		}
 	}
 
@@ -421,16 +495,7 @@ func (e *engine) paintColumnRules(
 	left := contentX
 	right := contentX + float64(nCols)*colW + float64(nCols-1)*gap
 
-	for _, segment := range segments {
-		height := segment.end - segment.start
-		if height <= 0 {
-			continue
-		}
-
-		for _, x := range [2]float64{left, right} {
-			e.emitBorderLine(x, segment.start, 0, height, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
-		}
-	}
+	e.paintColumnRuleContentEdges(style, segments, ruleW, col, left, right)
 }
 
 // expandColumnRuleInsetDeclaration expands the column-rule-inset*
@@ -442,15 +507,15 @@ func (e *engine) paintColumnRules(
 // style_multicol_props.go still apply a winning shorthand on its own.
 func expandColumnRuleInsetDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 	switch prop {
-	case "column-rule-inset-cap":
-		return expandColumnRuleInsetPair(value, "column-rule-inset-cap-start", "column-rule-inset-cap-end")
-	case "column-rule-inset-junction":
-		return expandColumnRuleInsetPair(value, "column-rule-inset-junction-start", "column-rule-inset-junction-end")
-	case "column-rule-inset-start":
+	case columnRuleInsetCapProp:
+		return expandColumnRuleInsetPair(value, columnRuleInsetCapStartProp, columnRuleInsetCapEndProp)
+	case columnRuleInsetJunctionProp:
+		return expandColumnRuleInsetPair(value, columnRuleInsetJunctionStartProp, columnRuleInsetJunctionEndProp)
+	case columnRuleInsetStartProp:
 		return expandColumnRuleInsetSide(value, true)
-	case "column-rule-inset-end":
+	case columnRuleInsetEndProp:
 		return expandColumnRuleInsetSide(value, false)
-	case "column-rule-inset":
+	case columnRuleInsetProp:
 		return expandColumnRuleInsetShorthand(value)
 	default:
 		return nil, false
@@ -461,18 +526,18 @@ func expandColumnRuleInsetDeclaration(prop, value string) ([]logicalPropDecl, bo
 // value fills both sides.
 func expandColumnRuleInsetPair(value, startProp, endProp string) ([]logicalPropDecl, bool) {
 	fields := strings.Fields(value)
-	if len(fields) == 0 || len(fields) > 2 {
+	if len(fields) == 0 || len(fields) > two {
 		return nil, false
 	}
 
 	for _, field := range fields {
-		if _, ok := parseColumnRuleInset(field, 16); !ok {
+		if _, ok := parseColumnRuleInset(field, columnRuleFontSize); !ok {
 			return nil, false
 		}
 	}
 
 	end := fields[0]
-	if len(fields) == 2 {
+	if len(fields) == two {
 		end = fields[1]
 	}
 
@@ -486,16 +551,16 @@ func expandColumnRuleInsetPair(value, startProp, endProp string) ([]logicalPropD
 // cap and junction longhands of that side.
 func expandColumnRuleInsetSide(value string, start bool) ([]logicalPropDecl, bool) {
 	trimmed := strings.TrimSpace(value)
-	if _, ok := parseColumnRuleInset(trimmed, 16); !ok {
+	if _, ok := parseColumnRuleInset(trimmed, columnRuleFontSize); !ok {
 		return nil, false
 	}
 
-	capProp := "column-rule-inset-cap-end"
-	junctionProp := "column-rule-inset-junction-end"
+	capProp := columnRuleInsetCapEndProp
+	junctionProp := columnRuleInsetJunctionEndProp
 
 	if start {
-		capProp = "column-rule-inset-cap-start"
-		junctionProp = "column-rule-inset-junction-start"
+		capProp = columnRuleInsetCapStartProp
+		junctionProp = columnRuleInsetJunctionStartProp
 	}
 
 	return []logicalPropDecl{
@@ -510,7 +575,7 @@ func expandColumnRuleInsetSide(value string, start bool) ([]logicalPropDecl, boo
 func expandColumnRuleInsetShorthand(value string) ([]logicalPropDecl, bool) {
 	capPart, junctionPart, hasJunction := strings.Cut(value, "/")
 
-	capDecls, ok := expandColumnRuleInsetPair(capPart, "column-rule-inset-cap-start", "column-rule-inset-cap-end")
+	capDecls, ok := expandColumnRuleInsetPair(capPart, columnRuleInsetCapStartProp, columnRuleInsetCapEndProp)
 	if !ok {
 		return nil, false
 	}
@@ -521,7 +586,7 @@ func expandColumnRuleInsetShorthand(value string) ([]logicalPropDecl, bool) {
 	}
 
 	junctionDecls, junctionOK := expandColumnRuleInsetPair(
-		junctionValue, "column-rule-inset-junction-start", "column-rule-inset-junction-end",
+		junctionValue, columnRuleInsetJunctionStartProp, columnRuleInsetJunctionEndProp,
 	)
 	if !junctionOK {
 		return nil, false

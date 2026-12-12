@@ -95,75 +95,8 @@ func TestPrintCornerShapeKeywords(t *testing.T) {
 	}
 }
 
-// All 34 names (102.3.1-102.3.34): one valid value and malformed values per
-// name. The validator is the cascade gate the integrator wires into
-// validCascadeValue; false means the declaration cannot win, so a malformed
-// later value preserves the earlier valid winner.
-func TestPrintCornerShapeValidatorsAll34(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		prop string
-		good string
-		bad  []string
-	}{
-		// Single-corner shape longhands (102.3.8, .10, .13, .15, .31, .33 and logical kin).
-		{"corner-bottom-left-shape", "bevel", []string{"bevel bogus", "12pt", "bogus", ""}},
-		{"corner-bottom-right-shape", "scoop", []string{"scoop notch", "-12pt"}},
-		{"corner-end-end-shape", "notch", []string{"notch square squircle"}},
-		{"corner-end-start-shape", "square", []string{"square bevel"}},
-		{"corner-start-end-shape", "squircle", []string{"squircle round"}},
-		{"corner-start-start-shape", "superellipse(2)", []string{"superellipse()", "superellipse(NaN)"}},
-		{"corner-top-left-shape", "superellipse(infinity)", []string{"superellipse(inf)"}},
-		{"corner-top-right-shape", "round", []string{"roundish"}},
-		// Pair shape longhands.
-		{"corner-block-end-shape", "bevel scoop", []string{"bevel scoop notch", "bogus", "bevel 12pt"}},
-		{"corner-block-start-shape", "scoop", []string{"scoop bevel notch squircle"}},
-		{"corner-bottom-shape", "notch bevel", []string{"notch bevel square"}},
-		{"corner-inline-end-shape", "square squircle", []string{"square squircle round"}},
-		{"corner-inline-start-shape", "round scoop", []string{"round scoop bevel"}},
-		{"corner-left-shape", "bevel", []string{"bevel scoop notch"}},
-		{"corner-right-shape", "scoop bevel", []string{"scoop bevel notch"}},
-		{"corner-top-shape", "bevel scoop", []string{"bevel scoop notch"}},
-		// corner-shape shorthand (102.3.24).
-		{"corner-shape", "bevel scoop notch squircle", []string{"bevel scoop notch squircle round", "bevel bogus", "12pt", ""}},
-		// Side shorthands: radius piece, shape piece, or both.
-		{"corner-block-end", "12pt bevel scoop", []string{"12pt bevel scoop notch", "-12pt bevel", "bogus"}},
-		{"corner-block-start", "bevel", []string{"bevel scoop notch"}},
-		{"corner-bottom", "10pt scoop bevel", []string{"10pt scoop bevel notch"}},
-		{"corner-inline-end", "scoop bevel", []string{"scoop bevel notch"}},
-		{"corner-inline-start", "8pt notch", []string{"8pt notch bevel square"}},
-		{"corner-left", "12pt bevel", []string{"12pt bevel scoop notch"}},
-		{"corner-right", "bevel scoop", []string{"bevel scoop notch"}},
-		{"corner-top", "16pt / 8pt scoop", []string{"16pt scoop bevel notch", "16pt / bogus"}},
-		// Single-corner shorthands.
-		{"corner-bottom-left", "12pt bevel", []string{"12pt bevel scoop", "-12pt bevel", "bogus"}},
-		{"corner-bottom-right", "scoop", []string{"scoop bevel", "12pt 14pt 16pt"}},
-		{"corner-end-end", "14pt notch", []string{"14pt notch square"}},
-		{"corner-end-start", "bevel", []string{"bevel scoop"}},
-		{"corner-start-end", "10pt squircle", []string{"10pt squircle bevel"}},
-		{"corner-start-start", "square", []string{"square scoop"}},
-		{"corner-top-left", "24pt bevel", []string{"24pt bevel scoop", "bogus junk"}},
-		{"corner-top-right", "20pt / 10pt scoop", []string{"20pt scoop bevel"}},
-		// Top-level shorthand (102.3.1).
-		{"corner", "24pt bevel scoop", []string{"bevel scoop notch squircle round", "-24pt bevel", "bogus", ""}},
-	}
-
-	if len(cases) != 34 {
-		t.Fatalf("validator table has %d rows, want 34", len(cases))
-	}
-
-	for _, tc := range cases {
-		if !layout.ValidCornerShapeCascadeValue(tc.prop, tc.good) {
-			t.Errorf("%s: valid value %q rejected", tc.prop, tc.good)
-		}
-
-		for _, bad := range tc.bad {
-			if layout.ValidCornerShapeCascadeValue(tc.prop, bad) {
-				t.Errorf("%s: malformed value %q accepted, want rejected so the earlier winner stands", tc.prop, bad)
-			}
-		}
-	}
+func cornerShapeCheckValidatorExtras(t *testing.T) {
+	t.Helper()
 
 	// var() and CSS-wide keywords pass the gate, matching the border gate.
 	for _, value := range []string{"var(--shape)", "initial", "inherit"} {
@@ -187,6 +120,88 @@ func TestPrintCornerShapeValidatorsAll34(t *testing.T) {
 			t.Errorf("%s: unspaced slash value %q rejected", tc.prop, tc.value)
 		}
 	}
+}
+
+func cornerShapeValidatorCases() []struct {
+	prop string
+	good string
+	bad  []string
+} {
+	return []struct {
+		prop string
+		good string
+		bad  []string
+	}{
+		// Single-corner shape longhands (102.3.8, .10, .13, .15, .31, .33 and logical kin).
+		{"corner-bottom-left-shape", "bevel", []string{"bevel bogus", "12pt", "bogus", ""}},
+		{"corner-bottom-right-shape", "scoop", []string{"scoop notch", "-12pt"}},
+		{"corner-end-end-shape", "notch", []string{"notch square squircle"}},
+		{"corner-end-start-shape", "square", []string{"square bevel"}},
+		{"corner-start-end-shape", "squircle", []string{"squircle round"}},
+		{"corner-start-start-shape", "superellipse(2)", []string{"superellipse()", "superellipse(NaN)"}},
+		{"corner-top-left-shape", "superellipse(infinity)", []string{"superellipse(inf)"}},
+		{"corner-top-right-shape", "round", []string{"roundish"}},
+		// Pair shape longhands.
+		{"corner-block-end-shape", "bevel scoop", []string{"bevel scoop notch", "bogus", "bevel 12pt"}},
+		{"corner-block-start-shape", "scoop", []string{"scoop bevel notch squircle"}},
+		{"corner-bottom-shape", "notch bevel", []string{"notch bevel square"}},
+		{"corner-inline-end-shape", "square squircle", []string{"square squircle round"}},
+		{"corner-inline-start-shape", "round scoop", []string{"round scoop bevel"}},
+		{"corner-left-shape", "bevel", []string{"bevel scoop notch"}},
+		{"corner-right-shape", "scoop bevel", []string{"scoop bevel notch"}},
+		{"corner-top-shape", "bevel scoop", []string{"bevel scoop notch"}},
+		// corner-shape shorthand (102.3.24).
+		{"corner-shape", "bevel scoop notch squircle",
+			[]string{"bevel scoop notch squircle round", "bevel bogus", "12pt", ""}},
+		// Side shorthands: radius piece, shape piece, or both.
+		{"corner-block-end", "12pt bevel scoop", []string{"12pt bevel scoop notch", "-12pt bevel", "bogus"}},
+		{"corner-block-start", "bevel", []string{"bevel scoop notch"}},
+		{"corner-bottom", "10pt scoop bevel", []string{"10pt scoop bevel notch"}},
+		{"corner-inline-end", "scoop bevel", []string{"scoop bevel notch"}},
+		{"corner-inline-start", "8pt notch", []string{"8pt notch bevel square"}},
+		{"corner-left", "12pt bevel", []string{"12pt bevel scoop notch"}},
+		{"corner-right", "bevel scoop", []string{"bevel scoop notch"}},
+		{"corner-top", "16pt / 8pt scoop", []string{"16pt scoop bevel notch", "16pt / bogus"}},
+		// Single-corner shorthands.
+		{"corner-bottom-left", "12pt bevel", []string{"12pt bevel scoop", "-12pt bevel", "bogus"}},
+		{"corner-bottom-right", "scoop", []string{"scoop bevel", "12pt 14pt 16pt"}},
+		{"corner-end-end", "14pt notch", []string{"14pt notch square"}},
+		{"corner-end-start", "bevel", []string{"bevel scoop"}},
+		{"corner-start-end", "10pt squircle", []string{"10pt squircle bevel"}},
+		{"corner-start-start", "square", []string{"square scoop"}},
+		{"corner-top-left", "24pt bevel", []string{"24pt bevel scoop", "bogus junk"}},
+		{"corner-top-right", "20pt / 10pt scoop", []string{"20pt scoop bevel"}},
+		// Top-level shorthand (102.3.1).
+		{"corner", "24pt bevel scoop", []string{"bevel scoop notch squircle round", "-24pt bevel", "bogus", ""}},
+	}
+}
+
+// All 34 names (102.3.1-102.3.34): one valid value and malformed values per
+// name. The validator is the cascade gate the integrator wires into
+// validCascadeValue; false means the declaration cannot win, so a malformed
+// later value preserves the earlier valid winner.
+func TestPrintCornerShapeValidatorsAll34(t *testing.T) {
+	t.Parallel()
+
+	cases := cornerShapeValidatorCases()
+
+	if len(cases) != 34 {
+		t.Fatalf("validator table has %d rows, want 34", len(cases))
+	}
+
+	for _, tc := range cases {
+		if !layout.ValidCornerShapeCascadeValue(tc.prop, tc.good) {
+			t.Errorf("%s: valid value %q rejected", tc.prop, tc.good)
+		}
+
+		for _, bad := range tc.bad {
+			if layout.ValidCornerShapeCascadeValue(tc.prop, bad) {
+				t.Errorf("%s: malformed value %q accepted, want rejected so the earlier winner stands", tc.prop, bad)
+			}
+		}
+	}
+
+	cornerShapeCheckValidatorExtras(t)
 }
 
 // corner-shape expansion (1-4 values, border-radius copy rules) and pair
@@ -221,11 +236,22 @@ func TestPrintCornerShapeExpansionAndPairs(t *testing.T) {
 		}
 	}
 
+	cornerShapeCheckExpansionRejects(t)
+	cornerShapeCheckExpansionPairs(t)
+}
+
+func cornerShapeCheckExpansionRejects(t *testing.T) {
+	t.Helper()
+
 	for _, value := range []string{"", "bevel scoop notch squircle round", "bevel bogus", "12pt"} {
 		if _, _, ok := layout.ExpandCornerShapeValue(value); ok {
 			t.Errorf("ExpandCornerShapeValue(%q) accepted, want rejected", value)
 		}
 	}
+}
+
+func cornerShapeCheckExpansionPairs(t *testing.T) {
+	t.Helper()
 
 	firstK, secondK, _, _, ok := layout.ParseCornerShapePair("scoop")
 	if !ok || !cornerShapeKEqual(firstK, -1) || !cornerShapeKEqual(secondK, -1) {
@@ -277,6 +303,12 @@ func TestPrintCornerShapeLogicalMapping(t *testing.T) {
 		}
 	}
 
+	cornerShapeCheckPropCorners(t)
+}
+
+func cornerShapeCheckPropCorners(t *testing.T) {
+	t.Helper()
+
 	// Pair and side order per property name.
 	pairs := []struct {
 		prop  string
@@ -312,71 +344,84 @@ func TestPrintCornerShapeLogicalMapping(t *testing.T) {
 // Apply dispatch with a recording setter: each property class stores the
 // right corners, radius pieces land on the existing BorderRadius fields,
 // and malformed values store nothing (earlier winner preserved).
-func TestPrintCornerShapeApplyAndMalformedPreserves(t *testing.T) {
-	t.Parallel()
+type cornerShapeApplyRecorder struct {
+	values   [4]float64
+	keywords [4]string
+	calls    [4]int
+}
 
-	var gotK [4]float64
+func (rec *cornerShapeApplyRecorder) record(_ *layout.ResolvedStyle, corner int, kValue float64, keyword string) {
+	rec.values[corner], rec.keywords[corner], rec.calls[corner] = kValue, keyword, rec.calls[corner]+1
+}
 
-	var gotKeyword [4]string
+func (rec *cornerShapeApplyRecorder) reset() {
+	rec.values = [4]float64{}
+	rec.keywords = [4]string{}
+	rec.calls = [4]int{}
+}
 
-	var calls [4]int
+func cornerShapeApplyBasic(t *testing.T, style *layout.ResolvedStyle, rec *cornerShapeApplyRecorder) {
+	t.Helper()
 
-	setter := func(_ *layout.ResolvedStyle, corner int, kValue float64, keyword string) {
-		gotK[corner], gotKeyword[corner], calls[corner] = kValue, keyword, calls[corner]+1
-	}
-
-	reset := func() {
-		gotK = [4]float64{}
-		gotKeyword = [4]string{}
-		calls = [4]int{}
-	}
-
-	style := layout.ResolvedStyle{WritingMode: "horizontal-tb", Direction: "ltr"}
-
-	if !layout.ApplyCornerShapeProps(&style, "corner-top-left-shape", "bevel", 16, setter) {
+	if !layout.ApplyCornerShapeProps(style, "corner-top-left-shape", "bevel", 16, rec.record) {
 		t.Fatal("corner-top-left-shape: apply reported not owned")
 	}
 
-	if calls[0] != 1 || !cornerShapeKEqual(gotK[0], 0) || gotKeyword[0] != "bevel" {
-		t.Errorf("corner-top-left-shape bevel: calls=%v k=%v kw=%v", calls, gotK, gotKeyword)
+	if rec.calls[0] != 1 || !cornerShapeKEqual(rec.values[0], 0) || rec.keywords[0] != "bevel" {
+		t.Errorf("corner-top-left-shape bevel: rec.calls=%v k=%v kw=%v", rec.calls, rec.values, rec.keywords)
 	}
 
-	reset()
+	rec.reset()
 
-	layout.ApplyCornerShapeProps(&style, "corner-shape", "scoop bevel notch squircle", 16, setter)
+	layout.ApplyCornerShapeProps(style, "corner-shape", "scoop bevel notch squircle", 16, rec.record)
+
 	want := [4]float64{-1, 0, math.Inf(-1), 2}
+
 	for idx := range want {
-		if calls[idx] != 1 || !cornerShapeKEqual(gotK[idx], want[idx]) {
-			t.Errorf("corner-shape four values: corner %d calls=%d k=%g, want k=%g", idx, calls[idx], gotK[idx], want[idx])
+		if rec.calls[idx] != 1 || !cornerShapeKEqual(rec.values[idx], want[idx]) {
+			t.Errorf("corner-shape four values: corner %d rec.calls=%d k=%g, want k=%g",
+				idx, rec.calls[idx], rec.values[idx], want[idx])
 		}
 	}
+}
+
+func cornerShapeApplyRadius(t *testing.T, style *layout.ResolvedStyle, rec *cornerShapeApplyRecorder) {
+	t.Helper()
 
 	// Shorthand radius piece applies through the existing radius setter.
-	reset()
+	rec.reset()
+
 	style.BorderRadiusTopLeft = 7
 
-	layout.ApplyCornerShapeProps(&style, "corner-top-left", "12pt bevel", 16, setter)
+	layout.ApplyCornerShapeProps(style, "corner-top-left", "12pt bevel", 16, rec.record)
+
 	if !cornerShapeClose(style.BorderRadiusTopLeft, 12) {
 		t.Errorf("corner-top-left radius piece: BorderRadiusTopLeft=%g, want 12", style.BorderRadiusTopLeft)
 	}
 
-	if calls[0] != 1 || !cornerShapeKEqual(gotK[0], 0) {
-		t.Errorf("corner-top-left shape piece: calls=%v k=%v, want bevel on corner 0", calls, gotK)
+	if rec.calls[0] != 1 || !cornerShapeKEqual(rec.values[0], 0) {
+		t.Errorf("corner-top-left shape piece: rec.calls=%v k=%v, want bevel on corner 0", rec.calls, rec.values)
 	}
 
 	// Malformed shorthand preserves the earlier radius and stores no shape.
-	reset()
-	style.BorderRadiusTopLeft = 7
-	layout.ApplyCornerShapeProps(&style, "corner-top-left", "bogus junk", 16, setter)
+	rec.reset()
 
-	if !cornerShapeClose(style.BorderRadiusTopLeft, 7) || calls != [4]int{} {
-		t.Errorf("malformed corner-top-left overwrote earlier value: radius=%g calls=%v, want 7 and none",
-			style.BorderRadiusTopLeft, calls)
+	style.BorderRadiusTopLeft = 7
+
+	layout.ApplyCornerShapeProps(style, "corner-top-left", "bogus junk", 16, rec.record)
+
+	if !cornerShapeClose(style.BorderRadiusTopLeft, 7) || rec.calls != [4]int{} {
+		t.Errorf("malformed corner-top-left overwrote earlier value: radius=%g rec.calls=%v, want 7 and none",
+			style.BorderRadiusTopLeft, rec.calls)
 	}
+}
+
+func cornerShapeApplyNilSetter(t *testing.T, style *layout.ResolvedStyle) {
+	t.Helper()
 
 	// Nil setter: radius pieces still apply, shape pieces validate and drop.
 	style.BorderRadiusBottomLeft, style.BorderRadiusBottomRight = 0, 0
-	layout.ApplyCornerShapeProps(&style, "corner-bottom", "10pt scoop bevel", 16, nil)
+	layout.ApplyCornerShapeProps(style, "corner-bottom", "10pt scoop bevel", 16, nil)
 
 	if !cornerShapeClose(style.BorderRadiusBottomLeft, 10) || !cornerShapeClose(style.BorderRadiusBottomRight, 10) {
 		t.Errorf("corner-bottom radius piece with nil setter: BL=%g BR=%g, want 10 and 10",
@@ -386,28 +431,49 @@ func TestPrintCornerShapeApplyAndMalformedPreserves(t *testing.T) {
 	// Top shorthand resets the radius piece when only a shape is given.
 	style2 := layout.ResolvedStyle{WritingMode: "horizontal-tb", Direction: "ltr"}
 	layout.ApplyCornerShapeProps(&style2, "corner", "24pt bevel", 16, nil)
+
 	if !cornerShapeClose(style2.BorderRadiusTopLeft, 24) || !cornerShapeClose(style2.BorderRadiusBottomRight, 24) {
-		t.Fatalf("corner radius piece: TL=%g BR=%g, want 24 and 24", style2.BorderRadiusTopLeft, style2.BorderRadiusBottomRight)
+		t.Fatalf("corner radius piece: TL=%g BR=%g, want 24 and 24",
+			style2.BorderRadiusTopLeft, style2.BorderRadiusBottomRight)
 	}
 
 	layout.ApplyCornerShapeProps(&style2, "corner", "scoop", 16, nil)
+
 	if !cornerShapeClose(style2.BorderRadiusTopLeft, 0) {
 		t.Errorf("corner shape-only reset: TL radius=%g, want 0", style2.BorderRadiusTopLeft)
 	}
+}
+
+func cornerShapeApplyLogical(t *testing.T, style *layout.ResolvedStyle, rec *cornerShapeApplyRecorder) {
+	t.Helper()
 
 	// Logical single shape in vertical writing: start-start is top-right.
-	reset()
-	vertical := layout.ResolvedStyle{WritingMode: "vertical-rl", Direction: "ltr"}
-	layout.ApplyCornerShapeProps(&vertical, "corner-start-start-shape", "notch", 16, setter)
+	rec.reset()
 
-	if calls[1] != 1 || !cornerShapeKEqual(gotK[1], math.Inf(-1)) {
-		t.Errorf("vertical corner-start-start-shape: calls=%v k=%v, want notch on corner 1 (top-right)", calls, gotK)
+	vertical := layout.ResolvedStyle{WritingMode: "vertical-rl", Direction: "ltr"}
+	layout.ApplyCornerShapeProps(&vertical, "corner-start-start-shape", "notch", 16, rec.record)
+
+	if rec.calls[1] != 1 || !cornerShapeKEqual(rec.values[1], math.Inf(-1)) {
+		t.Errorf("vertical corner-start-start-shape: rec.calls=%v k=%v, want notch on corner 1 (top-right)",
+			rec.calls, rec.values)
 	}
 
 	// Unknown property reports not owned.
-	if layout.ApplyCornerShapeProps(&style, "corner-nope", "bevel", 16, setter) {
+	if layout.ApplyCornerShapeProps(style, "corner-nope", "bevel", 16, rec.record) {
 		t.Error("unknown corner property reported owned")
 	}
+}
+
+func TestPrintCornerShapeApplyAndMalformedPreserves(t *testing.T) {
+	t.Parallel()
+
+	rec := &cornerShapeApplyRecorder{}
+	style := layout.ResolvedStyle{WritingMode: "horizontal-tb", Direction: "ltr"}
+
+	cornerShapeApplyBasic(t, &style, rec)
+	cornerShapeApplyRadius(t, &style, rec)
+	cornerShapeApplyNilSetter(t, &style)
+	cornerShapeApplyLogical(t, &style, rec)
 }
 
 // Geometry at unequal radii: bevel lies on the chamfer line, scoop bulges
@@ -427,6 +493,16 @@ func TestPrintCornerShapeGeometryUnequalRadii(t *testing.T) {
 		return x, y
 	}
 
+	cornerShapeCheckMidpoints(t, rx, ry, mid)
+	cornerShapeCheckSuperellipse(t, mid)
+	cornerShapeCheckEndpoints(t, rx, ry)
+	radii, radiiY, wantCount := cornerShapeCheckBevelOutline(t)
+	cornerShapeCheckOtherOutlines(t, radii, radiiY, wantCount)
+}
+
+func cornerShapeCheckMidpoints(t *testing.T, rx, ry float64, mid func(float64) (float64, float64)) {
+	t.Helper()
+
 	// Normalized midpoint sums u+v: bevel 1, scoop > 1, round and squircle < 1.
 	for _, tc := range []struct {
 		name string
@@ -440,10 +516,22 @@ func TestPrintCornerShapeGeometryUnequalRadii(t *testing.T) {
 	} {
 		x, y := mid(tc.k)
 		sum := x/rx + y/ry
+
 		if !tc.rel(sum) {
 			t.Errorf("%s: midpoint (%g, %g) normalized sum %g", tc.name, x, y, sum)
 		}
 	}
+
+	wx, wy := mid(0)
+	// Two radii: the bevel midpoint scales linearly with both axes.
+	hx, hy := layout.CornerShapeCurvePoint(0, 60, 24, 0.5)
+	if !cornerShapeClose(hx, 2*wx) || !cornerShapeClose(hy, 2*wy) {
+		t.Errorf("bevel midpoint at double radii (%g,%g), want (%g,%g)", hx, hy, 2*wx, 2*wy)
+	}
+}
+
+func cornerShapeCheckSuperellipse(t *testing.T, mid func(float64) (float64, float64)) {
+	t.Helper()
 
 	// superellipse(0) == bevel and superellipse(-1) == scoop, by construction.
 	bevelK, _, _ := layout.ParseCornerShapeValue("superellipse(0)")
@@ -460,21 +548,24 @@ func TestPrintCornerShapeGeometryUnequalRadii(t *testing.T) {
 	if !cornerShapeClose(sx, vx) || !cornerShapeClose(sy, vy) {
 		t.Errorf("superellipse(-1) midpoint (%g,%g), want scoop (%g,%g)", sx, sy, vx, vy)
 	}
+}
 
-	// Two radii: the bevel midpoint scales linearly with both axes.
-	hx, hy := layout.CornerShapeCurvePoint(0, 60, 24, 0.5)
-	if !cornerShapeClose(hx, 2*wx) || !cornerShapeClose(hy, 2*wy) {
-		t.Errorf("bevel midpoint at double radii (%g,%g), want (%g,%g)", hx, hy, 2*wx, 2*wy)
-	}
+func cornerShapeCheckEndpoints(t *testing.T, rx, ry float64) {
+	t.Helper()
 
 	// Endpoints are exact for every K.
 	for _, kValue := range []float64{-1, 0, 1, 2, math.Inf(1), math.Inf(-1)} {
 		x0, y0 := layout.CornerShapeCurvePoint(kValue, rx, ry, 0)
 		x1, y1 := layout.CornerShapeCurvePoint(kValue, rx, ry, 1)
+
 		if !cornerShapeClose(x0, rx) || !cornerShapeClose(y0, 0) || !cornerShapeClose(x1, 0) || !cornerShapeClose(y1, ry) {
 			t.Errorf("K=%g endpoints (%g,%g)-(%g,%g), want (%g,0)-(0,%g)", kValue, x0, y0, x1, y1, rx, ry)
 		}
 	}
+}
+
+func cornerShapeCheckBevelOutline(t *testing.T) ([4]float64, [4]float64, int) {
+	t.Helper()
 
 	// Full outline tracing at unequal per-corner radii.
 	radii := [4]float64{40, 10, 20, 30}
@@ -483,10 +574,10 @@ func TestPrintCornerShapeGeometryUnequalRadii(t *testing.T) {
 
 	points := layout.AppendCornerShapeOutline(nil, 0, 0, 120, 60, radii, radiiY, bevels)
 	wantBevel := []layout.CornerShapePoint{
-		{110, 0}, {120, 5}, // top-right: horizontal edge, vertical edge
-		{120, 50}, {100, 60}, // bottom-right
-		{30, 60}, {0, 45}, // bottom-left
-		{0, 20}, {40, 0}, // top-left
+		{X: 110, Y: 0}, {X: 120, Y: 5}, // top-right: horizontal edge, vertical edge
+		{X: 120, Y: 50}, {X: 100, Y: 60}, // bottom-right
+		{X: 30, Y: 60}, {X: 0, Y: 45}, // bottom-left
+		{X: 0, Y: 20}, {X: 40, Y: 0}, // top-left
 	}
 
 	if len(points) != len(wantBevel) {
@@ -495,36 +586,43 @@ func TestPrintCornerShapeGeometryUnequalRadii(t *testing.T) {
 
 	for idx, wantPoint := range wantBevel {
 		if !cornerShapeClose(points[idx].X, wantPoint.X) || !cornerShapeClose(points[idx].Y, wantPoint.Y) {
-			t.Errorf("bevel outline point %d = (%g,%g), want (%g,%g)", idx, points[idx].X, points[idx].Y, wantPoint.X, wantPoint.Y)
+			t.Errorf("bevel outline point %d = (%g,%g), want (%g,%g)",
+				idx, points[idx].X, points[idx].Y, wantPoint.X, wantPoint.Y)
 		}
 	}
 
-	contains := func(list []layout.CornerShapePoint, x, y float64) bool {
-		for _, point := range list {
-			if cornerShapeClose(point.X, x) && cornerShapeClose(point.Y, y) {
-				return true
-			}
-		}
+	return radii, radiiY, len(wantBevel)
+}
 
-		return false
+func cornerShapeOutlineContains(list []layout.CornerShapePoint, x, y float64) bool {
+	for _, point := range list {
+		if cornerShapeClose(point.X, x) && cornerShapeClose(point.Y, y) {
+			return true
+		}
 	}
+
+	return false
+}
+
+func cornerShapeCheckOtherOutlines(t *testing.T, radii, radiiY [4]float64, wantCount int) {
+	t.Helper()
 
 	scoops := layout.AppendCornerShapeOutline(nil, 0, 0, 120, 60, radii, radiiY, [4]float64{-1, -1, -1, -1})
-	if len(scoops) <= len(wantBevel) {
-		t.Errorf("scoop outline has %d points, want sampled points beyond bevel %d", len(scoops), len(wantBevel))
+	if len(scoops) <= wantCount {
+		t.Errorf("scoop outline has %d points, want sampled points beyond bevel %d", len(scoops), wantCount)
 	}
 
 	squares := layout.AppendCornerShapeOutline(nil, 0, 0, 120, 60, radii, radiiY, [4]float64{
 		math.Inf(1), math.Inf(1), math.Inf(1), math.Inf(1),
 	})
-	if !contains(squares, 120, 0) || !contains(squares, 0, 60) {
+	if !cornerShapeOutlineContains(squares, 120, 0) || !cornerShapeOutlineContains(squares, 0, 60) {
 		t.Errorf("square outline %v should pass through the outer corners", squares)
 	}
 
 	notches := layout.AppendCornerShapeOutline(nil, 0, 0, 120, 60, radii, radiiY, [4]float64{
 		math.Inf(-1), math.Inf(-1), math.Inf(-1), math.Inf(-1),
 	})
-	if !contains(notches, 40, 20) || !contains(notches, 110, 5) {
+	if !cornerShapeOutlineContains(notches, 40, 20) || !cornerShapeOutlineContains(notches, 110, 5) {
 		t.Errorf("notch outline %v should pass through the inner corners", notches)
 	}
 
@@ -556,6 +654,7 @@ func cornerShapeRawPaths(t *testing.T, rules string) (cornerRawPath, cornerRawPa
 
 	raw := string(runPDF(t, req))
 	ops, err := pdf.ParsePageOps([]byte(raw))
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -612,83 +711,142 @@ func cornerShapeStreams(raw string) []string {
 	}
 }
 
+func cornerShapeLastPoint(nums []float64) pdf.Point {
+	return pdf.Point{X: nums[len(nums)-2], Y: nums[len(nums)-1]}
+}
+
+func cornerShapeLastColor(nums []float64) [3]float64 {
+	return [3]float64{nums[len(nums)-3], nums[len(nums)-2], nums[len(nums)-1]}
+}
+
+func cornerShapeAppendSegment(cur *cornerRawPath, nums []float64, isCurve bool) {
+	if len(nums) < 2 {
+		return
+	}
+
+	cur.points = append(cur.points, cornerShapeLastPoint(nums))
+	cur.curve = append(cur.curve, isCurve)
+}
+
+func cornerShapeRectPath(nums []float64) (cornerRawPath, bool) {
+	if len(nums) < 4 {
+		return cornerRawPath{}, false
+	}
+
+	xPos, yPos, wPos, hPos := nums[len(nums)-4], nums[len(nums)-3], nums[len(nums)-2], nums[len(nums)-1]
+
+	path := cornerRawPath{points: []pdf.Point{
+		{X: xPos, Y: yPos}, {X: xPos + wPos, Y: yPos},
+		{X: xPos + wPos, Y: yPos + hPos}, {X: xPos, Y: yPos + hPos}, {X: xPos, Y: yPos},
+	}, curve: []bool{false, false, false, false}}
+
+	return path, true
+}
+
+func cornerShapeLastColorFrom(nums []float64, cur [3]float64) [3]float64 {
+	if len(nums) < 3 {
+		return cur
+	}
+
+	return cornerShapeLastColor(nums)
+}
+
+// cornerShapeParseStream walks one content stream and returns the last
+// path filled with fillColor and the last path stroked with strokeColor.
+// cornerShapeStreamState carries the path-building state while
+// cornerShapeParseStream walks one content stream token by token.
+type cornerShapeStreamState struct {
+	fillPath, strokePath cornerRawPath
+	nums                 []float64
+	fillCur, strokeCur   [3]float64
+	cur                  cornerRawPath
+	active               bool
+	fillColor            [3]float64
+	strokeColor          [3]float64
+}
+
+func (state *cornerShapeStreamState) step(token string) {
+	if value, err := strconv.ParseFloat(token, 64); err == nil {
+		state.nums = append(state.nums, value)
+
+		return
+	}
+
+	if !state.dispatchColor(token) {
+		state.dispatchPath(token)
+		state.dispatchPaint(token)
+	}
+
+	state.nums = state.nums[:0]
+}
+
+func (state *cornerShapeStreamState) dispatchColor(token string) bool {
+	switch token {
+	case "rg":
+		state.fillCur = cornerShapeLastColorFrom(state.nums, state.fillCur)
+
+		return true
+	case "RG":
+		state.strokeCur = cornerShapeLastColorFrom(state.nums, state.strokeCur)
+
+		return true
+	default:
+		return false
+	}
+}
+
+func (state *cornerShapeStreamState) dispatchPath(token string) {
+	switch token {
+	case "m":
+		if len(state.nums) >= 2 {
+			state.cur = cornerRawPath{points: []pdf.Point{cornerShapeLastPoint(state.nums)}}
+			state.active = true
+		}
+	case "l":
+		if state.active {
+			cornerShapeAppendSegment(&state.cur, state.nums, false)
+		}
+	case "c":
+		if state.active {
+			cornerShapeAppendSegment(&state.cur, state.nums, true)
+		}
+	case "re":
+		if path, ok := cornerShapeRectPath(state.nums); ok {
+			state.cur = path
+			state.active = true
+		}
+	}
+}
+
+func (state *cornerShapeStreamState) dispatchPaint(token string) {
+	switch token {
+	case "f", "F", "f*":
+		if state.active && state.fillCur == state.fillColor {
+			state.fillPath = state.cur
+		}
+
+		state.active = false
+		state.cur = cornerRawPath{}
+	case "S", "s":
+		if state.active && state.strokeCur == state.strokeColor {
+			state.strokePath = state.cur
+		}
+
+		state.active = false
+		state.cur = cornerRawPath{}
+	}
+}
+
 // cornerShapeParseStream walks one content stream and returns the last
 // path filled with fillColor and the last path stroked with strokeColor.
 func cornerShapeParseStream(stream string, fillColor, strokeColor [3]float64) (cornerRawPath, cornerRawPath) {
-	var fillPath, strokePath cornerRawPath
-
-	var nums []float64
-
-	var fillCur, strokeCur [3]float64
-
-	var cur cornerRawPath
-
-	active := false
-
-	lastPair := func() pdf.Point {
-		return pdf.Point{X: nums[len(nums)-2], Y: nums[len(nums)-1]}
-	}
+	state := cornerShapeStreamState{fillColor: fillColor, strokeColor: strokeColor}
 
 	for _, token := range strings.Fields(stream) {
-		if value, err := strconv.ParseFloat(token, 64); err == nil {
-			nums = append(nums, value)
-
-			continue
-		}
-
-		switch token {
-		case "rg":
-			if len(nums) >= 3 {
-				fillCur = [3]float64{nums[len(nums)-3], nums[len(nums)-2], nums[len(nums)-1]}
-			}
-		case "RG":
-			if len(nums) >= 3 {
-				strokeCur = [3]float64{nums[len(nums)-3], nums[len(nums)-2], nums[len(nums)-1]}
-			}
-		case "m":
-			if len(nums) >= 2 {
-				cur = cornerRawPath{points: []pdf.Point{lastPair()}}
-				active = true
-			}
-		case "l":
-			if active && len(nums) >= 2 {
-				cur.points = append(cur.points, lastPair())
-				cur.curve = append(cur.curve, false)
-			}
-		case "c":
-			if active && len(nums) >= 2 {
-				cur.points = append(cur.points, lastPair())
-				cur.curve = append(cur.curve, true)
-			}
-		case "re":
-			if len(nums) >= 4 {
-				xPos, yPos, wPos, hPos := nums[len(nums)-4], nums[len(nums)-3], nums[len(nums)-2], nums[len(nums)-1]
-				cur = cornerRawPath{points: []pdf.Point{
-					{X: xPos, Y: yPos}, {X: xPos + wPos, Y: yPos},
-					{X: xPos + wPos, Y: yPos + hPos}, {X: xPos, Y: yPos + hPos}, {X: xPos, Y: yPos},
-				}, curve: []bool{false, false, false, false}}
-				active = true
-			}
-		case "f", "F", "f*":
-			if active && fillCur == fillColor {
-				fillPath = cur
-			}
-
-			active = false
-			cur = cornerRawPath{}
-		case "S", "s":
-			if active && strokeCur == strokeColor {
-				strokePath = cur
-			}
-
-			active = false
-			cur = cornerRawPath{}
-		}
-
-		nums = nums[:0]
+		state.step(token)
 	}
 
-	return fillPath, strokePath
+	return state.fillPath, state.strokePath
 }
 
 func cornerRedFill(t *testing.T, ops *pdf.PageOps) pdf.FillRect {
@@ -723,10 +881,13 @@ func cornerRelPoints(path cornerRawPath, fill pdf.FillRect) []layout.CornerShape
 
 // cornerRequireOutline asserts the raw path is the expected outline
 // plus its closing point, with every segment straight (no curves).
-func cornerRequireOutline(t *testing.T, label string, path cornerRawPath, fill pdf.FillRect, want []layout.CornerShapePoint) {
+func cornerRequireOutline(
+	t *testing.T, label string, path cornerRawPath, fill pdf.FillRect, want []layout.CornerShapePoint,
+) {
 	t.Helper()
 
 	got := cornerRelPoints(path, fill)
+
 	wantClosed := append(append([]layout.CornerShapePoint(nil), want...), want[0])
 
 	if len(got) != len(wantClosed) {
@@ -741,7 +902,8 @@ func cornerRequireOutline(t *testing.T, label string, path cornerRawPath, fill p
 
 	for idx, wantPoint := range wantClosed {
 		if !cornerShapeClose(got[idx].X, wantPoint.X) || !cornerShapeClose(got[idx].Y, wantPoint.Y) {
-			t.Errorf("%s: point %d = (%g,%g), want (%g,%g)", label, idx, got[idx].X, got[idx].Y, wantPoint.X, wantPoint.Y)
+			t.Errorf("%s: point %d = (%g,%g), want (%g,%g)",
+				label, idx, got[idx].X, got[idx].Y, wantPoint.X, wantPoint.Y)
 		}
 	}
 }
@@ -758,31 +920,23 @@ func cornerInteriorCount(points []layout.CornerShapePoint, inX, inY func(float64
 	return count
 }
 
-// PDF controls with the paint hook landed: a rounded red box with a
-// blue border paints bevel as straight chamfer segments and scoop as
-// sampled concave points inside each corner box, on both the fill
-// path and the border stroke, at two radii. The round control keeps
-// curve segments; a malformed shape preserves the round geometry
-// exactly. Canvas box is 124x64 (120x60 content plus 2pt borders).
-func TestPrintCornerShapePDFControls(t *testing.T) {
-	t.Parallel()
+const (
+	cornerShapePDFBoxW = 124.0
+	cornerShapePDFBoxH = 64.0
+)
 
-	const (
-		boxW = 124.0
-		boxH = 64.0
-	)
-
-	rulesFor := func(radius float64, decl string) string {
-		return "div{width:120pt;height:60pt;background:red;border:2pt solid blue;border-radius:" +
-			strconv.FormatFloat(radius, 'f', -1, 64) + "pt;" + decl + "}"
-	}
+func cornerShapeCheckRoundControl(
+	t *testing.T, rulesFor func(float64, string) string,
+) (cornerRawPath, cornerRawPath, pdf.FillRect) {
+	t.Helper()
 
 	// Round control at 20pt: curve segments on fill and stroke.
 	controlFillPath, controlStrokePath, controlOps := cornerShapeRawPaths(t, rulesFor(20, ""))
 	control := cornerRedFill(t, controlOps)
 
-	if !cornerShapeClose(control.W, boxW) || !cornerShapeClose(control.H, boxH) {
-		t.Fatalf("control fill box %gx%g, want %gx%g", control.W, control.H, boxW, boxH)
+	if !cornerShapeClose(control.W, cornerShapePDFBoxW) || !cornerShapeClose(control.H, cornerShapePDFBoxH) {
+		t.Fatalf("control fill box %gx%g, want %gx%g",
+			control.W, control.H, cornerShapePDFBoxW, cornerShapePDFBoxH)
 	}
 
 	for label, path := range map[string]cornerRawPath{"fill": controlFillPath, "stroke": controlStrokePath} {
@@ -799,63 +953,76 @@ func TestPrintCornerShapePDFControls(t *testing.T) {
 		}
 	}
 
-	for _, radius := range []float64{20, 10} {
-		radii := [4]float64{radius, radius, radius, radius}
+	return controlFillPath, controlStrokePath, control
+}
 
-		bevelWant := []layout.CornerShapePoint{
-			{boxW - radius, 0}, {boxW, radius},
-			{boxW, boxH - radius}, {boxW - radius, boxH},
-			{radius, boxH}, {0, boxH - radius},
-			{0, radius}, {radius, 0},
+func cornerShapeCheckPDFRadius(t *testing.T, radius float64, rulesFor func(float64, string) string) {
+	t.Helper()
+
+	radii := [4]float64{radius, radius, radius, radius}
+
+	bevelWant := []layout.CornerShapePoint{
+		{X: cornerShapePDFBoxW - radius, Y: 0}, {X: cornerShapePDFBoxW, Y: radius},
+		{X: cornerShapePDFBoxW, Y: cornerShapePDFBoxH - radius}, {X: cornerShapePDFBoxW - radius, Y: cornerShapePDFBoxH},
+		{X: radius, Y: cornerShapePDFBoxH}, {X: 0, Y: cornerShapePDFBoxH - radius},
+		{X: 0, Y: radius}, {X: radius, Y: 0},
+	}
+
+	fillPath, strokePath, ops := cornerShapeRawPaths(t, rulesFor(radius, "corner-shape:bevel;"))
+	fill := cornerRedFill(t, ops)
+
+	if !cornerShapeClose(fill.W, cornerShapePDFBoxW) || !cornerShapeClose(fill.H, cornerShapePDFBoxH) {
+		t.Errorf("bevel r=%g: fill box %gx%g, want %gx%g",
+			radius, fill.W, fill.H, cornerShapePDFBoxW, cornerShapePDFBoxH)
+	}
+
+	cornerRequireOutline(t, "bevel fill", fillPath, fill, bevelWant)
+	cornerRequireOutline(t, "bevel stroke", strokePath, fill, bevelWant)
+
+	scoopWant := layout.AppendCornerShapeOutline(
+		nil, 0, 0, cornerShapePDFBoxW, cornerShapePDFBoxH, radii, radii, [4]float64{-1, -1, -1, -1})
+
+	fillPath, strokePath, ops = cornerShapeRawPaths(t, rulesFor(radius, "corner-shape:scoop;"))
+	fill = cornerRedFill(t, ops)
+
+	cornerRequireOutline(t, "scoop fill", fillPath, fill, scoopWant)
+	cornerRequireOutline(t, "scoop stroke", strokePath, fill, scoopWant)
+
+	mid := radius * math.Sqrt2 / 2
+
+	cornerShapeCheckScoopMidpoint(t, radius, mid, fillPath, strokePath, fill)
+}
+
+func cornerShapeCheckScoopMidpoint(
+	t *testing.T, radius, mid float64, fillPath, strokePath cornerRawPath, fill pdf.FillRect,
+) {
+	t.Helper()
+
+	for label, path := range map[string]cornerRawPath{"fill": fillPath, "stroke": strokePath} {
+		points := cornerRelPoints(path, fill)
+		found := false
+
+		for _, point := range points {
+			if cornerShapeClose(point.X, mid) && cornerShapeClose(point.Y, mid) {
+				found = true
+			}
 		}
 
-		fillPath, strokePath, ops := cornerShapeRawPaths(t, rulesFor(radius, "corner-shape:bevel;"))
-		fill := cornerRedFill(t, ops)
-
-		if !cornerShapeClose(fill.W, boxW) || !cornerShapeClose(fill.H, boxH) {
-			t.Errorf("bevel r=%g: fill box %gx%g, want %gx%g", radius, fill.W, fill.H, boxW, boxH)
+		if !found {
+			t.Errorf("scoop %s r=%g: no sampled point at concave midpoint (%g,%g) in %v", label, radius, mid, mid, points)
 		}
 
-		cornerRequireOutline(t, "bevel fill", fillPath, fill, bevelWant)
-		cornerRequireOutline(t, "bevel stroke", strokePath, fill, bevelWant)
-
-		scoopWant := layout.AppendCornerShapeOutline(nil, 0, 0, boxW, boxH, radii, radii, [4]float64{-1, -1, -1, -1})
-
-		fillPath, strokePath, ops = cornerShapeRawPaths(t, rulesFor(radius, "corner-shape:scoop;"))
-		fill = cornerRedFill(t, ops)
-
-		cornerRequireOutline(t, "scoop fill", fillPath, fill, scoopWant)
-		cornerRequireOutline(t, "scoop stroke", strokePath, fill, scoopWant)
-
-		// Concave midpoint of the top-left corner: the sample at
-		// t=0.5 sits at (r/sqrt2, r/sqrt2), past the bevel line
-		// (normalized sum sqrt2 > 1), with seven interior samples
-		// inside the corner box. Round would sit near (0.29r, 0.29r)
-		// and bevel would put no point strictly inside the box.
-		mid := radius * math.Sqrt2 / 2
-
-		for label, path := range map[string]cornerRawPath{"fill": fillPath, "stroke": strokePath} {
-			points := cornerRelPoints(path, fill)
-			found := false
-
-			for _, point := range points {
-				if cornerShapeClose(point.X, mid) && cornerShapeClose(point.Y, mid) {
-					found = true
-				}
-			}
-
-			if !found {
-				t.Errorf("scoop %s r=%g: no sampled point at concave midpoint (%g,%g) in %v", label, radius, mid, mid, points)
-			}
-
-			inside := cornerInteriorCount(points,
-				func(xVal float64) bool { return xVal > 0 && xVal < radius },
-				func(yVal float64) bool { return yVal > 0 && yVal < radius })
-			if inside != 7 {
-				t.Errorf("scoop %s r=%g: %d interior top-left samples, want 7", label, radius, inside)
-			}
+		inside := cornerInteriorCount(points,
+			func(xVal float64) bool { return xVal > 0 && xVal < radius },
+			func(yVal float64) bool { return yVal > 0 && yVal < radius })
+		if inside != 7 {
+			t.Errorf("scoop %s r=%g: %d interior top-left samples, want 7", label, radius, inside)
 		}
 	}
+}
+
+func cornerShapeCheckMixedCorners(t *testing.T, rulesFor func(float64, string) string) {
+	t.Helper()
 
 	// Mixed corners: scoop top-left and bottom-right, bevel top-right
 	// and bottom-left (border-radius copy rules for two values).
@@ -870,10 +1037,17 @@ func TestPrintCornerShapePDFControls(t *testing.T) {
 	}
 
 	if inside := cornerInteriorCount(mixedPoints,
-		func(xVal float64) bool { return xVal > boxW-20 && xVal < boxW },
+		func(xVal float64) bool { return xVal > cornerShapePDFBoxW-20 && xVal < cornerShapePDFBoxW },
 		func(yVal float64) bool { return yVal > 0 && yVal < 20 }); inside != 0 {
 		t.Errorf("mixed bevel top-right: %d interior samples, want 0 (stroke %v)", inside, mixedPoints)
 	}
+}
+
+func cornerShapeCheckMalformedPreserves(
+	t *testing.T, rulesFor func(float64, string) string,
+	controlFillPath, controlStrokePath cornerRawPath, control pdf.FillRect,
+) {
+	t.Helper()
 
 	// Malformed shape preserves the round geometry point for point.
 	badFillPath, badStrokePath, _ := cornerShapeRawPaths(t, rulesFor(20, "corner-shape:bogus;"))
@@ -885,12 +1059,27 @@ func TestPrintCornerShapePDFControls(t *testing.T) {
 			len(badFill), len(controlFillPath.points), len(badStroke), len(controlStrokePath.points))
 	}
 
-	for idx := range badFillPath.curve {
-		if badFillPath.curve[idx] != controlFillPath.curve[idx] {
-			t.Errorf("malformed fill segment %d curve=%v, want round control %v",
-				idx, badFillPath.curve[idx], controlFillPath.curve[idx])
+	cornerShapeCheckMalformedCurves(t, "fill", badFillPath, controlFillPath)
+	cornerShapeCheckMalformedPoints(t, badFill, badFillPath, controlFillPath, control)
+	cornerShapeCheckMalformedCurves(t, "stroke", badStrokePath, controlStrokePath)
+}
+
+func cornerShapeCheckMalformedCurves(t *testing.T, label string, bad, control cornerRawPath) {
+	t.Helper()
+
+	for idx := range bad.curve {
+		if bad.curve[idx] != control.curve[idx] {
+			t.Errorf("malformed %s segment %d curve=%v, want round control %v",
+				label, idx, bad.curve[idx], control.curve[idx])
 		}
 	}
+}
+
+func cornerShapeCheckMalformedPoints(
+	t *testing.T, badFill []layout.CornerShapePoint,
+	badFillPath, controlFillPath cornerRawPath, control pdf.FillRect,
+) {
+	t.Helper()
 
 	for idx := range badFill {
 		wantPoint := controlFillPath.points[idx]
@@ -899,14 +1088,10 @@ func TestPrintCornerShapePDFControls(t *testing.T) {
 			t.Errorf("malformed fill point %d diverges from round control", idx)
 		}
 	}
+}
 
-	for idx := range badStrokePath.curve {
-		if badStrokePath.curve[idx] != controlStrokePath.curve[idx] {
-			t.Errorf("malformed stroke segment %d curve=%v, want round control %v",
-				idx, badStrokePath.curve[idx], controlStrokePath.curve[idx])
-		}
-	}
-
+func cornerShapeCheckVerticalBevel(t *testing.T) {
+	t.Helper()
 
 	// Vertical writing gets its own round control, since physical
 	// width and height may swap roles there. The bevel stroke keeps
@@ -927,6 +1112,7 @@ func TestPrintCornerShapePDFControls(t *testing.T) {
 
 		dx := math.Abs(vPoints[idx+1].X - vPoints[idx].X)
 		dy := math.Abs(vPoints[idx+1].Y - vPoints[idx].Y)
+
 		if cornerShapeClose(dx, 20) && cornerShapeClose(dy, 20) {
 			chamfer = true
 		}
@@ -935,4 +1121,31 @@ func TestPrintCornerShapePDFControls(t *testing.T) {
 	if !chamfer {
 		t.Errorf("vertical bevel stroke has no straight 20pt chamfer segment in %v", vPoints)
 	}
+}
+
+// PDF controls with the paint hook landed: a rounded red box with a
+// blue border paints bevel as straight chamfer segments and scoop as
+// sampled concave points inside each corner box, on both the fill
+// path and the border stroke, at two radii. The round control keeps
+// curve segments; a malformed shape preserves the round geometry
+// exactly. Canvas box is 124x64 (120x60 content plus 2pt borders).
+func TestPrintCornerShapePDFControls(t *testing.T) {
+	t.Parallel()
+
+	rulesFor := func(radius float64, decl string) string {
+		return "div{width:120pt;height:60pt;background:red;border:2pt solid blue;border-radius:" +
+			strconv.FormatFloat(radius, 'f', -1, 64) + "pt;" + decl + "}"
+	}
+
+	controlFillPath, controlStrokePath, control := cornerShapeCheckRoundControl(t, rulesFor)
+
+	for _, radius := range []float64{20, 10} {
+		cornerShapeCheckPDFRadius(t, radius, rulesFor)
+	}
+
+	cornerShapeCheckMixedCorners(t, rulesFor)
+
+	cornerShapeCheckMalformedPreserves(t, rulesFor, controlFillPath, controlStrokePath, control)
+
+	cornerShapeCheckVerticalBevel(t)
 }

@@ -3,6 +3,7 @@ package svg_test
 import (
 	"bytes"
 	gdbimage "image"
+	"image/color"
 	"image/png"
 	"strings"
 	"testing"
@@ -53,9 +54,12 @@ func sdjPaintedAt(img gdbimage.Image, viewW, viewH, x, y float64) bool {
 		return false
 	}
 
-	_, _, _, alpha := img.At(px, py).RGBA()
+	pixel, okPixel := color.NRGBAModel.Convert(img.At(px, py)).(color.NRGBA)
+	if !okPixel {
+		return false
+	}
 
-	return alpha>>8 > 128
+	return pixel.A > 128
 }
 
 func sdjOpenSVG(extra string) string {
@@ -172,7 +176,8 @@ func TestStrokeDashJustifyClosedSeam(t *testing.T) {
 
 	bodyFor := func(extra string) string {
 		return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">` +
-			`<polygon points="8,8 48,8 48,23 8,23" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="10 10"` + extra + `/></svg>`
+			`<polygon points="8,8 48,8 48,23 8,23" fill="none" stroke="#000" ` +
+			`stroke-width="1" stroke-dasharray="10 10"` + extra + `/></svg>`
 	}
 
 	control := sdjRaster(t, bodyFor(""))
@@ -211,7 +216,8 @@ func TestStrokeDashJustifyScaledOpen(t *testing.T) {
 
 	bodyFor := func(extra string) string {
 		return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80" viewBox="0 0 240 80">` +
-			`<polyline points="16,40 128,40" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="12 6"` + extra + `/></svg>`
+			`<polyline points="16,40 128,40" fill="none" stroke="#000" ` +
+			`stroke-width="1" stroke-dasharray="12 6"` + extra + `/></svg>`
 	}
 
 	control := sdjRaster(t, bodyFor(""))

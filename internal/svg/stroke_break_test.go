@@ -3,6 +3,7 @@ package svg_test
 import (
 	"bytes"
 	gdbimage "image"
+	"image/color"
 	"image/png"
 	"strings"
 	"testing"
@@ -18,8 +19,10 @@ import (
 func sbRaster(t *testing.T, body string) gdbimage.Image {
 	t.Helper()
 
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">` + body + `</svg>`)
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">` +
+		body + `</svg>`)
 	pngBytes, _, _, err := svg.Rasterize(src, 480)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,8 +38,10 @@ func sbRaster(t *testing.T, body string) gdbimage.Image {
 func sbBytes(t *testing.T, body string) []byte {
 	t.Helper()
 
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">` + body + `</svg>`)
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">` +
+		body + `</svg>`)
 	pngBytes, _, _, err := svg.Rasterize(src, 480)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,12 +59,24 @@ func sbPaintedAt(img gdbimage.Image, x, y float64) bool {
 		return false
 	}
 
-	_, _, _, alpha := img.At(px, py).RGBA()
+	pixel, okPixel := color.NRGBAModel.Convert(img.At(px, py)).(color.NRGBA)
+	if !okPixel {
+		return false
+	}
 
-	return alpha>>8 > 128
+	return pixel.A > 128
 }
 
-const sbOpenPolyline = `<polyline points="8,8 48,8 48,28" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="2 10" %s/>`
+func sbWantPainted(t *testing.T, img gdbimage.Image, x float64, want bool, msg string) {
+	t.Helper()
+
+	if sbPaintedAt(img, x, 8) != want {
+		t.Error(msg)
+	}
+}
+
+const sbOpenPolyline = `<polyline points="8,8 48,8 48,28" fill="none" stroke="#000" ` +
+	`stroke-width="1" stroke-dasharray="2 10" %s/>`
 
 // TestStrokeBreakDashCornerOpenPolyline: the top edge is 40 long, so
 // with dashes 2 on and 10 off the dash [36,38] ends 2 before the corner
@@ -91,25 +108,18 @@ func TestStrokeBreakDashCornerOpenPolyline(t *testing.T) {
 		t.Fatal("control: arc 39 should be in a dash gap, check the test geometry")
 	}
 
-	if !sbPaintedAt(covered, 47, 8) || !sbPaintedAt(covered, 48.2, 8) {
-		t.Error("stroke-dash-corner 3: the dash should reach over the corner (48,8)")
-	}
-
-	if !sbPaintedAt(coveredPx, 47, 8) {
-		t.Error("stroke-dash-corner 3px: the dash should reach over the corner")
-	}
-
-	if sbPaintedAt(short, 47, 8) || sbPaintedAt(short, 48.2, 8) {
-		t.Error("stroke-dash-corner 1: the dash end is 2 away, out of reach, the corner must stay bare")
-	}
-
-	if sbPaintedAt(none, 47, 8) {
-		t.Error("stroke-dash-corner none: must paint like the control")
-	}
-
-	if sbPaintedAt(zero, 47, 8) {
-		t.Error("stroke-dash-corner 0: must paint like the control")
-	}
+	sbWantPainted(t, covered, 47, true,
+		"stroke-dash-corner 3: the dash should reach over the corner (48,8)")
+	sbWantPainted(t, covered, 48.2, true,
+		"stroke-dash-corner 3: the dash should reach over the corner (48,8)")
+	sbWantPainted(t, coveredPx, 47, true,
+		"stroke-dash-corner 3px: the dash should reach over the corner")
+	sbWantPainted(t, short, 47, false,
+		"stroke-dash-corner 1: the dash end is 2 away, out of reach, the corner must stay bare")
+	sbWantPainted(t, short, 48.2, false,
+		"stroke-dash-corner 1: the dash end is 2 away, out of reach, the corner must stay bare")
+	sbWantPainted(t, none, 47, false, "stroke-dash-corner none: must paint like the control")
+	sbWantPainted(t, zero, 47, false, "stroke-dash-corner 0: must paint like the control")
 
 	// No span moves for reach 1, none or 0, so the rewrite must not
 	// fire at all and the raster stays byte-identical to the control.
@@ -130,7 +140,8 @@ func TestStrokeBreakDashCornerClosedSeam(t *testing.T) {
 	t.Parallel()
 
 	bodyFor := func(extra string) string {
-		return `<polygon points="8,8 48,8 48,28 8,28" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="10 2"` + extra + `/>`
+		return `<polygon points="8,8 48,8 48,28 8,28" fill="none" stroke="#000" ` +
+			`stroke-width="1" stroke-dasharray="10 2"` + extra + `/>`
 	}
 
 	base := sbRaster(t, bodyFor(""))
@@ -159,7 +170,8 @@ func TestStrokeBreakDashCornerScaled(t *testing.T) {
 
 	bodyFor := func(extra string) string {
 		return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80" viewBox="0 0 240 80">` +
-			`<polyline points="16,16 96,16 96,56" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="4 20"` + extra + `/>` +
+			`<polyline points="16,16 96,16 96,56" fill="none" stroke="#000" ` +
+			`stroke-width="1" stroke-dasharray="4 20"` + extra + `/>` +
 			`</svg>`
 	}
 

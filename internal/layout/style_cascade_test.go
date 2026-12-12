@@ -261,7 +261,7 @@ func TestTextIndentInheritsAndShiftsFirstLine(t *testing.T) {
 	}
 }
 
-//nolint:gocognit,cyclop,funlen,gocyclo,lll,wsl // table-driven webkit aliases assertion
+//nolint:gocognit,cyclop,funlen,gocyclo,wsl // table-driven webkit aliases assertion
 func TestWebkitPrefixAliases(t *testing.T) {
 	t.Parallel()
 
@@ -314,7 +314,7 @@ func TestWebkitPrefixAliases(t *testing.T) {
 			if sty.FlexDirection != "column" {
 				t.Fatalf("-webkit-flex-direction: got %q, want column", sty.FlexDirection)
 			}
-			if sty.FlexWrap != "wrap" {
+			if sty.FlexWrap != columnWrapWrap {
 				t.Fatalf("-webkit-flex-wrap: got %q, want wrap", sty.FlexWrap)
 			}
 			if sty.JustifyContent != fxCenter {
@@ -329,7 +329,7 @@ func TestWebkitPrefixAliases(t *testing.T) {
 			if sty.FlexOrder != 3 {
 				t.Fatalf("-webkit-order: got %d, want 3", sty.FlexOrder)
 			}
-		case "transform":
+		case transformProperty:
 			if !sty.HasTransform {
 				t.Fatal("-webkit-transform: HasTransform false, want true")
 			}
@@ -342,7 +342,7 @@ func TestWebkitPrefixAliases(t *testing.T) {
 				t.Fatalf("-webkit-box-align: start got %q, want %q", sty.AlignItems, flexStartKeyword)
 			}
 		case "box-align-baseline":
-			if sty.AlignItems != "baseline" {
+			if sty.AlignItems != namedFlowKeywordBaseline {
 				t.Fatalf("-webkit-box-align: baseline got %q, want baseline", sty.AlignItems)
 			}
 		case "box-flex":
@@ -414,7 +414,8 @@ func TestWebkitPrefixAliases(t *testing.T) {
 	if s1, s2 := styleForDecl(t, "display: -webkit-box"), styleForDecl(t, "display: flex"); s1.Display != s2.Display {
 		t.Fatalf("display -webkit-box %q != flex %q", s1.Display, s2.Display)
 	}
-	if s1, s2 := styleForDecl(t, "display: -webkit-inline-box"), styleForDecl(t, "display: inline-flex"); s1.Display != s2.Display {
+	if s1, s2 := styleForDecl(t, "display: -webkit-inline-box"),
+		styleForDecl(t, "display: inline-flex"); s1.Display != s2.Display {
 		t.Fatalf("display -webkit-inline-box %q != inline-flex %q", s1.Display, s2.Display)
 	}
 }

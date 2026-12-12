@@ -2,6 +2,10 @@ package layout
 
 import "strings"
 
+const (
+	floatKeyword = "float"
+)
+
 // validFloatClearCascadeValue gates float / clear keyword values at cascade
 // time so a malformed later declaration cannot evict an earlier valid
 // winner. Accepted values mirror setFloatKeyword / setClearKeyword and the
@@ -15,12 +19,12 @@ func validFloatClearCascadeValue(prop, value string) bool {
 	keyword := strings.ToLower(strings.TrimSpace(value))
 
 	switch prop {
-	case "float":
+	case floatKeyword:
 		switch keyword {
 		case floatLeft, floatRight, cssDisplayNone, footnoteFloatValue:
 			return true
 		}
-	case "clear":
+	case clearKeyword:
 		switch keyword {
 		case floatLeft, floatRight, clearBoth, cssDisplayNone:
 			return true

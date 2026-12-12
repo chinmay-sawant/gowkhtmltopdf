@@ -49,6 +49,7 @@ func fontFeatureRender(t *testing.T, rules, body string, copies map[string]strin
 		if err != nil {
 			t.Fatalf("copy %s: %v", src, err)
 		}
+
 		if err := os.WriteFile(filepath.Join(dir, dst), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -56,9 +57,11 @@ func fontFeatureRender(t *testing.T, rules, body string, copies map[string]strin
 
 	raw := runPDF(t, req)
 	ops, err := pdf.ParsePageOps(raw)
+
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	sem, err := pdf.ParseSemantic(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -69,29 +72,36 @@ func fontFeatureRender(t *testing.T, rules, body string, copies map[string]strin
 
 func fontFeatureInflate(raw []byte) string {
 	var out bytes.Buffer
+
 	for _, m := range fontFeatureStreamRE.FindAllSubmatch(raw, -1) {
 		r, err := zlib.NewReader(bytes.NewReader(m[1]))
 		if err != nil {
 			continue
 		}
+
 		dec, err := io.ReadAll(r)
 		_ = r.Close()
+
 		if err == nil {
 			out.Write(dec)
 			out.WriteString("\n---STREAM---\n")
 		}
 	}
+
 	return out.String()
 }
 
 func fontFeatureRun(t *testing.T, ops *pdf.PageOps, text string) pdf.TextRun {
 	t.Helper()
+
 	for _, run := range ops.Texts {
 		if run.Text == text {
 			return run
 		}
 	}
+
 	t.Fatalf("text run %q not found in %v", text, ops.Texts)
+
 	return pdf.TextRun{}
 }
 
@@ -103,10 +113,19 @@ func fontFeatureColorIs(got, want [3]float64) bool {
 			return false
 		}
 	}
+
 	return true
 }
 
 const fontFeatureDejaVu = `font-family:"DejaVu Sans";font-size:20pt;`
+
+const (
+	fontFeatureAgBody    = "<p>ag</p>"
+	fontFeatureAgCapBody = "<p>Ag</p>"
+	fontFeatureAZBody    = "<p>A<span>Z</span></p>"
+	fontFeatureFfiBody   = "<p>ffi<span>Z</span></p>"
+	fontFeatureFfiZ      = "ffiZ"
+)
 
 // TestPrintFontFeatureSettingsSalt proves 98.2.1: DejaVu "salt" substitutes
 // 'a' (shaping layer: internal/pdf/shape_test.go:315), which changes the
@@ -134,6 +153,7 @@ func TestPrintFontFeatureSettingsSalt(t *testing.T) {
 	// inherited valid parent winner: the salt substitution survives.
 	malRules := "div{" + fontFeatureDejaVu + `font-feature-settings:"salt" 1}span{font-feature-settings:salt}`
 	malformed, _, _ := fontFeatureRender(t, malRules, "<div><span>a</span></div>", nil)
+
 	if got := malformed.Texts[0]; got.Text != "\x02Q" || !strings.HasSuffix(got.Font, "Identity") {
 		t.Fatalf("malformed child-decl run = %+v, want inherited salt winner", got)
 	}
@@ -154,10 +174,10 @@ func TestPrintFontFeatureVariantAlternatesStylistic(t *testing.T) {
 	if got := control.Texts[0]; got.Text != "a" {
 		t.Fatalf("control text = %q, want a", got.Text)
 	}
+
 	if got := changed.Texts[0]; got.Text != "\x02Q" || !strings.HasSuffix(got.Font, "Identity") {
 		t.Fatalf("stylistic(1) run = %+v, want salt substitution", got)
 	}
-
 }
 
 // TestPrintFontFeatureVariantCaps proves 98.2.13: small-caps synthesizes uppercase
@@ -166,7 +186,7 @@ func TestPrintFontFeatureVariantAlternatesStylistic(t *testing.T) {
 func TestPrintFontFeatureVariantCaps(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>ag</p>"
+	body := fontFeatureAgBody
 	control, controlSem, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"}", body, nil)
 	changed, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-caps:small-caps}", body, nil)
 
@@ -181,7 +201,6 @@ func TestPrintFontFeatureVariantCaps(t *testing.T) {
 	if got := fontFeatureRun(t, changed, "AG"); !fontFeatureSizeIs(got.Size, 16) {
 		t.Fatalf("small-caps run = %+v, want AG at 16pt", got)
 	}
-
 }
 
 // TestPrintFontFeatureVariantShorthand proves 98.2.11: the shorthand expands to the
@@ -192,14 +211,13 @@ func TestPrintFontFeatureVariantCaps(t *testing.T) {
 func TestPrintFontFeatureVariantShorthand(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>ag</p>"
+	body := fontFeatureAgBody
 	changed, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant:small-caps}", body, nil)
 
 	// TJ limitation as in TestPrintFontFeatureVariantCaps above.
 	if got := fontFeatureRun(t, changed, "AG"); !fontFeatureSizeIs(got.Size, 16) {
 		t.Fatalf("shorthand run = %+v, want AG at 16pt", got)
 	}
-
 }
 
 // TestPrintFontFeatureVariantPosition proves 98.2.18: sub/super shrink the run to
@@ -234,12 +252,14 @@ func TestPrintFontFeatureSynthesisPosition(t *testing.T) {
 	control, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"}", body, nil)
 	baseY := fontFeatureRun(t, control, "2").Y
 
-	auto, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-position:sub;font-synthesis-position:auto}", body, nil)
+	auto, _, _ := fontFeatureRender(t,
+		"p{"+fontFeatureDejaVu+"font-variant-position:sub;font-synthesis-position:auto}", body, nil)
 	if got := fontFeatureRun(t, auto, "2"); !fontFeatureSizeIs(got.Size, 13) || math.Abs(got.Y-(baseY-4)) > 0.01 {
 		t.Fatalf("synthesis-position auto run = %+v, want 13pt at Y=%v", got, baseY-4)
 	}
 
-	none, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-position:sub;font-synthesis-position:none}", body, nil)
+	none, _, _ := fontFeatureRender(t,
+		"p{"+fontFeatureDejaVu+"font-variant-position:sub;font-synthesis-position:none}", body, nil)
 	if got := fontFeatureRun(t, none, "2"); !fontFeatureSizeIs(got.Size, 20) || math.Abs(got.Y-baseY) > 0.01 {
 		t.Fatalf("synthesis-position none run = %+v, want 20pt at Y=%v", got, baseY)
 	}
@@ -251,25 +271,29 @@ func TestPrintFontFeatureSynthesisPosition(t *testing.T) {
 func TestPrintFontFeatureSynthesisSmallCaps(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>ag</p>"
+	body := fontFeatureAgBody
 
 	// TJ limitation as in TestPrintFontFeatureVariantCaps above: both
 	// runs carry smcp in the op features, so extraction is asserted
 	// through PageOps run text.
-	auto, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-caps:small-caps;font-synthesis-small-caps:auto}", body, nil)
+	auto, _, _ := fontFeatureRender(t,
+		"p{"+fontFeatureDejaVu+"font-variant-caps:small-caps;font-synthesis-small-caps:auto}", body, nil)
 	if got := fontFeatureRun(t, auto, "AG"); !fontFeatureSizeIs(got.Size, 16) {
 		t.Fatalf("synthesis-small-caps auto run = %+v, want AG at 16pt", got)
 	}
 
-	none, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-caps:small-caps;font-synthesis-small-caps:none}", body, nil)
+	none, _, _ := fontFeatureRender(t,
+		"p{"+fontFeatureDejaVu+"font-variant-caps:small-caps;font-synthesis-small-caps:none}", body, nil)
 	if got := fontFeatureRun(t, none, "ag"); !fontFeatureSizeIs(got.Size, 20) {
 		t.Fatalf("synthesis-small-caps none run = %+v, want ag at 20pt", got)
 	}
 }
 
-// fontFeatureCactus copies the upright-only Cactus Classical Serif subset
+// fontFeatureCactusCopies copies the upright-only Cactus Classical Serif subset
 // face (no bold, no italic) for fake-bold / fake-oblique proofs.
-var fontFeatureCactus = map[string]string{"Cactus.ttf": "CactusClassicalSerif-Subset.ttf"}
+func fontFeatureCactusCopies() map[string]string {
+	return map[string]string{"Cactus.ttf": "CactusClassicalSerif-Subset.ttf"}
+}
 
 const fontFeatureCactusFF = `@font-face{font-family:"Cactus Serif";src:url(Cactus.ttf)}`
 
@@ -280,13 +304,20 @@ const fontFeatureCactusFF = `@font-face{font-family:"Cactus Serif";src:url(Cactu
 func TestPrintFontFeatureSynthesisWeight(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>Ag</p>"
-	auto, _, autoContent := fontFeatureRender(t, fontFeatureCactusFF+`p{font-family:"Cactus Serif";font-size:20pt;font-weight:700;font-synthesis-weight:auto}`, body, fontFeatureCactus)
+	body := fontFeatureAgCapBody
+	auto, _, autoContent := fontFeatureRender(t,
+		fontFeatureCactusFF+
+			`p{font-family:"Cactus Serif";font-size:20pt;font-weight:700;font-synthesis-weight:auto}`,
+		body, fontFeatureCactusCopies())
+
 	if !strings.Contains(autoContent, "2 Tr") {
 		t.Fatalf("synthesis-weight auto must fake-bold (2 Tr); runs %v", auto.Texts)
 	}
 
-	none, _, noneContent := fontFeatureRender(t, fontFeatureCactusFF+`p{font-family:"Cactus Serif";font-size:20pt;font-weight:700;font-synthesis-weight:none}`, body, fontFeatureCactus)
+	none, _, noneContent := fontFeatureRender(t,
+		fontFeatureCactusFF+
+			`p{font-family:"Cactus Serif";font-size:20pt;font-weight:700;font-synthesis-weight:none}`,
+		body, fontFeatureCactusCopies())
 	if strings.Contains(noneContent, "2 Tr") {
 		t.Fatalf("synthesis-weight none must not fake-bold; runs %v", none.Texts)
 	}
@@ -297,13 +328,19 @@ func TestPrintFontFeatureSynthesisWeight(t *testing.T) {
 func TestPrintFontFeatureSynthesisShorthand(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>Ag</p>"
-	_, _, noneContent := fontFeatureRender(t, fontFeatureCactusFF+`p{font-family:"Cactus Serif";font-size:20pt;font-weight:700;font-synthesis:none}`, body, fontFeatureCactus)
+	body := fontFeatureAgCapBody
+	_, _, noneContent := fontFeatureRender(t,
+		fontFeatureCactusFF+
+			`p{font-family:"Cactus Serif";font-size:20pt;font-weight:700;font-synthesis:none}`, body, fontFeatureCactusCopies())
+
 	if strings.Contains(noneContent, "2 Tr") {
 		t.Fatal("font-synthesis:none must not fake-bold")
 	}
 
-	_, _, weightContent := fontFeatureRender(t, fontFeatureCactusFF+`p{font-family:"Cactus Serif";font-size:20pt;font-weight:700;font-synthesis:weight}`, body, fontFeatureCactus)
+	_, _, weightContent := fontFeatureRender(t,
+		fontFeatureCactusFF+
+			`p{font-family:"Cactus Serif";font-size:20pt;font-weight:700;font-synthesis:weight}`,
+		body, fontFeatureCactusCopies())
 	if !strings.Contains(weightContent, "2 Tr") {
 		t.Fatal("font-synthesis:weight must fake-bold")
 	}
@@ -315,13 +352,20 @@ func TestPrintFontFeatureSynthesisShorthand(t *testing.T) {
 func TestPrintFontFeatureSynthesisStyle(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>Ag</p>"
-	_, _, autoContent := fontFeatureRender(t, fontFeatureCactusFF+`p{font-family:"Cactus Serif";font-size:20pt;font-style:italic;font-synthesis-style:auto}`, body, fontFeatureCactus)
+	body := fontFeatureAgCapBody
+	_, _, autoContent := fontFeatureRender(t,
+		fontFeatureCactusFF+
+			`p{font-family:"Cactus Serif";font-size:20pt;font-style:italic;font-synthesis-style:auto}`,
+		body, fontFeatureCactusCopies())
+
 	if !strings.Contains(autoContent, "1 0 0.22 1 ") {
 		t.Fatal("synthesis-style auto must shear the text matrix (1 0 0.22 1 ... Tm)")
 	}
 
-	_, _, noneContent := fontFeatureRender(t, fontFeatureCactusFF+`p{font-family:"Cactus Serif";font-size:20pt;font-style:italic;font-synthesis-style:none}`, body, fontFeatureCactus)
+	_, _, noneContent := fontFeatureRender(t,
+		fontFeatureCactusFF+
+			`p{font-family:"Cactus Serif";font-size:20pt;font-style:italic;font-synthesis-style:none}`,
+		body, fontFeatureCactusCopies())
 	if strings.Contains(noneContent, "0 0.22 1") {
 		t.Fatal("synthesis-style none must not shear the text matrix")
 	}
@@ -342,14 +386,16 @@ func TestPrintFontFeatureVariantEmoji(t *testing.T) {
 	if got := textOps.Texts[0].Color; !fontFeatureColorIs(got, cssInk) {
 		t.Fatalf("text presentation color = %v, want CSS %v", got, cssInk)
 	}
+
 	if got := emojiOps.Texts[0].Color; !fontFeatureColorIs(got, [3]float64{1, 0.78, 0.12}) {
 		t.Fatalf("emoji presentation color = %v, want gold [1 0.78 0.12]", got)
 	}
-
 }
 
-// fontFeatureGowkVar copies the variable test font (fvar with wght/opsz).
-var fontFeatureGowkVar = map[string]string{"GowkVar-VF.ttf": "GowkVar-VF.ttf"}
+// fontFeatureGowkVarCopies copies the variable test font (fvar with wght/opsz).
+func fontFeatureGowkVarCopies() map[string]string {
+	return map[string]string{"GowkVar-VF.ttf": "GowkVar-VF.ttf"}
+}
 
 const fontFeatureGowkVarFF = `@font-face{font-family:"Gowk Var";src:url(GowkVar-VF.ttf)}`
 
@@ -359,17 +405,22 @@ const fontFeatureGowkVarFF = `@font-face{font-family:"Gowk Var";src:url(GowkVar-
 func TestPrintFontFeatureVariationSettings(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>A<span>Z</span></p>"
-	control, _, _ := fontFeatureRender(t, fontFeatureGowkVarFF+`p{font-family:"Gowk Var";font-size:20pt;font-optical-sizing:none}`, body, fontFeatureGowkVar)
+	body := fontFeatureAZBody
+	control, _, _ := fontFeatureRender(t,
+		fontFeatureGowkVarFF+
+			`p{font-family:"Gowk Var";font-size:20pt;font-optical-sizing:none}`, body, fontFeatureGowkVarCopies())
+
 	if got := fontFeatureRun(t, control, "Z").X; math.Abs(got-12) > 0.01 {
 		t.Fatalf("control marker X = %v, want 12", got)
 	}
 
-	changed, _, _ := fontFeatureRender(t, fontFeatureGowkVarFF+`p{font-family:"Gowk Var";font-size:20pt;font-optical-sizing:none;font-variation-settings:"wght" 900}`, body, fontFeatureGowkVar)
+	changed, _, _ := fontFeatureRender(t,
+		fontFeatureGowkVarFF+
+			`p{font-family:"Gowk Var";font-size:20pt;font-optical-sizing:none;font-variation-settings:"wght" 900}`,
+		body, fontFeatureGowkVarCopies())
 	if got := fontFeatureRun(t, changed, "Z").X; math.Abs(got-20) > 0.01 {
 		t.Fatalf("wght 900 marker X = %v, want 20", got)
 	}
-
 }
 
 // TestPrintFontFeatureOpticalSizing proves 98.2.4: auto sets opsz = font size on
@@ -377,21 +428,27 @@ func TestPrintFontFeatureVariationSettings(t *testing.T) {
 func TestPrintFontFeatureOpticalSizing(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>A<span>Z</span></p>"
-	auto, _, _ := fontFeatureRender(t, fontFeatureGowkVarFF+`p{font-family:"Gowk Var";font-size:72pt;font-optical-sizing:auto}`, body, fontFeatureGowkVar)
+	body := fontFeatureAZBody
+	auto, _, _ := fontFeatureRender(t,
+		fontFeatureGowkVarFF+
+			`p{font-family:"Gowk Var";font-size:72pt;font-optical-sizing:auto}`, body, fontFeatureGowkVarCopies())
+
 	if got := fontFeatureRun(t, auto, "Z").X; math.Abs(got-57.6) > 0.01 {
 		t.Fatalf("optical auto marker X = %v, want 57.6", got)
 	}
 
-	none, _, _ := fontFeatureRender(t, fontFeatureGowkVarFF+`p{font-family:"Gowk Var";font-size:72pt;font-optical-sizing:none}`, body, fontFeatureGowkVar)
+	none, _, _ := fontFeatureRender(t,
+		fontFeatureGowkVarFF+
+			`p{font-family:"Gowk Var";font-size:72pt;font-optical-sizing:none}`, body, fontFeatureGowkVarCopies())
 	if got := fontFeatureRun(t, none, "Z").X; math.Abs(got-43.2) > 0.01 {
 		t.Fatalf("optical none marker X = %v, want 43.2", got)
 	}
-
 }
 
-// fontFeaturePalette copies the COLR+CPAL Palette Demo face.
-var fontFeaturePalette = map[string]string{"PaletteDemo.ttf": "PaletteDemo-Regular.ttf"}
+// fontFeaturePaletteCopies copies the COLR+CPAL Palette Demo face.
+func fontFeaturePaletteCopies() map[string]string {
+	return map[string]string{"PaletteDemo.ttf": "PaletteDemo-Regular.ttf"}
+}
 
 const fontFeaturePaletteFF = `@font-face{font-family:"Palette Demo";src:url(PaletteDemo.ttf)}`
 
@@ -401,29 +458,28 @@ const fontFeaturePaletteFF = `@font-face{font-family:"Palette Demo";src:url(Pale
 func TestPrintFontFeaturePalette(t *testing.T) {
 	t.Parallel()
 
-	body := "<p>Ag</p>"
+	body := fontFeatureAgCapBody
 	base := fontFeaturePaletteFF + `p{font-family:"Palette Demo";font-size:20pt;color:#111111;`
 
-	normalOps, _, _ := fontFeatureRender(t, base+"font-palette:normal}", body, fontFeaturePalette)
+	normalOps, _, _ := fontFeatureRender(t, base+"font-palette:normal}", body, fontFeaturePaletteCopies())
 	if got := normalOps.Texts[0].Color; !fontFeatureColorIs(got, [3]float64{0.067, 0.067, 0.067}) {
 		t.Fatalf("palette normal color = %v, want CSS #111111", got)
 	}
 
-	darkOps, _, _ := fontFeatureRender(t, base+"font-palette:dark}", body, fontFeaturePalette)
+	darkOps, _, _ := fontFeatureRender(t, base+"font-palette:dark}", body, fontFeaturePaletteCopies())
 	if got := darkOps.Texts[0].Color; !fontFeatureColorIs(got, [3]float64{0.902, 0.353, 0}) {
 		t.Fatalf("palette dark color = %v, want [0.902 0.353 0]", got)
 	}
 
-	lightOps, _, _ := fontFeatureRender(t, base+"font-palette:light}", body, fontFeaturePalette)
+	lightOps, _, _ := fontFeatureRender(t, base+"font-palette:light}", body, fontFeaturePaletteCopies())
 	if got := lightOps.Texts[0].Color; !fontFeatureColorIs(got, [3]float64{0, 0.314, 0.784}) {
 		t.Fatalf("palette light color = %v, want [0 0.314 0.784]", got)
 	}
 
-	zeroOps, _, _ := fontFeatureRender(t, base+"font-palette:0}", body, fontFeaturePalette)
+	zeroOps, _, _ := fontFeatureRender(t, base+"font-palette:0}", body, fontFeaturePaletteCopies())
 	if got := zeroOps.Texts[0].Color; !fontFeatureColorIs(got, lightOps.Texts[0].Color) {
 		t.Fatalf("palette 0 color = %v, want light palette %v", got, lightOps.Texts[0].Color)
 	}
-
 }
 
 // fontFeatureFace loads the bundled DejaVu face the renders above select
@@ -519,6 +575,7 @@ func TestPrintFontFeatureKerningNone(t *testing.T) {
 	// Malformed child declaration leaves the inherited none winner.
 	malRules := "div{" + fontFeatureDejaVu + "font-kerning:none}span{font-kerning:bogus}"
 	malformed, _, _ := fontFeatureRender(t, malRules, "<div><span>AV</span>Z</div>", nil)
+
 	if got := fontFeatureRun(t, malformed, "Z").X; math.Abs(got-plain) > 0.05 {
 		t.Fatalf("malformed child marker X = %v, want inherited none %v", got, plain)
 	}
@@ -588,10 +645,13 @@ func TestPrintFontFeatureVariantEastAsian(t *testing.T) {
 	shapedText := pdf.ShapeTextFontWithFeaturesLanguage("A", face, pdf.ParseFontFeatureSettings(`"fwid" 1`), "")
 
 	if shapedText == "A" && math.Abs(fwid-perRune) <= 0.05 {
-		t.Skipf("98.2.14 open: fwid advance %v == per-rune %v and shaped text %q on bundled DejaVu; no bundled face substitutes east-asian tags (probe: jp kana gid0 on Cactus subset, fullwidth gid0 on DejaVu/Liberation)", fwid, perRune, shapedText)
+		t.Skipf("98.2.14 open: fwid advance %v == per-rune %v and shaped text %q on bundled DejaVu; "+
+			"no bundled face substitutes east-asian tags "+
+			"(probe: jp kana gid0 on Cactus subset, fullwidth gid0 on DejaVu/Liberation)",
+			fwid, perRune, shapedText)
 	}
 
-	body := "<p>A<span>Z</span></p>"
+	body := fontFeatureAZBody
 	control, controlSem, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"}", body, nil)
 	changed, _, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-east-asian:full-width}", body, nil)
 
@@ -633,14 +693,14 @@ func TestPrintFontFeatureVariantLigatures(t *testing.T) {
 	}
 
 	rules72 := `font-family:"DejaVu Sans";font-size:72pt;`
-	body := "<p>ffi<span>Z</span></p>"
+	body := fontFeatureFfiBody
 	changed, changedSem, _ := fontFeatureRender(t, "p{"+rules72+"font-variant-ligatures:none}", body, nil)
 
 	if got := fontFeatureRun(t, changed, "Z").X; math.Abs(got-noLig) > 0.1 {
 		t.Fatalf("ligatures none marker X = %v, want shaped %v", got, noLig)
 	}
 
-	if changedSem != "ffiZ" {
+	if changedSem != fontFeatureFfiZ {
 		t.Fatalf("ligatures none semantic = %q, want ffiZ", changedSem)
 	}
 
@@ -663,8 +723,10 @@ func TestPrintFontFeatureVariantLigatures(t *testing.T) {
 	// ffiZ missing means extraction broke. Both stay open here.
 	ligPainted := len([]rune(controlText)) == 1 && controlText != "f" && controlText != "i"
 
-	if !ligPainted || controlSem != "ffiZ" {
-		t.Skipf("98.2.16 open: ligature advance is real (common X=%v none X=%v) but the ligature glyph does not round-trip: first run=%q sem=%q; needs gid-based Type0 emission with multi-rune ToUnicode in internal/pdf", controlX, noLig, controlText, controlSem)
+	if !ligPainted || controlSem != fontFeatureFfiZ {
+		t.Skipf("98.2.16 open: ligature advance is real (common X=%v none X=%v) but the ligature glyph does not round-trip: "+
+			"first run=%q sem=%q; needs gid-based Type0 emission with multi-rune ToUnicode in internal/pdf",
+			controlX, noLig, controlText, controlSem)
 	}
 }
 
@@ -684,12 +746,16 @@ func TestPrintFontFeatureVariantNumeric(t *testing.T) {
 	perRune := fontFeaturePerRune(face, "1/2", 20)
 
 	if math.Abs(frac-perRune) <= 0.5 {
-		t.Skipf("98.2.17 open: frac advance %v == per-rune %v on bundled DejaVu at 20pt (nominal glyph ids; tnum/pnum/onum/afrc/ordn/zero probes also unchanged on DejaVu and Liberation); needs a face with numeric feature glyphs", frac, perRune)
+		t.Skipf("98.2.17 open: frac advance %v == per-rune %v on bundled DejaVu at 20pt "+
+			"(nominal glyph ids; tnum/pnum/onum/afrc/ordn/zero probes also unchanged on DejaVu and Liberation); "+
+			"needs a face with numeric feature glyphs",
+			frac, perRune)
 	}
 
 	body := "<p>1/2<span>Z</span></p>"
 	control, controlSem, _ := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"}", body, nil)
-	changed, _, changedContent := fontFeatureRender(t, "p{"+fontFeatureDejaVu+"font-variant-numeric:diagonal-fractions}", body, nil)
+	changed, _, changedContent := fontFeatureRender(t,
+		"p{"+fontFeatureDejaVu+"font-variant-numeric:diagonal-fractions}", body, nil)
 
 	if got := fontFeatureRun(t, control, "Z").X; math.Abs(got-perRune) > 0.05 {
 		t.Fatalf("control marker X = %v, want per-rune %v", got, perRune)

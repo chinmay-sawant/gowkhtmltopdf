@@ -89,6 +89,7 @@ func TestPrintSVGStrokeImagePaint(t *testing.T) {
 	// stroke paint reaches the raster reader directly.
 	attrBody := `<svg width="64" height="40" viewBox="0 0 64 40">` + strokeImageGradient +
 		`<rect id="r" x="8" y="8" width="48" height="24" fill="none" stroke-image="url(#g)" stroke-width="6"/></svg>`
+
 	attrImage := printSVGStrokeCase(t, "#r{}", attrBody)
 	strokeImageDominant(t, "attribute stroke-image left", attrImage, 10, 8, true)
 	strokeImageDominant(t, "attribute stroke-image right", attrImage, 54, 8, false)
@@ -135,6 +136,7 @@ func TestPrintSVGStrokeImageTiles(t *testing.T) {
 	// tiling longhands alone (plus the named image) move the probe.
 	authoredBody := `<svg width="64" height="40" viewBox="0 0 64 40">` + strokeImageGradient +
 		`<rect id="r" x="8" y="8" width="48" height="24" fill="none" stroke="url(#g)" stroke-width="6"/></svg>`
+
 	authoredTiled := printSVGStrokeCase(t, "#r{stroke-image:url(#g);stroke-size:12px 12px}", authoredBody)
 	strokeImageDominant(t, "authored tiled stroke-image tile start", authoredTiled, 21, 8, true)
 	strokeImageDominant(t, "authored tiled stroke-image tile end", authoredTiled, 31, 8, false)

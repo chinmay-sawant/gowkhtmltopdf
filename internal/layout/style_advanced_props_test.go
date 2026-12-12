@@ -9,12 +9,12 @@ func TestWaveBTextTruncationAndClamping(t *testing.T) {
 	t.Parallel()
 
 	var s ResolvedStyle
-	applyAdvancedProps(&s, "text-overflow", "ellipsis", 12)
+	applyAdvancedProps(&s, "text-overflow", textOverflowEllipsis, 12)
 	applyAdvancedProps(&s, "line-clamp", "3", 12)
 	applyAdvancedProps(&s, "max-lines", "5", 12)
 	applyAdvancedProps(&s, "margin-trim", "block", 12)
 
-	if s.TextOverflow != "ellipsis" {
+	if s.TextOverflow != textOverflowEllipsis {
 		t.Errorf("TextOverflow = %q, want 'ellipsis'", s.TextOverflow)
 	}
 	if s.LineClamp != 3 {

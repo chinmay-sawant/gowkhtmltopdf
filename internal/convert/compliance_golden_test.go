@@ -287,12 +287,13 @@ func TestConvertDualPDFA4PDFUA2GoldenNeedles(t *testing.T) {
 	}
 }
 
-//nolint:lll // positive and negative figure alt assertions
 func TestComplianceFigureAltAndMissingAlt(t *testing.T) {
 	t.Parallel()
 
 	// 1. Positive: image with alt text succeeds and produces /Figure + /Alt
-	dataURI := "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+	dataURI := "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAA" +
+		"AABJRU5ErkJggg=="
+
 	htmlWithAlt := `<!DOCTYPE html>
 <html lang="en">
 <head><title>Figure Test</title></head>
@@ -334,6 +335,7 @@ func TestComplianceFigureAltAndMissingAlt(t *testing.T) {
 	cmdFail.Global.Title = "Figure Missing Alt Test"
 
 	var buf bytes.Buffer
+
 	cmdFail.Output = &buf
 
 	err := Run(t.Context(), cmdFail, &buf, nil)
@@ -383,6 +385,7 @@ func resolveVeraPDFBinary(t *testing.T) string {
 	}
 
 	const treeBin = "../../verapdf/verapdf"
+
 	if _, err := os.Stat(treeBin); err == nil {
 		return treeBin
 	}
@@ -398,6 +401,7 @@ func runVeraPDFFlavour(t *testing.T, verapdfBin, flavour, pdfPath string) {
 	out, err := exec.CommandContext(
 		t.Context(), verapdfBin, "-f", flavour, "--format", "text", pdfPath,
 	).CombinedOutput()
+
 	if err != nil {
 		t.Errorf("verapdf -f %s validation failed: %v\nOutput: %s", flavour, err, string(out))
 
@@ -464,11 +468,13 @@ func TestVeraPDFOptionalValidation(t *testing.T) {
 // marking operations in all content streams are properly enclosed in marked content sequences
 // or artifact sequences per ISO 14289-1 and Matterhorn Protocol 01-005.
 //
-//nolint:cyclop,gocyclo,funlen,gocognit,wsl,lll,nlreturn
+//nolint:cyclop,gocyclo,funlen,gocognit,wsl,nlreturn
 func TestPDFUA1ContentMarkedCompleteness(t *testing.T) {
 	t.Parallel()
 
-	dataURI := "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+	dataURI := "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAA" +
+		"AABJRU5ErkJggg=="
+
 	htmlDoc := `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -537,11 +543,13 @@ func TestPDFUA1ContentMarkedCompleteness(t *testing.T) {
 	// Verify that all content stream painting operations are enclosed in BDC...EMC
 	streamRe := regexp.MustCompile(`(?s)stream\r?\n(.*?)\r?\nendstream`)
 	matches := streamRe.FindAllStringSubmatch(str, -1)
+
 	if len(matches) == 0 {
 		t.Fatal("no streams found in uncompressed PDF")
 	}
 
 	checkedStreams := 0
+
 	for _, m := range matches {
 		streamContent := m[1]
 		// Skip non-content streams (ICC profiles, XMP metadata, embedded fonts, image streams)
@@ -566,6 +574,7 @@ func TestPDFUA1ContentMarkedCompleteness(t *testing.T) {
 				markedDepth++
 				continue
 			}
+
 			if trimmed == "EMC" {
 				if markedDepth <= 0 {
 					t.Errorf("unmatched EMC at line %d in stream: %q", lineIdx, trimmed)
@@ -591,6 +600,7 @@ func TestPDFUA1ContentMarkedCompleteness(t *testing.T) {
 
 		if hasDrawingOp {
 			checkedStreams++
+
 			if markedDepth != 0 {
 				t.Errorf("stream ended with unclosed marked content depth %d", markedDepth)
 			}

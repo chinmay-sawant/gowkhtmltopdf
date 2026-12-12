@@ -7,6 +7,10 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	counterQuoteSkip = 2
+)
+
 // validCounterCascadeValue rejects malformed counter, quotes and
 // list-style declarations before the cascade picks a winner, so a bad
 // later declaration leaves the earlier valid one in force. Accepted sets
@@ -80,6 +84,8 @@ func validCounterListValue(val string) bool {
 
 // validQuotesValue accepts none or an even count of quoted strings with
 // nothing else between them.
+//
+//nolint:cyclop // validQuotesValue keeps its decision branches together
 func validQuotesValue(val string) bool {
 	if val == cssDisplayNone {
 		return true
@@ -87,29 +93,30 @@ func validQuotesValue(val string) bool {
 
 	count := 0
 
-	for i := 0; i < len(val); {
-		ch := val[i]
+	for idx := 0; idx < len(val); {
+		currByte := val[idx]
+
 		switch {
-		case ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r':
-			i++
-		case ch == '"' || ch == '\'':
-			end := strings.IndexByte(val[i+1:], ch)
+		case currByte == ' ' || currByte == '\t' || currByte == '\n' || currByte == '\r':
+			idx++
+		case currByte == '"' || currByte == '\'':
+			end := strings.IndexByte(val[idx+1:], currByte)
 			if end < 0 {
 				return false
 			}
 
 			count++
-			i += end + 2
+			idx += end + counterQuoteSkip
 		default:
 			return false
 		}
 	}
 
-	return count >= 2 && count%2 == 0
+	return count >= twoTokens && count%2 == 0
 }
 
 func isQuotedStringValue(val string) bool {
-	if len(val) < 2 {
+	if len(val) < singleQuotedContentMinLen {
 		return false
 	}
 

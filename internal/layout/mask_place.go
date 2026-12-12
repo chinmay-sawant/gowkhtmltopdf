@@ -9,6 +9,12 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const (
+	maskAlphaByteMax      = 255
+	maskHalfPixel         = 0.5
+	maskGradientPairCount = 2
+)
+
 // Mask placement (phase 101.5.1, 101.5.2, 101.5.6, 101.5.7, 101.5.8,
 // 101.5.9): turns the parsed mask longhands into a placed DeviceGray
 // raster for the PDF soft-mask writer (internal/pdf/soft_mask.go).
@@ -118,12 +124,14 @@ type maskPlacementSpec struct {
 // decodes through the shared image cache (resolveImage) exactly like
 // resolveMaskLayers did, but keeps the placement tokens that
 // resolveMaskLayers drops.
+//
+//nolint:funlen // maskSpecForStyle keeps its ordered steps together
 func (e *engine) maskSpecForStyle(style ResolvedStyle) *maskPlacementSpec {
 	if !maskImageEnabled(style.MaskImage) {
 		return nil
 	}
 
-	values := maskStyleValues{ //nolint:exhaustruct // longhand carrier snapshot
+	values := maskStyleValues{
 		MaskImage:     style.MaskImage,
 		MaskMode:      style.MaskMode,
 		MaskComposite: style.MaskComposite,
@@ -241,7 +249,7 @@ func (e *engine) decodeMaskData(layer *maskPlaceLayer, data []byte) {
 // legacy nil fallback (paint unmasked) until popZ placement.
 func (e *engine) maskFallback(spec *maskPlacementSpec) *pdf.SoftMask {
 	if spec.declaredW > 0 && spec.declaredH > 0 {
-		mask, _ := e.placedMask(spec, clipRect{w: spec.declaredW, h: spec.declaredH})
+		mask, _ := e.placedMask(spec, clipRect{x: 0, y: 0, w: spec.declaredW, h: spec.declaredH})
 
 		return mask
 	}
@@ -278,14 +286,14 @@ func (e *engine) legacyMask(spec *maskPlacementSpec) *pdf.SoftMask {
 	samples := make([]float64, len(spec.layers))
 	composites := maskComposites(spec)
 
-	for y := range height {
-		for x := range width {
+	for rowY := range height {
+		for colX := range width {
 			for idx := range spec.layers {
-				samples[idx] = maskLayerSample(spec.layers[idx].image, spec.layers[idx].mode, x, y, width, height)
+				samples[idx] = maskLayerSample(spec.layers[idx].image, spec.layers[idx].mode, colX, rowY, width, height)
 			}
 
 			composed := composeMaskAlphas(samples, composites)
-			gray[y*width+x] = byte(min(255, int(clampMaskAlpha(composed)*255+0.5)))
+			gray[rowY*width+colX] = byte(min(maskAlphaByteMax, int(clampMaskAlpha(composed)*maskAlphaByteMax+maskHalfPixel)))
 		}
 	}
 
@@ -347,37 +355,40 @@ func (e *engine) placedMask(spec *maskPlacementSpec, border clipRect) (*pdf.Soft
 	samples := make([]float64, len(spec.layers))
 	gray := make([]byte, canvasW*canvasH)
 
-	for py := range canvasH {
-		ptY := border.y + (float64(py)+0.5)*stepY
+	for pixelRow := range canvasH {
+		ptY := border.y + (float64(pixelRow)+maskHalfPixel)*stepY
 
-		for px := range canvasW {
-			ptX := border.x + (float64(px)+0.5)*stepX
+		for pixelCol := range canvasW {
+			ptX := border.x + (float64(pixelCol)+maskHalfPixel)*stepX
 
 			for idx := range placements {
 				samples[idx] = placements[idx].sample(ptX, ptY)
 			}
 
 			composed := composeMaskAlphas(samples, composites)
-			gray[py*canvasW+px] = byte(min(255, int(clampMaskAlpha(composed)*255+0.5)))
+			gray[pixelRow*canvasW+pixelCol] = byte(min(maskAlphaByteMax,
+				int(clampMaskAlpha(composed)*maskAlphaByteMax+maskHalfPixel)))
 		}
 	}
 
-	return &pdf.SoftMask{Gray: gray, Width: canvasW, Height: canvasH}, canvasRect //nolint:exhaustruct // BBox set by painter
+	return &pdf.SoftMask{ //nolint:exhaustruct // BBox set by painter
+		Gray: gray, Width: canvasW, Height: canvasH,
+	}, canvasRect
 }
 
 // maskCanvasPx converts a canvas side in points to raster pixels:
 // 1 pixel per point, at least 1, capped at maskCanvasMaxPx.
 func maskCanvasPx(side float64) int {
-	px := int(math.Ceil(side))
-	if px < 1 {
-		px = 1
+	pixelCount := int(math.Ceil(side))
+	if pixelCount < 1 {
+		pixelCount = 1
 	}
 
-	if px > maskCanvasMaxPx {
-		px = maskCanvasMaxPx
+	if pixelCount > maskCanvasMaxPx {
+		pixelCount = maskCanvasMaxPx
 	}
 
-	return px
+	return pixelCount
 }
 
 // placeMaskLayer resolves one layer's origin, clip, tile size,
@@ -457,6 +468,7 @@ func (placement *maskLayerPlacement) sample(ptX, ptY float64) float64 {
 
 	localX, okX := maskTileLocal(ptX, placement.axisX)
 	localY, okY := maskTileLocal(ptY, placement.axisY)
+
 	if !okX || !okY {
 		return 0
 	}
@@ -521,7 +533,7 @@ func maskGradientTileSize(size string, originW, originH, fontSize float64) (floa
 		}
 
 		return maskGradientLength(parts[0], originW, fontSize), originH
-	case 2:
+	case maskGradientPairCount:
 		return maskGradientLength(parts[0], originW, fontSize),
 			maskGradientLength(parts[1], originH, fontSize)
 	default:
@@ -568,17 +580,18 @@ func maskPositionAnchor(position string, origin clipRect, tileW, tileH float64) 
 // the border box, as does empty or unknown input.
 func maskBoxRectForToken(border clipRect, chrome maskPlaceChrome, token string) clipRect {
 	inset := func(left, top, right, bottom float64) clipRect {
-		w := border.w - left - right
-		h := border.h - top - bottom
-		if w < 0 {
-			w = 0
+		boxW := border.w - left - right
+		boxH := border.h - top - bottom
+
+		if boxW < 0 {
+			boxW = 0
 		}
 
-		if h < 0 {
-			h = 0
+		if boxH < 0 {
+			boxH = 0
 		}
 
-		return clipRect{x: border.x + left, y: border.y + top, w: w, h: h}
+		return clipRect{x: border.x + left, y: border.y + top, w: boxW, h: boxH}
 	}
 
 	switch strings.ToLower(strings.TrimSpace(token)) {
@@ -650,6 +663,7 @@ func (s *groupStack) placedMask(group *BlendGroup) *pdf.SoftMask {
 		s.geomMarginL + x1,
 		s.geomPageH - s.geomMarginT - y0 + float64(s.geomPageIdx)*s.geomContentH,
 	}
+
 	if rect[2] <= rect[0] || rect[3] <= rect[1] {
 		return mask
 	}

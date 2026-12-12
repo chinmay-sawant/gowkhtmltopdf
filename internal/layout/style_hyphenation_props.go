@@ -16,6 +16,8 @@ const blockEllipsisCustomKey = "__block_ellipsis"
 // Existing hyphens / hyphenate-character stay in applyTextPropsWave3; this
 // group only adds the limit longhands and hanging punctuation. It also owns
 // block-ellipsis, whose marker consumer lives in inline_hyphenation.go.
+//
+//nolint:cyclop // applyHyphenationProps keeps its decision branches together
 func applyHyphenationProps(
 	style *ResolvedStyle, prop, value string, fsize float64, ctx *styleContext,
 	_ *ResolvedStyle, _ bool,
@@ -126,7 +128,7 @@ func applyBlockEllipsis(style *ResolvedStyle, text string) {
 	var normalized string
 
 	switch {
-	case low == "no-ellipsis" || low == "ellipsis":
+	case low == noEllipsisKeyword || low == textOverflowEllipsis:
 		normalized = low
 	case isBlockEllipsisString(text):
 		normalized = text
@@ -163,7 +165,7 @@ func isBlockEllipsisString(text string) bool {
 
 func isHyphenateLimitLastValue(val string) bool {
 	switch val {
-	case cssDisplayNone, "always", floatRefColumn, "page", "spread":
+	case cssDisplayNone, pageBreakAlways, floatRefColumn, "page", "spread":
 		return true
 	default:
 		return false

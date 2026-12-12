@@ -14,8 +14,10 @@ import (
 func printBreaksOps(t *testing.T, rules, body string) *pdf.PageOps {
 	t.Helper()
 
-	source := `<!DOCTYPE html><html><head><style>@page{size:120pt 100pt;margin:0}body{margin:0;font-size:10pt;line-height:10pt}` + rules +
+	source := `<!DOCTYPE html><html><head><style>@page{size:120pt 100pt;margin:0}body{margin:0;font-size:10pt;line-hei` +
+		`ght:10pt}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -54,8 +56,10 @@ func wantBreakPages(t *testing.T, ops *pdf.PageOps, want []string) {
 	}
 }
 
-func breakTextY(t *testing.T, ops *pdf.PageOps, text string) float64 {
+func breakTextY(t *testing.T, ops *pdf.PageOps) float64 {
 	t.Helper()
+
+	const text = "BBBB"
 
 	for _, run := range ops.Texts {
 		if run.Text == text {
@@ -87,11 +91,14 @@ func TestPrintBreaksBeforeAfter(t *testing.T) {
 		{"control", "div{margin:0}", []string{"AAAA|BBBB|"}},
 		{"break-before-always", "div{margin:0}.x{break-before:always}", []string{"AAAA|", "BBBB|"}},
 		{"page-break-before-always", "div{margin:0}.x{page-break-before:always}", []string{"AAAA|", "BBBB|"}},
-		{"break-before-malformed-keeps-always", "div{margin:0}.x{break-before:always;break-before:bogus}", []string{"AAAA|", "BBBB|"}},
-		{"alias-reverse-malformed-keeps-always", "div{margin:0}.x{break-before:always;page-break-before:auto}", []string{"AAAA|", "BBBB|"}},
+		{"break-before-malformed-keeps-always", "div{margin:0}.x{break-before:always;break-before:bogus}", []string{"AAAA|",
+			"BBBB|"}},
+		{"alias-reverse-malformed-keeps-always", "div{margin:0}.x{break-before:always;page-break-before:auto}",
+			[]string{"AAAA|", "BBBB|"}},
 		{"break-after-always", "div{margin:0}div:first-child{break-after:always}", []string{"AAAA|", "BBBB|"}},
 		{"page-break-after-always", "div{margin:0}div:first-child{page-break-after:always}", []string{"AAAA|", "BBBB|"}},
-		{"break-after-malformed-keeps-always", "div{margin:0}div:first-child{break-after:always;break-after:bogus}", []string{"AAAA|", "BBBB|"}},
+		{"break-after-malformed-keeps-always", "div{margin:0}div:first-child{break-after:always;break-after:bogus}",
+			[]string{"AAAA|", "BBBB|"}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -169,10 +176,10 @@ func TestPrintBreaksMarginBreak(t *testing.T) {
 	wantBreakPages(t, discard, []string{"AAAA|", "BBBB|"})
 	wantBreakPages(t, keep, []string{"AAAA|", "BBBB|"})
 
-	discardY := breakTextY(t, discard, "BBBB")
-	keepY := breakTextY(t, keep, "BBBB")
-	autoY := breakTextY(t, auto, "BBBB")
-	malformedY := breakTextY(t, malformed, "BBBB")
+	discardY := breakTextY(t, discard)
+	keepY := breakTextY(t, keep)
+	autoY := breakTextY(t, auto)
+	malformedY := breakTextY(t, malformed)
 
 	if got := discardY - keepY; math.Abs(got-20) > 0.01 {
 		t.Errorf("keep margin offset = %v, want 20 (discard Y %v, keep Y %v)", got, discardY, keepY)
@@ -208,10 +215,12 @@ func TestPrintBreaksOrphansWidows(t *testing.T) {
 		{"orphans3-moves-whole", "60pt", "orphans:3;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
 		{"orphans0-keeps-earlier-3", "60pt", "orphans:3;orphans:0;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
 		{"orphans0-alone-initial2", "60pt", "orphans:0;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
-		{"orphans-fraction-keeps-earlier-3", "60pt", "orphans:3;orphans:1.5;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
+		{"orphans-fraction-keeps-earlier-3", "60pt", "orphans:3;orphans:1.5;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|" +
+			"L5EE|"}},
 		{"widows-control-3-2", "55pt", "orphans:1;widows:1", []string{"L1AA|L2BB|L3CC|", "L4DD|L5EE|"}},
 		{"widows3-moves-whole", "55pt", "orphans:1;widows:3", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"widows-negative-keeps-earlier-3", "55pt", "orphans:1;widows:3;widows:-1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
+		{"widows-negative-keeps-earlier-3", "55pt", "orphans:1;widows:3;widows:-1", []string{"",
+			"L1AA|L2BB|L3CC|L4DD|L5EE|"}},
 		{"widows0-alone-initial2", "55pt", "orphans:1;widows:0", []string{"L1AA|L2BB|L3CC|", "L4DD|L5EE|"}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {

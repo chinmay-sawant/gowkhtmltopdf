@@ -1,4 +1,4 @@
-//nolint:varnamelen,cyclop,funlen // cascade paint apply proofs
+//nolint:cyclop,funlen // cascade paint apply proofs
 package layout
 
 import (
@@ -28,7 +28,7 @@ func TestCurrentColor(t *testing.T) {
 
 	red := [3]float64{1, 0, 0}
 
-	inner := styleByClass(t, styles, "inner")
+	inner := styleByClass(t, styles, svgLineJoinInnerKeyword)
 	if inner.Color != red {
 		t.Fatalf("inner Color = %v, want red inherited", inner.Color)
 	}
@@ -240,7 +240,7 @@ func TestBackgroundImageParse(t *testing.T) {
 		t.Fatalf("background shorthand color = %v, want red", sh.BGColor)
 	}
 
-	if got := styleByClass(t, styles, "clear").BackgroundImage; got != "" {
+	if got := styleByClass(t, styles, clearKeyword).BackgroundImage; got != "" {
 		t.Fatalf("background:none image = %q, want empty", got)
 	}
 }

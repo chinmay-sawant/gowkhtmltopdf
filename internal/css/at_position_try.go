@@ -67,31 +67,51 @@ func parsePositionTryRule(src string, str *Stylesheet) (string, error) {
 		return "", err
 	}
 
-	rule := PositionTryRule{Name: name}
+	rule := PositionTryRule{
+		Name:   name,
+		Area:   "",
+		Top:    "",
+		Right:  "",
+		Bottom: "",
+		Left:   "",
+	}
 
 	for _, decl := range parseDeclarations(block) {
-		switch decl.Prop {
-		case "position-area":
-			if v := strings.ToLower(strings.TrimSpace(decl.Value)); v != "" {
-				rule.Area = v
-			}
-		case "top":
-			rule.Top = strings.TrimSpace(decl.Value)
-		case "right":
-			rule.Right = strings.TrimSpace(decl.Value)
-		case "bottom":
-			rule.Bottom = strings.TrimSpace(decl.Value)
-		case "left":
-			rule.Left = strings.TrimSpace(decl.Value)
-		case "inset":
-			applyPositionTryInset(&rule, decl.Value)
-		}
+		applyPositionTryDecl(&rule, decl)
 	}
 
 	str.PositionTries = append(str.PositionTries, rule)
 
 	return rest, nil
 }
+
+// applyPositionTryDecl stores one declaration from a @position-try block
+// on the rule. position-area and the inset sides are stored; every other
+// descriptor is ignored.
+func applyPositionTryDecl(rule *PositionTryRule, decl Declaration) {
+	switch decl.Prop {
+	case "position-area":
+		if v := strings.ToLower(strings.TrimSpace(decl.Value)); v != "" {
+			rule.Area = v
+		}
+	case "top":
+		rule.Top = strings.TrimSpace(decl.Value)
+	case "right":
+		rule.Right = strings.TrimSpace(decl.Value)
+	case "bottom":
+		rule.Bottom = strings.TrimSpace(decl.Value)
+	case "left":
+		rule.Left = strings.TrimSpace(decl.Value)
+	case "inset":
+		applyPositionTryInset(rule, decl.Value)
+	}
+}
+
+const (
+	positionTryInsetTwo   = 2
+	positionTryInsetThree = 3
+	positionTryInsetFour  = 4
+)
 
 // applyPositionTryInset expands the inset shorthand into the rule's side
 // overrides. One value sets all sides, two set vertical then horizontal,
@@ -103,26 +123,26 @@ func applyPositionTryInset(rule *PositionTryRule, value string) {
 	switch len(fields) {
 	case 1:
 		rule.Top, rule.Right, rule.Bottom, rule.Left = fields[0], fields[0], fields[0], fields[0]
-	case 2:
+	case positionTryInsetTwo:
 		rule.Top, rule.Right, rule.Bottom, rule.Left = fields[0], fields[1], fields[0], fields[1]
-	case 3:
+	case positionTryInsetThree:
 		rule.Top, rule.Right, rule.Bottom, rule.Left = fields[0], fields[1], fields[2], fields[1]
-	case 4:
+	case positionTryInsetFour:
 		rule.Top, rule.Right, rule.Bottom, rule.Left = fields[0], fields[1], fields[2], fields[3]
 	}
 }
 
-// isPositionTryDashedIdent reports whether s is a single dashed-ident token:
-// it starts with --, is longer than the prefix, carries no value separators,
-// and the first name character is not a digit.
-func isPositionTryDashedIdent(s string) bool {
-	if !strings.HasPrefix(s, "--") || len(s) <= 2 {
+// isPositionTryDashedIdent reports whether ident is a single dashed-ident
+// token: it starts with --, is longer than the prefix, carries no value
+// separators, and the first name character is not a digit.
+func isPositionTryDashedIdent(ident string) bool {
+	if !strings.HasPrefix(ident, "--") || len(ident) <= 2 {
 		return false
 	}
 
-	if c := s[2]; c >= '0' && c <= '9' {
+	if c := ident[2]; c >= '0' && c <= '9' {
 		return false
 	}
 
-	return !strings.ContainsAny(s, " \t\r\n,;{}()")
+	return !strings.ContainsAny(ident, " \t\r\n,;{}()")
 }

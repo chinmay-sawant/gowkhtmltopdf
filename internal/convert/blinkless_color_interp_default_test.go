@@ -58,6 +58,7 @@ func TestPrintSVGColorInterpolationFiltersUndeclaredDefault(t *testing.T) {
 	overrideUpPx, _ := ftPixel(t, ftPDF(t,
 		"filter{color-interpolation-filters:linearRGB}feDiffuseLighting{color-interpolation-filters:sRGB}",
 		body), 0.5, 0.5)
+
 	if !ftNear(overrideUpPx, srgbPx, 6) {
 		t.Errorf("child sRGB over parent linearRGB: got %v, want sRGB %v", overrideUpPx, srgbPx)
 	}
@@ -65,9 +66,19 @@ func TestPrintSVGColorInterpolationFiltersUndeclaredDefault(t *testing.T) {
 	overrideDownPx, _ := ftPixel(t, ftPDF(t,
 		"filter{color-interpolation-filters:sRGB}feDiffuseLighting{color-interpolation-filters:linearRGB}",
 		body), 0.5, 0.5)
+
 	if !ftNear(overrideDownPx, linearPx, 6) {
 		t.Errorf("child linearRGB over parent sRGB: got %v, want linear %v", overrideDownPx, linearPx)
 	}
+
+	colorInterpCheckMalformedWideKeywords(t, body, srgbPx, linearPx)
+}
+
+// colorInterpCheckMalformedWideKeywords pins malformed-after-valid
+// preservation, wide-keyword declaration counting, and the
+// standalone Rasterize path.
+func colorInterpCheckMalformedWideKeywords(t *testing.T, body string, srgbPx, linearPx [3]byte) {
+	t.Helper()
 
 	// Malformed keeps the earlier valid declaration, flag included.
 	// sRGB then bogus must stay sRGB. A bogus value alone never counts
@@ -75,15 +86,25 @@ func TestPrintSVGColorInterpolationFiltersUndeclaredDefault(t *testing.T) {
 	malformedPx, _ := ftPixel(t, ftPDF(t,
 		"feDiffuseLighting{color-interpolation-filters:sRGB;color-interpolation-filters:bogus}",
 		body), 0.5, 0.5)
+
 	if !ftNear(malformedPx, srgbPx, 6) {
 		t.Errorf("malformed after valid sRGB: got %v, want sRGB %v", malformedPx, srgbPx)
 	}
 
 	bogusOnlyPx, _ := ftPixel(t, ftPDF(t,
 		"feDiffuseLighting{color-interpolation-filters:bogus}", body), 0.5, 0.5)
+
 	if !ftNear(bogusOnlyPx, linearPx, 6) {
 		t.Errorf("bogus alone: got %v, want linear default %v", bogusOnlyPx, linearPx)
 	}
+
+	colorInterpCheckWideKeywords(t, body, srgbPx, linearPx)
+}
+
+// colorInterpCheckWideKeywords pins wide-keyword declaration
+// counting and the standalone rasterize path.
+func colorInterpCheckWideKeywords(t *testing.T, body string, srgbPx, linearPx [3]byte) {
+	t.Helper()
 
 	// Wide keywords count as declared on the element. initial resets to
 	// the srgb initial even under a linearRGB parent. inherit takes the
@@ -93,6 +114,7 @@ func TestPrintSVGColorInterpolationFiltersUndeclaredDefault(t *testing.T) {
 	initialPx, _ := ftPixel(t, ftPDF(t,
 		"filter{color-interpolation-filters:linearRGB}feDiffuseLighting{color-interpolation-filters:initial}",
 		body), 0.5, 0.5)
+
 	if !ftNear(initialPx, srgbPx, 6) {
 		t.Errorf("initial keyword over parent linearRGB: got %v, want sRGB %v", initialPx, srgbPx)
 	}
@@ -100,6 +122,7 @@ func TestPrintSVGColorInterpolationFiltersUndeclaredDefault(t *testing.T) {
 	inheritPx, _ := ftPixel(t, ftPDF(t,
 		"filter{color-interpolation-filters:sRGB}feDiffuseLighting{color-interpolation-filters:inherit}",
 		body), 0.5, 0.5)
+
 	if !ftNear(inheritPx, srgbPx, 6) {
 		t.Errorf("inherit keyword from sRGB parent: got %v, want sRGB %v", inheritPx, srgbPx)
 	}
@@ -109,12 +132,14 @@ func TestPrintSVGColorInterpolationFiltersUndeclaredDefault(t *testing.T) {
 	// not the resolved value), so both bake the srgb they resolve to.
 	inheritBarePx, _ := ftPixel(t, ftPDF(t,
 		"feDiffuseLighting{color-interpolation-filters:inherit}", body), 0.5, 0.5)
+
 	if !ftNear(inheritBarePx, srgbPx, 6) {
 		t.Errorf("inherit keyword, undeclared parent: got %v, want sRGB %v", inheritBarePx, srgbPx)
 	}
 
 	unsetBarePx, _ := ftPixel(t, ftPDF(t,
 		"feDiffuseLighting{color-interpolation-filters:unset}", body), 0.5, 0.5)
+
 	if !ftNear(unsetBarePx, srgbPx, 6) {
 		t.Errorf("unset keyword, undeclared parent: got %v, want sRGB %v", unsetBarePx, srgbPx)
 	}
@@ -127,6 +152,7 @@ func TestPrintSVGColorInterpolationFiltersUndeclaredDefault(t *testing.T) {
 		`<filter id="f"><feDiffuseLighting lighting-color="#c0392b" diffuseConstant="1">` +
 		`<feDistantLight azimuth="45" elevation="45"/></feDiffuseLighting></filter>` +
 		`<rect width="60" height="60" fill="#ffffff" filter="url(#f)"/></svg>`
+
 	directPx, _ := ftPNGPixel(t, []byte(directBody), 0.5, 0.5)
 	if !ftNear(directPx, linearPx, 18) {
 		t.Errorf("standalone rasterize undeclared: got %v, want about linear %v", directPx, linearPx)
@@ -137,6 +163,7 @@ func TestPrintSVGColorInterpolationFiltersUndeclaredDefault(t *testing.T) {
 		`color-interpolation-filters="linearRGB" style="color-interpolation-filters:sRGB">` +
 		`<feDistantLight azimuth="45" elevation="45"/></feDiffuseLighting></filter>` +
 		`<rect width="60" height="60" fill="#ffffff" filter="url(#f)"/></svg>`
+
 	styleFirstPx, _ := ftPNGPixel(t, []byte(styleFirstBody), 0.5, 0.5)
 	if !ftNear(styleFirstPx, srgbPx, 18) {
 		t.Errorf("standalone rasterize style over attribute: got %v, want about sRGB %v", styleFirstPx, srgbPx)

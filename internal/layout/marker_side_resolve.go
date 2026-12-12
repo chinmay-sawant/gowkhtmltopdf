@@ -42,22 +42,24 @@ import (
 // element, so a marker left on the parent tag never reaches the
 // shape; suppressing or replacing the shape attributes above is
 // sufficient. Non-shape elements keep the existing bake unchanged.
-func (e *engine) applyMarkerSideResolution(node *html.Node, o *svgGeomOverrides) {
-	if node == nil || o == nil || !svgMarkedShapeName(strings.ToLower(node.Name)) {
+//
+//nolint:cyclop // applyMarkerSideResolution keeps its decision branches together
+func (e *engine) applyMarkerSideResolution(node *html.Node, overrides *svgGeomOverrides) {
+	if node == nil || overrides == nil || !svgMarkedShapeName(strings.ToLower(node.Name)) {
 		return
 	}
 
 	ancestors := e.svgAncestorMarkers(node)
 
-	if svgMarkerSideAttr(e.stylePtr(node)) == "match-parent" {
-		for i := range o.markers {
-			if ancestors[i] != "" {
-				o.markers[i] = ancestors[i]
+	if svgMarkerSideAttr(e.stylePtr(node)) == matchParentKeyword {
+		for markerIdx := range overrides.markers {
+			if ancestors[markerIdx] != "" {
+				overrides.markers[markerIdx] = ancestors[markerIdx]
 			} else {
-				o.markers[i] = "none"
+				overrides.markers[markerIdx] = "none"
 			}
 
-			o.markerSet[i] = true
+			overrides.markerSet[markerIdx] = true
 		}
 
 		return
@@ -75,13 +77,13 @@ func (e *engine) applyMarkerSideResolution(node *html.Node, o *svgGeomOverrides)
 		e.stylePtr(node).SVGMarkerEnd,
 	}
 
-	for i := range stored {
-		if inline.markerSet[i] || stored[i] == "" {
+	for markerIdx := range stored {
+		if inline.markerSet[markerIdx] || stored[markerIdx] == "" {
 			continue
 		}
 
-		if ancestors[i] != "" && stored[i] == ancestors[i] {
-			o.markers[i], o.markerSet[i] = "", false
+		if ancestors[markerIdx] != "" && stored[markerIdx] == ancestors[markerIdx] {
+			overrides.markers[markerIdx], overrides.markerSet[markerIdx] = "", false
 		}
 	}
 }

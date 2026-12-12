@@ -50,11 +50,12 @@ func minIntrinsicVerticalFill(t *testing.T, ops *pdf.PageOps, color [3]float64) 
 	return pdf.FillRect{}
 }
 
-func minIntrinsicVerticalRowOps(t *testing.T, sRules, body string) (red, blue pdf.FillRect) {
+func minIntrinsicVerticalRowOps(t *testing.T, sRules, body string) (pdf.FillRect, pdf.FillRect) {
 	t.Helper()
 
 	rules := ".f{display:flex;flex-direction:row;width:200pt;height:70pt;writing-mode:vertical-rl}" +
 		".a{flex:1 1 auto;background:red}.b{flex:none;height:60pt;background:blue}.s{" + sRules + "}"
+
 	ops := printBoxOps(t, rules, body, true)
 	if len(ops.Fills) != 2 {
 		t.Fatalf("fills %v, want red item plus blue sibling", ops.Fills)
@@ -65,7 +66,8 @@ func minIntrinsicVerticalRowOps(t *testing.T, sRules, body string) (red, blue pd
 }
 
 func minIntrinsicVerticalLinesBody() string {
-	return `<div class="f"><div class="a"><div class="s">` + strings.Repeat("<div>line</div>", 8) + `</div></div><div class="b"></div></div>`
+	return `<div class="f"><div class="a"><div class="s">` + strings.Repeat("<div>line</div>", 8) + `</div></div><div ` +
+		`class="b"></div></div>`
 }
 
 func TestPrintMinIntrinsicSizingVerticalRowFlex(t *testing.T) {
@@ -83,12 +85,14 @@ func TestPrintMinIntrinsicSizingVerticalRowFlex(t *testing.T) {
 		{"zero-if-scroll compresses", "overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll;" + chrome, 13},
 		{"logical overflow-inline compresses", "overflow-inline:scroll;min-intrinsic-sizing:zero-if-scroll;" + chrome, 13},
 		{"tokens in either order", "overflow-y:scroll;min-intrinsic-sizing:zero-if-extrinsic zero-if-scroll;" + chrome, 13},
-		{"malformed keeps earlier valid", "overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll;min-intrinsic-sizing:bogus;" + chrome, 13},
+		{"malformed keeps earlier valid", "overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll;min-intrinsic-sizing:bog" +
+			"us;" + chrome, 13},
 		{"malformed alone stays legacy", "overflow-y:scroll;min-intrinsic-sizing:bogus;" + chrome, 162.438},
 	} {
 		red, blue := minIntrinsicVerticalRowOps(t, testCase.sRules, body)
 		if !tableNear(red.H, testCase.height) || !tableNear(red.W, 200) || !tableNear(blue.H, 60) || !tableNear(blue.W, 200) {
-			t.Errorf("%s: red %+v blue %+v, want red height %.3f width 200 and blue height 60 width 200", testCase.name, red, blue, testCase.height)
+			t.Errorf("%s: red %+v blue %+v, want red height %.3f width 200 and blue height 60 width 200", testCase.name, red,
+				blue, testCase.height)
 		}
 	}
 
@@ -107,6 +111,15 @@ func TestPrintMinIntrinsicSizingVerticalRowFlex(t *testing.T) {
 			t.Errorf("%s: red %+v, want control height 162.438", testCase.name, red)
 		}
 	}
+
+	minIntrinsicVerticalCheckExtrinsicLabel(t, body, chrome)
+}
+
+// minIntrinsicVerticalCheckExtrinsicLabel pins the extrinsic
+// max-height/height cases, the label and token checks, and the
+// direct-inline-text fallback floor.
+func minIntrinsicVerticalCheckExtrinsicLabel(t *testing.T, body, chrome string) {
+	t.Helper()
 
 	// Absolute max-height is an extrinsic size on the inline axis.
 	// Its control floor is the clamped content: 60pt max-height
@@ -133,7 +146,9 @@ func TestPrintMinIntrinsicSizingVerticalRowFlex(t *testing.T) {
 	// Content beside the scroll container still counts: a label
 	// line in the flex item adds its 14.4pt height to the 13pt
 	// chrome, control 176.838pt (162.438 plus the label).
-	labelBody := `<div class="f"><div class="a">label<div class="s">` + strings.Repeat("<div>line</div>", 8) + `</div></div><div class="b"></div></div>`
+	labelBody := `<div class="f"><div class="a">label<div class="s">` + strings.Repeat("<div>line</div>", 8) +
+		`</div></div><div class="b"></div></div>`
+
 	red, _ := minIntrinsicVerticalRowOps(t, "overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll;"+chrome, labelBody)
 	if !tableNear(red.H, 27.4) {
 		t.Errorf("label plus compressed container: red %+v, want height 27.4 (14.4 label line plus 13 chrome)", red)
@@ -147,7 +162,8 @@ func TestPrintMinIntrinsicSizingVerticalRowFlex(t *testing.T) {
 	// The batch 5 token inside a block div: control floor is the
 	// token advance (133.477pt, frameSizingTokenWidth) plus the
 	// 13pt chrome = 146.477pt; compression drops to chrome only.
-	tokenBody := `<div class="f"><div class="a"><div class="s"><div>` + frameSizingToken + `</div></div></div><div class="b"></div></div>`
+	tokenBody := `<div class="f"><div class="a"><div class="s"><div>` + frameSizingToken + `</div></div></div><div cla` +
+		`ss="b"></div></div>`
 
 	red, _ = minIntrinsicVerticalRowOps(t, "overflow-y:scroll;"+chrome, tokenBody)
 	if !tableNear(red.H, 146.477) {
@@ -166,20 +182,24 @@ func TestPrintMinIntrinsicSizingVerticalRowFlex(t *testing.T) {
 	// its rotated advance. The floor stays at the 146.477pt
 	// control until the measure entry points share one height
 	// definition for direct text.
-	directBody := `<div class="f"><div class="a"><div class="s">` + frameSizingToken + `</div></div><div class="b"></div></div>`
+	directBody := `<div class="f"><div class="a"><div class="s">` + frameSizingToken + `</div></div><div class="b"></d` +
+		`iv></div>`
+
 	red, _ = minIntrinsicVerticalRowOps(t, "overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll;"+chrome, directBody)
 	if !tableNear(red.H, 146.477) {
 		t.Errorf("direct text fallback: red %+v, want control height 146.477", red)
 	}
 }
 
-func minIntrinsicVerticalColumnOps(t *testing.T, sRules string) (red, blue pdf.FillRect) {
+func minIntrinsicVerticalColumnOps(t *testing.T, sRules string) (pdf.FillRect, pdf.FillRect) {
 	t.Helper()
 
 	rules := ".f{display:flex;flex-direction:column;width:110pt;height:70pt;writing-mode:vertical-rl;font-size:20pt}" +
 		".a{flex:0 1 auto;background:red}.b{flex:none;width:100pt;background:blue}.s{" + sRules + "}"
+
 	body := `<div class="f"><div class="a"><div class="s">` + frameSizingToken + `</div></div><div class="b"></div></div>`
 	ops := printBoxOps(t, rules, body, true)
+
 	if len(ops.Fills) != 2 {
 		t.Fatalf("fills %v, want red item plus blue sibling", ops.Fills)
 	}

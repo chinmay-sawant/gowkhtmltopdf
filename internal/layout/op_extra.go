@@ -205,7 +205,7 @@ func (op Op) FontFeatures() string {
 // op. Ops that never set it read as 100 (normal width).
 func (op Op) FontWidthPercent() float64 {
 	if op.opExtra == nil || op.opExtra.FontWidth <= 0 {
-		return 100
+		return percentScaleFactor
 	}
 
 	return op.opExtra.FontWidth

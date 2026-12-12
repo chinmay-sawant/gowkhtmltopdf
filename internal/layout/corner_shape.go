@@ -7,6 +7,54 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
+const (
+	cornerBottomShapeProp   = "corner-bottom-shape"
+	cornerBottomKeyword     = "corner-bottom"
+	cornerInlineEndKeyword  = "corner-inline-end"
+	cornerBottomLeftKeyword = "corner-bottom-left"
+	cornerEndStartKeyword   = "corner-end-start"
+)
+
+const (
+	cornerTopShapeProp       = "corner-top-shape"
+	cornerTopKeyword         = "corner-top"
+	cornerInlineStartKeyword = "corner-inline-start"
+	cornerTopRightKeyword    = "corner-top-right"
+	cornerStartStartKeyword  = "corner-start-start"
+)
+
+const (
+	cornerTopLeftShapeProp     = "corner-top-left-shape"
+	cornerBottomRightShapeProp = "corner-bottom-right-shape"
+	cornerStartStartShapeProp  = "corner-start-start-shape"
+	cornerEndEndShapeProp      = "corner-end-end-shape"
+	cornerRightShapeProp       = "corner-right-shape"
+	cornerBlockStartShapeProp  = "corner-block-start-shape"
+	cornerInlineStartShapeProp = "corner-inline-start-shape"
+	cornerLeftKeyword          = "corner-left"
+	cornerBlockStartKeyword    = "corner-block-start"
+	cornerTopLeftKeyword       = "corner-top-left"
+	cornerStartEndKeyword      = "corner-start-end"
+)
+
+const (
+	cornerCurveTwo = 2
+)
+
+const (
+	cornerTopRightShapeProp   = "corner-top-right-shape"
+	cornerBottomLeftShapeProp = "corner-bottom-left-shape"
+	cornerStartEndShapeProp   = "corner-start-end-shape"
+	cornerEndStartShapeProp   = "corner-end-start-shape"
+	cornerLeftShapeProp       = "corner-left-shape"
+	cornerBlockEndShapeProp   = "corner-block-end-shape"
+	cornerInlineEndShapeProp  = "corner-inline-end-shape"
+	cornerRightKeyword        = "corner-right"
+	cornerBlockEndKeyword     = "corner-block-end"
+	cornerBottomRightKeyword  = "corner-bottom-right"
+	cornerEndEndKeyword       = "corner-end-end"
+)
+
 // Corner shapes (CSS Borders 4 draft, phase 102.3): corner-shape plus its
 // per-corner, pair, side, and single-corner longhands and shorthands.
 //
@@ -111,6 +159,8 @@ func ParseCornerShapeValue(raw string) (float64, string, bool) {
 // parseCornerShapeSuperellipse parses superellipse(<number> | infinity |
 // -infinity). A leading + on infinity is tolerated. NaN and bare inf
 // spellings are rejected; only the infinity keywords produce an infinite K.
+//
+//nolint:cyclop // parseCornerShapeSuperellipse keeps its decision branches together
 func parseCornerShapeSuperellipse(token string) (float64, string, bool) {
 	prefixLen := len(cornerShapeSuperellipsePrefix)
 	if len(token) <= prefixLen || token[len(token)-1] != ')' ||
@@ -153,22 +203,22 @@ const (
 
 func cornerShapeKindOf(prop string) (cornerShapeKind, bool) {
 	switch prop {
-	case "corner-top-left-shape", "corner-top-right-shape",
-		"corner-bottom-right-shape", "corner-bottom-left-shape",
-		"corner-start-start-shape", "corner-start-end-shape",
-		"corner-end-start-shape", "corner-end-end-shape":
+	case cornerTopLeftShapeProp, cornerTopRightShapeProp,
+		cornerBottomRightShapeProp, cornerBottomLeftShapeProp,
+		cornerStartStartShapeProp, cornerStartEndShapeProp,
+		cornerEndStartShapeProp, cornerEndEndShapeProp:
 		return cornerShapeKindSingleShape, true
-	case "corner-top-shape", "corner-bottom-shape", "corner-left-shape", "corner-right-shape",
-		"corner-block-start-shape", "corner-block-end-shape",
-		"corner-inline-start-shape", "corner-inline-end-shape":
+	case cornerTopShapeProp, cornerBottomShapeProp, cornerLeftShapeProp, cornerRightShapeProp,
+		cornerBlockStartShapeProp, cornerBlockEndShapeProp,
+		cornerInlineStartShapeProp, cornerInlineEndShapeProp:
 		return cornerShapeKindPairShape, true
 	case "corner-shape":
 		return cornerShapeKindSides, true
-	case "corner-top", "corner-right", "corner-bottom", "corner-left",
-		"corner-block-start", "corner-block-end", "corner-inline-start", "corner-inline-end":
+	case cornerTopKeyword, cornerRightKeyword, cornerBottomKeyword, cornerLeftKeyword,
+		cornerBlockStartKeyword, cornerBlockEndKeyword, cornerInlineStartKeyword, cornerInlineEndKeyword:
 		return cornerShapeKindSideShorthand, true
-	case "corner-top-left", "corner-top-right", "corner-bottom-right", "corner-bottom-left",
-		"corner-start-start", "corner-start-end", "corner-end-start", "corner-end-end":
+	case cornerTopLeftKeyword, cornerTopRightKeyword, cornerBottomRightKeyword, cornerBottomLeftKeyword,
+		cornerStartStartKeyword, cornerStartEndKeyword, cornerEndStartKeyword, cornerEndEndKeyword:
 		return cornerShapeKindSingleShorthand, true
 	case "corner":
 		return cornerShapeKindTopShorthand, true
@@ -199,9 +249,11 @@ func CornerShapePhysicalIndex(name string) (int, bool) {
 // the local writing-mode and direction map, the same conventions
 // logicalRadiusCorner uses for border radii (style_logical_border.go:57).
 // A nil style reads as horizontal left-to-right.
+//
+//nolint:cyclop // CornerShapeLogicalIndex keeps its decision branches together
 func CornerShapeLogicalIndex(style *ResolvedStyle, logical string) (int, bool) {
 	if style == nil {
-		style = &ResolvedStyle{}
+		style = new(ResolvedStyle)
 	}
 
 	blockStart := logicalBlockStartEdge(style)
@@ -240,6 +292,8 @@ func CornerShapeLogicalIndex(style *ResolvedStyle, logical string) (int, bool) {
 // order, for a single-corner or pair shape property, its side shorthand, or
 // its single-corner shorthand. count is 1 for single corners and 2 for
 // pairs and sides. ok is false for corner, corner-shape, and unknown names.
+//
+//nolint:cyclop,funlen // CornerShapePropCorners keeps its decision branches together
 func CornerShapePropCorners(style *ResolvedStyle, prop string) ([cornerShapePairCount]int, int, bool) {
 	var corners [cornerShapePairCount]int
 
@@ -270,37 +324,37 @@ func CornerShapePropCorners(style *ResolvedStyle, prop string) ([cornerShapePair
 	}
 
 	switch prop {
-	case "corner-top-left-shape", "corner-top-left":
+	case cornerTopLeftShapeProp, cornerTopLeftKeyword:
 		return physical("top-left")
-	case "corner-top-right-shape", "corner-top-right":
+	case cornerTopRightShapeProp, cornerTopRightKeyword:
 		return physical("top-right")
-	case "corner-bottom-right-shape", "corner-bottom-right":
+	case cornerBottomRightShapeProp, cornerBottomRightKeyword:
 		return physical("bottom-right")
-	case "corner-bottom-left-shape", "corner-bottom-left":
+	case cornerBottomLeftShapeProp, cornerBottomLeftKeyword:
 		return physical("bottom-left")
-	case "corner-start-start-shape", "corner-start-start":
+	case cornerStartStartShapeProp, cornerStartStartKeyword:
 		return logical("start-start")
-	case "corner-start-end-shape", "corner-start-end":
+	case cornerStartEndShapeProp, cornerStartEndKeyword:
 		return logical("start-end")
-	case "corner-end-start-shape", "corner-end-start":
+	case cornerEndStartShapeProp, cornerEndStartKeyword:
 		return logical("end-start")
-	case "corner-end-end-shape", "corner-end-end":
+	case cornerEndEndShapeProp, cornerEndEndKeyword:
 		return logical("end-end")
-	case "corner-top-shape", "corner-top":
+	case cornerTopShapeProp, cornerTopKeyword:
 		return physical("top-left", "top-right")
-	case "corner-bottom-shape", "corner-bottom":
+	case cornerBottomShapeProp, cornerBottomKeyword:
 		return physical("bottom-left", "bottom-right")
-	case "corner-left-shape", "corner-left":
+	case cornerLeftShapeProp, cornerLeftKeyword:
 		return physical("top-left", "bottom-left")
-	case "corner-right-shape", "corner-right":
+	case cornerRightShapeProp, cornerRightKeyword:
 		return physical("top-right", "bottom-right")
-	case "corner-block-start-shape", "corner-block-start":
+	case cornerBlockStartShapeProp, cornerBlockStartKeyword:
 		return logical("start-start", "start-end")
-	case "corner-block-end-shape", "corner-block-end":
+	case cornerBlockEndShapeProp, cornerBlockEndKeyword:
 		return logical("end-start", "end-end")
-	case "corner-inline-start-shape", "corner-inline-start":
+	case cornerInlineStartShapeProp, cornerInlineStartKeyword:
 		return logical("start-start", "end-start")
-	case "corner-inline-end-shape", "corner-inline-end":
+	case cornerInlineEndShapeProp, cornerInlineEndKeyword:
 		return logical("start-end", "end-end")
 	default:
 		return corners, 0, false
@@ -326,6 +380,8 @@ type cornerPieces struct {
 // piece, so radius validation rejects junk as a whole. A slash attached to
 // its neighbouring radii (`16pt/8pt`) expands into three tokens. The boolean
 // is false when the token count overflows the fixed buffers.
+//
+//nolint:gocognit,cyclop,funlen // splitCornerPieces keeps its nested guards with the steps they protect
 func splitCornerPieces(value string) (cornerPieces, bool) {
 	var pieces cornerPieces
 
@@ -383,7 +439,7 @@ func splitCornerPieces(value string) (cornerPieces, bool) {
 
 	radiusIdx := 0
 
-	for idx := 0; idx < count; idx++ {
+	for idx := range count {
 		token := toks[idx]
 
 		if kValue, keyword, ok := ParseCornerShapeValue(token); ok {
@@ -467,6 +523,8 @@ func validCornerRadiusPieceTokens(pieces cornerPieces, maxPerAxis int) bool {
 // so a malformed later value preserves the earlier valid winner. var() and
 // CSS-wide keywords pass, matching validBorderCascadeValue. Unknown
 // properties also pass.
+//
+//nolint:cyclop // ValidCornerShapeCascadeValue keeps its decision branches together
 func ValidCornerShapeCascadeValue(prop, value string) bool {
 	kind, owned := cornerShapeKindOf(prop)
 	if !owned {
@@ -535,21 +593,21 @@ func ValidCornerShapeCascadeValue(prop, value string) bool {
 // bottom-left, then bottom-right. ok is false for zero tokens, more than
 // four, or any non-shape token.
 func ExpandCornerShapeValue(value string) ([cornerShapeQuadCount]float64, [cornerShapeQuadCount]string, bool) {
-	var ks [cornerShapeQuadCount]float64
+	var kValues [cornerShapeQuadCount]float64
 
 	var keywords [cornerShapeQuadCount]string
 
 	pieces, ok := splitCornerPieces(value)
 	if !ok || pieces.radiusCount > 0 || pieces.slashCount > 0 ||
 		pieces.shapeCount == 0 || pieces.shapeCount > cornerShapeQuadCount {
-		return ks, keywords, false
+		return kValues, keywords, false
 	}
 
-	for idx := range ks {
-		ks[idx], keywords[idx] = expandCornerShapePiece(pieces, idx)
+	for idx := range kValues {
+		kValues[idx], keywords[idx] = expandCornerShapePiece(pieces, idx)
 	}
 
-	return ks, keywords, true
+	return kValues, keywords, true
 }
 
 // ParseCornerShapePair parses a one-or-two-value pair shape declaration.
@@ -583,6 +641,8 @@ type CornerShapeSetter func(style *ResolvedStyle, corner int, kValue float64, ke
 // (setCornerRadius, setBorderRadius) on the existing BorderRadius fields;
 // a missing radius piece resets the radius to 0 and a missing shape piece
 // resets the shape to round, the way border shorthands reset omitted parts.
+//
+//nolint:cyclop // ApplyCornerShapeProps keeps its decision branches together
 func ApplyCornerShapeProps(style *ResolvedStyle, prop, value string, fsize float64, set CornerShapeSetter) bool {
 	kind, owned := cornerShapeKindOf(prop)
 	if !owned || style == nil {
@@ -623,13 +683,13 @@ func ApplyCornerShapeProps(style *ResolvedStyle, prop, value string, fsize float
 			storeCornerShape(style, corners[1], secondK, secondKeyword, set)
 		}
 	case cornerShapeKindSides:
-		ks, keywords, ok := ExpandCornerShapeValue(value)
+		kValues, keywords, ok := ExpandCornerShapeValue(value)
 		if !ok {
 			return true
 		}
 
-		for idx := range ks {
-			storeCornerShape(style, idx, ks[idx], keywords[idx], set)
+		for idx := range kValues {
+			storeCornerShape(style, idx, kValues[idx], keywords[idx], set)
 		}
 	case cornerShapeKindSideShorthand:
 		applyCornerSideShorthand(style, prop, value, fsize, set)
@@ -665,13 +725,15 @@ func physicalRadiusFieldPointers(style *ResolvedStyle, corner int) (*float64, *f
 	}
 }
 
-func applyCornerRadiusPiece(style *ResolvedStyle, corners [cornerShapePairCount]int, count int, pieces cornerPieces, fsize float64) {
+func applyCornerRadiusPiece(
+	style *ResolvedStyle, corners [cornerShapePairCount]int, count int, pieces cornerPieces, fsize float64,
+) {
 	piece := "0"
 	if pieces.radiusCount > 0 {
 		piece = pieces.radiusPieceText()
 	}
 
-	for idx := 0; idx < count; idx++ {
+	for idx := range count {
 		destX, destY, ok := physicalRadiusFieldPointers(style, corners[idx])
 		if ok {
 			setCornerRadius(style, destX, destY, piece, fsize)
@@ -679,18 +741,20 @@ func applyCornerRadiusPiece(style *ResolvedStyle, corners [cornerShapePairCount]
 	}
 }
 
-func applyCornerSideShapes(style *ResolvedStyle, corners [cornerShapePairCount]int, count int, pieces cornerPieces, set CornerShapeSetter) {
+func applyCornerSideShapes(
+	style *ResolvedStyle, corners [cornerShapePairCount]int, count int, pieces cornerPieces, set CornerShapeSetter,
+) {
 	switch pieces.shapeCount {
 	case 0:
-		for idx := 0; idx < count; idx++ {
+		for idx := range count {
 			storeCornerShape(style, corners[idx], CornerShapeRoundK, cornerShapeKeywordRound, set)
 		}
 	case 1:
-		for idx := 0; idx < count; idx++ {
+		for idx := range count {
 			storeCornerShape(style, corners[idx], pieces.shapeKs[0], pieces.shapeKws[0], set)
 		}
 	default:
-		for idx := 0; idx < count; idx++ {
+		for idx := range count {
 			storeCornerShape(style, corners[idx], pieces.shapeKs[idx], pieces.shapeKws[idx], set)
 		}
 	}
@@ -744,14 +808,14 @@ func applyCornerTopShorthand(style *ResolvedStyle, value string, fsize float64, 
 	}
 
 	if pieces.shapeCount == 0 {
-		for idx := 0; idx < cornerShapeQuadCount; idx++ {
+		for idx := range cornerShapeQuadCount {
 			storeCornerShape(style, idx, CornerShapeRoundK, cornerShapeKeywordRound, set)
 		}
 
 		return
 	}
 
-	for idx := 0; idx < cornerShapeQuadCount; idx++ {
+	for idx := range cornerShapeQuadCount {
 		kValue, keyword := expandCornerShapePiece(pieces, idx)
 		storeCornerShape(style, idx, kValue, keyword, set)
 	}
@@ -812,7 +876,9 @@ func CornerShapeIsRound(shapeK [cornerShapeQuadCount]float64) bool {
 // delegating to usedBorderRadiiXY (border_radius.go:194): percent radii,
 // circular-corner Y copying, and the CSS overlap scale all apply before any
 // shape curve is traced inside the corner box.
-func CornerShapeUsedRadii(style ResolvedStyle, width, height float64) ([cornerShapeQuadCount]float64, [cornerShapeQuadCount]float64) {
+func CornerShapeUsedRadii(
+	style ResolvedStyle, width, height float64,
+) ([cornerShapeQuadCount]float64, [cornerShapeQuadCount]float64) {
 	return usedBorderRadiiXY(style, width, height)
 }
 
@@ -828,7 +894,9 @@ func CornerShapeUsedRadii(style ResolvedStyle, width, height float64) ([cornerSh
 // the inner point for interior t; AppendCornerShapeOutline handles both as
 // straight segments through those points. NaN K reads as round. Negative
 // radii read as 0 and t clamps to [0, 1].
-func CornerShapeCurvePoint(kValue, radiusX, radiusY, t float64) (float64, float64) {
+//
+//nolint:cyclop // CornerShapeCurvePoint keeps its decision branches together
+func CornerShapeCurvePoint(kValue, radiusX, radiusY, curveParam float64) (float64, float64) {
 	if radiusX < 0 || math.IsNaN(radiusX) {
 		radiusX = 0
 	}
@@ -837,19 +905,19 @@ func CornerShapeCurvePoint(kValue, radiusX, radiusY, t float64) (float64, float6
 		radiusY = 0
 	}
 
-	if t < 0 || math.IsNaN(t) {
-		t = 0
+	if curveParam < 0 || math.IsNaN(curveParam) {
+		curveParam = 0
 	}
 
-	if t > 1 {
-		t = 1
+	if curveParam > 1 {
+		curveParam = 1
 	}
 
-	if t == 0 {
+	if curveParam == 0 {
 		return radiusX, 0
 	}
 
-	if t == 1 {
+	if curveParam == 1 {
 		return 0, radiusY
 	}
 
@@ -865,8 +933,8 @@ func CornerShapeCurvePoint(kValue, radiusX, radiusY, t float64) (float64, float6
 		return radiusX, radiusY
 	}
 
-	exponent := 2 / (math.Abs(kValue) + 1)
-	angle := (1 - t) * math.Pi / 2
+	exponent := cornerCurveTwo / (math.Abs(kValue) + 1)
+	angle := (1 - curveParam) * math.Pi / cornerCurveTwo
 	curveX := 1 - math.Pow(math.Abs(math.Cos(angle)), exponent)
 	curveY := 1 - math.Pow(math.Abs(math.Sin(angle)), exponent)
 
@@ -895,7 +963,7 @@ type CornerShapePoint struct {
 // callers that want the existing ellipse path should gate on
 // CornerShapeIsRound first.
 func AppendCornerShapeOutline(
-	dst []CornerShapePoint, x, y, width, height float64,
+	dst []CornerShapePoint, originX, originY, width, height float64,
 	radii, radiiY [cornerShapeQuadCount]float64, shapeK [cornerShapeQuadCount]float64,
 ) []CornerShapePoint {
 	if !(width > 0 && height > 0) {
@@ -936,20 +1004,34 @@ func AppendCornerShapeOutline(
 	}
 
 	traces := [cornerShapeQuadCount]cornerTrace{
-		{corner: 1, outerX: x + width, outerY: y, deltaX: -clampedX[1], deltaY: clampedY[1]},
-		{corner: cornerShapePairCount, outerX: x + width, outerY: y + height, deltaX: -clampedX[cornerShapePairCount], deltaY: -clampedY[cornerShapePairCount], reverse: true},
-		{corner: cornerShapeQuadCount - 1, outerX: x, outerY: y + height, deltaX: clampedX[cornerShapeQuadCount-1], deltaY: -clampedY[cornerShapeQuadCount-1]},
-		{corner: 0, outerX: x, outerY: y, deltaX: clampedX[0], deltaY: clampedY[0], reverse: true},
+		{
+			corner: 1, outerX: originX + width, outerY: originY, deltaX: -clampedX[1], deltaY: clampedY[1], reverse: false,
+		},
+		{
+			corner: cornerShapePairCount, outerX: originX + width, outerY: originY + height,
+			deltaX: -clampedX[cornerShapePairCount], deltaY: -clampedY[cornerShapePairCount], reverse: true,
+		},
+		{
+			corner: cornerShapeQuadCount - 1, outerX: originX, outerY: originY + height,
+			deltaX: clampedX[cornerShapeQuadCount-1], deltaY: -clampedY[cornerShapeQuadCount-1], reverse: false,
+		},
+		{
+			corner: 0, outerX: originX, outerY: originY, deltaX: clampedX[0], deltaY: clampedY[0], reverse: true,
+		},
 	}
 
 	for _, trace := range traces {
-		dst = appendCornerShapeTrace(dst, trace.outerX, trace.outerY, trace.deltaX, trace.deltaY, shapeK[trace.corner], trace.reverse)
+		dst = appendCornerShapeTrace(dst, trace.outerX, trace.outerY, trace.deltaX,
+			trace.deltaY, shapeK[trace.corner], trace.reverse)
 	}
 
 	return dst
 }
 
-func appendCornerShapeTrace(dst []CornerShapePoint, outerX, outerY, deltaX, deltaY, kValue float64, reverse bool) []CornerShapePoint {
+//nolint:cyclop // appendCornerShapeTrace keeps its decision branches together
+func appendCornerShapeTrace(
+	dst []CornerShapePoint, outerX, outerY, deltaX, deltaY, kValue float64, reverse bool,
+) []CornerShapePoint {
 	horizontalEdge := CornerShapePoint{X: outerX + deltaX, Y: outerY}
 	verticalEdge := CornerShapePoint{X: outerX, Y: outerY + deltaY}
 

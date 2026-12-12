@@ -29,7 +29,7 @@ func frameMathNear(got, want, tol float64) bool {
 	return math.Abs(got-want) <= tol
 }
 
-func frameMathIframeFill(t *testing.T, rules, body string) (w, h float64) {
+func frameMathIframeFill(t *testing.T, rules, body string) (float64, float64) {
 	t.Helper()
 
 	ops := printBoxOps(t, rules, body, true)
@@ -47,6 +47,7 @@ func TestPrintFrameMathIframeBoxSizedControl(t *testing.T) {
 	w, h := frameMathIframeFill(t,
 		"iframe{width:100pt;height:50pt;background:red}",
 		`<iframe src="about:blank"></iframe>`)
+
 	if !tableNear(w, 100) || !tableNear(h, 50) {
 		t.Errorf("CSS sized iframe = %gx%g, want 100x50", w, h)
 	}
@@ -56,6 +57,7 @@ func TestPrintFrameMathIframeBoxSizedControl(t *testing.T) {
 	w, h = frameMathIframeFill(t,
 		"iframe{background:red}",
 		`<iframe width="200" height="100"></iframe>`)
+
 	if !tableNear(w, 150) || !tableNear(h, 75) {
 		t.Errorf("attribute sized iframe = %gx%g, want 150x75", w, h)
 	}
@@ -64,6 +66,7 @@ func TestPrintFrameMathIframeBoxSizedControl(t *testing.T) {
 	w, h = frameMathIframeFill(t,
 		"iframe{background:red}",
 		`<iframe></iframe>`)
+
 	if !tableNear(w, 225) || !tableNear(h, 112.5) {
 		t.Errorf("default sized iframe = %gx%g, want 225x112.5", w, h)
 	}
@@ -74,9 +77,10 @@ func TestPrintFrameMathSizingOptInSrcdoc(t *testing.T) {
 
 	optedIn := `<html><head><meta name="responsive-embedded-sizing"></head>` +
 		`<body style="margin:0"><div style="height:80pt"></div></body></html>`
+
 	notOpted := `<html><head></head><body style="margin:0"><div style="height:80pt"></div></body></html>`
 
-	body := func(srcdoc, decl string) string {
+	body := func(srcdoc, _ string) string {
 		return `<iframe srcdoc='` + srcdoc + `' style="background:red"></iframe>`
 	}
 

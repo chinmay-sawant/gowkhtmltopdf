@@ -14,12 +14,6 @@ import (
 // 120x60pt box at the page origin, then checks exact stroke geometry
 // (side, width, color, segment count) in PDF page space.
 
-var (
-	borderLogicalRed   = [3]float64{1, 0, 0}
-	borderLogicalBlue  = [3]float64{0, 0, 1}
-	borderLogicalBlack = [3]float64{0, 0, 0}
-)
-
 type borderLogicalWantEdge struct {
 	count int // -1 means more than one segment (dashed/dotted)
 	width float64
@@ -49,32 +43,38 @@ func borderLogicalBox(t *testing.T, decl string) *pdf.PageOps {
 // horizontal stroke in the top 30pt of the page is the top edge and one
 // below that is the bottom edge; likewise x < 60 is the left edge. A
 // min/max grouping would misclassify single-edge cases.
+func borderLogicalClassifyEdge(s pdf.StrokeSegment, pageH float64) int {
+	isHoriz := math.Abs(s.Y1-s.Y2) < 0.01 && math.Abs(s.X1-s.X2) >= 0.01
+	isVert := math.Abs(s.X1-s.X2) < 0.01 && math.Abs(s.Y1-s.Y2) >= 0.01
+
+	switch {
+	case isHoriz && s.Y1 > pageH-30:
+		return 0
+	case isHoriz:
+		return 2
+	case isVert && s.X1 < 60:
+		return 3
+	case isVert:
+		return 1
+	default:
+		return -1
+	}
+}
+
 func borderLogicalEdges(ops *pdf.PageOps) [4]borderLogicalEdge {
 	var out [4]borderLogicalEdge
 
 	pageH := ops.MediaBoxes[0][3]
 
 	for _, s := range ops.Strokes {
-		isHoriz := math.Abs(s.Y1-s.Y2) < 0.01 && math.Abs(s.X1-s.X2) >= 0.01
-		isVert := math.Abs(s.X1-s.X2) < 0.01 && math.Abs(s.Y1-s.Y2) >= 0.01
+		idx := borderLogicalClassifyEdge(s, pageH)
 
-		var edge *borderLogicalEdge
-
-		switch {
-		case isHoriz && s.Y1 > pageH-30:
-			edge = &out[0]
-		case isHoriz:
-			edge = &out[2]
-		case isVert && s.X1 < 60:
-			edge = &out[3]
-		case isVert:
-			edge = &out[1]
-		default:
+		if idx < 0 {
 			continue
 		}
 
-		edge.count++
-		edge.width, edge.color = s.Width, s.Color
+		out[idx].count++
+		out[idx].width, out[idx].color = s.Width, s.Color
 	}
 
 	return out
@@ -144,13 +144,8 @@ func borderLogicalRunEdgeCases(t *testing.T, cases []borderLogicalEdgeCase) {
 	}
 }
 
-func TestPrintBorderLogicalEdgesLTR(t *testing.T) {
-	t.Parallel()
-
-	red, blue, black := borderLogicalRed, borderLogicalBlue, borderLogicalBlack
-	none := borderLogicalWantEdge{}
-
-	borderLogicalRunEdgeCases(t, []borderLogicalEdgeCase{
+func borderLogicalLTRBlockCases(red, blue, black [3]float64, none borderLogicalWantEdge) []borderLogicalEdgeCase {
+	return []borderLogicalEdgeCase{
 		// 100.3.2 border-block: both block edges from one shorthand.
 		{"border-block", "", "border-block:4pt solid red",
 			"border-top:4pt solid red;border-bottom:4pt solid red",
@@ -201,6 +196,11 @@ func TestPrintBorderLogicalEdgesLTR(t *testing.T) {
 		{"border-block-width", "border-top-style:solid;border-bottom-style:solid",
 			"border-block-width:6pt", "border-top-width:6pt;border-bottom-width:6pt",
 			[4]borderLogicalWantEdge{{1, 6, black}, none, {1, 6, black}, none}},
+	}
+}
+
+func borderLogicalLTRInlineCases(red, blue, black [3]float64, none borderLogicalWantEdge) []borderLogicalEdgeCase {
+	return []borderLogicalEdgeCase{
 		// 100.3.26 border-inline.
 		{"border-inline", "", "border-inline:4pt solid blue",
 			"border-left:4pt solid blue;border-right:4pt solid blue",
@@ -249,13 +249,23 @@ func TestPrintBorderLogicalEdgesLTR(t *testing.T) {
 		{"border-inline-width", "border-left-style:solid;border-right-style:solid",
 			"border-inline-width:7pt", "border-left-width:7pt;border-right-width:7pt",
 			[4]borderLogicalWantEdge{none, {1, 7, black}, none, {1, 7, black}}},
-	})
+	}
+}
+
+func TestPrintBorderLogicalEdgesLTR(t *testing.T) {
+	t.Parallel()
+
+	red, blue, black := [3]float64{1, 0, 0}, [3]float64{0, 0, 1}, [3]float64{0, 0, 0}
+	none := borderLogicalWantEdge{}
+
+	borderLogicalRunEdgeCases(t, borderLogicalLTRBlockCases(red, blue, black, none))
+	borderLogicalRunEdgeCases(t, borderLogicalLTRInlineCases(red, blue, black, none))
 }
 
 func TestPrintBorderLogicalRTL(t *testing.T) {
 	t.Parallel()
 
-	red, blue, black := borderLogicalRed, borderLogicalBlue, borderLogicalBlack
+	red, blue, black := [3]float64{1, 0, 0}, [3]float64{0, 0, 1}, [3]float64{0, 0, 0}
 	none := borderLogicalWantEdge{}
 	rtl := "direction:rtl;"
 
@@ -316,7 +326,7 @@ func TestPrintBorderLogicalRTL(t *testing.T) {
 func TestPrintBorderLogicalVertical(t *testing.T) {
 	t.Parallel()
 
-	red, blue, black := borderLogicalRed, borderLogicalBlue, borderLogicalBlack
+	red, blue, black := [3]float64{1, 0, 0}, [3]float64{0, 0, 1}, [3]float64{0, 0, 0}
 	none := borderLogicalWantEdge{}
 	vrl := "writing-mode:vertical-rl;"
 	vlr := "writing-mode:vertical-lr;"
@@ -377,7 +387,7 @@ func TestPrintBorderLogicalVertical(t *testing.T) {
 func TestPrintBorderLogicalPairs(t *testing.T) {
 	t.Parallel()
 
-	red, blue, black := borderLogicalRed, borderLogicalBlue, borderLogicalBlack
+	red, blue, black := [3]float64{1, 0, 0}, [3]float64{0, 0, 1}, [3]float64{0, 0, 0}
 	none := borderLogicalWantEdge{}
 
 	borderLogicalRunEdgeCases(t, []borderLogicalEdgeCase{
@@ -465,38 +475,54 @@ func borderLogicalRadii(ops *pdf.PageOps) [4]float64 {
 	return [4]float64{topLo, maxX - topHi, maxX - bottomHi, bottomLo}
 }
 
-func TestPrintBorderLogicalRadii(t *testing.T) {
-	t.Parallel()
+type borderLogicalRadiusCase struct {
+	name     string
+	logical  string
+	physical string
+	want     [4]float64 // TL, TR, BR, BL
+}
 
-	const box = "width:120pt;height:60pt;border:2pt solid red;background:yellow;"
-	rtl := "direction:rtl;"
-	vrl := "writing-mode:vertical-rl;"
-	vlr := "writing-mode:vertical-lr;"
-	vrlRTL := "writing-mode:vertical-rl;direction:rtl;"
+func borderLogicalRadiusCornerCases(rtl, vrl, vlr, vrlRTL string) []borderLogicalRadiusCase {
+	return []borderLogicalRadiusCase{
+		{"border-start-start-radius ltr", "border-start-start-radius:16pt", "border-top-left-radius:16pt",
+			[4]float64{16, 0, 0, 0}},
+		{"border-start-start-radius rtl", rtl + "border-start-start-radius:16pt", "border-top-right-radius:16pt",
+			[4]float64{0, 16, 0, 0}},
+		{"border-start-start-radius vrl", vrl + "border-start-start-radius:16pt", "border-top-right-radius:16pt",
+			[4]float64{0, 16, 0, 0}},
+		{"border-start-start-radius vlr", vlr + "border-start-start-radius:16pt", "border-top-left-radius:16pt",
+			[4]float64{16, 0, 0, 0}},
+		{"border-start-start-radius vrl-rtl", vrlRTL + "border-start-start-radius:16pt", "border-bottom-right-radius:16pt",
+			[4]float64{0, 0, 16, 0}},
+		{"border-start-end-radius ltr", "border-start-end-radius:16pt", "border-top-right-radius:16pt",
+			[4]float64{0, 16, 0, 0}},
+		{"border-start-end-radius rtl", rtl + "border-start-end-radius:16pt", "border-top-left-radius:16pt",
+			[4]float64{16, 0, 0, 0}},
+		{"border-start-end-radius vrl", vrl + "border-start-end-radius:16pt", "border-bottom-right-radius:16pt",
+			[4]float64{0, 0, 16, 0}},
+		{"border-start-end-radius vlr", vlr + "border-start-end-radius:16pt", "border-bottom-left-radius:16pt",
+			[4]float64{0, 0, 0, 16}},
+		{"border-end-start-radius ltr", "border-end-start-radius:16pt", "border-bottom-left-radius:16pt",
+			[4]float64{0, 0, 0, 16}},
+		{"border-end-start-radius rtl", rtl + "border-end-start-radius:16pt", "border-bottom-right-radius:16pt",
+			[4]float64{0, 0, 16, 0}},
+		{"border-end-start-radius vrl", vrl + "border-end-start-radius:16pt", "border-top-left-radius:16pt",
+			[4]float64{16, 0, 0, 0}},
+		{"border-end-start-radius vlr", vlr + "border-end-start-radius:16pt", "border-top-right-radius:16pt",
+			[4]float64{0, 16, 0, 0}},
+		{"border-end-end-radius ltr", "border-end-end-radius:16pt", "border-bottom-right-radius:16pt",
+			[4]float64{0, 0, 16, 0}},
+		{"border-end-end-radius rtl", rtl + "border-end-end-radius:16pt", "border-bottom-left-radius:16pt",
+			[4]float64{0, 0, 0, 16}},
+		{"border-end-end-radius vrl", vrl + "border-end-end-radius:16pt", "border-bottom-left-radius:16pt",
+			[4]float64{0, 0, 0, 16}},
+		{"border-end-end-radius vlr", vlr + "border-end-end-radius:16pt", "border-bottom-right-radius:16pt",
+			[4]float64{0, 0, 16, 0}},
+	}
+}
 
-	for _, c := range []struct {
-		name     string
-		logical  string
-		physical string
-		want     [4]float64 // TL, TR, BR, BL
-	}{
-		{"border-start-start-radius ltr", "border-start-start-radius:16pt", "border-top-left-radius:16pt", [4]float64{16, 0, 0, 0}},
-		{"border-start-start-radius rtl", rtl + "border-start-start-radius:16pt", "border-top-right-radius:16pt", [4]float64{0, 16, 0, 0}},
-		{"border-start-start-radius vrl", vrl + "border-start-start-radius:16pt", "border-top-right-radius:16pt", [4]float64{0, 16, 0, 0}},
-		{"border-start-start-radius vlr", vlr + "border-start-start-radius:16pt", "border-top-left-radius:16pt", [4]float64{16, 0, 0, 0}},
-		{"border-start-start-radius vrl-rtl", vrlRTL + "border-start-start-radius:16pt", "border-bottom-right-radius:16pt", [4]float64{0, 0, 16, 0}},
-		{"border-start-end-radius ltr", "border-start-end-radius:16pt", "border-top-right-radius:16pt", [4]float64{0, 16, 0, 0}},
-		{"border-start-end-radius rtl", rtl + "border-start-end-radius:16pt", "border-top-left-radius:16pt", [4]float64{16, 0, 0, 0}},
-		{"border-start-end-radius vrl", vrl + "border-start-end-radius:16pt", "border-bottom-right-radius:16pt", [4]float64{0, 0, 16, 0}},
-		{"border-start-end-radius vlr", vlr + "border-start-end-radius:16pt", "border-bottom-left-radius:16pt", [4]float64{0, 0, 0, 16}},
-		{"border-end-start-radius ltr", "border-end-start-radius:16pt", "border-bottom-left-radius:16pt", [4]float64{0, 0, 0, 16}},
-		{"border-end-start-radius rtl", rtl + "border-end-start-radius:16pt", "border-bottom-right-radius:16pt", [4]float64{0, 0, 16, 0}},
-		{"border-end-start-radius vrl", vrl + "border-end-start-radius:16pt", "border-top-left-radius:16pt", [4]float64{16, 0, 0, 0}},
-		{"border-end-start-radius vlr", vlr + "border-end-start-radius:16pt", "border-top-right-radius:16pt", [4]float64{0, 16, 0, 0}},
-		{"border-end-end-radius ltr", "border-end-end-radius:16pt", "border-bottom-right-radius:16pt", [4]float64{0, 0, 16, 0}},
-		{"border-end-end-radius rtl", rtl + "border-end-end-radius:16pt", "border-bottom-left-radius:16pt", [4]float64{0, 0, 0, 16}},
-		{"border-end-end-radius vrl", vrl + "border-end-end-radius:16pt", "border-bottom-left-radius:16pt", [4]float64{0, 0, 0, 16}},
-		{"border-end-end-radius vlr", vlr + "border-end-end-radius:16pt", "border-bottom-right-radius:16pt", [4]float64{0, 0, 16, 0}},
+func borderLogicalRadiusSideCases(rtl, vrl, vlr, vrlRTL string) []borderLogicalRadiusCase {
+	return []borderLogicalRadiusCase{
 		{"border-block-start-radius ltr", "border-block-start-radius:16pt",
 			"border-top-left-radius:16pt;border-top-right-radius:16pt", [4]float64{16, 16, 0, 0}},
 		{"border-block-start-radius rtl", rtl + "border-block-start-radius:16pt",
@@ -527,29 +553,86 @@ func TestPrintBorderLogicalRadii(t *testing.T) {
 			"border-bottom-left-radius:16pt;border-bottom-right-radius:16pt", [4]float64{0, 0, 16, 16}},
 		{"border-inline-end-radius vlr-rtl", "writing-mode:vertical-lr;direction:rtl;border-inline-end-radius:16pt",
 			"border-top-left-radius:16pt;border-top-right-radius:16pt", [4]float64{16, 16, 0, 0}},
-	} {
+	}
+}
+
+func borderLogicalRadiusCases(rtl, vrl, vlr, vrlRTL string) []borderLogicalRadiusCase {
+	cases := borderLogicalRadiusCornerCases(rtl, vrl, vlr, vrlRTL)
+
+	return append(cases, borderLogicalRadiusSideCases(rtl, vrl, vlr, vrlRTL)...)
+}
+
+func borderLogicalCheckRadiusCase(t *testing.T, box string, c borderLogicalRadiusCase) {
+	t.Helper()
+
+	got := borderLogicalRender(t, "div{"+box+c.logical+"}")
+	control := borderLogicalRender(t, "div{"+box+c.physical+"}")
+
+	if radii := borderLogicalRadii(got); radii != c.want {
+		t.Errorf("%s: radii TL,TR,BR,BL = %v, want %v", c.name, radii, c.want)
+	}
+
+	borderLogicalEqualEdges(t, c.name, got, control)
+
+	plain := borderLogicalRender(t, "div{"+box+"}")
+
+	if slices.Equal(got.Strokes, plain.Strokes) {
+		t.Errorf("%s: radius had no effect vs no-radius control", c.name)
+	}
+
+	// The background fill keeps the same border-box extent.
+	if len(got.Fills) != 1 || len(plain.Fills) != 1 || got.Fills[0].X != plain.Fills[0].X ||
+		got.Fills[0].Y != plain.Fills[0].Y || got.Fills[0].W != plain.Fills[0].W || got.Fills[0].H != plain.Fills[0].H {
+		t.Errorf("%s: fill moved with radius: %v vs %v", c.name, got.Fills, plain.Fills)
+	}
+}
+
+func borderLogicalCheckEllipseRadius(t *testing.T, box string) {
+	t.Helper()
+
+	got := borderLogicalRender(t, "div{"+box+"border-start-start-radius:20pt 8pt}")
+	control := borderLogicalRender(t, "div{"+box+"border-top-left-radius:20pt 8pt}")
+
+	if radii := borderLogicalRadii(got); radii != [4]float64{20, 0, 0, 0} {
+		t.Errorf("ellipse: x-radii = %v, want TL 20 only", radii)
+	}
+
+	topY := math.Inf(-1)
+
+	for _, s := range got.Strokes {
+		topY = math.Max(topY, math.Max(s.Y1, s.Y2))
+	}
+
+	leftTop := math.Inf(-1)
+
+	for _, s := range got.Strokes {
+		if math.Abs(s.X1-s.X2) < 0.01 && math.Abs(s.X1) < 0.01 {
+			leftTop = math.Max(leftTop, math.Max(s.Y1, s.Y2))
+		}
+	}
+
+	if math.Abs(topY-leftTop-8) > 0.01 {
+		t.Errorf("ellipse: y-radius = %g, want 8 (top %g left-top %g)", topY-leftTop, topY, leftTop)
+	}
+
+	borderLogicalEqualEdges(t, "ellipse", got, control)
+}
+
+func TestPrintBorderLogicalRadii(t *testing.T) {
+	t.Parallel()
+
+	const box = "width:120pt;height:60pt;border:2pt solid red;background:yellow;"
+
+	rtl := "direction:rtl;"
+	vrl := "writing-mode:vertical-rl;"
+	vlr := "writing-mode:vertical-lr;"
+	vrlRTL := "writing-mode:vertical-rl;direction:rtl;"
+
+	for _, c := range borderLogicalRadiusCases(rtl, vrl, vlr, vrlRTL) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := borderLogicalRender(t, "div{"+box+c.logical+"}")
-			control := borderLogicalRender(t, "div{"+box+c.physical+"}")
-
-			if radii := borderLogicalRadii(got); radii != c.want {
-				t.Errorf("%s: radii TL,TR,BR,BL = %v, want %v", c.name, radii, c.want)
-			}
-
-			borderLogicalEqualEdges(t, c.name, got, control)
-
-			plain := borderLogicalRender(t, "div{"+box+"}")
-			if slices.Equal(got.Strokes, plain.Strokes) {
-				t.Errorf("%s: radius had no effect vs no-radius control", c.name)
-			}
-
-			// The background fill keeps the same border-box extent.
-			if len(got.Fills) != 1 || len(plain.Fills) != 1 || got.Fills[0].X != plain.Fills[0].X ||
-				got.Fills[0].Y != plain.Fills[0].Y || got.Fills[0].W != plain.Fills[0].W || got.Fills[0].H != plain.Fills[0].H {
-				t.Errorf("%s: fill moved with radius: %v vs %v", c.name, got.Fills, plain.Fills)
-			}
+			borderLogicalCheckRadiusCase(t, box, c)
 		})
 	}
 
@@ -558,32 +641,7 @@ func TestPrintBorderLogicalRadii(t *testing.T) {
 	t.Run("border-start-start-radius ellipse", func(t *testing.T) {
 		t.Parallel()
 
-		got := borderLogicalRender(t, "div{"+box+"border-start-start-radius:20pt 8pt}")
-		control := borderLogicalRender(t, "div{"+box+"border-top-left-radius:20pt 8pt}")
-
-		if radii := borderLogicalRadii(got); radii != [4]float64{20, 0, 0, 0} {
-			t.Errorf("ellipse: x-radii = %v, want TL 20 only", radii)
-		}
-
-		topY := math.Inf(-1)
-
-		for _, s := range got.Strokes {
-			topY = math.Max(topY, math.Max(s.Y1, s.Y2))
-		}
-
-		leftTop := math.Inf(-1)
-
-		for _, s := range got.Strokes {
-			if math.Abs(s.X1-s.X2) < 0.01 && math.Abs(s.X1) < 0.01 {
-				leftTop = math.Max(leftTop, math.Max(s.Y1, s.Y2))
-			}
-		}
-
-		if math.Abs(topY-leftTop-8) > 0.01 {
-			t.Errorf("ellipse: y-radius = %g, want 8 (top %g left-top %g)", topY-leftTop, topY, leftTop)
-		}
-
-		borderLogicalEqualEdges(t, "ellipse", got, control)
+		borderLogicalCheckEllipseRadius(t, box)
 	})
 }
 
@@ -595,7 +653,7 @@ func borderLogicalOutlineBox(t *testing.T, decl string) *pdf.PageOps {
 
 // borderLogicalOutlineGap returns the outline stroke extremes. The box
 // fill is the border box at (0, pageH-60) size 120x60 with no border.
-func borderLogicalOutlineGap(t *testing.T, ops *pdf.PageOps, wantWidth, wantOffset float64, wantColor [3]float64) {
+func borderLogicalOutlineFill(t *testing.T, ops *pdf.PageOps) pdf.FillRect {
 	t.Helper()
 
 	if len(ops.Strokes) == 0 {
@@ -608,6 +666,14 @@ func borderLogicalOutlineGap(t *testing.T, ops *pdf.PageOps, wantWidth, wantOffs
 	if fill.X != 0 || fill.W != 120 || fill.H != 60 || math.Abs(fill.Y-(pageH-60)) > 0.01 {
 		t.Fatalf("border box fill = %+v, want 120x60 at page top", fill)
 	}
+
+	return fill
+}
+
+func borderLogicalOutlineExtremes(
+	t *testing.T, ops *pdf.PageOps, wantWidth float64, wantColor [3]float64,
+) (float64, float64, float64, float64) {
+	t.Helper()
 
 	minX, maxX, minY, maxY := math.Inf(1), math.Inf(-1), math.Inf(1), math.Inf(-1)
 
@@ -622,6 +688,14 @@ func borderLogicalOutlineGap(t *testing.T, ops *pdf.PageOps, wantWidth, wantOffs
 		maxY = math.Max(maxY, math.Max(s.Y1, s.Y2))
 	}
 
+	return minX, maxX, minY, maxY
+}
+
+func borderLogicalOutlineGap(t *testing.T, ops *pdf.PageOps, wantWidth, wantOffset float64, wantColor [3]float64) {
+	t.Helper()
+
+	fill := borderLogicalOutlineFill(t, ops)
+	minX, maxX, minY, maxY := borderLogicalOutlineExtremes(t, ops, wantWidth, wantColor)
 	inflate := wantOffset + wantWidth/2
 
 	if math.Abs(minX+inflate) > 0.01 || math.Abs(maxX-(fill.X+fill.W+inflate)) > 0.01 ||
@@ -636,130 +710,174 @@ func borderLogicalOutlineGap(t *testing.T, ops *pdf.PageOps, wantWidth, wantOffs
 	}
 }
 
+func borderLogicalCheckOutlineStyle(t *testing.T, blue [3]float64) {
+	t.Helper()
+
+	base := "outline-width:3pt;outline-color:blue;outline-offset:2pt;"
+
+	solid := borderLogicalOutlineBox(t, base+"outline-style:solid")
+	if len(solid.Strokes) != 4 {
+		t.Fatalf("solid strokes = %d, want 4", len(solid.Strokes))
+	}
+
+	borderLogicalOutlineGap(t, solid, 3, 2, blue)
+
+	dashed := borderLogicalOutlineBox(t, base+"outline-style:dashed")
+	if len(dashed.Strokes) <= 4 {
+		t.Fatalf("dashed strokes = %d, want more than 4 segments", len(dashed.Strokes))
+	}
+
+	borderLogicalOutlineGap(t, dashed, 3, 2, blue)
+
+	none := borderLogicalOutlineBox(t, base+"outline-style:none")
+	if len(none.Strokes) != 0 {
+		t.Fatalf("none strokes = %v, want 0", none.Strokes)
+	}
+}
+
+func borderLogicalCheckOutlineStill(t *testing.T) {
+	t.Helper()
+
+	body := "<div><span></span></div>"
+	rules := "span{background:red;display:block;width:10pt;height:10pt}"
+
+	control := printBoxOps(t, "div{width:120pt;height:60pt;background:white}"+rules, body, true)
+	got := printBoxOps(t,
+		"div{width:120pt;height:60pt;background:white;outline:4pt solid blue;outline-offset:6pt}"+rules, body, true)
+
+	if len(control.Strokes) != 0 || len(got.Strokes) != 4 {
+		t.Fatalf("control strokes %v, outline strokes %d", control.Strokes, len(got.Strokes))
+	}
+
+	if !slices.Equal(got.Fills, control.Fills) {
+		t.Fatalf("fills moved by outline: got %v control %v", got.Fills, control.Fills)
+	}
+}
+
+func borderLogicalCheckOutlineShorthand(t *testing.T, blue [3]float64) {
+	t.Helper()
+
+	got := borderLogicalOutlineBox(t, "outline:3pt solid blue")
+	control := borderLogicalOutlineBox(t, "outline-width:3pt;outline-style:solid;outline-color:blue")
+
+	if len(got.Strokes) != 4 {
+		t.Fatalf("strokes = %d, want 4 sides", len(got.Strokes))
+	}
+
+	borderLogicalOutlineGap(t, got, 3, 0, blue)
+	borderLogicalEqualEdges(t, "outline shorthand", got, control)
+}
+
+func borderLogicalCheckOutlineTokenOrder(t *testing.T, blue [3]float64) {
+	t.Helper()
+
+	got := borderLogicalOutlineBox(t, "outline:blue solid 4pt;outline-offset:1pt")
+	control := borderLogicalOutlineBox(t, "outline:4pt solid blue;outline-offset:1pt")
+
+	borderLogicalOutlineGap(t, got, 4, 1, blue)
+	borderLogicalEqualEdges(t, "token order", got, control)
+}
+
+func borderLogicalCheckOutlineColor(t *testing.T, blue [3]float64) {
+	t.Helper()
+
+	got := borderLogicalOutlineBox(t, "outline-width:5pt;outline-style:solid;outline-color:blue")
+	borderLogicalOutlineGap(t, got, 5, 0, blue)
+
+	// Color alone defaults to a solid medium outline (outline.go
+	// defaulting: style solid when color set, width medium = 3px).
+	alone := borderLogicalOutlineBox(t, "outline-color:blue")
+	borderLogicalOutlineGap(t, alone, 2.25, 0, blue)
+}
+
+func borderLogicalCheckOutlineWidth(t *testing.T, blue [3]float64) {
+	t.Helper()
+
+	for _, c := range []struct {
+		value string
+		width float64
+	}{
+		{"5pt", 5},
+		{"thin", 0.75},
+		{"medium", 2.25},
+		{"thick", 3.75},
+	} {
+		ops := borderLogicalOutlineBox(t, "outline-style:solid;outline-color:blue;outline-width:"+c.value)
+		borderLogicalOutlineGap(t, ops, c.width, 0, blue)
+	}
+}
+
+func borderLogicalCheckOutlineOffset(t *testing.T, blue [3]float64) {
+	t.Helper()
+
+	for _, offset := range []float64{0, 5, -1} {
+		decl := "outline:2pt solid blue;outline-offset:"
+
+		switch offset {
+		case 0:
+			decl += "0pt"
+		case 5:
+			decl += "5pt"
+		default:
+			decl += "-1pt"
+		}
+
+		ops := borderLogicalOutlineBox(t, decl)
+		borderLogicalOutlineGap(t, ops, 2, offset, blue)
+	}
+}
+
 func TestPrintBorderLogicalOutline(t *testing.T) {
 	t.Parallel()
 
-	blue := borderLogicalBlue
+	blue := [3]float64{0, 0, 1}
 
 	// 100.3.62 outline shorthand vs its longhands, exact geometry.
 	t.Run("outline shorthand", func(t *testing.T) {
 		t.Parallel()
 
-		got := borderLogicalOutlineBox(t, "outline:3pt solid blue")
-		control := borderLogicalOutlineBox(t, "outline-width:3pt;outline-style:solid;outline-color:blue")
-
-		if len(got.Strokes) != 4 {
-			t.Fatalf("strokes = %d, want 4 sides", len(got.Strokes))
-		}
-
-		borderLogicalOutlineGap(t, got, 3, 0, blue)
-		borderLogicalEqualEdges(t, "outline shorthand", got, control)
+		borderLogicalCheckOutlineShorthand(t, blue)
 	})
 
 	t.Run("outline shorthand token order", func(t *testing.T) {
 		t.Parallel()
 
-		got := borderLogicalOutlineBox(t, "outline:blue solid 4pt;outline-offset:1pt")
-		control := borderLogicalOutlineBox(t, "outline:4pt solid blue;outline-offset:1pt")
-
-		borderLogicalOutlineGap(t, got, 4, 1, blue)
-		borderLogicalEqualEdges(t, "token order", got, control)
+		borderLogicalCheckOutlineTokenOrder(t, blue)
 	})
 
 	// 100.3.63 outline-color.
 	t.Run("outline-color", func(t *testing.T) {
 		t.Parallel()
 
-		got := borderLogicalOutlineBox(t, "outline-width:5pt;outline-style:solid;outline-color:blue")
-		borderLogicalOutlineGap(t, got, 5, 0, blue)
-
-		// Color alone defaults to a solid medium outline (outline.go
-		// defaulting: style solid when color set, width medium = 3px).
-		alone := borderLogicalOutlineBox(t, "outline-color:blue")
-		borderLogicalOutlineGap(t, alone, 2.25, 0, blue)
+		borderLogicalCheckOutlineColor(t, blue)
 	})
 
 	// 100.3.65 outline-style: solid one segment per side, dashed many, none zero.
 	t.Run("outline-style", func(t *testing.T) {
 		t.Parallel()
 
-		base := "outline-width:3pt;outline-color:blue;outline-offset:2pt;"
-
-		solid := borderLogicalOutlineBox(t, base+"outline-style:solid")
-		if len(solid.Strokes) != 4 {
-			t.Fatalf("solid strokes = %d, want 4", len(solid.Strokes))
-		}
-
-		borderLogicalOutlineGap(t, solid, 3, 2, blue)
-
-		dashed := borderLogicalOutlineBox(t, base+"outline-style:dashed")
-		if len(dashed.Strokes) <= 4 {
-			t.Fatalf("dashed strokes = %d, want more than 4 segments", len(dashed.Strokes))
-		}
-
-		borderLogicalOutlineGap(t, dashed, 3, 2, blue)
-
-		none := borderLogicalOutlineBox(t, base+"outline-style:none")
-		if len(none.Strokes) != 0 {
-			t.Fatalf("none strokes = %v, want 0", none.Strokes)
-		}
+		borderLogicalCheckOutlineStyle(t, blue)
 	})
 
 	// 100.3.66 outline-width: length and keywords.
 	t.Run("outline-width", func(t *testing.T) {
 		t.Parallel()
 
-		for _, c := range []struct {
-			value string
-			width float64
-		}{
-			{"5pt", 5},
-			{"thin", 0.75},
-			{"medium", 2.25},
-			{"thick", 3.75},
-		} {
-			ops := borderLogicalOutlineBox(t, "outline-style:solid;outline-color:blue;outline-width:"+c.value)
-			borderLogicalOutlineGap(t, ops, c.width, 0, blue)
-		}
+		borderLogicalCheckOutlineWidth(t, blue)
 	})
 
 	// 100.3.64 outline-offset: positive, zero, negative gaps.
 	t.Run("outline-offset", func(t *testing.T) {
 		t.Parallel()
 
-		for _, offset := range []float64{0, 5, -1} {
-			decl := "outline:2pt solid blue;outline-offset:"
-			switch offset {
-			case 0:
-				decl += "0pt"
-			case 5:
-				decl += "5pt"
-			default:
-				decl += "-1pt"
-			}
-
-			ops := borderLogicalOutlineBox(t, decl)
-			borderLogicalOutlineGap(t, ops, 2, offset, blue)
-		}
+		borderLogicalCheckOutlineOffset(t, blue)
 	})
 
 	// Outline never moves content: fills identical with and without it.
 	t.Run("outline does not move content", func(t *testing.T) {
 		t.Parallel()
 
-		body := "<div><span></span></div>"
-		rules := "span{background:red;display:block;width:10pt;height:10pt}"
-
-		control := printBoxOps(t, "div{width:120pt;height:60pt;background:white}"+rules, body, true)
-		got := printBoxOps(t, "div{width:120pt;height:60pt;background:white;outline:4pt solid blue;outline-offset:6pt}"+rules, body, true)
-
-		if len(control.Strokes) != 0 || len(got.Strokes) != 4 {
-			t.Fatalf("control strokes %v, outline strokes %d", control.Strokes, len(got.Strokes))
-		}
-
-		if !slices.Equal(got.Fills, control.Fills) {
-			t.Fatalf("fills moved by outline: got %v control %v", got.Fills, control.Fills)
-		}
+		borderLogicalCheckOutlineStill(t)
 	})
 }
 
@@ -775,17 +893,24 @@ func TestPrintBorderLogicalMalformed(t *testing.T) {
 	}{
 		{"border-block-start shorthand", "border-block-start:4pt solid red", "border-block-start:bogus"},
 		{"border-inline-start shorthand", "border-inline-start:5pt solid red", "border-inline-start:bogus"},
-		{"border-block-width", "border-top-style:solid;border-bottom-style:solid;border-block-width:6pt", "border-block-width:bogus"},
-		{"border-block-width pair second bogus", "border-block-width:6pt;border-top-style:solid;border-bottom-style:solid", "border-block-width:2pt bogus"},
-		{"border-block-start-color", "border-top:4pt solid black;border-block-start-color:red", "border-block-start-color:bogus"},
-		{"border-block-style", "border-top-width:3pt;border-bottom-width:3pt;border-block-style:dashed", "border-block-style:bogus"},
+		{"border-block-width", "border-top-style:solid;border-bottom-style:solid;border-block-width:6pt",
+			"border-block-width:bogus"},
+		{"border-block-width pair second bogus", "border-block-width:6pt;border-top-style:solid;border-bottom-style:solid",
+			"border-block-width:2pt bogus"},
+		{"border-block-start-color", "border-top:4pt solid black;border-block-start-color:red",
+			"border-block-start-color:bogus"},
+		{"border-block-style", "border-top-width:3pt;border-bottom-width:3pt;border-block-style:dashed",
+			"border-block-style:bogus"},
 		{"border-inline-end-width", "border-right-style:solid;border-inline-end-width:7pt", "border-inline-end-width:bogus"},
-		{"border-start-start-radius", "border:2pt solid red;border-start-start-radius:16pt", "border-start-start-radius:bogus"},
-		{"border-block-start-radius", "border:2pt solid red;border-block-start-radius:16pt", "border-block-start-radius:bogus"},
+		{"border-start-start-radius", "border:2pt solid red;border-start-start-radius:16pt",
+			"border-start-start-radius:bogus"},
+		{"border-block-start-radius", "border:2pt solid red;border-block-start-radius:16pt",
+			"border-block-start-radius:bogus"},
 		{"border-inline-end-radius", "border:2pt solid red;border-inline-end-radius:16pt", "border-inline-end-radius:bogus"},
 		{"outline-width", "outline-style:solid;outline-color:blue;outline-width:5pt", "outline-width:bogus"},
 		{"outline-color", "outline-width:3pt;outline-style:solid;outline-color:blue", "outline-color:bogus"},
-		{"outline-style dashed", "outline-width:3pt;outline-color:blue;outline-offset:2pt;outline-style:dashed", "outline-style:bogus"},
+		{"outline-style dashed", "outline-width:3pt;outline-color:blue;outline-offset:2pt;outline-style:dashed",
+			"outline-style:bogus"},
 		{"outline-offset", "outline:2pt solid blue;outline-offset:5pt", "outline-offset:bogus"},
 		{"outline shorthand", "outline:3pt solid blue", "outline:bogus"},
 	} {

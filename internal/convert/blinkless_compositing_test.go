@@ -18,6 +18,7 @@ func compositingPDF(t *testing.T, rules, body string) ([]byte, *pdf.PageOps) {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -25,6 +26,7 @@ func compositingPDF(t *testing.T, rules, body string) ([]byte, *pdf.PageOps) {
 
 	raw := runPDF(t, req)
 	ops, err := pdf.ParsePageOps(raw)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,6 +117,7 @@ func assertCompositingBase(t *testing.T, ops *pdf.PageOps) {
 
 	near := func(name string, got, want float64) {
 		t.Helper()
+
 		if math.Abs(got-want) > 0.01 {
 			t.Errorf("%s = %v, want %v", name, got, want)
 		}
@@ -154,9 +157,7 @@ func TestPrintCompositingOpacity(t *testing.T) {
 	controlRaw, control := compositingFixture(t, "", "")
 	assertCompositingBase(t, control)
 
-	if len(compositingForms(string(controlRaw))) != 0 || strings.Contains(string(controlRaw), " gs\n") {
-		t.Fatalf("control unexpectedly carries group or graphics state: %q", controlRaw)
-	}
+	compositingCheckOpacityControl(t, controlRaw)
 
 	for _, testCase := range []struct {
 		name       string
@@ -197,6 +198,24 @@ func TestPrintCompositingOpacity(t *testing.T) {
 			assertNoLimeInForms(t, text)
 		})
 	}
+
+	compositingCheckAncestorStripes(t)
+}
+
+// compositingCheckOpacityControl pins the no-opacity control: no
+// group form and no graphics state.
+func compositingCheckOpacityControl(t *testing.T, controlRaw []byte) {
+	t.Helper()
+
+	if len(compositingForms(string(controlRaw))) != 0 || strings.Contains(string(controlRaw), " gs\n") {
+		t.Fatalf("control unexpectedly carries group or graphics state: %q", controlRaw)
+	}
+}
+
+// compositingCheckAncestorStripes pins the ancestor opacity on the
+// backdrop stripes.
+func compositingCheckAncestorStripes(t *testing.T) {
+	t.Helper()
 
 	t.Run("ancestor keeps half on stripes", func(t *testing.T) {
 		t.Parallel()
@@ -262,6 +281,7 @@ func TestPrintCompositingFilterImageFunctions(t *testing.T) {
 
 	body := `<main><img src="data:image/png;base64,` + base64.StdEncoding.EncodeToString(logo) + `">` +
 		`<div class="next"></div></main>`
+
 	rules := "img{width:80pt;height:53pt}"
 
 	controlRaw, control := compositingPDF(t, rules+compositingNextRule, body)
@@ -339,24 +359,49 @@ func TestPrintCompositingMixBlendMode(t *testing.T) {
 				t.Fatalf("form count = %d, want %d", len(forms), testCase.forms)
 			}
 
-			if testCase.wantBM != "" {
-				if !strings.Contains(text, testCase.wantBM) {
-					t.Errorf("PDF lacks %q", testCase.wantBM)
-				}
-
-				if !strings.Contains(text, "/Group << /S /Transparency /I true") {
-					t.Errorf("blend form is not an isolated transparency group")
-				}
-
-				// The blend gs brackets only the form Do in the page stream;
-				// the lime sibling painted earlier stays unblended.
-				if lime, gs := strings.Index(text, "0 1 0 rg"), strings.Index(text, " gs\n"); lime < 0 || gs < 0 || lime > gs {
-					t.Errorf("lime sibling at %d is not before blend gs at %d", lime, gs)
-				}
-			}
+			compositingCheckBlendForm(t, text, testCase.wantBM)
 
 			assertNoLimeInForms(t, text)
 		})
+	}
+}
+
+// compositingCheckBlendForm pins the blend-mode form markers when
+// a blend mode is expected: the /BM entry, the isolated group and
+// the lime sibling painted before the blend gs.
+func compositingCheckBlendForm(t *testing.T, text, wantBM string) {
+	t.Helper()
+
+	if wantBM != "" {
+		if !strings.Contains(text, wantBM) {
+			t.Errorf("PDF lacks %q", wantBM)
+		}
+
+		if !strings.Contains(text, "/Group << /S /Transparency /I true") {
+			t.Errorf("blend form is not an isolated transparency group")
+		}
+
+		// The blend gs brackets only the form Do in the page stream;
+		// the lime sibling painted earlier stays unblended.
+		if lime, gs := strings.Index(text, "0 1 0 rg"), strings.Index(text, " gs\n"); lime < 0 || gs < 0 || lime > gs {
+			t.Errorf("lime sibling at %d is not before blend gs at %d", lime, gs)
+		}
+	}
+}
+
+// compositingCheckIsolationForm pins the isolated group marking
+// and blend-mode absence or presence per expectation.
+func compositingCheckIsolationForm(t *testing.T, text string, forms int, bm bool) {
+	t.Helper()
+
+	if forms > 0 {
+		if !strings.Contains(text, "/Group << /S /Transparency /I true") {
+			t.Errorf("isolation form is not marked isolated")
+		}
+
+		if bm && !strings.Contains(text, "/BM /") || !bm && strings.Contains(text, "/BM /") {
+			t.Errorf("isolation-only group must register no blend mode")
+		}
 	}
 }
 
@@ -394,19 +439,19 @@ func TestPrintCompositingIsolation(t *testing.T) {
 				t.Fatalf("form count = %d, want %d", got, testCase.forms)
 			}
 
-			if testCase.forms > 0 {
-				if !strings.Contains(text, "/Group << /S /Transparency /I true") {
-					t.Errorf("isolation form is not marked isolated")
-				}
-
-				if testCase.bm && !strings.Contains(text, "/BM /") || !testCase.bm && strings.Contains(text, "/BM /") {
-					t.Errorf("isolation-only group must register no blend mode")
-				}
-			}
+			compositingCheckIsolationForm(t, text, testCase.forms, testCase.bm)
 
 			assertNoLimeInForms(t, text)
 		})
 	}
+
+	compositingCheckIsolationWrapper(t, control)
+}
+
+// compositingCheckIsolationWrapper pins wrapper-nested blended
+// child form counts.
+func compositingCheckIsolationWrapper(t *testing.T, control *pdf.PageOps) {
+	t.Helper()
 
 	// An isolation wrapper changes where a blended child composites: the
 	// multiply child form is invoked from the wrapper form (two forms), not
@@ -497,23 +542,7 @@ func TestPrintCompositingBackdropFilter(t *testing.T) {
 	} {
 		ops, text := shapeImage(decl)
 
-		if len(ops.Images) != 1 {
-			t.Fatalf("%s images = %v, want one backdrop raster", decl, ops.Images)
-		}
-
-		img := ops.Images[0]
-		if math.Abs(img.X-60) > 0.01 || math.Abs(img.W-40) > 0.01 ||
-			math.Abs(img.Y-805.89) > 0.01 || math.Abs(img.H-24) > 0.01 {
-			t.Errorf("%s backdrop raster placement = %+v, want the shape rect (60,805.89,40x24)", decl, img)
-		}
-
-		if len(compositingForms(text)) != 1 {
-			t.Errorf("%s forms = %d, want the shape group form only", decl, len(compositingForms(text)))
-		}
-
-		if strings.Contains(text, "/BM /") {
-			t.Errorf("%s unexpectedly produced a blend mode", decl)
-		}
+		compositingCheckBackdropPlacement(t, decl, ops, text)
 	}
 
 	// A malformed later declaration keeps the earlier valid blur.
@@ -525,6 +554,38 @@ func TestPrintCompositingBackdropFilter(t *testing.T) {
 		t.Errorf("malformed later backdrop-filter displaced the blur: %v, want %v",
 			malformedOps.Images, blurOps.Images)
 	}
+
+	compositingCheckBackdropNone(t, control)
+}
+
+// compositingCheckBackdropPlacement pins the backdrop raster
+// placement, group form count and absence of a blend mode.
+func compositingCheckBackdropPlacement(t *testing.T, decl string, ops *pdf.PageOps, text string) {
+	t.Helper()
+
+	if len(ops.Images) != 1 {
+		t.Fatalf("%s images = %v, want one backdrop raster", decl, ops.Images)
+	}
+
+	img := ops.Images[0]
+	if math.Abs(img.X-60) > 0.01 || math.Abs(img.W-40) > 0.01 ||
+		math.Abs(img.Y-805.89) > 0.01 || math.Abs(img.H-24) > 0.01 {
+		t.Errorf("%s backdrop raster placement = %+v, want the shape rect (60,805.89,40x24)", decl, img)
+	}
+
+	if len(compositingForms(text)) != 1 {
+		t.Errorf("%s forms = %d, want the shape group form only", decl, len(compositingForms(text)))
+	}
+
+	if strings.Contains(text, "/BM /") {
+		t.Errorf("%s unexpectedly produced a blend mode", decl)
+	}
+}
+
+// compositingCheckBackdropNone pins none and brightness backdrop
+// filters painting like the control.
+func compositingCheckBackdropNone(t *testing.T, control *pdf.PageOps) {
+	t.Helper()
 
 	// none and the out-of-vocabulary brightness paint like the control:
 	// no group, no raster, no graphics state.

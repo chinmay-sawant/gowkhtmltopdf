@@ -19,11 +19,12 @@ const planarPageH = 841.89
 
 type planarBox struct{ x1, y1, x2, y2 float64 }
 
-var (
-	planarBase     = "width:40pt;height:20pt"
-	planarBoxBase  = "width:28pt;height:8pt;padding:4pt;border:2pt solid #000"
-	planarLinkRect = regexp.MustCompile(`/Rect \[([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)\]`)
+const (
+	planarBase    = "width:40pt;height:20pt"
+	planarBoxBase = "width:28pt;height:8pt;padding:4pt;border:2pt solid #000"
 )
+
+var planarLinkRect = regexp.MustCompile(`/Rect \[([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)\]`)
 
 func planarRun(t *testing.T, base, decl string) (*pdf.PageOps, []byte) {
 	t.Helper()
@@ -32,9 +33,11 @@ func planarRun(t *testing.T, base, decl string) (*pdf.PageOps, []byte) {
 		"#lbl{display:block;background:red;font-size:10pt;" + base +
 		";" + decl + "}" +
 		"#sib{display:block;width:10pt;height:20pt;background:blue}"
+
 	body := `<div id="parent"><div id="lbl"><a href="https://example.test/planar">LINK</a></div><div id="sib"></div></div>`
 	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -80,6 +83,7 @@ func planarLinkBox(t *testing.T, data []byte) planarBox {
 	}
 
 	vals := make([]float64, 4)
+
 	for idx := range 4 {
 		val, err := strconv.ParseFloat(string(match[idx+1]), 64)
 		if err != nil {
@@ -166,6 +170,16 @@ func planarCheck(t *testing.T, base, decl string, mapFn func(x, y float64) (floa
 		t.Errorf("%s: link rect %+v, want %+v (control link %+v)", decl, link, wantLink, ctlLink)
 	}
 
+	planarCheckSiblingSame(t, decl, sib, ctlSib, fill, ctlFill, sameAsControl)
+}
+
+// planarCheckSiblingSame pins the unchanged sibling and the
+// same-as-control expectation for the label fill.
+func planarCheckSiblingSame(
+	t *testing.T, decl string, sib, ctlSib, fill, ctlFill pdf.FillRect, sameAsControl bool,
+) {
+	t.Helper()
+
 	// Transforms do not affect flow: the sibling keeps its control place.
 	if !samePlanarFill(sib, ctlSib, 0.1) {
 		t.Errorf("%s: sibling moved to %+v, control %+v", decl, sib, ctlSib)
@@ -193,8 +207,8 @@ func planarRot90About(ox, oy float64) func(x, y float64) (float64, float64) {
 	}
 }
 
-func planarScaleAbout(sx, sy float64) func(x, y float64) (float64, float64) {
-	const cx, cy = 28.0, 18.0
+func planarScaleAbout(sx float64) func(x, y float64) (float64, float64) {
+	const cx, cy, sy = 28.0, 18.0, 2.0
 
 	return func(x, y float64) (float64, float64) {
 		return cx + sx*(x-cx), cy + sy*(y-cy)
@@ -207,11 +221,17 @@ func planarTranslateBy(dx, dy float64) func(x, y float64) (float64, float64) {
 	}
 }
 
-var (
-	planarRot90Center = planarRot90About(28, 18)
-	planarRot90Origin = planarRot90About(8, 8)
-	planarRot90Inset  = planarRot90About(14, 14)
-)
+func planarRot90Center() func(x, y float64) (float64, float64) {
+	return planarRot90About(28, 18)
+}
+
+func planarRot90Origin() func(x, y float64) (float64, float64) {
+	return planarRot90About(8, 8)
+}
+
+func planarRot90Inset() func(x, y float64) (float64, float64) {
+	return planarRot90About(14, 14)
+}
 
 func planarText(t *testing.T, ops *pdf.PageOps) pdf.TextRun {
 	t.Helper()
@@ -224,7 +244,7 @@ func planarText(t *testing.T, ops *pdf.PageOps) pdf.TextRun {
 
 	t.Fatalf("LINK text missing in %v", ops.Texts)
 
-	return pdf.TextRun{} //nolint:exhaustruct // unreachable after Fatalf
+	return pdf.TextRun{}
 }
 
 // 100.6.1 rotate: 90 degrees about the default center origin. The z-axis and
@@ -233,7 +253,7 @@ func TestPrintPlanarTransformRotate(t *testing.T) {
 	t.Parallel()
 
 	for _, decl := range []string{"rotate:90deg", "rotate:z 90deg", "rotate:0.25turn"} {
-		planarCheck(t, planarBase, decl, planarRot90Center, false)
+		planarCheck(t, planarBase, decl, planarRot90Center(), false)
 	}
 }
 
@@ -241,8 +261,8 @@ func TestPrintPlanarTransformRotate(t *testing.T) {
 func TestPrintPlanarTransformScale(t *testing.T) {
 	t.Parallel()
 
-	planarCheck(t, planarBase, "scale:2", planarScaleAbout(2, 2), false)
-	planarCheck(t, planarBase, "scale:1 2", planarScaleAbout(1, 2), false)
+	planarCheck(t, planarBase, "scale:2", planarScaleAbout(2), false)
+	planarCheck(t, planarBase, "scale:1 2", planarScaleAbout(1), false)
 }
 
 // 100.6.6 translate: length and percentage forms. Percentages resolve
@@ -272,13 +292,13 @@ func TestPrintPlanarTransformList(t *testing.T) {
 	t.Parallel()
 
 	listMap := func(x, y float64) (float64, float64) {
-		rx, ry := planarRot90Center(x, y)
+		rx, ry := planarRot90Center()(x, y)
 
 		return rx + 10, ry + 5
 	}
 
 	planarCheck(t, planarBase, "transform:translate(10pt,5pt) rotate(90deg)", listMap, false)
-	planarCheck(t, planarBase, "transform:rotate(90deg)", planarRot90Center, false)
+	planarCheck(t, planarBase, "transform:rotate(90deg)", planarRot90Center(), false)
 	planarCheck(t, planarBase, "transform:none", planarTranslateBy(0, 0), true)
 }
 
@@ -287,9 +307,9 @@ func TestPrintPlanarTransformList(t *testing.T) {
 func TestPrintPlanarTransformOrigin(t *testing.T) {
 	t.Parallel()
 
-	planarCheck(t, planarBase, "transform:rotate(90deg);transform-origin:0 0", planarRot90Origin, false)
-	planarCheck(t, planarBase, "transform:rotate(90deg);transform-origin:left top", planarRot90Origin, false)
-	planarCheck(t, planarBase, "transform:rotate(90deg);transform-origin:50% 50%", planarRot90Center, false)
+	planarCheck(t, planarBase, "transform:rotate(90deg);transform-origin:0 0", planarRot90Origin(), false)
+	planarCheck(t, planarBase, "transform:rotate(90deg);transform-origin:left top", planarRot90Origin(), false)
+	planarCheck(t, planarBase, "transform:rotate(90deg);transform-origin:50% 50%", planarRot90Center(), false)
 }
 
 // 100.6.4 transform-box: on a plain HTML box, border-box, fill-box,
@@ -302,11 +322,11 @@ func TestPrintPlanarTransformBox(t *testing.T) {
 	const rot = "transform:rotate(90deg);transform-origin:0 0"
 
 	for _, box := range []string{"border-box", "fill-box", "stroke-box", "view-box"} {
-		planarCheck(t, planarBoxBase, "transform-box:"+box+";"+rot, planarRot90Origin, false)
+		planarCheck(t, planarBoxBase, "transform-box:"+box+";"+rot, planarRot90Origin(), false)
 	}
 
-	planarCheck(t, planarBoxBase, "transform-box:content-box;"+rot, planarRot90Inset, false)
-	planarCheck(t, planarBoxBase, rot, planarRot90Origin, false)
+	planarCheck(t, planarBoxBase, "transform-box:content-box;"+rot, planarRot90Inset(), false)
+	planarCheck(t, planarBoxBase, rot, planarRot90Origin(), false)
 }
 
 // Malformed later declarations keep the earlier valid winner for every
@@ -320,15 +340,16 @@ func TestPrintPlanarTransformMalformed(t *testing.T) {
 		mapFn      func(x, y float64) (float64, float64)
 		same       bool
 	}{
-		{planarBase, "rotate:90deg;rotate:bogus", planarRot90Center, false},
-		{planarBase, "scale:2;scale:wide", planarScaleAbout(2, 2), false},
+		{planarBase, "rotate:90deg;rotate:bogus", planarRot90Center(), false},
+		{planarBase, "scale:2;scale:wide", planarScaleAbout(2), false},
 		{planarBase, "translate:15pt 5pt;translate:bogus", planarTranslateBy(15, 5), false},
-		{planarBase, "transform:rotate(90deg);transform:rotate(bogus)", planarRot90Center, false},
-		{planarBase, "transform:rotate(90deg);transform-origin:0 0;transform-origin:bogus bogus", planarRot90Origin, false},
-		{planarBoxBase, "transform:rotate(90deg);transform-origin:0 0;transform-box:content-box;transform-box:bogus", planarRot90Inset, false},
+		{planarBase, "transform:rotate(90deg);transform:rotate(bogus)", planarRot90Center(), false},
+		{planarBase, "transform:rotate(90deg);transform-origin:0 0;transform-origin:bogus bogus", planarRot90Origin(), false},
+		{planarBoxBase, "transform:rotate(90deg);transform-origin:0 0;transform-box:content-box;transform-box:bogus",
+			planarRot90Inset(), false},
 		{planarBase, "rotate:bogus", planarTranslateBy(0, 0), true},
 		{planarBase, "transform:rotate(bogus)", planarTranslateBy(0, 0), true},
-		{planarBase, "rotate:45deg;rotate:90deg", planarRot90Center, false},
+		{planarBase, "rotate:45deg;rotate:90deg", planarRot90Center(), false},
 	}
 
 	for _, testCase := range cases {

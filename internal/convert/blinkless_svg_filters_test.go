@@ -43,11 +43,30 @@ func ftPDF(t *testing.T, rules, body string) []byte {
 
 	source := `<!DOCTYPE html><html><head><style>@page{size:200pt 200pt;margin:0}body{margin:0}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
 
 	return runPDF(t, req)
+}
+
+// ftDictAtoi parses one integer field from an image dict.
+func ftDictAtoi(t *testing.T, dict string, re *regexp.Regexp) int {
+	t.Helper()
+
+	match := re.FindStringSubmatch(dict)
+
+	if match == nil {
+		t.Fatalf("image dict %q lacks a field", dict)
+	}
+
+	value, err := strconv.Atoi(match[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return value
 }
 
 func ftImages(t *testing.T, raw []byte) []ftImage {
@@ -63,6 +82,7 @@ func ftImages(t *testing.T, raw []byte) []ftImage {
 
 		start := search + idx
 		dictEnd := bytes.Index(raw[start:], []byte("stream\n"))
+
 		if dictEnd < 0 {
 			t.Fatal("image dict without stream")
 		}
@@ -70,21 +90,7 @@ func ftImages(t *testing.T, raw []byte) []ftImage {
 		dict := string(raw[start : start+dictEnd])
 		dataStart := start + dictEnd + len("stream\n")
 
-		atoi := func(re *regexp.Regexp) int {
-			match := re.FindStringSubmatch(dict)
-			if match == nil {
-				t.Fatalf("image dict %q lacks a field", dict)
-			}
-
-			value, err := strconv.Atoi(match[1])
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			return value
-		}
-
-		length := atoi(ftLengthRe)
+		length := ftDictAtoi(t, dict, ftLengthRe)
 		if dataStart+length > len(raw) {
 			t.Fatal("image stream runs past the PDF")
 		}
@@ -105,11 +111,12 @@ func ftImages(t *testing.T, raw []byte) []ftImage {
 		}
 
 		out = append(out, ftImage{
-			width:  atoi(ftWidthRe),
-			height: atoi(ftHeightRe),
+			width:  ftDictAtoi(t, dict, ftWidthRe),
+			height: ftDictAtoi(t, dict, ftHeightRe),
 			gray:   strings.Contains(dict, "/DeviceGray"),
 			data:   data,
 		})
+
 		search = dataStart + length
 	}
 
@@ -145,11 +152,20 @@ func ftPixel(t *testing.T, raw []byte, fracX, fracY float64) ([3]byte, int) {
 	x := int(fracX * float64(rgb.width-1))
 	y := int(fracY * float64(rgb.height-1))
 	off := (y*rgb.width + x) * 3
+
 	if off+3 > len(rgb.data) {
 		t.Fatalf("pixel %d,%d outside %dx%d payload", x, y, rgb.width, rgb.height)
 	}
 
 	color := [3]byte{rgb.data[off], rgb.data[off+1], rgb.data[off+2]}
+	mask := ftMaskAt(gray, rgb, x, y)
+
+	return color, mask
+}
+
+// ftMaskAt returns the gray mask byte at (x, y), or 255 when the
+// image carries no same-size mask (opaque).
+func ftMaskAt(gray, rgb *ftImage, x, y int) int {
 	mask := 255
 
 	if gray != nil && gray.width == rgb.width && gray.height == rgb.height {
@@ -158,7 +174,7 @@ func ftPixel(t *testing.T, raw []byte, fracX, fracY float64) ([3]byte, int) {
 		}
 	}
 
-	return color, mask
+	return mask
 }
 
 func ftPNGPixel(t *testing.T, svgSrc []byte, fracX, fracY float64) ([3]byte, int) {
@@ -262,6 +278,14 @@ func TestPrintSVGFilterTileFlood(t *testing.T) {
 		}
 	})
 
+	ftCheckTileFloodTail(t, body)
+}
+
+// ftCheckTileFloodTail pins filter-region clipping and the
+// style flood-color reading.
+func ftCheckTileFloodTail(t *testing.T, body func(floodAttrs, filterAttrs string) string) {
+	t.Helper()
+
 	t.Run("filter region clips the flood rect", func(t *testing.T) {
 		t.Parallel()
 
@@ -322,6 +346,7 @@ func TestPrintSVGFilterTileLightingDistant(t *testing.T) {
 		linear := svg.EmulatedLighting{
 			SurfaceScale: 1, Diffuse: 0.5, Elevation: 60, Color: [3]float64{0, 0, 1}, Linear: true,
 		}
+
 		srgb := linear
 		srgb.Linear = false
 
@@ -336,6 +361,7 @@ func TestPrintSVGFilterTileLightingDistant(t *testing.T) {
 		flat := svg.EmulatedLighting{
 			SurfaceScale: 1, Diffuse: 1, Azimuth: 45, Elevation: 60, Color: [3]float64{1, 1, 1},
 		}
+
 		if flat.ShadeAt(1, 0, 0, 0) == flat.ShadeAt(0, 0, 0, 0) {
 			t.Error("band shade should differ from the flat interior shade")
 		}
@@ -424,6 +450,14 @@ func TestPrintSVGFilterTileFillTiling(t *testing.T) {
 		}
 	})
 
+	ftCheckTileFillTilingTail(t, body)
+}
+
+// ftCheckTileFillTilingTail pins centered positioning and the
+// cover-without-natural-size full tile.
+func ftCheckTileFillTilingTail(t *testing.T, body func(rectAttrs string) string) {
+	t.Helper()
+
 	t.Run("center position moves the single tile", func(t *testing.T) {
 		t.Parallel()
 
@@ -491,12 +525,22 @@ func TestPrintSVGFilterTileLayoutMath(t *testing.T) {
 		}
 	})
 
+	ftCheckTilePositions(t, box)
+
+	ftCheckTileSizesInvalid(t, box)
+}
+
+// ftCheckTilePositions pins right/bottom and percent tile positions.
+func ftCheckTilePositions(t *testing.T, box svg.TileRect) {
+	t.Helper()
+
 	t.Run("right bottom and percent positions", func(t *testing.T) {
 		t.Parallel()
 
 		rects, ok := svg.TileRects(svg.FillTileSpec{
 			Repeat: "no-repeat", Size: "20px 20px", Position: "right bottom",
 		}, box, box, svg.NaturalTileSize{})
+
 		if !ok || len(rects) != 1 {
 			t.Fatalf("right bottom layout: rects %v ok %v", rects, ok)
 		}
@@ -507,6 +551,7 @@ func TestPrintSVGFilterTileLayoutMath(t *testing.T) {
 		rects, ok = svg.TileRects(svg.FillTileSpec{
 			Repeat: "no-repeat", Size: "20px 20px", Position: "50% 50%",
 		}, box, box, svg.NaturalTileSize{})
+
 		if !ok || len(rects) != 1 {
 			t.Fatalf("percent layout: rects %v ok %v", rects, ok)
 		}
@@ -514,12 +559,19 @@ func TestPrintSVGFilterTileLayoutMath(t *testing.T) {
 		ftCloseF(t, "percent x", rects[0].X0, 40)
 		ftCloseF(t, "percent y", rects[0].Y0, 20)
 	})
+}
+
+// ftCheckTileSizesInvalid pins percent/auto/cover/contain sizes
+// and invalid layout rejection.
+func ftCheckTileSizesInvalid(t *testing.T, box svg.TileRect) {
+	t.Helper()
 
 	t.Run("sizes percent auto cover contain", func(t *testing.T) {
 		t.Parallel()
 
 		single := func(spec svg.FillTileSpec, nat svg.NaturalTileSize) svg.TileRect {
 			rects, ok := svg.TileRects(spec, box, box, nat)
+
 			if !ok || len(rects) == 0 {
 				t.Fatalf("layout %v: rects %v ok %v", spec, rects, ok)
 			}
@@ -611,6 +663,28 @@ func TestPrintSVGFilterTileOriginAndBreak(t *testing.T) {
 		}
 	})
 
+	ftCheckTileBreakPlacement(t)
+
+	t.Run("break alone does not move a single shape", func(t *testing.T) {
+		t.Parallel()
+
+		src := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
+			`<rect width="60" height="60" fill="url(#g)" fill-break="slice"/></svg>`
+
+		want, _ := ftPNGPixel(t, []byte(src), 0.75, 0.5)
+		got, _ := ftEmulatedPixel(t, src, 0.75, 0.5)
+
+		if !ftNear(got, want, 12) {
+			t.Errorf("fill-break slice on one rect: got %v, want control %v", got, want)
+		}
+	})
+}
+
+// ftCheckTileBreakPlacement pins slice/clone/bounding-box
+// fragment placement and the single-fragment identity.
+func ftCheckTileBreakPlacement(t *testing.T) {
+	t.Helper()
+
 	t.Run("break placement for fragments", func(t *testing.T) {
 		t.Parallel()
 
@@ -637,20 +711,6 @@ func TestPrintSVGFilterTileOriginAndBreak(t *testing.T) {
 			if !ok || box != frags[0] {
 				t.Errorf("single fragment %s: got %v ok %v", mode, box, ok)
 			}
-		}
-	})
-
-	t.Run("break alone does not move a single shape", func(t *testing.T) {
-		t.Parallel()
-
-		src := `<svg width="60" height="60" viewBox="0 0 60 60">` + ftGradDefs +
-			`<rect width="60" height="60" fill="url(#g)" fill-break="slice"/></svg>`
-
-		want, _ := ftPNGPixel(t, []byte(src), 0.75, 0.5)
-		got, _ := ftEmulatedPixel(t, src, 0.75, 0.5)
-
-		if !ftNear(got, want, 12) {
-			t.Errorf("fill-break slice on one rect: got %v, want control %v", got, want)
 		}
 	})
 }
@@ -704,6 +764,7 @@ func TestPrintSVGFilterTilePDFToday(t *testing.T) {
 
 	control, _ := ftPixel(t, ftPDF(t, "", `<svg width="60" height="60" viewBox="0 0 60 60">`+ftGradDefs+
 		`<rect width="60" height="60" fill="url(#g)"/></svg>`), 0.75, 0.5)
+
 	if int(control[2]) <= int(control[0]) {
 		t.Fatalf("PDF tile control at 0.75 should be blue-dominant, got %v", control)
 	}

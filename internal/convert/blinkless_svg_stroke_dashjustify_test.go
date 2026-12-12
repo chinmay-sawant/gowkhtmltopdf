@@ -35,7 +35,8 @@ const sdjOpenBody = `<svg width="120" height="40" viewBox="0 0 120 40">` +
 // 10 off. Control spans: [0,10],[20,30],[40,50],[60,70],[80,90],
 // [100,110].
 const sdjClosedBody = `<svg width="120" height="40" viewBox="0 0 120 40">` +
-	`<polygon id="p" points="8,8 48,8 48,23 8,23" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="10 10"/></svg>`
+	`<polygon id="p" points="8,8 48,8 48,23 8,23" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="10 1` +
+	`0"/></svg>`
 
 // sdjScaledBody is the open segment at double scale: 112 units,
 // dashes 12 on and 6 off.
@@ -101,7 +102,9 @@ func TestPrintSVGStrokeDashJustifyOpen(t *testing.T) {
 	// offset 3 the control phase shifts, the fitted pattern does
 	// not move.
 	offsetBody := `<svg width="120" height="40" viewBox="0 0 120 40">` +
-		`<polyline id="p" points="8,20 64,20" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="6 3" stroke-dashoffset="3"/></svg>`
+		`<polyline id="p" points="8,20 64,20" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="6 3" stroke` +
+		`-dashoffset="3"/></svg>`
+
 	offsetControl := printSVGStrokeCase(t, "#p{}", offsetBody)
 	offsetFitted := printSVGStrokeCase(t, "#p{stroke-dash-justify:stretch gaps}", offsetBody)
 
@@ -224,7 +227,9 @@ func TestPrintSVGStrokeDashJustifyValues(t *testing.T) {
 	// The same declarations as presentation attributes paint like
 	// the CSS cases.
 	attrBody := `<svg width="120" height="40" viewBox="0 0 120 40">` +
-		`<polyline id="p" points="8,20 64,20" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="6 3" stroke-dash-justify="stretch gaps"/></svg>`
+		`<polyline id="p" points="8,20 64,20" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="6 3" stroke` +
+		`-dash-justify="stretch gaps"/></svg>`
+
 	attrFitted := printSVGStrokeCase(t, "#p{}", attrBody)
 
 	if !sdjPaintedAt(t, attrFitted, 23.5/120, 0.5) || sdjPaintedAt(t, attrFitted, 17.5/120, 0.5) {

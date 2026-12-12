@@ -67,7 +67,7 @@ func (e *engine) effectiveVerticalAlignShift(style *ResolvedStyle) float64 {
 // vertical-align constants (same CSS keywords).
 const (
 	baselineAuto                 = "auto"
-	baselineName                 = "baseline"
+	baselineName                 = namedFlowKeywordBaseline
 	baselineCentral              = "central"
 	baselineMath                 = "mathematical"
 	baselineBeforeEdge           = "text-before-edge"
@@ -78,7 +78,7 @@ const (
 	baselineFallbackFontSize     = 12
 	baselineXHeightFallbackRatio = 0.5
 
-	dominantBaselineHanging = "hanging"
+	dominantBaselineHanging = initialLetterAlignHanging
 )
 
 // dominantBaselineHangingRatio is the hanging-baseline rise above alphabetic
@@ -157,6 +157,8 @@ func (e *engine) baselineShiftFromMetrics(style *ResolvedStyle, selector string)
 // alignmentBaselineShift maps alignment-baseline, deferring to
 // dominant-baseline when alignment-baseline is auto or baseline. It applies
 // only when vertical-align is the baseline default.
+//
+//nolint:cyclop // alignmentBaselineShift keeps its decision branches together
 func (e *engine) alignmentBaselineShift(style *ResolvedStyle) float64 {
 	if style == nil {
 		return 0
@@ -172,8 +174,8 @@ func (e *engine) alignmentBaselineShift(style *ResolvedStyle) float64 {
 		}
 	}
 
-	ab := style.AlignmentBaseline
-	if ab == "" || ab == baselineAuto || ab == baselineName {
+	alignBase := style.AlignmentBaseline
+	if alignBase == "" || alignBase == baselineAuto || alignBase == baselineName {
 		db := style.DominantBaseline
 		if db == "" || db == baselineAuto {
 			return 0
@@ -182,7 +184,7 @@ func (e *engine) alignmentBaselineShift(style *ResolvedStyle) float64 {
 		return e.baselineShiftFromMetrics(style, strings.ToLower(strings.TrimSpace(db)))
 	}
 
-	switch selector := strings.ToLower(strings.TrimSpace(ab)); selector {
+	switch selector := strings.ToLower(strings.TrimSpace(alignBase)); selector {
 	case "", "auto", baselineName:
 		return e.baselineShiftFromMetrics(style, strings.ToLower(strings.TrimSpace(style.DominantBaseline)))
 	default:

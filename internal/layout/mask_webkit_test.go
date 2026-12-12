@@ -16,14 +16,14 @@ func TestCanonicalMaskPropertyWebkitAliases(t *testing.T) {
 		want  string
 		found bool
 	}{
-		{"-webkit-mask-clip", "mask-clip", true},
-		{"-webkit-mask-origin", "mask-origin", true},
-		{"-webkit-mask-position", "mask-position", true},
-		{"-webkit-mask-repeat", "mask-repeat", true},
-		{"-webkit-mask-size", "mask-size", true},
-		{"-webkit-mask", "mask", true},
-		{"-webkit-mask-image", "mask-image", true},
-		{"-webkit-mask-composite", "mask-composite", true},
+		{webkitMaskClipProp, "mask-clip", true},
+		{webkitMaskOriginProp, "mask-origin", true},
+		{webkitMaskPositionProp, "mask-position", true},
+		{webkitMaskRepeatProp, "mask-repeat", true},
+		{webkitMaskSizeProp, "mask-size", true},
+		{webkitMaskProp, "mask", true},
+		{webkitMaskImageProp, "mask-image", true},
+		{webkitMaskCompositeProp, "mask-composite", true},
 		{"mask-clip", "mask-clip", true},
 		{"mask-origin", "mask-origin", true},
 		{"mask-position", "mask-position", true},
@@ -53,8 +53,8 @@ func TestCascadePropertyWebkitMaskAliases(t *testing.T) {
 	t.Parallel()
 
 	for _, prop := range []string{
-		"-webkit-mask-clip", "-webkit-mask-origin", "-webkit-mask-position",
-		"-webkit-mask-repeat", "-webkit-mask-size",
+		webkitMaskClipProp, webkitMaskOriginProp, webkitMaskPositionProp,
+		webkitMaskRepeatProp, webkitMaskSizeProp,
 	} {
 		standard := prop[len("-webkit-"):]
 		if got := cascadeProperty(prop); got != standard {
@@ -78,11 +78,11 @@ func TestWebkitMaskAliasSharesStandardField(t *testing.T) {
 		first        string
 		second       string
 	}{
-		{"mask-clip", "-webkit-mask-clip", "padding-box", "content-box"},
-		{"mask-origin", "-webkit-mask-origin", "padding-box", "content-box"},
-		{"mask-position", "-webkit-mask-position", "10px 20px", "30% 40%"},
-		{"mask-repeat", "-webkit-mask-repeat", "no-repeat", "repeat-x"},
-		{"mask-size", "-webkit-mask-size", "60px 40px", "contain"},
+		{"mask-clip", webkitMaskClipProp, "padding-box", "content-box"},
+		{"mask-origin", webkitMaskOriginProp, "padding-box", "content-box"},
+		{"mask-position", webkitMaskPositionProp, "10px 20px", "30% 40%"},
+		{"mask-repeat", webkitMaskRepeatProp, maskRepeatNoRepeat, "repeat-x"},
+		{"mask-size", webkitMaskSizeProp, "60px 40px", "contain"},
 	}
 
 	fieldOf := func(dst *maskStyleValues, prop string) string {
@@ -123,15 +123,15 @@ func TestWebkitMaskMalformedPreservesEarlierWinner(t *testing.T) {
 		malformed []string
 	}{
 		{"mask-clip", "padding-box", []string{"bogus"}},
-		{"-webkit-mask-clip", "padding-box", []string{"bogus", "fill-box", "no-clip", "view-box"}},
+		{webkitMaskClipProp, "padding-box", []string{"bogus", "fill-box", "no-clip", "view-box"}},
 		{"mask-origin", "padding-box", []string{"bogus"}},
-		{"-webkit-mask-origin", "padding-box", []string{"bogus", "view-box", "fill-box"}},
+		{webkitMaskOriginProp, "padding-box", []string{"bogus", "view-box", "fill-box"}},
 		{"mask-position", "10px 20px", []string{"bogus", "1px 2px 3px 4px 5px"}},
-		{"-webkit-mask-position", "10px 20px", []string{"bogus", "1px 2px 3px 4px 5px"}},
-		{"mask-repeat", "no-repeat", []string{"bogus", "repeat-x space"}},
-		{"-webkit-mask-repeat", "no-repeat", []string{"bogus", "repeat-x space"}},
+		{webkitMaskPositionProp, "10px 20px", []string{"bogus", "1px 2px 3px 4px 5px"}},
+		{"mask-repeat", maskRepeatNoRepeat, []string{"bogus", "repeat-x space"}},
+		{webkitMaskRepeatProp, maskRepeatNoRepeat, []string{"bogus", "repeat-x space"}},
 		{"mask-size", "60px 40px", []string{"bogus", "-5px", "cover contain"}},
-		{"-webkit-mask-size", "60px 40px", []string{"bogus", "-5px", "cover contain"}},
+		{webkitMaskSizeProp, "60px 40px", []string{"bogus", "-5px", "cover contain"}},
 	}
 
 	for _, tc := range cases {
@@ -159,7 +159,7 @@ func TestWebkitMaskMalformedPreservesEarlierWinner(t *testing.T) {
 	// Cross-spelling: a malformed standard value after a valid
 	// webkit value (and the reverse) keeps the webkit winner.
 	dst := defaultMaskStyleValues()
-	applyMaskValues(&dst, nil, "-webkit-mask-clip", "content-box", false)
+	applyMaskValues(&dst, nil, webkitMaskClipProp, "content-box", false)
 	applyMaskValues(&dst, nil, "mask-clip", "bogus", false)
 
 	if dst.MaskClip != "content-box" {
@@ -168,7 +168,7 @@ func TestWebkitMaskMalformedPreservesEarlierWinner(t *testing.T) {
 
 	dst = defaultMaskStyleValues()
 	applyMaskValues(&dst, nil, "mask-clip", "content-box", false)
-	applyMaskValues(&dst, nil, "-webkit-mask-clip", "fill-box", false)
+	applyMaskValues(&dst, nil, webkitMaskClipProp, "fill-box", false)
 
 	if dst.MaskClip != "content-box" {
 		t.Errorf("cross-spelling webkit-only value left MaskClip = %q, want content-box", dst.MaskClip)
@@ -193,7 +193,7 @@ func TestWebkitMaskBoxGrammarDiffersBySpelling(t *testing.T) {
 		t.Error("standard mask-clip no-clip rejected, want accepted")
 	}
 
-	for _, prop := range []string{"-webkit-mask-clip", "-webkit-mask-origin"} {
+	for _, prop := range []string{webkitMaskClipProp, webkitMaskOriginProp} {
 		for _, value := range []string{"fill-box", "stroke-box", "view-box", "no-clip"} {
 			if validMaskCascadeValue(prop, value) {
 				t.Errorf("validMaskCascadeValue(%q, %q) = true, want false (legacy grammar)", prop, value)
@@ -206,6 +206,7 @@ func TestWebkitMaskBoxGrammarDiffersBySpelling(t *testing.T) {
 	}
 }
 
+//nolint:cyclop // TestMaskTypeResolutionAndWideInitial keeps its decision branches together
 func TestMaskTypeResolutionAndWideInitial(t *testing.T) {
 	t.Parallel()
 
@@ -227,7 +228,8 @@ func TestMaskTypeResolutionAndWideInitial(t *testing.T) {
 		t.Errorf("default MaskType = %q, want empty", dst.MaskType)
 	}
 
-	applyMaskValues(&dst, nil, "mask-type", "initial", false)
+	applyMaskValues(&dst, nil, "mask-type", resetInitial, false)
+
 	if dst.MaskType != maskModeLuminance {
 		t.Errorf("mask-type:initial stored %q, want luminance", dst.MaskType)
 	}

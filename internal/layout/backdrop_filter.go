@@ -40,6 +40,22 @@ const (
 	backdropRasterPxPerPt   = 4.0
 	backdropRasterMaxPx     = 1024.0
 	backdropBlurMaxRasterPx = 18.0
+
+	backdropFilterFontSize    = 16
+	backdropBlurInflateFactor = 2
+
+	backdropFuncBlur     = "blur"
+	backdropFuncSaturate = "saturate"
+	backdropFuncRefract  = "refract"
+)
+
+const (
+	backdropSaturateWeightR     = 0.213
+	backdropSaturateWeightG     = 0.715
+	backdropSaturateWeightB     = 0.072
+	backdropSaturateComplementR = 0.787
+	backdropSaturateComplementG = 0.285
+	backdropSaturateComplementB = 0.928
 )
 
 // backdropFunc is one parsed backdrop-filter function. val is points for
@@ -65,9 +81,9 @@ func setBackdropFilterValue(style *ResolvedStyle, value string) {
 // blur/saturate/refract functions with non-negative arguments, in order.
 // Mirrors upstream backdropFilterValueAccepted (backdrop_filter.go:32).
 func backdropFilterValueAccepted(value string) bool {
-	_, ok := parseBackdropFilterFuncs(value, 16)
+	_, accepted := parseBackdropFilterFuncs(value, backdropFilterFontSize)
 
-	return ok
+	return accepted
 }
 
 // parseBackdropFilterFuncs parses a backdrop-filter value into its
@@ -107,22 +123,22 @@ func parseBackdropFilterFuncs(value string, fsize float64) ([]backdropFunc, bool
 
 func backdropFuncAccepted(name, args string, fsize float64) (backdropFunc, bool) {
 	switch name {
-	case "blur", "refract":
+	case backdropFuncBlur, backdropFuncRefract:
 		amount, ok := plainLength(args, fsize, 0)
 		if !ok || amount < 0 {
-			return backdropFunc{}, false
+			return backdropFunc{name: "", val: 0}, false
 		}
 
 		return backdropFunc{name: name, val: amount}, true
-	case "saturate":
+	case backdropFuncSaturate:
 		amount, ok := backdropSaturateAmount(args)
 		if !ok {
-			return backdropFunc{}, false
+			return backdropFunc{name: "", val: 0}, false
 		}
 
 		return backdropFunc{name: name, val: amount}, true
 	default:
-		return backdropFunc{}, false
+		return backdropFunc{name: "", val: 0}, false
 	}
 }
 
@@ -138,7 +154,7 @@ func backdropSaturateAmount(args string) (float64, bool) {
 			return 0, false
 		}
 
-		return number / 100, true
+		return number / oneHundred, true
 	}
 
 	number, err := strconv.ParseFloat(token, 64)
@@ -166,26 +182,7 @@ func (e *engine) applyBackdropFilters(root *box) {
 		return
 	}
 
-	var targets []*box
-
-	var walk func(b *box)
-
-	walk = func(b *box) {
-		if b == nil {
-			return
-		}
-
-		if b.style != nil && hasBackdropFilter(b.style.BackdropFilter) &&
-			b.opEnd >= b.opStart && b.w > 0 && b.height > 0 {
-			targets = append(targets, b)
-		}
-
-		for _, child := range b.children {
-			walk(child)
-		}
-	}
-
-	walk(root)
+	targets := backdropTargets(root)
 
 	sort.SliceStable(targets, func(i, j int) bool {
 		return targets[i].opStart > targets[j].opStart
@@ -196,12 +193,39 @@ func (e *engine) applyBackdropFilters(root *box) {
 	}
 }
 
+// backdropTargets collects every box carrying a backdrop filter and a
+// recorded op range, in tree order.
+func backdropTargets(root *box) []*box {
+	var targets []*box
+
+	var walk func(boxNode *box)
+
+	walk = func(boxNode *box) {
+		if boxNode == nil {
+			return
+		}
+
+		if boxNode.style != nil && hasBackdropFilter(boxNode.style.BackdropFilter) &&
+			boxNode.opEnd >= boxNode.opStart && boxNode.w > 0 && boxNode.height > 0 {
+			targets = append(targets, boxNode)
+		}
+
+		for _, child := range boxNode.children {
+			walk(child)
+		}
+	}
+
+	walk(root)
+
+	return targets
+}
+
 // spliceBackdropRaster builds the filtered backdrop raster for one box
 // and inserts it at the box's first op index, shifting box op ranges at
 // or after the insertion point by one (the target box keeps its start,
 // so the raster lands inside its range).
 func (e *engine) spliceBackdropRaster(root, target *box) {
-	op, ok := e.backdropRasterOp(target)
+	rasterOp, ok := e.backdropRasterOp(target)
 	if !ok {
 		return
 	}
@@ -217,24 +241,24 @@ func (e *engine) spliceBackdropRaster(root, target *box) {
 
 	e.ops = append(e.ops, Op{}) //nolint:exhaustruct // placeholder shifted below
 	copy(e.ops[idx+1:], e.ops[idx:])
-	e.ops[idx] = op
+	e.ops[idx] = rasterOp
 
-	var walk func(b *box)
+	var walk func(boxNode *box)
 
-	walk = func(b *box) {
-		if b == nil {
+	walk = func(boxNode *box) {
+		if boxNode == nil {
 			return
 		}
 
-		if b.opStart > idx {
-			b.opStart++
+		if boxNode.opStart > idx {
+			boxNode.opStart++
 		}
 
-		if b.opEnd >= idx {
-			b.opEnd++
+		if boxNode.opEnd >= idx {
+			boxNode.opEnd++
 		}
 
-		for _, child := range b.children {
+		for _, child := range boxNode.children {
 			walk(child)
 		}
 	}
@@ -250,21 +274,22 @@ func (e *engine) spliceBackdropRaster(root, target *box) {
 func (e *engine) backdropRasterOp(target *box) (Op, bool) {
 	var empty Op
 
-	funcs, ok := parseBackdropFilterFuncs(target.style.BackdropFilter, target.style.FontSize)
-	if !ok || len(funcs) == 0 {
+	funcs, parsed := parseBackdropFilterFuncs(target.style.BackdropFilter, target.style.FontSize)
+	if !parsed || len(funcs) == 0 {
 		return empty, false
 	}
 
 	rect := clipRect{x: target.x, y: target.y, w: target.w, h: target.height}
 	region, scale := backdropRasterRegion(rect, funcs)
 
-	img, ok := e.rasterizeBackdropOps(region, scale, target.opStart)
-	if !ok {
+	img, paintedOK := e.rasterizeBackdropOps(region, scale, target.opStart)
+	if !paintedOK {
 		return empty, false
 	}
 
 	filtered := applyBackdropFuncs(img, funcs, scale)
 	cropped := cropBackdropRaster(filtered, rect, region, scale)
+
 	if cropped == nil {
 		return empty, false
 	}
@@ -274,7 +299,7 @@ func (e *engine) backdropRasterOp(target *box) (Op, bool) {
 		return empty, false
 	}
 
-	op := Op{ //nolint:exhaustruct // stamp fields copied below
+	rasterOp := Op{ //nolint:exhaustruct // stamp fields copied below
 		Kind:         OpImage,
 		X:            target.x,
 		Y:            target.y,
@@ -283,23 +308,23 @@ func (e *engine) backdropRasterOp(target *box) (Op, bool) {
 		Alpha:        1,
 		IsBackground: true,
 	}
-	op.setImage(buf.Bytes(), cropped.Bounds().Dx(), cropped.Bounds().Dy(), "")
+	rasterOp.setImage(buf.Bytes(), cropped.Bounds().Dx(), cropped.Bounds().Dy(), "")
 
 	e.nextOpID++
-	op.ID = e.nextOpID
+	rasterOp.ID = e.nextOpID
 
 	if target.opStart >= 0 && target.opStart < len(e.ops) {
 		first := &e.ops[target.opStart]
-		op.ZIndex = first.ZIndex
-		op.ZIndexSet = first.ZIndexSet
-		op.Positioned = first.Positioned
-		op.PositionedSeq = first.PositionedSeq
-		op.StickyID = first.StickyID
-		op.Fixed = first.Fixed
-		op.Pinned = first.Pinned
+		rasterOp.ZIndex = first.ZIndex
+		rasterOp.ZIndexSet = first.ZIndexSet
+		rasterOp.Positioned = first.Positioned
+		rasterOp.PositionedSeq = first.PositionedSeq
+		rasterOp.StickyID = first.StickyID
+		rasterOp.Fixed = first.Fixed
+		rasterOp.Pinned = first.Pinned
 	}
 
-	return op, true
+	return rasterOp, true
 }
 
 // backdropRasterRegion returns the raster sample region (the border box
@@ -309,17 +334,23 @@ func backdropRasterRegion(rect clipRect, funcs []backdropFunc) (clipRect, float6
 	blurPt := 0.0
 
 	for _, fn := range funcs {
-		if fn.name == "blur" && fn.val > blurPt {
+		if fn.name == backdropFuncBlur && fn.val > blurPt {
 			blurPt = fn.val
 		}
 	}
 
-	inflate := 2*blurPt + 0.5
+	inflate := backdropBlurInflateFactor*blurPt + offsetHalf
 	region := clipRect{
 		x: rect.x - inflate, y: rect.y - inflate,
-		w: rect.w + 2*inflate, h: rect.h + 2*inflate,
+		w: rect.w + backdropBlurInflateFactor*inflate, h: rect.h + backdropBlurInflateFactor*inflate,
 	}
 
+	return region, backdropRasterScale(region, blurPt)
+}
+
+// backdropRasterScale picks the raster scale in pixels per point: the
+// nominal scale, reduced so blur radius and dimensions fit their caps.
+func backdropRasterScale(region clipRect, blurPt float64) float64 {
 	scale := backdropRasterPxPerPt
 
 	if blurPt > 0 {
@@ -344,7 +375,7 @@ func backdropRasterRegion(rect clipRect, funcs []backdropFunc) (clipRect, float6
 		scale = 1
 	}
 
-	return region, scale
+	return scale
 }
 
 // rasterizeBackdropOps paints every op before index `before` that
@@ -355,6 +386,7 @@ func backdropRasterRegion(rect clipRect, funcs []backdropFunc) (clipRect, float6
 func (e *engine) rasterizeBackdropOps(region clipRect, scale float64, before int) (*image.NRGBA, bool) {
 	wPx := int(math.Ceil(region.w * scale))
 	hPx := int(math.Ceil(region.h * scale))
+
 	if wPx < 1 || hPx < 1 {
 		return nil, false
 	}
@@ -363,67 +395,105 @@ func (e *engine) rasterizeBackdropOps(region clipRect, scale float64, before int
 	found := false
 	limit := min(before, len(e.ops))
 
-	for i := 0; i < limit; i++ {
-		op := &e.ops[i]
-		if op.Kind == opKindNoop || op.Kind == OpUnknown || op.Kind == OpLinkURI {
+	for i := range limit {
+		paintOp := &e.ops[i]
+		if backdropOpSkipped(paintOp.Kind) {
 			continue
 		}
 
-		if !opOverlapsRect(op, region) {
+		if !opOverlapsRect(paintOp, region) {
 			continue
 		}
 
-		if op.Fixed {
+		if paintOp.Fixed {
 			return nil, false
 		}
 
-		switch op.Kind {
-		case OpFillRect:
-			if op.Radius != 0 || op.RadiusTopLeft != 0 || op.RadiusTopRight != 0 ||
-				op.RadiusBottomRight != 0 || op.RadiusBottomLeft != 0 ||
-				op.RadiusY != 0 || op.RadiusTopLeftY != 0 || op.RadiusTopRightY != 0 ||
-				op.RadiusBottomRightY != 0 || op.RadiusBottomLeftY != 0 {
-				return nil, false
-			}
-
-			compositeBackdropFill(img, region, scale, op)
-			found = true
-		case OpImage:
-			if op.XformSet || !compositeBackdropImage(img, region, scale, op) {
-				return nil, false
-			}
-
-			found = true
-		default:
+		painted, reject := e.paintBackdropOp(img, region, scale, paintOp)
+		if reject {
 			return nil, false
 		}
+
+		found = found || painted
 	}
 
 	return img, found
 }
 
-func opOverlapsRect(op *Op, rect clipRect) bool {
-	x2 := math.Min(op.X+op.W, rect.x+rect.w)
-	y2 := math.Min(op.Y+op.H, rect.y+rect.h)
+// backdropOpSkipped reports whether an op kind never paints into the
+// backdrop raster: markers and link annotations carry no pixels.
+func backdropOpSkipped(kind OpKind) bool {
+	return kind == opKindNoop || kind == OpUnknown || kind == OpLinkURI
+}
 
-	return x2 > math.Max(op.X, rect.x) && y2 > math.Max(op.Y, rect.y)
+// paintBackdropOp composites one overlapping op into the raster. It
+// reports painted for a modeled fill or image, and reject for any op
+// kind or shape the rasterizer does not model, which fails the raster.
+func (e *engine) paintBackdropOp(img *image.NRGBA, region clipRect, scale float64, paintOp *Op) (bool, bool) {
+	switch paintOp.Kind {
+	case OpFillRect:
+		if backdropOpHasRadius(paintOp) {
+			return false, true
+		}
+
+		compositeBackdropFill(img, region, scale, paintOp)
+
+		return true, false
+	case OpImage:
+		if paintOp.XformSet || !compositeBackdropImage(img, region, scale, paintOp) {
+			return false, true
+		}
+
+		return true, false
+	case OpUnknown, OpStrokeRect, OpLine, OpText, OpLinkURI, OpBullet, OpGridRun, opKindNoop:
+		return false, true
+	default:
+		return false, true
+	}
+}
+
+// backdropOpHasRadius reports whether a fill op carries any corner
+// radius, which the rasterizer does not model.
+func backdropOpHasRadius(paintOp *Op) bool {
+	radii := [10]float64{
+		paintOp.Radius, paintOp.RadiusTopLeft, paintOp.RadiusTopRight,
+		paintOp.RadiusBottomRight, paintOp.RadiusBottomLeft,
+		paintOp.RadiusY, paintOp.RadiusTopLeftY, paintOp.RadiusTopRightY,
+		paintOp.RadiusBottomRightY, paintOp.RadiusBottomLeftY,
+	}
+
+	for _, radius := range radii {
+		if radius != 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
+func opOverlapsRect(paintOp *Op, rect clipRect) bool {
+	x2 := math.Min(paintOp.X+paintOp.W, rect.x+rect.w)
+	y2 := math.Min(paintOp.Y+paintOp.H, rect.y+rect.h)
+
+	return x2 > math.Max(paintOp.X, rect.x) && y2 > math.Max(paintOp.Y, rect.y)
 }
 
 // backdropPixelRect converts a point-space intersection of an op with
 // the sample region into raster pixel bounds.
-func backdropPixelRect(img *image.NRGBA, region clipRect, scale float64, op *Op) (image.Rectangle, bool) {
-	x0 := math.Max(op.X, region.x)
-	y0 := math.Max(op.Y, region.y)
-	x1 := math.Min(op.X+op.W, region.x+region.w)
-	y1 := math.Min(op.Y+op.H, region.y+region.h)
-	if x1 <= x0 || y1 <= y0 {
-		return image.Rectangle{}, false
+func backdropPixelRect(img *image.NRGBA, region clipRect, scale float64, paintOp *Op) (image.Rectangle, bool) {
+	minX := math.Max(paintOp.X, region.x)
+	minY := math.Max(paintOp.Y, region.y)
+	maxX := math.Min(paintOp.X+paintOp.W, region.x+region.w)
+	maxY := math.Min(paintOp.Y+paintOp.H, region.y+region.h)
+
+	if maxX <= minX || maxY <= minY {
+		return image.Rectangle{Min: image.Point{X: 0, Y: 0}, Max: image.Point{X: 0, Y: 0}}, false
 	}
 
-	px0 := int(math.Floor((x0 - region.x) * scale))
-	py0 := int(math.Floor((y0 - region.y) * scale))
-	px1 := int(math.Ceil((x1 - region.x) * scale))
-	py1 := int(math.Ceil((y1 - region.y) * scale))
+	px0 := int(math.Floor((minX - region.x) * scale))
+	py0 := int(math.Floor((minY - region.y) * scale))
+	px1 := int(math.Ceil((maxX - region.x) * scale))
+	py1 := int(math.Ceil((maxY - region.y) * scale))
 
 	rect := image.Rectangle{
 		Min: image.Point{X: max(px0, 0), Y: max(py0, 0)},
@@ -435,93 +505,104 @@ func backdropPixelRect(img *image.NRGBA, region clipRect, scale float64, op *Op)
 
 // overBackdrop composites one straight-alpha source pixel over the
 // raster pixel at (x, y).
-func overBackdrop(img *image.NRGBA, x, y int, r, g, b, a float64) {
-	if a <= 0 {
+func overBackdrop(img *image.NRGBA, pixX, pixY int, srcR, srcG, srcB, srcA float64) {
+	if srcA <= 0 {
 		return
 	}
 
-	dst := img.NRGBAAt(x, y)
-	da := float64(dst.A) / 255
-	outA := a + da*(1-a)
+	dst := img.NRGBAAt(pixX, pixY)
+	dstAlpha := float64(dst.A) / maxRGBFloat
+	outA := srcA + dstAlpha*(1-srcA)
+
 	if outA <= 0 {
-		img.SetNRGBA(x, y, color.NRGBA{})
+		img.SetNRGBA(pixX, pixY, color.NRGBA{R: 0, G: 0, B: 0, A: 0})
 
 		return
 	}
 
 	blend := func(src float64, dstCh uint8) uint8 {
-		d := float64(dstCh) / 255
-		out := (src*a + d*da*(1-a)) / outA
+		d := float64(dstCh) / maxRGBFloat
+		out := (src*srcA + d*dstAlpha*(1-srcA)) / outA
 
-		return uint8(math.Round(clamp01(out) * 255))
+		return uint8(math.Round(clamp01(out) * maxRGBFloat))
 	}
 
-	img.SetNRGBA(x, y, color.NRGBA{
-		R: blend(r, dst.R),
-		G: blend(g, dst.G),
-		B: blend(b, dst.B),
-		A: uint8(math.Round(clamp01(outA) * 255)),
+	img.SetNRGBA(pixX, pixY, color.NRGBA{
+		R: blend(srcR, dst.R),
+		G: blend(srcG, dst.G),
+		B: blend(srcB, dst.B),
+		A: uint8(math.Round(clamp01(outA) * maxRGBFloat)),
 	})
 }
 
-func compositeBackdropFill(img *image.NRGBA, region clipRect, scale float64, op *Op) {
-	rect, ok := backdropPixelRect(img, region, scale, op)
+func compositeBackdropFill(img *image.NRGBA, region clipRect, scale float64, paintOp *Op) {
+	rect, ok := backdropPixelRect(img, region, scale, paintOp)
 	if !ok {
 		return
 	}
 
-	alpha := pdfPaintOpacity(op, true)
+	alpha := pdfPaintOpacity(paintOp, true)
 
-	for y := rect.Min.Y; y < rect.Max.Y; y++ {
-		for x := rect.Min.X; x < rect.Max.X; x++ {
-			overBackdrop(img, x, y, op.R, op.G, op.B, alpha)
+	for pixY := rect.Min.Y; pixY < rect.Max.Y; pixY++ {
+		for pixX := rect.Min.X; pixX < rect.Max.X; pixX++ {
+			overBackdrop(img, pixX, pixY, paintOp.R, paintOp.G, paintOp.B, alpha)
 		}
 	}
 }
 
-func compositeBackdropImage(img *image.NRGBA, region clipRect, scale float64, op *Op) bool {
-	if len(op.Image) == 0 || op.W <= 0 || op.H <= 0 {
+func compositeBackdropImage(img *image.NRGBA, region clipRect, scale float64, paintOp *Op) bool {
+	if len(paintOp.Image) == 0 || paintOp.W <= 0 || paintOp.H <= 0 {
 		return false
 	}
 
-	srcImg, err := decodeImageBytes(op.Image)
+	srcImg, err := decodeImageBytes(paintOp.Image)
 	if err != nil {
 		return false
 	}
 
 	src := toNRGBA(srcImg)
 	bounds := src.Bounds()
+
 	if bounds.Dx() < 1 || bounds.Dy() < 1 {
 		return false
 	}
 
-	rect, ok := backdropPixelRect(img, region, scale, op)
+	rect, ok := backdropPixelRect(img, region, scale, paintOp)
 	if !ok {
 		return true
 	}
 
-	elementAlpha := pdfPaintOpacity(op, false)
+	elementAlpha := pdfPaintOpacity(paintOp, false)
 
-	for y := rect.Min.Y; y < rect.Max.Y; y++ {
-		dstPtY := region.y + float64(y)/scale
-		sy := int((dstPtY - op.Y) / op.H * float64(bounds.Dy()))
+	compositeBackdropImagePixels(img, region, scale, paintOp, src, bounds, rect, elementAlpha)
 
-		for x := rect.Min.X; x < rect.Max.X; x++ {
-			dstPtX := region.x + float64(x)/scale
-			sx := int((dstPtX - op.X) / op.W * float64(bounds.Dx()))
+	return true
+}
 
-			if sx < 0 || sy < 0 || sx >= bounds.Dx() || sy >= bounds.Dy() {
+// compositeBackdropImagePixels maps each raster pixel of an image op
+// nearest-neighbor into the source image and composites it.
+func compositeBackdropImagePixels(
+	img *image.NRGBA, region clipRect, scale float64, paintOp *Op,
+	src *image.NRGBA, bounds image.Rectangle, rect image.Rectangle, elementAlpha float64,
+) {
+	for pixY := rect.Min.Y; pixY < rect.Max.Y; pixY++ {
+		dstPtY := region.y + float64(pixY)/scale
+		srcPixY := int((dstPtY - paintOp.Y) / paintOp.H * float64(bounds.Dy()))
+
+		for pixX := rect.Min.X; pixX < rect.Max.X; pixX++ {
+			dstPtX := region.x + float64(pixX)/scale
+			srcPixX := int((dstPtX - paintOp.X) / paintOp.W * float64(bounds.Dx()))
+
+			if srcPixX < 0 || srcPixY < 0 || srcPixX >= bounds.Dx() || srcPixY >= bounds.Dy() {
 				continue
 			}
 
-			c := src.NRGBAAt(bounds.Min.X+sx, bounds.Min.Y+sy)
-			overBackdrop(img, x, y,
-				float64(c.R)/255, float64(c.G)/255, float64(c.B)/255,
-				float64(c.A)/255*elementAlpha)
+			srcPixel := src.NRGBAAt(bounds.Min.X+srcPixX, bounds.Min.Y+srcPixY)
+			overBackdrop(img, pixX, pixY,
+				float64(srcPixel.R)/maxRGBFloat, float64(srcPixel.G)/maxRGBFloat, float64(srcPixel.B)/maxRGBFloat,
+				float64(srcPixel.A)/maxRGBFloat*elementAlpha)
 		}
 	}
-
-	return true
 }
 
 // applyBackdropFuncs runs the parsed function list over the backdrop
@@ -531,12 +612,10 @@ func compositeBackdropImage(img *image.NRGBA, region clipRect, scale float64, op
 func applyBackdropFuncs(img *image.NRGBA, funcs []backdropFunc, scale float64) *image.NRGBA {
 	for _, fn := range funcs {
 		switch fn.name {
-		case "blur":
+		case backdropFuncBlur:
 			img = applyGaussianBlur(img, fn.val*scale)
-		case "saturate":
+		case backdropFuncSaturate:
 			img = applyBackdropSaturate(img, fn.val)
-		case "refract":
-			// Host extension with no local painter; see file comment.
 		}
 	}
 
@@ -545,24 +624,33 @@ func applyBackdropFuncs(img *image.NRGBA, funcs []backdropFunc, scale float64) *
 
 func applyBackdropSaturate(img *image.NRGBA, amount float64) *image.NRGBA {
 	bounds := img.Bounds()
-	s := amount
 
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			c := img.NRGBAAt(x, y)
-			r := float64(c.R) / 255
-			g := float64(c.G) / 255
-			b := float64(c.B) / 255
+	coefRR := backdropSaturateWeightR + backdropSaturateComplementR*amount
+	coefRG := backdropSaturateWeightG - backdropSaturateWeightG*amount
+	coefRB := backdropSaturateWeightB - backdropSaturateWeightB*amount
+	coefGR := backdropSaturateWeightR - backdropSaturateWeightR*amount
+	coefGG := backdropSaturateWeightG + backdropSaturateComplementG*amount
+	coefGB := backdropSaturateWeightB - backdropSaturateWeightB*amount
+	coefBR := backdropSaturateWeightR - backdropSaturateWeightR*amount
+	coefBG := backdropSaturateWeightG - backdropSaturateWeightG*amount
+	coefBB := backdropSaturateWeightB + backdropSaturateComplementB*amount
 
-			nr := (0.213+0.787*s)*r + (0.715-0.715*s)*g + (0.072-0.072*s)*b
-			ng := (0.213-0.213*s)*r + (0.715+0.285*s)*g + (0.072-0.072*s)*b
-			nb := (0.213-0.213*s)*r + (0.715-0.715*s)*g + (0.072+0.928*s)*b
+	for pixY := bounds.Min.Y; pixY < bounds.Max.Y; pixY++ {
+		for pixX := bounds.Min.X; pixX < bounds.Max.X; pixX++ {
+			pixel := img.NRGBAAt(pixX, pixY)
+			redVal := float64(pixel.R) / maxRGBFloat
+			greenVal := float64(pixel.G) / maxRGBFloat
+			blueVal := float64(pixel.B) / maxRGBFloat
 
-			img.SetNRGBA(x, y, color.NRGBA{
-				R: uint8(math.Round(clamp01(nr) * 255)),
-				G: uint8(math.Round(clamp01(ng) * 255)),
-				B: uint8(math.Round(clamp01(nb) * 255)),
-				A: c.A,
+			nr := coefRR*redVal + coefRG*greenVal + coefRB*blueVal
+			ng := coefGR*redVal + coefGG*greenVal + coefGB*blueVal
+			nb := coefBR*redVal + coefBG*greenVal + coefBB*blueVal
+
+			img.SetNRGBA(pixX, pixY, color.NRGBA{
+				R: uint8(math.Round(clamp01(nr) * maxRGBFloat)),
+				G: uint8(math.Round(clamp01(ng) * maxRGBFloat)),
+				B: uint8(math.Round(clamp01(nb) * maxRGBFloat)),
+				A: pixel.A,
 			})
 		}
 	}
@@ -573,21 +661,21 @@ func applyBackdropSaturate(img *image.NRGBA, amount float64) *image.NRGBA {
 // cropBackdropRaster cuts the border-box rectangle out of the inflated
 // sample region raster.
 func cropBackdropRaster(img *image.NRGBA, rect, region clipRect, scale float64) *image.NRGBA {
-	x0 := int(math.Round((rect.x - region.x) * scale))
-	y0 := int(math.Round((rect.y - region.y) * scale))
-	w := int(math.Round(rect.w * scale))
-	h := int(math.Round(rect.h * scale))
+	minX := int(math.Round((rect.x - region.x) * scale))
+	minY := int(math.Round((rect.y - region.y) * scale))
+	cropW := int(math.Round(rect.w * scale))
+	cropH := int(math.Round(rect.h * scale))
 
 	bounds := img.Bounds()
-	if x0 < 0 || y0 < 0 || w < 1 || h < 1 || x0+w > bounds.Dx() || y0+h > bounds.Dy() {
+	if minX < 0 || minY < 0 || cropW < 1 || cropH < 1 || minX+cropW > bounds.Dx() || minY+cropH > bounds.Dy() {
 		return nil
 	}
 
-	out := image.NewNRGBA(image.Rect(0, 0, w, h))
+	out := image.NewNRGBA(image.Rect(0, 0, cropW, cropH))
 
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			out.SetNRGBA(x, y, img.NRGBAAt(bounds.Min.X+x0+x, bounds.Min.Y+y0+y))
+	for pixY := range cropH {
+		for pixX := range cropW {
+			out.SetNRGBA(pixX, pixY, img.NRGBAAt(bounds.Min.X+minX+pixX, bounds.Min.Y+minY+pixY))
 		}
 	}
 

@@ -52,7 +52,7 @@ func TestMulticolParseProps(t *testing.T) { //nolint:cyclop
 
 	b := styles[nodes[1]]
 	if b.ColumnCount != 2 || b.ColumnWidth < 99 || b.ColumnWidth > 101 ||
-		b.ColumnSpan != "all" || b.ColumnFill != "balance" {
+		b.ColumnSpan != "all" || b.ColumnFill != balanceKeyword {
 		t.Fatalf("b: count=%d width=%.1f span=%q fill=%q", b.ColumnCount, b.ColumnWidth, b.ColumnSpan, b.ColumnFill)
 	}
 

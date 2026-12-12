@@ -101,24 +101,28 @@ func applyRevertLayerRollback(wins map[string]cascadeWin, losers layerLosers) {
 			continue
 		}
 
-		var best cascadeWin
-
-		found := false
-
-		for layer, win := range byLayer {
-			if layer == reset.layer || !layerBeats(reset.layer, layer) || win.beats(reset) {
-				continue
-			}
-
-			if !found || layerBeats(layer, best.layer) {
-				best, found = win, true
-			}
-		}
-
-		if found {
+		if best, found := bestLoserBelowReset(byLayer, reset); found {
 			wins[prop] = best
 		}
 	}
+}
+
+func bestLoserBelowReset(byLayer map[int]cascadeWin, reset cascadeWin) (cascadeWin, bool) {
+	var best cascadeWin
+
+	found := false
+
+	for layer, win := range byLayer {
+		if layer == reset.layer || !layerBeats(reset.layer, layer) || win.beats(reset) {
+			continue
+		}
+
+		if !found || layerBeats(layer, best.layer) {
+			best, found = win, true
+		}
+	}
+
+	return best, found
 }
 
 // stackCtxFrame is one pushZ scope in the engine stacking-context stack.
@@ -135,7 +139,7 @@ type stackCtxFrame struct {
 // new context's parent is the innermost enclosing context.
 func (e *engine) stampPushZ(style ResolvedStyle, createsBlendContext bool) {
 	parent, _ := e.stackTopCtx()
-	frame := stackCtxFrame{parent: parent}
+	frame := stackCtxFrame{id: 0, parent: parent}
 
 	if style.ZIndexSet || style.HasTransform || style.Opacity < 1 || createsBlendContext {
 		e.nextStackCtx++
@@ -176,13 +180,13 @@ func (op *Op) stackCtx() (int32, int32) {
 // stampStackCtx stamps the engine's innermost context onto the op. Ops at
 // page level keep the zero stamp and allocate nothing.
 func (op *Op) stampStackCtx(e *engine) {
-	id, parent := e.stackTopCtx()
-	if id == 0 {
+	ctxID, parent := e.stackTopCtx()
+	if ctxID == 0 {
 		return
 	}
 
 	extra := op.detachExtra()
-	extra.StackCtxID = id
+	extra.StackCtxID = ctxID
 	extra.StackCtxParentID = parent
 }
 
@@ -203,20 +207,20 @@ func buildStackOrder(ops []Op) stackOrder {
 	}
 
 	for idx := range ops {
-		id, parent := ops[idx].stackCtx()
-		if id == 0 {
+		ctxID, parent := ops[idx].stackCtx()
+		if ctxID == 0 {
 			continue
 		}
 
-		order.parent[id] = parent
+		order.parent[ctxID] = parent
 
-		if _, ok := order.zOf[id]; !ok {
+		if _, ok := order.zOf[ctxID]; !ok {
 			var z int32
 			if ops[idx].ZIndexSet {
 				z = ops[idx].ZIndex
 			}
 
-			order.zOf[id] = z
+			order.zOf[ctxID] = z
 		}
 	}
 

@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,paralleltest,prealloc // overflow clip probes
+//nolint:wsl,paralleltest,prealloc // overflow clip probes
 package layout
 
 import (
@@ -9,10 +9,10 @@ func TestOverflowClip(t *testing.T) {
 	t.Parallel()
 
 	t.Run("hidden", func(t *testing.T) { t.Parallel(); assertOverflowChildFillClipped(t, overflowHidden) })
-	t.Run("clip", func(t *testing.T) { t.Parallel(); assertOverflowChildFillClipped(t, overflowClip) })
+	t.Run(overflowClip, func(t *testing.T) { t.Parallel(); assertOverflowChildFillClipped(t, overflowClip) })
 	t.Run("auto", func(t *testing.T) { t.Parallel(); assertOverflowChildFillClipped(t, overflowAuto) })
-	t.Run("scroll", func(t *testing.T) { t.Parallel(); assertOverflowChildFillClipped(t, overflowScroll) })
-	t.Run("visible", testOverflowVisibleUnclipped)
+	t.Run(overflowScroll, func(t *testing.T) { t.Parallel(); assertOverflowChildFillClipped(t, overflowScroll) })
+	t.Run(contentVisibilityVisible, testOverflowVisibleUnclipped)
 	t.Run("rect-intersect", testOverflowClipRectIntersect)
 }
 

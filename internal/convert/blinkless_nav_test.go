@@ -19,8 +19,10 @@ import (
 func navPDFBytes(t *testing.T, rules, body string) []byte {
 	t.Helper()
 
-	source := `<!DOCTYPE html><html lang="en"><head><title>Nav</title><style>@page{size:120pt 100pt;margin:0}body{margin:0;font-size:10pt;line-height:10pt}` + rules +
+	source := `<!DOCTYPE html><html lang="en"><head><title>Nav</title><style>@page{size:120pt 100pt;margin:0}body{marg` +
+		`in:0;font-size:10pt;line-height:10pt}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.Background = true
 	req.Global.SmartShrinking = false
@@ -62,6 +64,7 @@ func navSemanticPages(t *testing.T, data []byte) []string {
 	}
 
 	pages := make([]string, len(doc.Pages))
+
 	for idx, page := range doc.Pages {
 		pages[idx] = navNorm(page.Text)
 	}
@@ -103,6 +106,7 @@ func TestPrintNavBookmarkLabel(t *testing.T) {
 
 		ops := navOpsFrom(t, data)
 		run, ok := navFindRun(ops, bodyText)
+
 		if !ok || run.Page != 1 {
 			t.Fatalf("painted heading %q run = %+v ok=%v, want page 2 (index 1)", bodyText, run, ok)
 		}
@@ -117,6 +121,7 @@ func TestPrintNavBookmarkLabel(t *testing.T) {
 
 		data := navPDFBytes(t, navHeadingRule+`h1{bookmark-label:'Sheet Label'}`,
 			navPadFull+"<h1>"+bodyText+"</h1>")
+
 		if !bytes.Contains(data, []byte("/Title (Sheet Label)")) {
 			t.Fatalf("stylesheet bookmark-label did not set outline title %q", "Sheet Label")
 		}
@@ -130,6 +135,7 @@ func TestPrintNavBookmarkLabel(t *testing.T) {
 		data := navPDFBytes(t,
 			navHeadingRule+`h1{bookmark-label:'GoodLabel';bookmark-label:12abc}`,
 			navPadFull+"<h1>"+bodyText+"</h1>")
+
 		if !bytes.Contains(data, []byte("/Title (GoodLabel)")) || bytes.Contains(data, []byte("/Title ("+bodyText+")")) {
 			t.Fatalf("malformed bookmark-label replaced the earlier valid winner")
 		}
@@ -144,10 +150,12 @@ func TestPrintNavBookmarkLevel(t *testing.T) {
 	t.Parallel()
 
 	const first = "TopHead"
+
 	const second = "SecondHead"
 
 	flat := navPDFBytes(t, navHeadingRule,
 		navPadFull+"<h1>"+first+"</h1><h1>"+second+"</h1>")
+
 	if bytes.Contains(flat, []byte("/Count 1")) {
 		t.Fatalf("control flat outline unexpectedly contains a parent /Count 1")
 	}
@@ -173,16 +181,26 @@ func TestPrintNavBookmarkLevel(t *testing.T) {
 
 		body := navPadFull + `<h2 style="bookmark-level:none">NoneHead</h2>`
 		data := navPDFBytes(t, navHeadingRule, body)
+
 		if bytes.Contains(data, []byte("/Title (NoneHead)")) {
 			t.Fatalf("bookmark-level:none still produced an outline entry")
 		}
 	})
+
+	navCheckBookmarkStylesheetMalformed(t, first, second)
+}
+
+// navCheckBookmarkStylesheetMalformed pins stylesheet-level
+// nesting and malformed preservation.
+func navCheckBookmarkStylesheetMalformed(t *testing.T, first, second string) {
+	t.Helper()
 
 	t.Run("stylesheet-level", func(t *testing.T) {
 		t.Parallel()
 
 		data := navPDFBytes(t, navHeadingRule+`.x{bookmark-level:2}`,
 			navPadFull+"<h1>"+first+`</h1><h1 class="x">`+second+"</h1>")
+
 		if !bytes.Contains(data, []byte("/Count 1")) {
 			t.Fatalf("stylesheet bookmark-level:2 did not nest the second heading")
 		}
@@ -193,6 +211,7 @@ func TestPrintNavBookmarkLevel(t *testing.T) {
 
 		data := navPDFBytes(t, navHeadingRule+`.x{bookmark-level:2;bookmark-level:bogus}`,
 			navPadFull+"<h1>"+first+`</h1><h1 class="x">`+second+"</h1>")
+
 		if !bytes.Contains(data, []byte("/Count 1")) {
 			t.Fatalf("malformed bookmark-level replaced the earlier valid level 2")
 		}
@@ -206,10 +225,12 @@ func TestPrintNavBookmarkState(t *testing.T) {
 	t.Parallel()
 
 	const first = "TopHead"
+
 	const second = "SubHead"
 
 	open := navPDFBytes(t, navHeadingRule,
 		navPadFull+"<h1>"+first+"</h1><h2>"+second+"</h2>")
+
 	if !bytes.Contains(open, []byte("/Count 1")) {
 		t.Fatalf("open control: parent outline item should carry /Count 1")
 	}
@@ -219,6 +240,7 @@ func TestPrintNavBookmarkState(t *testing.T) {
 
 		body := navPadFull + `<h1 style="bookmark-state:closed">` + first + "</h1><h2>" + second + "</h2>"
 		data := navPDFBytes(t, navHeadingRule, body)
+
 		if !bytes.Contains(data, []byte("/Count -1")) {
 			t.Fatalf("bookmark-state:closed did not write a negative outline /Count")
 		}
@@ -229,6 +251,7 @@ func TestPrintNavBookmarkState(t *testing.T) {
 
 		data := navPDFBytes(t, navHeadingRule+`h1{bookmark-state:closed;bookmark-state:bogus}`,
 			navPadFull+"<h1>"+first+"</h1><h2>"+second+"</h2>")
+
 		if !bytes.Contains(data, []byte("/Count -1")) {
 			t.Fatalf("malformed bookmark-state replaced the earlier valid closed winner")
 		}
@@ -251,11 +274,13 @@ func TestPrintNavFootnoteDisplay(t *testing.T) {
 	t.Parallel()
 
 	const pad = `<div style="height:75pt"></div>`
+
 	const body = pad + `<p>BodyText <span class="fn">NoteText</span> tail</p>`
 
 	runY := func(decl string) float64 {
 		ops := navOpsFrom(t, navPDFBytes(t, ".fn{float:footnote;footnote-display:"+decl+"}", body))
 		run, ok := navFindRun(ops, "NoteText")
+
 		if !ok {
 			t.Fatalf("footnote-display %s: NoteText run missing in %v", decl, ops.Texts)
 		}
@@ -313,6 +338,7 @@ func TestPrintNavFootnotePolicy(t *testing.T) {
 	notePage := func(decl string) int {
 		ops := navOpsFrom(t, navPDFBytes(t, rules(decl), body))
 		run, ok := navFindRun(ops, "N1")
+
 		if !ok {
 			t.Fatalf("footnote-policy %s: N1 run missing in %v", decl, ops.Texts)
 		}
@@ -323,6 +349,8 @@ func TestPrintNavFootnotePolicy(t *testing.T) {
 	// A block-policy note taller than one page must terminate and paint
 	// every line (split across pages), never loop shifting groups.
 	t.Run("overflow-note-terminates", func(t *testing.T) {
+		t.Parallel()
+
 		var lines strings.Builder
 
 		for idx := 1; idx <= 15; idx++ {
@@ -378,6 +406,7 @@ func TestPrintNavStringSet(t *testing.T) {
 
 	pageTwo := func(rules string) string {
 		pages := navSemanticPages(t, navPDFBytes(t, navHeadingRule+rules, body))
+
 		if len(pages) != 2 {
 			t.Fatalf("pages = %q, want 2", pages)
 		}
@@ -425,6 +454,7 @@ func navLinkPDF(t *testing.T, rules string) []byte {
 	source := `<!DOCTYPE html><html lang="en"><head><style>@page{size:120pt 100pt;margin:0}body{margin:0}` + rules +
 		`</style></head><body><div style="height:100pt"></div>` +
 		`<img src="swatch.svg" width="20" height="20" alt="swatch"></body></html>`
+
 	req, dir := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 
@@ -485,7 +515,8 @@ func TestPrintNavLinkParameters(t *testing.T) {
 		t.Parallel()
 
 		if len(validStream) == 0 || bytes.Equal(validStream, controlStream) {
-			t.Fatalf("link-parameters: param(--color) image stream equal to none control (%d vs %d bytes), want recolored raster", len(validStream), len(controlStream))
+			t.Fatalf("link-parameters: param(--color) image stream equal to none control (%d vs %d bytes), want recolored ra"+
+				"ster", len(validStream), len(controlStream))
 		}
 	})
 
@@ -494,8 +525,10 @@ func TestPrintNavLinkParameters(t *testing.T) {
 
 		malformed := navImageStream(navLinkPDF(t,
 			base+`img{link-parameters:param(--color: #ff0000);link-parameters:param(bogus)}`))
+
 		if len(malformed) == 0 || !bytes.Equal(malformed, validStream) || bytes.Equal(malformed, controlStream) {
-			t.Fatalf("link-parameters malformed: stream %d bytes vs valid %d and control %d bytes, want valid and not control", len(malformed), len(validStream), len(controlStream))
+			t.Fatalf("link-parameters malformed: stream %d bytes vs valid %d and control %d bytes, want valid and not control",
+				len(malformed), len(validStream), len(controlStream))
 		}
 	})
 
@@ -504,24 +537,28 @@ func TestPrintNavLinkParameters(t *testing.T) {
 
 		body := navPadFull + `<a href="https://example.com/x" style="link-parameters:param(--color: red)">LinkText</a>`
 		doc, err := pdf.ParseSemantic(navPDFBytes(t, "", body))
+
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		found := false
-
-		for _, page := range doc.Pages {
-			for _, annot := range page.Annots {
-				if annot.URI == "https://example.com/x" {
-					found = true
-				}
-			}
-		}
-
-		if !found {
+		if !navHasAnnotURI(doc, "https://example.com/x") {
 			t.Fatalf("link-parameters changed or dropped the anchor URI in %v", doc.Pages)
 		}
 	})
+}
+
+// navHasAnnotURI reports whether any page annotation carries uri.
+func navHasAnnotURI(doc *pdf.SemanticDoc, uri string) bool {
+	for _, page := range doc.Pages {
+		for _, annot := range page.Annots {
+			if annot.URI == uri {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // navUAPDF renders rules+body as PDF/UA-1 so the structure tree is emitted
@@ -532,6 +569,7 @@ func navUAPDF(t *testing.T, rules, body string) []byte {
 	source := `<!DOCTYPE html><html lang="en"><head><title>Nav Reading</title><style>` +
 		`@page{size:120pt 100pt;margin:0}body{margin:0;font-size:10pt;line-height:10pt}` + rules +
 		`</style></head><body>` + body + `</body></html>`
+
 	req, _ := newCommand(t, source, "")
 	req.Global.SmartShrinking = false
 	req.Global.PdfProfile = settings.ProfilePDFUA1
@@ -562,6 +600,7 @@ func navStructMCIDOrder(data []byte) []int {
 	for _, ref := range refs {
 		header := []byte(ref + " 0 obj\n")
 		idx := bytes.Index(data, header)
+
 		if idx < 0 {
 			continue
 		}
@@ -635,6 +674,7 @@ func TestPrintNavReadingOrder(t *testing.T) {
 
 		got := navStructMCIDOrder(navUAPDF(t,
 			`.c{display:flow-root}.b{reading-order:-1;reading-order:1.5}`, body))
+
 		if !navEqualInts(got, []int{1, 0}) {
 			t.Skipf("99.3.8 malformed open: reading-order:-1 then 1.5 gives MCID order %v, want [1 0]; "+
 				"the cascade gate keeps -1 (validNavCascadeValue in "+
@@ -677,6 +717,7 @@ func TestPrintNavReadingFlow(t *testing.T) {
 
 		got := navStructMCIDOrder(navUAPDF(t,
 			container+`.c{reading-flow:flex-visual;reading-flow:reverse}`, body))
+
 		if !navEqualInts(got, []int{1, 0}) {
 			t.Skipf("99.3.7 malformed open: flex-visual then reverse gives MCID order %v, want [1 0]; "+
 				"the cascade gate keeps flex-visual (validNavCascadeValue in "+

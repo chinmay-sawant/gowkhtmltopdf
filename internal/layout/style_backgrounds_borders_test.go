@@ -1,4 +1,4 @@
-//nolint:wsl,varnamelen,usetesting // targeted unit tests for Phase 80
+//nolint:wsl,usetesting // targeted unit tests for Phase 80
 package layout
 
 import (
@@ -46,24 +46,25 @@ func TestBackgroundLonghands(t *testing.T) {
 
 	s := initialStyle()
 	raw := map[string]string{
-		"background-image":      "url(header.png)",
-		"background-position-x": "center",
-		"background-position-y": "top",
-		"background-size":       "cover",
-		"background-repeat":     "no-repeat",
-		"background-clip":       "padding-box",
-		"background-origin":     "content-box",
-		"background-attachment": "fixed",
+		backgroundImageProp:      "url(header.png)",
+		backgroundPositionXProp:  "center",
+		backgroundPositionYProp:  "top",
+		"background-size":        "cover",
+		backgroundRepeatProp:     maskRepeatNoRepeat,
+		"background-clip":        "padding-box",
+		"background-origin":      "content-box",
+		backgroundAttachmentProp: fieldSizingFixed,
 	}
 	applyRestProps(&s, raw, ctx, nil)
 
 	if s.BackgroundImage != "header.png" || s.BackgroundPosX != "center" || s.BackgroundPosY != "top" {
 		t.Errorf("mismatch on bg image/pos: img=%q, posX=%q, posY=%q", s.BackgroundImage, s.BackgroundPosX, s.BackgroundPosY)
 	}
-	if s.BackgroundSize != "cover" || s.BackgroundRepeat != "no-repeat" {
+	if s.BackgroundSize != "cover" || s.BackgroundRepeat != maskRepeatNoRepeat {
 		t.Errorf("mismatch on bg size/repeat: size=%q, repeat=%q", s.BackgroundSize, s.BackgroundRepeat)
 	}
-	if s.BackgroundClip != "padding-box" || s.BackgroundOrigin != "content-box" || s.BackgroundAttachment != "fixed" {
+	if s.BackgroundClip != "padding-box" || s.BackgroundOrigin != "content-box" ||
+		s.BackgroundAttachment != fieldSizingFixed {
 		t.Errorf("mismatch on bg clip/origin/attachment: clip=%q, origin=%q, attachment=%q",
 			s.BackgroundClip, s.BackgroundOrigin, s.BackgroundAttachment)
 	}
@@ -86,12 +87,12 @@ func TestBorderImageProps(t *testing.T) {
 		"border-image-slice":  "30",
 		"border-image-width":  "10pt",
 		"border-image-outset": "2pt",
-		"border-image-repeat": "round",
+		"border-image-repeat": cornerShapeKeywordRound,
 	}
 	applyRestProps(&s, raw, ctx, nil)
 
 	if s.BorderImageSource != "url(border.png)" || s.BorderImageSlice != "30" ||
-		s.BorderImageWidth != "10pt" || s.BorderImageOutset != "2pt" || s.BorderImageRepeat != "round" {
+		s.BorderImageWidth != "10pt" || s.BorderImageOutset != "2pt" || s.BorderImageRepeat != cornerShapeKeywordRound {
 		t.Errorf("mismatch on border image props: %+v", s)
 	}
 }

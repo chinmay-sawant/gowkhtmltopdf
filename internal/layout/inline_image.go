@@ -64,6 +64,8 @@ func (e *engine) emitInlineImage(
 
 // paintInlineImageItem paints one inline image bitmap: filters, object-fit
 // sizing, and clip-path masking, mirroring the replaced-image paint path.
+//
+//nolint:cyclop // paintInlineImageItem keeps its decision branches together
 func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, imgW, imgH float64) {
 	if item.imgRef == nil || item.imgRef.data == nil || imgW <= 0 || imgH <= 0 {
 		return
@@ -87,6 +89,7 @@ func (e *engine) paintInlineImageItem(item *inlineItem, leftX, top, imgX, imgY, 
 	imgData, isJPEG, pixW, pixH, fitX, fitY, fitW, fitH := objectFitCroppedPaint(
 		sty, imgData, isJPEG, item.imgRef.w, item.imgRef.h, imgX, imgY, imgW, imgH, intrinsicW, intrinsicH,
 	)
+
 	if len(imgData) == 0 {
 		return
 	}

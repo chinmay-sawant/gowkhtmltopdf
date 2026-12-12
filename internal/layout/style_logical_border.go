@@ -196,7 +196,7 @@ func validLogicalBorderWidthToken(token string) bool {
 func validLogicalBorderStyleToken(token string) bool {
 	switch strings.ToLower(strings.TrimSpace(token)) {
 	case solidKeyword, borderStyleDashed, borderStyleDotted, cssDisplayNone, overflowHidden,
-		"double", "groove", "ridge", "inset", "outset":
+		"double", "groove", "ridge", "inset", outsetKeyword:
 		return true
 	default:
 		return false

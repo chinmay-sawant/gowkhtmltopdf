@@ -71,6 +71,32 @@ const borderClipMaxTokens = 16
 // capped list paint at most half the parts, plus one whole-edge span.
 const borderClipSpanCap = borderClipMaxTokens/2 + 2
 
+// Property names owned by this file and unit conversion factors for
+// borderClipLengthPt.
+const (
+	borderClipProp            = "border-clip"
+	borderClipTopProp         = "border-top-clip"
+	borderClipRightProp       = "border-right-clip"
+	borderClipBottomProp      = "border-bottom-clip"
+	borderClipLeftProp        = "border-left-clip"
+	borderClipBlockProp       = "border-block-clip"
+	borderClipBlockStartProp  = "border-block-start-clip"
+	borderClipBlockEndProp    = "border-block-end-clip"
+	borderClipInlineProp      = "border-inline-clip"
+	borderClipInlineStartProp = "border-inline-start-clip"
+	borderClipInlineEndProp   = "border-inline-end-clip"
+	borderClipLimitProp       = "border-limit"
+	borderClipBoundaryProp    = "border-boundary"
+	borderClipShapeProp       = "border-shape"
+	borderClipDisplayKeyword  = "display"
+	borderClipRemBasePx       = 16
+	borderClipPtPerPica       = 12
+	borderClipPtPerInch       = 72
+	borderClipCmPerInch       = 2.54
+	borderClipMmPerInch       = 25.4
+	borderClipQPerInch        = 101.6
+)
+
 // BorderClipSpan is one painted stretch of a border edge, measured in
 // points from the edge start.
 type BorderClipSpan struct {
@@ -161,16 +187,16 @@ const (
 
 func borderClipKindOf(prop string) (borderClipKind, bool) {
 	switch prop {
-	case "border-clip", "border-top-clip", "border-right-clip", "border-bottom-clip",
-		"border-left-clip", "border-block-clip", "border-block-start-clip",
-		"border-block-end-clip", "border-inline-clip", "border-inline-start-clip",
-		"border-inline-end-clip":
+	case borderClipProp, borderClipTopProp, borderClipRightProp, borderClipBottomProp,
+		borderClipLeftProp, borderClipBlockProp, borderClipBlockStartProp,
+		borderClipBlockEndProp, borderClipInlineProp, borderClipInlineStartProp,
+		borderClipInlineEndProp:
 		return borderClipKindClip, true
-	case "border-limit":
+	case borderClipLimitProp:
 		return borderClipKindLimit, true
-	case "border-boundary":
+	case borderClipBoundaryProp:
 		return borderClipKindBoundary, true
-	case "border-shape":
+	case borderClipShapeProp:
 		return borderClipKindShape, true
 	default:
 		return 0, false
@@ -182,7 +208,9 @@ func borderClipKindOf(prop string) (borderClipKind, bool) {
 // borderClipNumberUnit splits "12.5px" into its number and unit. The unit
 // is returned in authored case; callers compare with EqualFold. The scan
 // mirrors upstream shapesNumberUnit: optional sign, digits, one dot run.
-func borderClipNumberUnit(token string) (float64, string, bool) {
+// borderClipScanEnd returns the end of the numeric prefix of token:
+// an optional sign, then digits and dots.
+func borderClipScanEnd(token string) int {
 	end := 0
 	if end < len(token) && (token[end] == '+' || token[end] == '-') {
 		end++
@@ -197,6 +225,11 @@ func borderClipNumberUnit(token string) (float64, string, bool) {
 		end++
 	}
 
+	return end
+}
+
+func borderClipNumberUnit(token string) (float64, string, bool) {
+	end := borderClipScanEnd(token)
 	if end == 0 {
 		return 0, "", false
 	}
@@ -227,21 +260,21 @@ func borderClipLengthUnit(unit string) bool {
 
 // parseBorderClipLength parses one non-negative length-percentage token.
 // A bare 0 is a length; a bare nonzero number is not.
-func parseBorderClipLength(token string) (float64, string, bool) {
+func parseBorderClipLength(token string) (float64, bool) {
 	number, unit, ok := borderClipNumberUnit(token)
 	if !ok || number < 0 {
-		return 0, "", false
+		return 0, false
 	}
 
 	if unit == "" {
-		return number, "", number == 0
+		return number, number == 0
 	}
 
 	if borderClipLengthUnit(unit) {
-		return number, unit, true
+		return number, true
 	}
 
-	return 0, "", false
+	return 0, false
 }
 
 // parseBorderClipFlex parses a `<flex>` token such as 2fr.
@@ -263,7 +296,7 @@ func borderClipLengthPt(token string, edge, fontPt float64) float64 {
 
 	switch {
 	case unit == "%":
-		return edge * number / 100
+		return edge * number / oneHundred
 	case strings.EqualFold(unit, "em"):
 		if fontPt < 0 || math.IsNaN(fontPt) {
 			return 0
@@ -271,21 +304,30 @@ func borderClipLengthPt(token string, edge, fontPt float64) float64 {
 
 		return number * fontPt
 	case strings.EqualFold(unit, "rem"):
-		return pxToPt(16) * number
+		return pxToPt(borderClipRemBasePx) * number
+	default:
+		return borderClipAbsoluteUnitPt(unit, number)
+	}
+}
+
+// borderClipAbsoluteUnitPt resolves an absolute length unit to
+// points. Percentages, em, and rem resolve in borderClipLengthPt.
+func borderClipAbsoluteUnitPt(unit string, number float64) float64 {
+	switch {
 	case strings.EqualFold(unit, "px"):
 		return pxToPt(number)
 	case strings.EqualFold(unit, "pt"):
 		return number
 	case strings.EqualFold(unit, "pc"):
-		return number * 12
+		return number * borderClipPtPerPica
 	case strings.EqualFold(unit, "in"):
-		return number * 72
+		return number * borderClipPtPerInch
 	case strings.EqualFold(unit, "cm"):
-		return number * 72 / 2.54
+		return number * borderClipPtPerInch / borderClipCmPerInch
 	case strings.EqualFold(unit, "mm"):
-		return number * 72 / 25.4
+		return number * borderClipPtPerInch / borderClipMmPerInch
 	case strings.EqualFold(unit, "q"):
-		return number * 72 / 101.6
+		return number * borderClipPtPerInch / borderClipQPerInch
 	default:
 		return 0
 	}
@@ -308,8 +350,8 @@ func validBorderClipList(value string) bool {
 		return true
 	}
 
-	for idx := 0; idx < count; idx++ {
-		if _, _, ok := parseBorderClipLength(tokens[idx]); ok {
+	for idx := range count {
+		if length, ok := parseBorderClipLength(tokens[idx]); ok && length >= 0 {
 			continue
 		}
 
@@ -323,6 +365,14 @@ func validBorderClipList(value string) bool {
 	return true
 }
 
+// borderLimitLengthAccepted reports whether tokens[1] parses as a
+// non-negative length-percentage.
+func borderLimitLengthAccepted(tokens [3]string) bool {
+	length, ok := parseBorderClipLength(tokens[1])
+
+	return ok && length >= 0
+}
+
 // validBorderLimitValue reports whether value matches
 // `all | [ sides | corners ] <length-percentage>? |
 // [ top | right | bottom | left ] <length-percentage>`.
@@ -330,7 +380,7 @@ func validBorderLimitValue(value string) bool {
 	var tokens [3]string
 
 	count := splitSpaceTokens(value, tokens[:])
-	if count == 0 || count > 2 {
+	if count == 0 || count > two {
 		return false
 	}
 
@@ -343,18 +393,14 @@ func validBorderLimitValue(value string) bool {
 			return true
 		}
 
-		_, _, ok := parseBorderClipLength(tokens[1])
-
-		return ok
+		return borderLimitLengthAccepted(tokens)
 	case strings.EqualFold(tokens[0], "top"), strings.EqualFold(tokens[0], "right"),
 		strings.EqualFold(tokens[0], "bottom"), strings.EqualFold(tokens[0], "left"):
-		if count != 2 {
+		if count != two {
 			return false
 		}
 
-		_, _, ok := parseBorderClipLength(tokens[1])
-
-		return ok
+		return borderLimitLengthAccepted(tokens)
 	default:
 		return false
 	}
@@ -368,7 +414,7 @@ const borderLimitSidesKeyword = "sides"
 func validBorderBoundaryValue(value string) bool {
 	switch {
 	case strings.EqualFold(value, "none"), strings.EqualFold(value, "parent"),
-		strings.EqualFold(value, "display"):
+		strings.EqualFold(value, borderClipDisplayKeyword):
 		return true
 	default:
 		return false
@@ -436,7 +482,7 @@ func validBorderShapeValue(value string) bool {
 	shapes := 0
 	prevShape := false
 
-	for idx := 0; idx < count; idx++ {
+	for idx := range count {
 		token := tokens[idx]
 		if borderClipShapeToken(token) {
 			shapes++
@@ -511,52 +557,68 @@ func NormalizeBorderClipValue(prop, value string) (string, bool) {
 
 	switch kind {
 	case borderClipKindClip:
-		if !validBorderClipList(trimmed) {
-			return "", false
-		}
-
-		var tokens [2]string
-		if splitSpaceTokens(trimmed, tokens[:]) == 1 && strings.EqualFold(tokens[0], "none") {
-			return "none", true
-		}
-
-		return trimmed, true
+		return normalizeBorderClipListValue(trimmed)
 	case borderClipKindLimit:
-		if !validBorderLimitValue(trimmed) {
-			return "", false
-		}
-
-		if strings.EqualFold(trimmed, "all") {
-			return "", true
-		}
-
-		return trimmed, true
+		return normalizeBorderLimitStoreValue(trimmed)
 	case borderClipKindBoundary:
-		if !validBorderBoundaryValue(trimmed) {
-			return "", false
-		}
-
-		switch {
-		case strings.EqualFold(trimmed, "parent"):
-			return "parent", true
-		case strings.EqualFold(trimmed, "display"):
-			return "display", true
-		default:
-			return "", true
-		}
+		return normalizeBorderBoundaryStoreValue(trimmed)
 	case borderClipKindShape:
-		if !validBorderShapeValue(trimmed) {
-			return "", false
-		}
-
-		if strings.EqualFold(trimmed, "none") {
-			return "", true
-		}
-
-		return trimmed, true
+		return normalizeBorderShapeStoreValue(trimmed)
 	default:
 		return "", false
 	}
+}
+
+func normalizeBorderClipListValue(trimmed string) (string, bool) {
+	if !validBorderClipList(trimmed) {
+		return "", false
+	}
+
+	var tokens [2]string
+	if splitSpaceTokens(trimmed, tokens[:]) == 1 && strings.EqualFold(tokens[0], "none") {
+		return "none", true
+	}
+
+	return trimmed, true
+}
+
+func normalizeBorderLimitStoreValue(trimmed string) (string, bool) {
+	if !validBorderLimitValue(trimmed) {
+		return "", false
+	}
+
+	if strings.EqualFold(trimmed, "all") {
+		return "", true
+	}
+
+	return trimmed, true
+}
+
+func normalizeBorderBoundaryStoreValue(trimmed string) (string, bool) {
+	if !validBorderBoundaryValue(trimmed) {
+		return "", false
+	}
+
+	switch {
+	case strings.EqualFold(trimmed, "parent"):
+		return "parent", true
+	case strings.EqualFold(trimmed, borderClipDisplayKeyword):
+		return borderClipDisplayKeyword, true
+	default:
+		return "", true
+	}
+}
+
+func normalizeBorderShapeStoreValue(trimmed string) (string, bool) {
+	if !validBorderShapeValue(trimmed) {
+		return "", false
+	}
+
+	if strings.EqualFold(trimmed, "none") {
+		return "", true
+	}
+
+	return trimmed, true
 }
 
 // ApplyBorderClipProps handles all fourteen advanced-edge properties.
@@ -596,38 +658,54 @@ func ApplyBorderClipProps(style *ResolvedStyle, prop, value string, set BorderCl
 
 // BorderClipPhysicalEdge names the physical edge a logical clip name
 // selects through the local writing-mode and direction map. side is one
-// of "block-start", "block-end", "inline-start", "inline-end". A nil
+// of namedFlowKeywordBlockStart, namedFlowKeywordBlockEnd, marginTrimInlineStart, marginTrimInlineEnd. A nil
 // style reads as horizontal left-to-right.
-func BorderClipPhysicalEdge(style *ResolvedStyle, side string) (int, bool) {
-	if style == nil {
-		style = &ResolvedStyle{}
+// borderClipStyleOrZero returns style, or a zero style when nil so
+// the logical edge maps read the horizontal left-to-right defaults.
+func borderClipStyleOrZero(style *ResolvedStyle) *ResolvedStyle {
+	if style != nil {
+		return style
 	}
+
+	var zeroStyle ResolvedStyle
+
+	return &zeroStyle
+}
+
+// borderClipEdgeIndex names the physical edge index for an edge word.
+// Anything other than top, right, or bottom reads as left.
+func borderClipEdgeIndex(edge string) int {
+	switch edge {
+	case "top":
+		return BorderClipEdgeTop
+	case "right":
+		return BorderClipEdgeRight
+	case "bottom":
+		return BorderClipEdgeBottom
+	default:
+		return BorderClipEdgeLeft
+	}
+}
+
+func BorderClipPhysicalEdge(style *ResolvedStyle, side string) (int, bool) {
+	style = borderClipStyleOrZero(style)
 
 	var edge string
 
 	switch side {
-	case "block-start":
+	case namedFlowKeywordBlockStart:
 		edge = logicalBlockStartEdge(style)
-	case "block-end":
+	case namedFlowKeywordBlockEnd:
 		edge = logicalOppositeEdge(logicalBlockStartEdge(style))
-	case "inline-start":
+	case marginTrimInlineStart:
 		edge = logicalInlineStartEdge(style)
-	case "inline-end":
+	case marginTrimInlineEnd:
 		edge = logicalOppositeEdge(logicalInlineStartEdge(style))
 	default:
 		return 0, false
 	}
 
-	switch edge {
-	case "top":
-		return BorderClipEdgeTop, true
-	case "right":
-		return BorderClipEdgeRight, true
-	case "bottom":
-		return BorderClipEdgeBottom, true
-	default:
-		return BorderClipEdgeLeft, true
-	}
+	return borderClipEdgeIndex(edge), true
 }
 
 // ValueForEdge picks the clip list that applies to one physical edge. A
@@ -637,34 +715,45 @@ func BorderClipPhysicalEdge(style *ResolvedStyle, side string) (int, bool) {
 // same choice upstream borderClipValue makes. The logical step uses the
 // local writing-mode and direction map (see the file header for the
 // deliberate difference from upstream).
-func (values BorderClipStyle) ValueForEdge(style *ResolvedStyle, side int) string {
-	if style == nil {
-		style = &ResolvedStyle{}
-	}
-
+// borderClipEdgeValues resolves the physical, logical, and axis
+// clip values for one edge. ok is false for an out-of-range side.
+func borderClipEdgeValues(
+	values BorderClipStyle, side int, blockStart, inlineStart string,
+) (string, string, string, bool) {
 	var physical, logical, axis string
-
-	blockStart := logicalBlockStartEdge(style)
-	inlineStart := logicalInlineStartEdge(style)
 
 	switch side {
 	case BorderClipEdgeTop:
 		physical = values.Top
 		axis = axisClipValue(values, blockStart == "top" || blockStart == "bottom")
-		logical = logicalEdgeClipValue(values, style, "top", blockStart, inlineStart)
+		logical = logicalEdgeClipValue(values, "top", blockStart, inlineStart)
 	case BorderClipEdgeRight:
 		physical = values.Right
 		axis = axisClipValue(values, blockStart == "right" || blockStart == "left")
-		logical = logicalEdgeClipValue(values, style, "right", blockStart, inlineStart)
+		logical = logicalEdgeClipValue(values, "right", blockStart, inlineStart)
 	case BorderClipEdgeBottom:
 		physical = values.Bottom
 		axis = axisClipValue(values, blockStart == "top" || blockStart == "bottom")
-		logical = logicalEdgeClipValue(values, style, "bottom", blockStart, inlineStart)
+		logical = logicalEdgeClipValue(values, "bottom", blockStart, inlineStart)
 	case BorderClipEdgeLeft:
 		physical = values.Left
 		axis = axisClipValue(values, blockStart == "right" || blockStart == "left")
-		logical = logicalEdgeClipValue(values, style, "left", blockStart, inlineStart)
+		logical = logicalEdgeClipValue(values, "left", blockStart, inlineStart)
 	default:
+		return "", "", "", false
+	}
+
+	return physical, logical, axis, true
+}
+
+func (values BorderClipStyle) ValueForEdge(style *ResolvedStyle, side int) string {
+	style = borderClipStyleOrZero(style)
+
+	blockStart := logicalBlockStartEdge(style)
+	inlineStart := logicalInlineStartEdge(style)
+
+	physical, logical, axis, ok := borderClipEdgeValues(values, side, blockStart, inlineStart)
+	if !ok {
 		return ""
 	}
 
@@ -685,7 +774,7 @@ func axisClipValue(values BorderClipStyle, blockAxis bool) string {
 	return values.Inline
 }
 
-func logicalEdgeClipValue(values BorderClipStyle, style *ResolvedStyle, edge, blockStart, inlineStart string) string {
+func logicalEdgeClipValue(values BorderClipStyle, edge, blockStart, inlineStart string) string {
 	switch edge {
 	case blockStart:
 		return values.BlockStart
@@ -729,25 +818,10 @@ func BorderClipSpans(list string, edge, fontPt float64, dst []BorderClipSpan) []
 		count = borderClipMaxTokens
 	}
 
-	var sizes [borderClipMaxTokens + 1]float64
-
-	var flexes [borderClipMaxTokens + 1]float64
-
-	fixed, flexSum := 0.0, 0.0
-
-	for idx := 0; idx < count; idx++ {
-		if weight, ok := parseBorderClipFlex(tokens[idx]); ok {
-			flexes[idx] = weight
-			flexSum += weight
-
-			continue
-		}
-
-		sizes[idx] = borderClipLengthPt(tokens[idx], edge, fontPt)
-		fixed += sizes[idx]
-	}
+	sizes, flexes, fixed, flexSum := borderClipTokenSizes(tokens, count, edge, fontPt)
 
 	parts := count
+
 	if flexSum == 0 {
 		flexes[parts] = 1
 		flexSum = 1
@@ -759,22 +833,57 @@ func BorderClipSpans(list string, edge, fontPt float64, dst []BorderClipSpan) []
 		free = 0
 	}
 
+	return appendBorderClipPainted(dst, parts, sizes, flexes, flexSum, free, edge)
+}
+
+// borderClipTokenSizes resolves fixed lengths and flex weights for
+// the first count clip tokens.
+func borderClipTokenSizes(
+	tokens [borderClipMaxTokens]string, count int, edge, fontPt float64,
+) ([borderClipMaxTokens + 1]float64, [borderClipMaxTokens + 1]float64, float64, float64) {
+	var sizes [borderClipMaxTokens + 1]float64
+
+	var flexes [borderClipMaxTokens + 1]float64
+
+	fixed, flexSum := 0.0, 0.0
+
+	for idx := range count {
+		if weight, ok := parseBorderClipFlex(tokens[idx]); ok {
+			flexes[idx] = weight
+			flexSum += weight
+
+			continue
+		}
+
+		sizes[idx] = borderClipLengthPt(tokens[idx], edge, fontPt)
+		fixed += sizes[idx]
+	}
+
+	return sizes, flexes, fixed, flexSum
+}
+
+// appendBorderClipPainted walks the parts in order, appending the
+// even (painted) stretches, clipped at the edge end.
+func appendBorderClipPainted(
+	dst []BorderClipSpan, parts int,
+	sizes, flexes [borderClipMaxTokens + 1]float64, flexSum, free, edge float64,
+) []BorderClipSpan {
 	cursor := 0.0
 
-	for idx := 0; idx < parts; idx++ {
+	for idx := range parts {
 		length := sizes[idx]
 		if flexes[idx] > 0 {
 			length = free * flexes[idx] / flexSum
 		}
 
 		if idx%2 == 0 && length > 0 {
-			to := cursor + length
-			if to > edge {
-				to = edge
+			spanEnd := cursor + length
+			if spanEnd > edge {
+				spanEnd = edge
 			}
 
-			if to > cursor {
-				dst = append(dst, BorderClipSpan{From: cursor, To: to})
+			if spanEnd > cursor {
+				dst = append(dst, BorderClipSpan{From: cursor, To: spanEnd})
 			}
 		}
 
@@ -803,7 +912,7 @@ func BorderLimitSpans(limit string, side int, edge, fontPt float64, dst []Border
 	var tokens [3]string
 
 	count := splitSpaceTokens(strings.TrimSpace(limit), tokens[:])
-	if count == 0 || count > 2 {
+	if count == 0 || count > two {
 		return dst, false
 	}
 
@@ -813,8 +922,16 @@ func BorderLimitSpans(limit string, side int, edge, fontPt float64, dst []Border
 		return dst, false
 	}
 
+	length := borderLimitKeptLength(tokens, count, edge, fontPt)
+
+	return appendBorderLimitSpan(dst, tokens[0], edge, length)
+}
+
+// borderLimitKeptLength resolves the kept length of a border-limit:
+// the whole edge without a length token, else the clamped token.
+func borderLimitKeptLength(tokens [3]string, count int, edge, fontPt float64) float64 {
 	length := edge
-	if count == 2 {
+	if count == two {
 		length = borderClipLengthPt(tokens[1], edge, fontPt)
 		if length > edge {
 			length = edge
@@ -825,15 +942,22 @@ func BorderLimitSpans(limit string, side int, edge, fontPt float64, dst []Border
 		}
 	}
 
+	return length
+}
+
+// appendBorderLimitSpan appends the spans one limit keyword keeps.
+func appendBorderLimitSpan(
+	dst []BorderClipSpan, keyword string, edge, length float64,
+) ([]BorderClipSpan, bool) {
 	switch {
-	case strings.EqualFold(tokens[0], "left"), strings.EqualFold(tokens[0], "top"):
+	case strings.EqualFold(keyword, "left"), strings.EqualFold(keyword, "top"):
 		return append(dst, BorderClipSpan{From: 0, To: length}), true
-	case strings.EqualFold(tokens[0], "right"), strings.EqualFold(tokens[0], "bottom"):
+	case strings.EqualFold(keyword, "right"), strings.EqualFold(keyword, "bottom"):
 		return append(dst, BorderClipSpan{From: edge - length, To: edge}), true
-	case strings.EqualFold(tokens[0], borderLimitSidesKeyword):
-		return append(dst, BorderClipSpan{From: (edge - length) / 2, To: (edge + length) / 2}), true
-	case strings.EqualFold(tokens[0], "corners"):
-		if length*2 >= edge {
+	case strings.EqualFold(keyword, borderLimitSidesKeyword):
+		return append(dst, BorderClipSpan{From: (edge - length) / two, To: (edge + length) / two}), true
+	case strings.EqualFold(keyword, "corners"):
+		if length*two >= edge {
 			return dst, false
 		}
 
@@ -938,16 +1062,7 @@ func ClipBorderOps(
 		fontPt = style.FontSize
 	}
 
-	var spans [4][]BorderClipSpan
-
-	var cut [4]bool
-
-	for side := BorderClipEdgeTop; side <= BorderClipEdgeLeft; side++ {
-		var sideSpans []BorderClipSpan
-
-		sideSpans, cut[side] = values.SpansForEdge(style, side, width, height, fontPt, sideSpans)
-		spans[side] = sideSpans
-	}
+	spans, cut := borderClipEdgeSpans(values, style, width, height, fontPt)
 
 	out := make([]Op, 0, len(ops))
 
@@ -962,22 +1077,45 @@ func ClipBorderOps(
 		out = appendBorderClippedLine(out, line, side, spans[side], posX, posY)
 	}
 
-	if len(out) == len(ops) {
-		same := true
-		for idx := range out {
-			if out[idx] != ops[idx] {
-				same = false
-
-				break
-			}
-		}
-
-		if same {
-			return ops
-		}
+	if borderClipOpsUnchanged(out, ops) {
+		return ops
 	}
 
 	return out
+}
+
+// borderClipEdgeSpans computes the painted spans and cut flags of
+// all four edges.
+func borderClipEdgeSpans(
+	values BorderClipStyle, style *ResolvedStyle, width, height, fontPt float64,
+) ([4][]BorderClipSpan, [4]bool) {
+	var spans [4][]BorderClipSpan
+
+	var cut [4]bool
+
+	for side := BorderClipEdgeTop; side <= BorderClipEdgeLeft; side++ {
+		var sideSpans []BorderClipSpan
+
+		sideSpans, cut[side] = values.SpansForEdge(style, side, width, height, fontPt, sideSpans)
+		spans[side] = sideSpans
+	}
+
+	return spans, cut
+}
+
+// borderClipOpsUnchanged reports whether clipping left every op as it was.
+func borderClipOpsUnchanged(out, ops []Op) bool {
+	if len(out) != len(ops) {
+		return false
+	}
+
+	for idx := range out {
+		if out[idx] != ops[idx] {
+			return false
+		}
+	}
+
+	return true
 }
 
 // borderClipEps is how far a line may sit from an edge coordinate and
@@ -1076,12 +1214,7 @@ const borderShapeSegments = 72
 func BorderShapeOutline(
 	value string, fontPt float64, posX, posY, width, height, scale float64, dst []BorderClipPoint,
 ) ([]BorderClipPoint, bool) {
-	trimmed := strings.TrimSpace(value)
-	if trimmed == "" || strings.EqualFold(trimmed, "none") || !(width > 0 && height > 0) {
-		return dst, false
-	}
-
-	token, single := borderShapeSingleToken(trimmed)
+	token, single := borderShapeTokenFor(value, width, height)
 	if !single {
 		return dst, false
 	}
@@ -1095,17 +1228,7 @@ func BorderShapeOutline(
 		scale = 1
 	}
 
-	var shape *shapeExclusion
-
-	switch {
-	case strings.EqualFold(name, listStyleCircle):
-		shape = resolveCircleExclusion(args, posX, posY, width, height, 0, fontPt, scale)
-	case strings.EqualFold(name, shapeEllipseKeyword):
-		shape = resolveEllipseExclusion(args, posX, posY, width, height, 0, fontPt, scale)
-	case strings.EqualFold(name, insetKeyword):
-		shape = resolveInsetExclusion(args, posX, posY, width, height, 0, fontPt, scale)
-	}
-
+	shape := borderShapeExclusion(name, args, posX, posY, width, height, fontPt, scale)
 	if shape == nil {
 		return dst, false
 	}
@@ -1116,8 +1239,8 @@ func BorderShapeOutline(
 			BorderClipPoint{X: shape.x1, Y: shape.y1}, BorderClipPoint{X: shape.x0, Y: shape.y1}), true
 	}
 
-	for step := 0; step < borderShapeSegments; step++ {
-		angle := 2*math.Pi*float64(step)/borderShapeSegments - math.Pi/2
+	for step := range borderShapeSegments {
+		angle := two*math.Pi*float64(step)/borderShapeSegments - math.Pi/two
 		dst = append(dst, BorderClipPoint{
 			X: shape.cx + shape.rx*math.Cos(angle),
 			Y: shape.cy + shape.ry*math.Sin(angle),
@@ -1125,6 +1248,35 @@ func BorderShapeOutline(
 	}
 
 	return dst, true
+}
+
+// borderShapeTokenFor returns the single shape token of a
+// border-shape value. ok is false for empty, none, degenerate boxes,
+// and multi-shape values.
+func borderShapeTokenFor(value string, width, height float64) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" || strings.EqualFold(trimmed, "none") || !(width > 0 && height > 0) {
+		return "", false
+	}
+
+	return borderShapeSingleToken(trimmed)
+}
+
+// borderShapeExclusion resolves circle, ellipse, and inset shapes
+// through the shape-outside resolvers. Other names return nil.
+func borderShapeExclusion(
+	name, args string, posX, posY, width, height, fontPt, scale float64,
+) *shapeExclusion {
+	switch {
+	case strings.EqualFold(name, listStyleCircle):
+		return resolveCircleExclusion(args, posX, posY, width, height, 0, fontPt, scale)
+	case strings.EqualFold(name, shapeEllipseKeyword):
+		return resolveEllipseExclusion(args, posX, posY, width, height, 0, fontPt, scale)
+	case strings.EqualFold(name, insetKeyword):
+		return resolveInsetExclusion(args, posX, posY, width, height, 0, fontPt, scale)
+	default:
+		return nil
+	}
 }
 
 // borderShapeSingleToken returns the one basic-shape token of a
@@ -1140,7 +1292,7 @@ func borderShapeSingleToken(raw string) (string, bool) {
 	found := ""
 	shapes := 0
 
-	for idx := 0; idx < count; idx++ {
+	for idx := range count {
 		if borderClipShapeToken(tokens[idx]) {
 			shapes++
 
@@ -1183,20 +1335,11 @@ func BorderBoundaryRuns(
 		return dst, runs
 	}
 
-	centerX, centerY, start := parentX+inset+radX, parentY+inset+radY, math.Pi
-	right, bottom := parentX+parentW-inset, parentY+parentH-inset
-
-	switch corner {
-	case 1:
-		centerX, centerY, start = right-radX, parentY+inset+radY, 3*math.Pi/2
-	case 2:
-		centerX, centerY, start = right-radX, bottom-radY, 0
-	case 3:
-		centerX, centerY, start = parentX+inset+radX, bottom-radY, math.Pi/2
-	default:
-		if corner != 0 {
-			return dst, runs
-		}
+	centerX, centerY, start, ok := borderBoundaryCenter(
+		corner, parentX, parentY, parentW, parentH, radX, radY, inset,
+	)
+	if !ok {
+		return dst, runs
 	}
 
 	runStart := -1
@@ -1210,12 +1353,10 @@ func BorderBoundaryRuns(
 	}
 
 	for step := 0; step <= borderBoundarySteps; step++ {
-		angle := start + math.Pi/2*float64(step)/borderBoundarySteps
+		angle := start + math.Pi/two*float64(step)/borderBoundarySteps
 		point := BorderClipPoint{X: centerX + radX*math.Cos(angle), Y: centerY + radY*math.Sin(angle)}
 
-		inside := point.X >= childX-borderClipEps && point.X <= childX+childW+borderClipEps &&
-			point.Y >= childY-borderClipEps && point.Y <= childY+childH+borderClipEps
-		if !inside {
+		if !borderBoundaryPointInside(point, childX, childY, childW, childH) {
 			flush(len(dst))
 
 			continue
@@ -1231,4 +1372,36 @@ func BorderBoundaryRuns(
 	flush(len(dst))
 
 	return dst, runs
+}
+
+// borderBoundaryCenter resolves the ellipse center and start angle
+// of one parent corner curve. Corners are 0 top-left, 1 top-right,
+// 2 bottom-right, and 3 bottom-left. ok is false for other corners.
+func borderBoundaryCenter(
+	corner int, parentX, parentY, parentW, parentH, radX, radY, inset float64,
+) (float64, float64, float64, bool) {
+	centerX, centerY, start := parentX+inset+radX, parentY+inset+radY, math.Pi
+	right, bottom := parentX+parentW-inset, parentY+parentH-inset
+
+	switch corner {
+	case 1:
+		centerX, centerY, start = right-radX, parentY+inset+radY, three*math.Pi/two
+	case two:
+		centerX, centerY, start = right-radX, bottom-radY, 0
+	case three:
+		centerX, centerY, start = parentX+inset+radX, bottom-radY, math.Pi/two
+	default:
+		if corner != 0 {
+			return 0, 0, 0, false
+		}
+	}
+
+	return centerX, centerY, start, true
+}
+
+// borderBoundaryPointInside reports whether point lies inside the
+// child border box, within the border clip epsilon.
+func borderBoundaryPointInside(point BorderClipPoint, childX, childY, childW, childH float64) bool {
+	return point.X >= childX-borderClipEps && point.X <= childX+childW+borderClipEps &&
+		point.Y >= childY-borderClipEps && point.Y <= childY+childH+borderClipEps
 }

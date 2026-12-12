@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
 // Balance and draft-storage evidence for 98.4.16 (text-wrap-style), 98.4.14
@@ -69,6 +71,7 @@ func TestPrintTextWrapBalanceRebreaksGreedyTail(t *testing.T) {
 	// evenly than the greedy break (19/23 chars against 25/17).
 	spread := func(lines []string) int {
 		diff := len(lines[0]) - len(lines[1])
+
 		if diff < 0 {
 			return -diff
 		}
@@ -156,6 +159,7 @@ func TestPrintTextWrapBalanceGuards(t *testing.T) {
 
 	oneLine := lineBreakLines(t,
 		"p{margin:0;width:400pt;font-size:12pt;line-height:16pt;text-wrap-style:balance}", body)
+
 	if len(oneLine) != 1 || oneLine[0] != twBalanceProse {
 		t.Fatalf("one-line balance %q, want the single prose line", oneLine)
 	}
@@ -163,6 +167,7 @@ func TestPrintTextWrapBalanceGuards(t *testing.T) {
 	clamped := lineBreakLines(t,
 		"p{margin:0;width:120pt;font-size:12pt;line-height:16pt;text-wrap-style:balance;line-clamp:2}",
 		"<p>"+lineBreakProse+"</p>")
+
 	if len(clamped) != 2 {
 		t.Fatalf("clamped balance %q, want exactly 2 lines", clamped)
 	}
@@ -184,6 +189,7 @@ func TestPrintTextWrapBalanceDraftPropsDoNotMoveInk(t *testing.T) {
 	t.Parallel()
 
 	const rules = "p{margin:0;width:120pt;font-size:12pt;line-height:16pt"
+
 	const body = "<p>alpha beta gamma delta epsilon zeta</p>"
 
 	control := printBoxOps(t, rules+"}", body, true)
@@ -216,6 +222,15 @@ func TestPrintTextWrapBalanceDraftPropsDoNotMoveInk(t *testing.T) {
 		}
 	}
 
+	balanceCheckBlockStep(t, rules, body, control)
+	balanceCheckLineHeightStep(t, rules, body, control)
+}
+
+// balanceCheckBlockStep pins the block-step exception: the
+// stepped paragraph moves its first line up 4pt only.
+func balanceCheckBlockStep(t *testing.T, rules, body string, control *pdf.PageOps) {
+	t.Helper()
+
 	// Batch 7 exception: valid block-step declarations step the
 	// paragraph box (draft_stepping.go). A 32pt-tall paragraph at a
 	// 20pt step moves the first line up 4pt against control, words
@@ -225,6 +240,7 @@ func TestPrintTextWrapBalanceDraftPropsDoNotMoveInk(t *testing.T) {
 		changed := printBoxOps(t, rules+";"+declaration+"}", body, true)
 		if len(changed.Texts) != len(control.Texts) || len(changed.Texts) == 0 {
 			t.Errorf("%s: got %d runs, want control run count %d", declaration, len(changed.Texts), len(control.Texts))
+
 			continue
 		}
 
@@ -236,6 +252,12 @@ func TestPrintTextWrapBalanceDraftPropsDoNotMoveInk(t *testing.T) {
 			t.Errorf("%s: texts %q/%q, want control words", declaration, changed.Texts[0].Text, changed.Texts[1].Text)
 		}
 	}
+}
+
+// balanceCheckLineHeightStep pins the line-height-step pitch
+// rounding to one whole 20pt step, words and place unchanged.
+func balanceCheckLineHeightStep(t *testing.T, rules, body string, control *pdf.PageOps) {
+	t.Helper()
 
 	// line-height-step exception: the 16pt line height rounds up to one
 	// whole 20pt step, so the pitch between the two lines is 20pt while
@@ -264,11 +286,7 @@ func TestPrintTextWrapBalanceDraftPropsDoNotMoveInk(t *testing.T) {
 		}
 
 		for i, run := range changed.Texts {
-			controlRun := control.Texts[i]
-			if run.Text != controlRun.Text || run.X != controlRun.X || run.Size != controlRun.Size {
-				t.Errorf("%s run %d changed words or horizontal place: got %+v, control %+v",
-					declaration, i, run, controlRun)
-			}
+			balanceCheckRunUnchanged(t, declaration, i, run, control.Texts[i])
 		}
 
 		pitch := changed.Texts[0].Y - changed.Texts[1].Y
@@ -276,5 +294,16 @@ func TestPrintTextWrapBalanceDraftPropsDoNotMoveInk(t *testing.T) {
 			t.Errorf("%s pitch %.2fpt, want 20pt (16pt rounded to one 20pt step): got %+v, control %+v",
 				declaration, pitch, changed.Texts, control.Texts)
 		}
+	}
+}
+
+// balanceCheckRunUnchanged pins one run keeping its words and
+// horizontal place against the control run.
+func balanceCheckRunUnchanged(t *testing.T, declaration string, i int, run, controlRun pdf.TextRun) {
+	t.Helper()
+
+	if run.Text != controlRun.Text || run.X != controlRun.X || run.Size != controlRun.Size {
+		t.Errorf("%s run %d changed words or horizontal place: got %+v, control %+v",
+			declaration, i, run, controlRun)
 	}
 }

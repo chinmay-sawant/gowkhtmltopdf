@@ -593,7 +593,7 @@ func columnAlignOffset(
 	left := e.scalePt(itemStyle.MarginLeft)
 	right := e.scalePt(itemStyle.MarginRight)
 	switch align {
-	case "baseline":
+	case namedFlowKeywordBaseline:
 		// A column's cross axis is the inline axis. For empty items, the
 		// baseline is their start-side border edge, so direction controls
 		// whether that edge is the physical left or right side.

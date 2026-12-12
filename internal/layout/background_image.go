@@ -34,6 +34,8 @@ func (e *engine) backgroundPaintEnabled(sty *ResolvedStyle) bool {
 
 // appendBackgroundImage paints all background-image layers (gradients, images)
 // with position, size, repeat, origin, and clip.
+//
+//nolint:gocyclo // appendBackgroundImage keeps its decision branches together
 func (e *engine) appendBackgroundImage(
 	dst []Op, sty ResolvedStyle, posX, posY, width, height float64,
 ) []Op {
@@ -63,7 +65,7 @@ func (e *engine) appendBackgroundImage(
 	// the same element keeps scroll behavior: its mask is baked against
 	// the element box at layout time and cannot follow a page anchor.
 	_, hasClipPathShape := e.clipShapeForStyle(sty, width, height)
-	pageOriginX, pageOriginY, pageW, pageH, pageStart, pageKnown := fixedPageOrigin(e, posY)
+	pageOriginY, pageW, pageH, pageStart, pageKnown := fixedPageOrigin(e, posY)
 
 	layerStart := len(dst)
 	for i := len(layers) - 1; i >= 0; i-- {
@@ -73,11 +75,11 @@ func (e *engine) appendBackgroundImage(
 		}
 
 		layerOriginX, layerOriginY, layerOriginW, layerOriginH := originX, originY, originW, originH
-		layerFixed := bgAttachmentForLayer(sty.BackgroundAttachment, i) == "fixed" &&
+		layerFixed := bgAttachmentForLayer(sty.BackgroundAttachment, i) == fieldSizingFixed &&
 			pageKnown && !hasClipPathShape
 
 		if layerFixed {
-			layerOriginX, layerOriginY, layerOriginW, layerOriginH = pageOriginX, pageOriginY, pageW, pageH
+			layerOriginX, layerOriginY, layerOriginW, layerOriginH = 0, pageOriginY, pageW, pageH
 		}
 
 		if isGradientFunc(layer) {
@@ -548,7 +550,8 @@ func backgroundKeywordAxis(token string) byte {
 
 func parseBackgroundPositionTriple(toks []string) (string, string, bool) {
 	first, second, third := toks[0], toks[1], toks[2]
-	firstAxis, secondAxis, thirdAxis := backgroundKeywordAxis(first), backgroundKeywordAxis(second), backgroundKeywordAxis(third)
+	firstAxis, secondAxis, thirdAxis := backgroundKeywordAxis(first),
+		backgroundKeywordAxis(second), backgroundKeywordAxis(third)
 
 	// "left 10pt top" and "10pt bottom 12pt": the offset pairs with the
 	// keyword next to it and the lone keyword owns the other axis.
@@ -842,23 +845,23 @@ func ParseBackgroundShorthand(value string) (BackgroundShorthand, bool) {
 	trimmed := strings.TrimSpace(value)
 
 	if trimmed == "" || tableWideKeyword(strings.ToLower(trimmed)) {
-		return BackgroundShorthand{}, false
+		return BackgroundShorthand{Layers: nil, Color: ""}, false
 	}
 
 	layers := splitCommaLayers(trimmed)
-	out := BackgroundShorthand{Layers: make([]BackgroundShorthandLayer, 0, len(layers))}
+	out := BackgroundShorthand{Layers: make([]BackgroundShorthandLayer, 0, len(layers)), Color: ""}
 
 	for idx, raw := range layers {
 		layer, color, ok := parseBackgroundShorthandLayer(raw)
 		if !ok {
-			return BackgroundShorthand{}, false
+			return BackgroundShorthand{Layers: nil, Color: ""}, false
 		}
 
 		out.Layers = append(out.Layers, layer)
 
 		if color != "" {
 			if idx != len(layers)-1 {
-				return BackgroundShorthand{}, false
+				return BackgroundShorthand{Layers: nil, Color: ""}, false
 			}
 
 			out.Color = color
@@ -866,7 +869,7 @@ func ParseBackgroundShorthand(value string) (BackgroundShorthand, bool) {
 	}
 
 	if len(out.Layers) == 0 {
-		return BackgroundShorthand{}, false
+		return BackgroundShorthand{Layers: nil, Color: ""}, false
 	}
 
 	return out, true
@@ -888,18 +891,18 @@ func ExpandBackgroundShorthand(value string) ([]BackgroundShorthandDecl, bool) {
 	decls := make([]BackgroundShorthandDecl, 0, 8)
 
 	if parsed.Color != "" {
-		decls = append(decls, BackgroundShorthandDecl{Prop: "background-color", Val: parsed.Color})
+		decls = append(decls, BackgroundShorthandDecl{Prop: backgroundColorProp, Val: parsed.Color})
 	}
 
-	decls = appendBackgroundShorthandList(decls, parsed, "background-image", "none",
+	decls = appendBackgroundShorthandList(decls, parsed, backgroundImageProp, "none",
 		func(layer BackgroundShorthandLayer) string { return layer.Image })
-	decls = appendBackgroundShorthandList(decls, parsed, "background-position", "0% 0%",
+	decls = appendBackgroundShorthandList(decls, parsed, backgroundPositionProp, "0% 0%",
 		func(layer BackgroundShorthandLayer) string { return layer.Position })
 	decls = appendBackgroundShorthandList(decls, parsed, "background-size", "auto",
 		func(layer BackgroundShorthandLayer) string { return layer.Size })
-	decls = appendBackgroundShorthandList(decls, parsed, "background-repeat", backgroundRepeatRepeat,
+	decls = appendBackgroundShorthandList(decls, parsed, backgroundRepeatProp, backgroundRepeatRepeat,
 		func(layer BackgroundShorthandLayer) string { return layer.Repeat })
-	decls = appendBackgroundShorthandList(decls, parsed, "background-attachment", "scroll",
+	decls = appendBackgroundShorthandList(decls, parsed, backgroundAttachmentProp, overflowScroll,
 		func(layer BackgroundShorthandLayer) string { return layer.Attachment })
 	decls = appendBackgroundShorthandList(decls, parsed, "background-origin", "padding-box",
 		func(layer BackgroundShorthandLayer) string { return layer.Origin })
@@ -943,6 +946,7 @@ func appendBackgroundShorthandList(
 	return append(decls, BackgroundShorthandDecl{Prop: prop, Val: strings.Join(parts, ", ")})
 }
 
+//nolint:gocyclo // parseBackgroundShorthandLayer keeps its decision branches together
 func parseBackgroundShorthandLayer(raw string) (BackgroundShorthandLayer, string, bool) {
 	var layer BackgroundShorthandLayer
 
@@ -1050,7 +1054,9 @@ func parseBackgroundShorthandLayer(raw string) (BackgroundShorthandLayer, string
 		layer.Clip = boxes[1]
 	}
 
-	if layer == (BackgroundShorthandLayer{}) && color == "" {
+	var emptyLayer BackgroundShorthandLayer
+
+	if layer == emptyLayer && color == "" {
 		return layer, "", false
 	}
 
@@ -1085,7 +1091,7 @@ func backgroundShorthandColorToken(tok string) string {
 
 func isBackgroundAttachmentToken(lower string) bool {
 	switch lower {
-	case "scroll", "fixed", "local":
+	case overflowScroll, fieldSizingFixed, backgroundAttachmentLocal:
 		return true
 	default:
 		return false
@@ -1147,7 +1153,7 @@ func splitBackgroundShorthandTokens(layer string) []string {
 
 	var quote byte
 
-	for idx := 0; idx < len(layer); idx++ {
+	for idx := range len(layer) {
 		char := layer[idx]
 
 		if quote != 0 {

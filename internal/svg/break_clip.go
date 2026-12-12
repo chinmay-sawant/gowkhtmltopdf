@@ -54,6 +54,18 @@ type bcClipDef struct {
 	hasTransform bool
 }
 
+const (
+	bcPathTag        = "path"
+	bcRectTag        = "rect"
+	bcCircleTag      = "circle"
+	bcEllipseTag     = "ellipse"
+	bcPolygonTag     = "polygon"
+	bcMatrixLen      = 6
+	bcPairLen        = 2
+	bcTripleLen      = 3
+	bcDegreesDivisor = 180.0
+)
+
 // EmulateSVGClipPaths resolves clip-path url(#id) references against
 // same-document <clipPath> definitions by geometric intersection, and
 // returns data unchanged when nothing resolves. Call it before the
@@ -81,42 +93,12 @@ func EmulateSVGClipPaths(data []byte) []byte {
 			break
 		}
 
-		rel := bytes.IndexByte(data[pos:], '<')
-		if rel < 0 {
+		var done bool
+
+		flush, pos, changed, done = bcEmulateStep(data, &out, clips, flush, pos, changed)
+		if done {
 			break
 		}
-
-		start := pos + rel
-
-		end, ok := emulateTagEnd101(data, start)
-		if !ok {
-			break
-		}
-
-		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-
-		if isClose || !selfClose || rawName == "" {
-			pos = end + 1
-
-			continue
-		}
-
-		replacement, rewritten := bcClippedShape(rawName, attrs, clips)
-		if !rewritten {
-			pos = end + 1
-
-			continue
-		}
-
-		if !changed {
-			out.Grow(len(data) + len(data)/4 + 64)
-		}
-
-		out.Write(data[flush:start])
-		out.WriteString(replacement)
-		changed = true
-		flush = end + 1
-		pos = flush
 	}
 
 	if !changed {
@@ -126,6 +108,45 @@ func EmulateSVGClipPaths(data []byte) []byte {
 	out.Write(data[flush:])
 
 	return out.Bytes()
+}
+
+func bcEmulateStep(data []byte, out *bytes.Buffer, clips map[string]*bcClipDef,
+	flush, pos int, changed bool,
+) (int, int, bool, bool) {
+	const growSlack = 64
+
+	rel := bytes.IndexByte(data[pos:], '<')
+	if rel < 0 {
+		return flush, pos, changed, true
+	}
+
+	start := pos + rel
+
+	end, ok := emulateTagEnd101(data, start)
+	if !ok {
+		return flush, pos, changed, true
+	}
+
+	rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
+	if isClose || !selfClose || rawName == "" {
+		return flush, end + 1, changed, false
+	}
+
+	replacement, rewritten := bcClippedShape(rawName, attrs, clips)
+	if !rewritten {
+		return flush, end + 1, changed, false
+	}
+
+	if !changed {
+		out.Grow(len(data) + len(data)/4 + growSlack)
+	}
+
+	out.Write(data[flush:start])
+	out.WriteString(replacement)
+
+	changed = true
+
+	return end + 1, end + 1, changed, false
 }
 
 type bcClipScan struct {
@@ -165,20 +186,8 @@ func bcCollectClips(data []byte) map[string]*bcClipDef {
 		pos = end + 1
 
 		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-
 		if isClose {
-			if scan.open && strings.EqualFold(rawName, "clippath") {
-				if scan.id != "" && scan.combined != nil && !scan.combined.Empty() {
-					clips[scan.id] = &bcClipDef{
-						path:         scan.combined,
-						objectBox:    scan.objectBox,
-						transform:    scan.defTransform,
-						hasTransform: scan.hasTrans,
-					}
-				}
-
-				scan = bcClipScan{}
-			}
+			bcFinishClipDef(&scan, rawName, clips)
 
 			continue
 		}
@@ -187,43 +196,96 @@ func bcCollectClips(data []byte) map[string]*bcClipDef {
 
 		switch {
 		case lower == "clippath" && !selfClose:
-			index := sbAttrIndex(attrs)
-			scan = bcClipScan{open: true, id: index["id"], rule: canvas.NonZero}
-			scan.rule = bcClipRuleOf(attrs, canvas.NonZero)
-			scan.objectBox = strings.EqualFold(
-				strings.TrimSpace(index["clippathunits"]), "objectBoundingBox")
-			if m, ok := bcParseTransform(index["transform"]); ok {
-				scan.defTransform, scan.hasTrans = m, true
-			}
+			scan = bcOpenClipScan(attrs)
 		case scan.open && bcIsClipShape(lower):
-			index := sbAttrIndex(attrs)
-
-			shape := bcShapeToPath(lower, index)
-			if shape == nil || shape.Empty() {
-				continue
-			}
-
-			if m, ok := bcParseTransform(index["transform"]); ok {
-				shape = bcSafeTransform(shape, m)
-				if shape == nil || shape.Empty() {
-					continue
-				}
-			}
-
-			settled := bcSafeSettle(shape, bcClipRuleOf(attrs, scan.rule))
-			if settled == nil || settled.Empty() {
-				continue
-			}
-
-			if scan.combined == nil {
-				scan.combined = settled
-			} else if merged := bcSafeOr(scan.combined, settled); merged != nil && !merged.Empty() {
-				scan.combined = merged
-			}
+			bcAddClipShape(&scan, lower, attrs)
 		}
 	}
 
 	return clips
+}
+
+func bcFinishClipDef(scan *bcClipScan, rawName string, clips map[string]*bcClipDef) {
+	if !scan.open || !strings.EqualFold(rawName, "clippath") {
+		return
+	}
+
+	if scan.id != "" && scan.combined != nil && !scan.combined.Empty() {
+		clips[scan.id] = &bcClipDef{
+			path:         scan.combined,
+			objectBox:    scan.objectBox,
+			transform:    scan.defTransform,
+			hasTransform: scan.hasTrans,
+		}
+	}
+
+	*scan = bcClipScan{
+		open:         false,
+		id:           "",
+		objectBox:    false,
+		hasTrans:     false,
+		rule:         canvas.NonZero,
+		combined:     nil,
+		defTransform: canvas.Matrix{},
+	}
+}
+
+func bcOpenClipScan(attrs []emulateAttr) bcClipScan {
+	index := sbAttrIndex(attrs)
+
+	scan := bcClipScan{
+		open:         true,
+		id:           index["id"],
+		objectBox:    strings.EqualFold(strings.TrimSpace(index["clippathunits"]), "objectBoundingBox"),
+		hasTrans:     false,
+		rule:         bcClipRuleOf(attrs, canvas.NonZero),
+		combined:     nil,
+		defTransform: canvas.Matrix{},
+	}
+
+	transform, okTrans := bcParseTransform(index["transform"])
+
+	if okTrans {
+		scan.defTransform, scan.hasTrans = transform, true
+	}
+
+	return scan
+}
+
+func bcAddClipShape(scan *bcClipScan, lower string, attrs []emulateAttr) {
+	settled, okSettled := bcTransformedSettled(lower, attrs, scan.rule)
+	if !okSettled {
+		return
+	}
+
+	if scan.combined == nil {
+		scan.combined = settled
+	} else if merged := bcSafeOr(scan.combined, settled); merged != nil && !merged.Empty() {
+		scan.combined = merged
+	}
+}
+
+func bcTransformedSettled(lower string, attrs []emulateAttr, fallback canvas.FillRule) (*canvas.Path, bool) {
+	index := sbAttrIndex(attrs)
+
+	shape := bcShapeToPath(lower, index)
+	if shape == nil || shape.Empty() {
+		return nil, false
+	}
+
+	if matrix, okTrans := bcParseTransform(index["transform"]); okTrans {
+		shape = bcSafeTransform(shape, matrix)
+		if shape == nil || shape.Empty() {
+			return nil, false
+		}
+	}
+
+	settled := bcSafeSettle(shape, bcClipRuleOf(attrs, fallback))
+	if settled == nil || settled.Empty() {
+		return nil, false
+	}
+
+	return settled, true
 }
 
 // bcClipRuleOf reads clip-rule from the attribute first, then the style,
@@ -246,7 +308,7 @@ func bcClipRuleOf(attrs []emulateAttr, fallback canvas.FillRule) canvas.FillRule
 
 func bcIsClipShape(lower string) bool {
 	switch lower {
-	case "path", "rect", "circle", "ellipse", "polygon":
+	case bcPathTag, bcRectTag, bcCircleTag, bcEllipseTag, bcPolygonTag:
 		return true
 	}
 
@@ -287,50 +349,18 @@ func bcClippedShape(rawName string, attrs []emulateAttr, clips map[string]*bcCli
 		return "", false
 	}
 
-	id, ok := bcClipRefID(attrs)
-	if !ok {
+	clip, okClip := bcFindClip(attrs, clips)
+	if !okClip {
 		return "", false
 	}
 
-	clip, found := clips[id]
-	if !found || clip == nil || clip.path == nil || clip.path.Empty() {
+	settled, okSettled := bcSettledShape(lower, attrs)
+	if !okSettled {
 		return "", false
 	}
 
-	index := sbAttrIndex(attrs)
-
-	shape := bcShapeToPath(lower, index)
-	if shape == nil || shape.Empty() {
-		return "", false
-	}
-
-	rule := canvas.NonZero
-	if emulateEvenOdd101(attrs) {
-		rule = canvas.EvenOdd
-	}
-
-	settled := bcSafeSettle(shape, rule)
-	if settled == nil || settled.Empty() {
-		return "", false
-	}
-
-	clipPath := clip.path
-
-	if clip.objectBox {
-		bounds := settled.FastBounds()
-		if bounds.W() <= 0 || bounds.H() <= 0 {
-			return "", false
-		}
-
-		clipPath = bcSafeTransform(clipPath,
-			canvas.Identity.Translate(bounds.X0, bounds.Y0).Scale(bounds.W(), bounds.H()))
-	}
-
-	if clip.hasTransform {
-		clipPath = bcSafeTransform(clipPath, clip.transform)
-	}
-
-	if clipPath == nil || clipPath.Empty() {
+	clipPath, okPath := bcMappedClipPath(clip, settled)
+	if !okPath {
 		return "", false
 	}
 
@@ -349,65 +379,143 @@ func bcClippedShape(rawName string, attrs []emulateAttr, clips map[string]*bcCli
 		"rx", "ry", "cx", "cy", "r", "fill-rule",
 	}
 
-	return sbEmitTag("path", attrs, drop, drop, [][2]string{{"d", svgD}}), true
+	return sbEmitTag(bcPathTag, attrs, drop, drop, [][2]string{{"d", svgD}}), true
+}
+
+func bcFindClip(attrs []emulateAttr, clips map[string]*bcClipDef) (*bcClipDef, bool) {
+	id, ok := bcClipRefID(attrs)
+	if !ok {
+		return nil, false
+	}
+
+	clip, found := clips[id]
+	if !found || clip == nil || clip.path == nil || clip.path.Empty() {
+		return nil, false
+	}
+
+	return clip, true
+}
+
+func bcSettledShape(lower string, attrs []emulateAttr) (*canvas.Path, bool) {
+	index := sbAttrIndex(attrs)
+
+	shape := bcShapeToPath(lower, index)
+	if shape == nil || shape.Empty() {
+		return nil, false
+	}
+
+	rule := canvas.NonZero
+	if emulateEvenOdd101(attrs) {
+		rule = canvas.EvenOdd
+	}
+
+	settled := bcSafeSettle(shape, rule)
+	if settled == nil || settled.Empty() {
+		return nil, false
+	}
+
+	return settled, true
+}
+
+func bcMappedClipPath(clip *bcClipDef, settled *canvas.Path) (*canvas.Path, bool) {
+	clipPath := clip.path
+
+	if clip.objectBox {
+		bounds := settled.FastBounds()
+		if bounds.W() <= 0 || bounds.H() <= 0 {
+			return nil, false
+		}
+
+		clipPath = bcSafeTransform(clipPath,
+			canvas.Identity.Translate(bounds.X0, bounds.Y0).Scale(bounds.W(), bounds.H()))
+	}
+
+	if clip.hasTransform {
+		clipPath = bcSafeTransform(clipPath, clip.transform)
+	}
+
+	if clipPath == nil || clipPath.Empty() {
+		return nil, false
+	}
+
+	return clipPath, true
 }
 
 // bcShapeToPath builds one clip or referencing shape as a canvas path in
 // user units, or nil. This mirrors upstream emulateShapeToPath, with the
 // polygon child built by sbPoints.
 func bcShapeToPath(name string, index map[string]string) *canvas.Path {
-	switch name {
-	case "path":
+	if name == bcPathTag {
 		path, err := canvas.ParseSVGPath(index["d"])
 		if err != nil {
 			return nil
 		}
 
 		return path
-	case "polygon":
+	}
+
+	if name == bcPolygonTag {
 		path, ok := sbPoints(index["points"], true)
 		if !ok {
 			return nil
 		}
 
 		return path
-	case "rect":
-		w, h := sbNum(index, "width"), sbNum(index, "height")
-		if w <= 0 || h <= 0 {
-			return nil
-		}
+	}
 
-		x, y := sbNum(index, "x"), sbNum(index, "y")
-		rx, ry := sbNum(index, "rx"), sbNum(index, "ry")
+	if name == bcRectTag {
+		return bcRectPath(index)
+	}
 
-		if rx <= 0 {
-			rx = ry
-		}
+	if name == bcCircleTag {
+		return bcCirclePath(index)
+	}
 
-		if rx > 0 {
-			r := math.Min(rx, math.Min(w, h)/2)
-
-			return canvas.RoundedRectangle(w, h, r).Translate(x, y)
-		}
-
-		return canvas.Rectangle(w, h).Translate(x, y)
-	case "circle":
-		r := sbNum(index, "r")
-		if r <= 0 {
-			return nil
-		}
-
-		return canvas.Circle(r).Translate(sbNum(index, "cx"), sbNum(index, "cy"))
-	case "ellipse":
-		rx, ry := sbNum(index, "rx"), sbNum(index, "ry")
-		if rx <= 0 || ry <= 0 {
-			return nil
-		}
-
-		return canvas.Ellipse(rx, ry).Translate(sbNum(index, "cx"), sbNum(index, "cy"))
+	if name == bcEllipseTag {
+		return bcEllipsePath(index)
 	}
 
 	return nil
+}
+
+func bcRectPath(index map[string]string) *canvas.Path {
+	width, height := sbNum(index, "width"), sbNum(index, "height")
+	if width <= 0 || height <= 0 {
+		return nil
+	}
+
+	posX, posY := sbNum(index, "x"), sbNum(index, "y")
+	radiusX, radiusY := sbNum(index, "rx"), sbNum(index, "ry")
+
+	if radiusX <= 0 {
+		radiusX = radiusY
+	}
+
+	if radiusX > 0 {
+		radius := math.Min(radiusX, math.Min(width, height)/strokeAlignDouble)
+
+		return canvas.RoundedRectangle(width, height, radius).Translate(posX, posY)
+	}
+
+	return canvas.Rectangle(width, height).Translate(posX, posY)
+}
+
+func bcCirclePath(index map[string]string) *canvas.Path {
+	radius := sbNum(index, "r")
+	if radius <= 0 {
+		return nil
+	}
+
+	return canvas.Circle(radius).Translate(sbNum(index, "cx"), sbNum(index, "cy"))
+}
+
+func bcEllipsePath(index map[string]string) *canvas.Path {
+	radiusX, radiusY := sbNum(index, "rx"), sbNum(index, "ry")
+	if radiusX <= 0 || radiusY <= 0 {
+		return nil
+	}
+
+	return canvas.Ellipse(radiusX, radiusY).Translate(sbNum(index, "cx"), sbNum(index, "cy"))
 }
 
 // bcParseTransform parses an SVG transform list into a canvas.Matrix,
@@ -415,7 +523,7 @@ func bcShapeToPath(name string, index map[string]string) *canvas.Path {
 // attribute, so a clipped shape lands where the unclipped one would
 // have drawn. Any malformed function rejects the whole list.
 func bcParseTransform(raw string) (canvas.Matrix, bool) {
-	m := canvas.Identity
+	combined := canvas.Identity
 	rest := raw
 	found := false
 
@@ -425,10 +533,10 @@ func bcParseTransform(raw string) (canvas.Matrix, bool) {
 			break
 		}
 
-		fn := strings.ToLower(strings.TrimSpace(rest[:open]))
+		funcName := strings.ToLower(strings.TrimSpace(rest[:open]))
 		// The function name follows the previous ')' or the start.
-		if idx := strings.LastIndexAny(fn, ") "); idx >= 0 {
-			fn = strings.TrimSpace(fn[idx+1:])
+		if idx := strings.LastIndexAny(funcName, ") "); idx >= 0 {
+			funcName = strings.TrimSpace(funcName[idx+1:])
 		}
 
 		closeIdx := strings.IndexByte(rest[open:], ')')
@@ -438,101 +546,139 @@ func bcParseTransform(raw string) (canvas.Matrix, bool) {
 
 		nums := splitNums(rest[open+1 : open+closeIdx])
 
-		next, ok := bcApplyTransformFn(m, fn, nums)
+		next, ok := bcApplyTransformFn(combined, funcName, nums)
 		if !ok {
 			return canvas.Identity, false
 		}
 
-		m, found, rest = next, true, rest[open+closeIdx+1:]
+		combined, found, rest = next, true, rest[open+closeIdx+1:]
 	}
 
-	return m, found
+	return combined, found
 }
 
-func bcApplyTransformFn(m canvas.Matrix, fn string, d []float64) (canvas.Matrix, bool) {
-	switch fn {
+func bcApplyTransformFn(matrix canvas.Matrix, funcName string, values []float64) (canvas.Matrix, bool) {
+	switch funcName {
 	case "matrix":
-		if len(d) != 6 {
-			return m, false
-		}
-
-		return m.Mul(canvas.Matrix{{d[0], d[2], d[4]}, {d[1], d[3], d[5]}}), true
+		return bcTransformMatrix(matrix, values)
 	case "translate":
-		if len(d) == 1 {
-			return m.Translate(d[0], 0), true
-		}
-
-		if len(d) == 2 {
-			return m.Translate(d[0], d[1]), true
-		}
+		return bcTransformTranslate(matrix, values)
 	case "scale":
-		if len(d) == 1 {
-			return m.Scale(d[0], d[0]), true
-		}
-
-		if len(d) == 2 {
-			return m.Scale(d[0], d[1]), true
-		}
+		return bcTransformScale(matrix, values)
 	case "rotate":
-		if len(d) == 1 {
-			return m.Rotate(d[0]), true
-		}
-
-		if len(d) == 3 {
-			return m.RotateAbout(d[0], d[1], d[2]), true
-		}
+		return bcTransformRotate(matrix, values)
 	case "skewx":
-		if len(d) == 1 {
-			return m.Shear(math.Tan(d[0]*math.Pi/180), 0), true
+		if len(values) == 1 {
+			return matrix.Shear(math.Tan(values[0]*math.Pi/bcDegreesDivisor), 0), true
 		}
 	case "skewy":
-		if len(d) == 1 {
-			return m.Shear(0, math.Tan(d[0]*math.Pi/180)), true
+		if len(values) == 1 {
+			return matrix.Shear(0, math.Tan(values[0]*math.Pi/bcDegreesDivisor)), true
 		}
 	}
 
-	return m, false
+	return matrix, false
+}
+
+func bcTransformMatrix(matrix canvas.Matrix, values []float64) (canvas.Matrix, bool) {
+	if len(values) != bcMatrixLen {
+		return matrix, false
+	}
+
+	return matrix.Mul(canvas.Matrix{{values[0], values[2], values[4]}, {values[1], values[3], values[5]}}), true
+}
+
+func bcTransformTranslate(matrix canvas.Matrix, values []float64) (canvas.Matrix, bool) {
+	if len(values) == 1 {
+		return matrix.Translate(values[0], 0), true
+	}
+
+	if len(values) == bcPairLen {
+		return matrix.Translate(values[0], values[1]), true
+	}
+
+	return matrix, false
+}
+
+func bcTransformScale(matrix canvas.Matrix, values []float64) (canvas.Matrix, bool) {
+	if len(values) == 1 {
+		return matrix.Scale(values[0], values[0]), true
+	}
+
+	if len(values) == bcPairLen {
+		return matrix.Scale(values[0], values[1]), true
+	}
+
+	return matrix, false
+}
+
+func bcTransformRotate(matrix canvas.Matrix, values []float64) (canvas.Matrix, bool) {
+	if len(values) == 1 {
+		return matrix.Rotate(values[0]), true
+	}
+
+	if len(values) == bcTripleLen {
+		return matrix.RotateAbout(values[0], values[1], values[2]), true
+	}
+
+	return matrix, false
 }
 
 // bcSafeSettle, bcSafeOr, bcSafeAnd, and bcSafeTransform recover from
 // canvas path-intersection panics the way upstream emulateSafe*
 // helpers do, reporting nil instead.
-func bcSafeSettle(path *canvas.Path, rule canvas.FillRule) (out *canvas.Path) {
+func bcSafeSettle(path *canvas.Path, rule canvas.FillRule) *canvas.Path {
+	var out *canvas.Path
+
 	defer func() {
 		if recover() != nil {
 			out = nil
 		}
 	}()
 
-	return path.Settle(rule)
+	out = path.Settle(rule)
+
+	return out
 }
 
-func bcSafeOr(a, b *canvas.Path) (out *canvas.Path) {
+func bcSafeOr(first, second *canvas.Path) *canvas.Path {
+	var out *canvas.Path
+
 	defer func() {
 		if recover() != nil {
 			out = nil
 		}
 	}()
 
-	return a.Or(b)
+	out = first.Or(second)
+
+	return out
 }
 
-func bcSafeAnd(a, b *canvas.Path) (out *canvas.Path) {
+func bcSafeAnd(first, second *canvas.Path) *canvas.Path {
+	var out *canvas.Path
+
 	defer func() {
 		if recover() != nil {
 			out = nil
 		}
 	}()
 
-	return a.And(b)
+	out = first.And(second)
+
+	return out
 }
 
-func bcSafeTransform(path *canvas.Path, m canvas.Matrix) (out *canvas.Path) {
+func bcSafeTransform(path *canvas.Path, matrix canvas.Matrix) *canvas.Path {
+	var out *canvas.Path
+
 	defer func() {
 		if recover() != nil {
 			out = nil
 		}
 	}()
 
-	return path.Transform(m)
+	out = path.Transform(matrix)
+
+	return out
 }

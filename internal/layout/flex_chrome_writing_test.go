@@ -172,7 +172,7 @@ body { margin: 0 }
 // direction: rtl plus vertical writing modes are ignored, so those rows are
 // asserted strictly and skipped.
 //
-//nolint:cyclop,funlen,wsl,gocognit,gocyclo,maintidx,varnamelen // Chromium expectation matrix keeps short labels
+//nolint:cyclop,funlen,wsl,gocognit,gocyclo,maintidx // Chromium expectation matrix keeps short labels
 func TestChromeFlexFlowOrientations(t *testing.T) {
 	t.Parallel()
 
@@ -379,7 +379,7 @@ body { margin: 0 }
 		lead := findBoxByClass(t, res, "lead")
 		mid := findBoxByClass(t, res, "mid")
 		tail := findBoxByClass(t, res, "tail")
-		inner := findBoxByClass(t, res, "inner")
+		inner := findBoxByClass(t, res, svgLineJoinInnerKeyword)
 		if !near(lead.height, 150) || !near(lead.y, flexcase.y) {
 			t.Fatalf("lead = h%.2f y%.2f, want h150 y%.2f", lead.height, lead.y, flexcase.y)
 		}
@@ -403,7 +403,7 @@ body { margin: 0 }
 		lead := findBoxByClass(t, res, "lead")
 		mid := findBoxByClass(t, res, "mid")
 		tail := findBoxByClass(t, res, "tail")
-		inner := findBoxByClass(t, res, "inner")
+		inner := findBoxByClass(t, res, svgLineJoinInnerKeyword)
 
 		if !near(lead.height, 150) || !near(lead.y, flexcase.y+450) {
 			t.Fatalf("column-reverse lead = h%.2f y%.2f, want h150 y%.2f", lead.height, lead.y, flexcase.y+450)
@@ -439,7 +439,7 @@ body { margin: 0 }
 		lead := findBoxByClass(t, res, "lead")
 		mid := findBoxByClass(t, res, "mid")
 		tail := findBoxByClass(t, res, "tail")
-		inner := findBoxByClass(t, res, "inner")
+		inner := findBoxByClass(t, res, svgLineJoinInnerKeyword)
 
 		if !near(lead.w, 75) || !near(lead.x, flexcase.x) {
 			t.Fatalf("row lead = w%.2f x%.2f, want w75 x%.2f", lead.w, lead.x, flexcase.x)
@@ -468,7 +468,7 @@ body { margin: 0 }
 		lead := findBoxByClass(t, res, "lead")
 		mid := findBoxByClass(t, res, "mid")
 		tail := findBoxByClass(t, res, "tail")
-		inner := findBoxByClass(t, res, "inner")
+		inner := findBoxByClass(t, res, svgLineJoinInnerKeyword)
 
 		if !near(lead.x, flexcase.x+50) || !near(lead.y, flexcase.y) {
 			t.Fatalf("rtl column lead = (%.2f, %.2f), want (%.2f, %.2f)",
@@ -512,7 +512,7 @@ body { margin: 0 }
 			lead := findBoxByClass(t, res, "lead")
 			mid := findBoxByClass(t, res, "mid")
 			tail := findBoxByClass(t, res, "tail")
-			inner := findBoxByClass(t, res, "inner")
+			inner := findBoxByClass(t, res, svgLineJoinInnerKeyword)
 
 			if !near(lead.x, flexcase.x+want.lx) || !near(mid.x, flexcase.x+want.mx) ||
 				!near(inner.x, flexcase.x+want.ix) || !near(tail.x, flexcase.x+want.tx) {
@@ -686,7 +686,7 @@ body { margin: 0 }
 .item { width: 20pt; height: 20pt; margin: 13pt auto 17pt auto }
 `)
 		res := layoutHTML(t, wrapHTML, cssSheet)
-		wrap := findBoxByClass(t, res, "wrap")
+		wrap := findBoxByClass(t, res, columnWrapWrap)
 		item := findBoxByClass(t, res, "item")
 
 		if !near(item.x, wrap.x+80) || !near(item.y, wrap.y+23) {
@@ -717,7 +717,7 @@ body { margin: 0 }
 }
 `)
 		res := layoutHTML(t, wrapHTML, cssSheet)
-		wrap := findBoxByClass(t, res, "wrap")
+		wrap := findBoxByClass(t, res, columnWrapWrap)
 		item := findBoxByClass(t, res, "item")
 
 		if !near(item.x, wrap.x+118) || !near(item.y, wrap.y+73) {
@@ -747,7 +747,7 @@ body { margin: 0 }
 }
 `)
 		res := layoutHTML(t, wrapHTML, cssSheet)
-		wrap := findBoxByClass(t, res, "wrap")
+		wrap := findBoxByClass(t, res, columnWrapWrap)
 		item := findBoxByClass(t, res, "item")
 
 		if !near(item.x, wrap.x+22) || !near(item.y, wrap.y+73) {
@@ -771,7 +771,7 @@ body { margin: 0 }
 .item { width: 20pt; height: 20pt; margin: 13pt auto 17pt auto }
 `)
 		res := layoutHTML(t, wrapHTML, cssSheet)
-		wrap := findBoxByClass(t, res, "wrap")
+		wrap := findBoxByClass(t, res, columnWrapWrap)
 		item := findBoxByClass(t, res, "item")
 
 		if !near(item.x, wrap.x+80) || !near(item.y, wrap.y+73) {
@@ -802,7 +802,7 @@ body { margin: 0 }
 }
 `)
 		res := layoutHTML(t, wrapHTML, cssSheet)
-		wrap := findBoxByClass(t, res, "wrap")
+		wrap := findBoxByClass(t, res, columnWrapWrap)
 		item := findBoxByClass(t, res, "item")
 
 		if !near(item.x, wrap.x+73) || !near(item.y, wrap.y+118) {
@@ -1062,7 +1062,7 @@ body { margin: 0 }
 		t.Parallel()
 
 		res := layoutHTML(t, matrixHTML, sheet(t, matrixCSS+".flexcase { flex-flow: row wrap }"))
-		assertWrapGrid(t, res, "wrap", [4]float64{1, 1, 16, 16})
+		assertWrapGrid(t, res, columnWrapWrap, [4]float64{1, 1, 16, 16})
 	})
 
 	t.Run("horizontal-tb-ltr-row-wrap-reverse", func(t *testing.T) {

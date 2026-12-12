@@ -37,6 +37,7 @@ func applyMulticolGroup(
 	return applyColumnFillSpanProps(style, prop, value)
 }
 
+//nolint:cyclop // applyColumnRuleProps keeps its decision branches together
 func applyColumnRuleProps(style *ResolvedStyle, prop, value string, fsize float64) bool {
 	switch prop {
 	case "column-rule":
@@ -107,6 +108,8 @@ func stampColumnRuleInset(style *ResolvedStyle, key string, inset columnRuleInse
 // inset-end side pairs, and the inset shorthand. Every declaration is
 // parsed whole before any stamp moves, so a malformed value leaves the
 // earlier winner in force.
+//
+//nolint:cyclop // applyColumnRuleInsetProps keeps its decision branches together
 func applyColumnRuleInsetProps(style *ResolvedStyle, prop, value string, fsize float64) bool {
 	switch prop {
 	case "column-rule-inset-cap-start":
@@ -190,22 +193,25 @@ func applyColumnRuleInsetShorthand(style *ResolvedStyle, value string, fsize flo
 func parseColumnRuleInsetPair(value string, fsize float64) (columnRuleInset, columnRuleInset, bool) {
 	fields := strings.Fields(value)
 	if len(fields) == 0 || len(fields) > 2 {
-		return columnRuleInset{}, columnRuleInset{}, false
+		return columnRuleInset{value: 0, percent: false, overlapJoin: false},
+			columnRuleInset{value: 0, percent: false, overlapJoin: false}, false
 	}
 
 	start, parsed := parseColumnRuleInset(fields[0], fsize)
 	if !parsed {
-		return columnRuleInset{}, columnRuleInset{}, false
+		return columnRuleInset{value: 0, percent: false, overlapJoin: false},
+			columnRuleInset{value: 0, percent: false, overlapJoin: false}, false
 	}
 
 	end := start
 
-	if len(fields) == 2 {
+	if len(fields) == twoTokens {
 		var endParsed bool
 
 		end, endParsed = parseColumnRuleInset(fields[1], fsize)
 		if !endParsed {
-			return columnRuleInset{}, columnRuleInset{}, false
+			return columnRuleInset{value: 0, percent: false, overlapJoin: false},
+				columnRuleInset{value: 0, percent: false, overlapJoin: false}, false
 		}
 	}
 
@@ -250,8 +256,18 @@ func columnRuleShorthandHasColor(value string, fsize float64, current [3]float64
 		}
 
 		if _, parsed := parseOutlineStyle(token); parsed {
-		} else if _, parsed := parseOutlineWidth(token, fsize); parsed {
-		} else if _, parsed := parseUsedColor(token, current); parsed {
+			start = next
+
+			continue
+		}
+
+		if _, parsed := parseOutlineWidth(token, fsize); parsed {
+			start = next
+
+			continue
+		}
+
+		if _, parsed := parseUsedColor(token, current); parsed {
 			return true
 		}
 
@@ -265,7 +281,7 @@ func applyColumnCountWidthProps(style *ResolvedStyle, prop, value string, fsize,
 		return setColumnCountValue(style, value)
 	case "column-width":
 		return setColumnWidthValue(style, value, fsize, viewportW)
-	case "columns":
+	case columnsProperty:
 		parseColumnsShorthand(style, value, fsize, viewportW)
 	default:
 		return false
@@ -355,6 +371,8 @@ func applyColumnFillSpanProps(style *ResolvedStyle, prop, value string) bool {
 // parseColumnsShorthand (style_values.go). var() and CSS-wide keywords pass
 // through unchanged. The dispatch lives in validCascadeValue
 // (style_cascade.go), which the integrator owns.
+//
+//nolint:cyclop,funlen // validMulticolCascadeValue keeps its decision branches together
 func validMulticolCascadeValue(prop, value string) bool {
 	if containsVarFunc(value) || tableWideKeyword(strings.ToLower(strings.TrimSpace(value))) {
 		return true
@@ -387,14 +405,14 @@ func validMulticolCascadeValue(prop, value string) bool {
 		}
 
 		return false
-	case "columns":
+	case columnsProperty:
 		return validColumnsShorthandValue(val)
 	case "column-rule":
 		var scratch ResolvedStyle
 
 		return validLogicalBorderShorthand(&scratch, val)
 	case "column-rule-width":
-		_, parsed := parseOutlineWidth(val, 16)
+		_, parsed := parseOutlineWidth(val, containValidateFontSize)
 
 		return parsed
 	case "column-rule-style":
@@ -423,7 +441,7 @@ func validMulticolCascadeValue(prop, value string) bool {
 	case "column-rule-inset-cap-start", "column-rule-inset-cap-end",
 		"column-rule-inset-junction-start", "column-rule-inset-junction-end",
 		"column-rule-inset-start", "column-rule-inset-end":
-		_, parsed := parseColumnRuleInset(val, 16)
+		_, parsed := parseColumnRuleInset(val, containValidateFontSize)
 
 		return parsed
 	case "column-rule-inset-cap", "column-rule-inset-junction":
@@ -442,7 +460,7 @@ func validColumnRuleInsetPairValue(val string) bool {
 	}
 
 	for _, field := range fields {
-		if _, parsed := parseColumnRuleInset(field, 16); !parsed {
+		if _, parsed := parseColumnRuleInset(field, containValidateFontSize); !parsed {
 			return false
 		}
 	}
@@ -468,11 +486,12 @@ func validMulticolLength(val string) bool {
 		return true
 	}
 
-	v, ok := lengthBox(val, 16, 0, overflowAuto)
+	v, ok := lengthBox(val, containValidateFontSize, 0, overflowAuto)
 
 	return ok && v >= 0
 }
 
+//nolint:cyclop // validColumnsShorthandValue keeps its decision branches together
 func validColumnsShorthandValue(val string) bool {
 	main, heightPart, hasHeight := strings.Cut(val, "/")
 	seenCount, seenWidth := false, false
@@ -505,8 +524,10 @@ func validColumnsShorthandValue(val string) bool {
 // absent, mirroring parseColumnsShorthand. An unreadable token drops the
 // whole shorthand and leaves earlier winners intact. The dispatch lives in
 // expandShorthandDeclaration (style_cascade.go), which the integrator owns.
+//
+//nolint:cyclop // expandColumnsDeclaration keeps its decision branches together
 func expandColumnsDeclaration(prop, value string) ([]logicalPropDecl, bool) {
-	if prop != "columns" {
+	if prop != columnsProperty {
 		return nil, false
 	}
 
