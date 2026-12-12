@@ -134,11 +134,11 @@
       <tr>
         <td class="idx">11</td>
         <td class="prop"><code>-webkit-mask-box-image-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-box-image-width: 14px</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The pair shows no width difference, so the width effect does not show. The PDF catalog marks this unsupported.</td>
+        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-width: 14px</code> and the right box sets <code>3px</code>, so a browser draws the mask edges at different widths. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">width 14px</span><div class="p3-maskbox" style="-webkit-mask-box-image-width:14px;">MASK</div></div>
-            <div><span class="cap">width 3px</span><div class="p3-maskbox" style="-webkit-mask-box-image-width:3px;">MASK</div></div>
+            <div><span class="cap">width 14px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-width:14px;">MASK</div></div>
+            <div><span class="cap">width 3px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-width:3px;">MASK</div></div>
           </div>
         </td>
       </tr>

@@ -130,11 +130,11 @@
       <tr>
         <td class="idx">7</td>
         <td class="prop"><code>-webkit-mask-box-image-outset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-mask-box-image-outset: 6px</code> set beside it, both boxes paint identical solid blue in this printed screenshot. The outset growth outside the border does not show, so the pair looks the same.</td>
+        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-outset: 0</code> and the right box sets <code>6px</code>, so a browser grows the mask area 6px past the border box in the right one. This engine does not paint mask-border images, so both boxes stay solid blue and look the same.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">outset 0</span><div class="p2-maskbox" style="-webkit-mask-box-image-outset:0;">MASK</div></div>
-            <div><span class="cap">outset 6px</span><div class="p2-maskbox" style="-webkit-mask-box-image-outset:6px;">MASK</div></div>
+            <div><span class="cap">outset 0</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:0;">MASK</div></div>
+            <div><span class="cap">outset 6px</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:6px;">MASK</div></div>
           </div>
         </td>
       </tr>

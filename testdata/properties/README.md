@@ -138,4 +138,8 @@ Test font: `Gowk Features` (`scripts/build_gowk_features_font.py`) adds `liga`, 
 
 Reworked so the pair can differ: 6, 8, 9, 10, 23, 24, 28, 57, 58, 60, 61, 166, 255, 256, 269, 276, 277, 285, 292, 297, 299, 300, 301, 302, 309, 311, 327, 335, 337, 366, 387, 405, 428, 523, 543, 549, 550, 552, 560, 571, 572, 586, 589, 590, 596, 599, 601 and 603.
 
-Valid demos the engine still cannot paint, with descriptions that say so: the mask-border rows 6, 8, 9, 10; 28, 256, 269, 300, 309, 311, 405, 504 to 506, 523, 527, 549 to 552, 571, 572, 589, 590, 596 and 386 (`marker-side` is not a real property). No fourth review pass has run yet.
+Valid demos the engine still cannot paint, with descriptions that say so: the mask-border rows 6, 8, 9, 10; 28, 256, 269, 300, 309, 311, 405, 504 to 506, 523, 527, 549 to 552, 571, 572, 589, 590, 596 and 386 (`marker-side` is not a real property). 
+
+### Fourth review pass
+
+Three read-only reviewers viewed all 625 rows against the regenerated PNGs. Combined result: OK 423, ENGINE_GAP 131, LABEL_ONLY 57, DEMO_BAD 7, DESC_WRONG 6, UNSURE 1 (third pass: 403, 125, 52, 44, 0, 1). After the pass, descriptions for rows 166, 339, 368, 451, 453 and 596 were corrected, rows 7, 11 and 406 got valid demos. Still open: DEMO_BAD rows 153 (`box-shadow-inset` is not a real property), 168 (`color-adjust` only matters to a printer), 504 and 527; the LABEL_ONLY rows, which need a page break, a PDF outline or an SVG-only context to show anything; and the ENGINE_GAP rows, which need new engine features.

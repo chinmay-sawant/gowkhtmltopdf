@@ -115,7 +115,7 @@
       <tr>
         <td class="idx">451</td>
         <td class="prop"><code>overflow-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-inline: hidden</code> on a one-line box, text past the inline edges would be clipped instead of spilling out. In PDF print hidden does not clip here: the long line spills past the right edge in both boxes.</td>
+        <td class="desc">With <code>overflow-inline: hidden</code> on a one-line box, text past the inline edges is clipped instead of spilling out. The left box has no overflow rule and the long line spills past its right edge. The right box sets <code>hidden</code> and the line is cut off at the box edge.</td>
         <td class="effect"><div class="pair" style="gap:28px;"><div><span class="cap">visible</span><div style="width:70px;height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;white-space:nowrap;">text wider than box</div></div><div><span class="cap">hidden</span><div style="width:70px;height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;overflow-inline:hidden;white-space:nowrap;">text wider than box</div></div></div></td>
       </tr>
       <tr>
@@ -127,7 +127,7 @@
       <tr>
         <td class="idx">453</td>
         <td class="prop"><code>overflow-x</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-x: hidden</code> on a one-line box, text past the right edge would be cut off instead of spilling out. In PDF print hidden does not clip here: the long line spills past the right edge in both boxes.</td>
+        <td class="desc">With <code>overflow-x: hidden</code> on a one-line box, text past the right edge is cut off instead of spilling out. The left box has no overflow rule and the long line spills past its right edge. The right box sets <code>hidden</code> and the line is cut off at the box edge.</td>
         <td class="effect"><div class="pair" style="gap:28px;"><div><span class="cap">visible</span><div style="width:70px;height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;white-space:nowrap;">text wider than box</div></div><div><span class="cap">hidden</span><div style="width:70px;height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;overflow-x:hidden;white-space:nowrap;">text wider than box</div></div></div></td>
       </tr>
       <tr>
