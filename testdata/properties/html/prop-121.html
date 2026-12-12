@@ -114,8 +114,8 @@
       <tr>
         <td class="idx">601</td>
         <td class="prop"><code>transform-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>transform-style: preserve-3d</code> the inner card should keep its 3D tilt in the same space as its parent instead of flattening into the parent plane. In this print the card is a smaller flat card with readable text, and no 3D tilt or flattening difference is visible, since this PDF entry is unsupported.</td>
-        <td class="effect"><div style="height:44px;border:1px solid #b8c0cc;background:#e8eef8;perspective: 300px;padding:6px;"><div style="height:28px;line-height:28px;text-align:center;background:#1f4b99;color:#fff;font-weight:bold;font-size:10pt;transform-style: preserve-3d;">3D card</div></div></td>
+        <td class="desc">Both stages tilt a wrapper with <code>rotateX(16deg)</code> and lift the card inside it with <code>translateZ(40px)</code>. The left wrapper sets <code>transform-style: preserve-3d</code>, so the card keeps its lift and is drawn larger and higher, closer to the viewer. The right wrapper is <code>flat</code>, so the lift is flattened away and the card stays at its natural size.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">preserve-3d</span><div style="height:70px;border:1px solid #b8c0cc;background:#e8eef8;perspective:260px;display:flex;align-items:center;justify-content:center;"><div style="width:72%;transform:rotateX(16deg);transform-style:preserve-3d;"><div style="height:22px;line-height:22px;text-align:center;background:#1f4b99;color:#fff;font-weight:bold;font-size:9pt;transform:translateZ(40px);">3D card</div></div></div></div><div><span class="cap">flat</span><div style="height:70px;border:1px solid #b8c0cc;background:#e8eef8;perspective:260px;display:flex;align-items:center;justify-content:center;"><div style="width:72%;transform:rotateX(16deg);transform-style:flat;"><div style="height:22px;line-height:22px;text-align:center;background:#1f4b99;color:#fff;font-weight:bold;font-size:9pt;transform:translateZ(40px);">3D card</div></div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">602</td>
@@ -126,8 +126,8 @@
       <tr>
         <td class="idx">603</td>
         <td class="prop"><code>unicode-bidi</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>unicode-bidi: embed</code> and right-to-left direction, the Latin run should stay embedded in place inside the line. In this print both sides look identical, with the same word order and no right-to-left or embed difference shown, so this effect is not demonstrated here.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">embed</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="direction: rtl; unicode-bidi: embed;">start ABC 123 end</span></div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="direction: rtl; unicode-bidi: normal;">start ABC 123 end</span></div></div></div></td>
+        <td class="desc">Both boxes hold the same mixed line: a, a Hebrew word, Latin letters and digits, then b, with the inner span set to <code>direction: rtl</code>. The left span sets <code>unicode-bidi: embed</code>, so the span is its own right-to-left level and b ends up at the right end of the line. The right span sets <code>normal</code>, so the direction is ignored for ordering and b lands at the left end instead.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">embed</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:8.5pt;white-space:nowrap;">a <span style="direction:rtl;unicode-bidi:embed;">&#1488;&#1489; ABC 12 &#1491;</span> b</div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:8.5pt;white-space:nowrap;">a <span style="direction:rtl;unicode-bidi:normal;">&#1488;&#1489; ABC 12 &#1491;</span> b</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">604</td>

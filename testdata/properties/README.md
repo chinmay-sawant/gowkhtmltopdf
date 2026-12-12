@@ -123,14 +123,19 @@ Still open, by design:
   logical padding properties and word-spacing are not applied, counter-set runs
   before the increment, and several overflow clips are not applied.
 
-### Fourth round (partial): weak demos
+### Fourth round: weak demos
 
 Engine fixes made while repairing demos:
 
-- preserve-3d projection is now fitted at the box transform origin, so a 3D card inside a table row no longer drifts off its stage (rows 23 and 24).
+- preserve-3d projection is fitted at the box transform origin, so a 3D card inside a table row no longer drifts off its stage (rows 23 and 24).
+- Perspective reaches a grandchild only through a preserve-3d chain, so a flat wrapper keeps its card at natural size (row 601).
 - `fill-color` colors HTML text (row 255).
 - `transform-box: fill-box` uses the content box for CSS layout boxes (row 599).
+- `overflow: hidden` cuts text that straddles the box edge instead of letting it spill (rows 586 and others).
+- `list-style-position: inside` starts the first line after the marker instead of under it (row 366).
 
-Demo changes: rows 6, 8, 9, 10, 28, 166, 255, 256, 269, 276, 277, 285, 292, 297, 299, 301, 302, 309, 311 and 599 were rewritten so the pair can differ in a browser. Rows 285, 297, 299, 301 and 302 use `Gowk Features`, a test font built by `scripts/build_gowk_features_font.py`. Rows 6, 8, 9, 10, 28, 256, 269, 309 and 311 stay engine gaps and their descriptions say the pair looks the same.
+Test font: `Gowk Features` (`scripts/build_gowk_features_font.py`) adds `liga`, `salt`, `zero`, `fwid`, a Turkish-only `locl` rule, and hollow squares and full-width brackets standing in for CJK. It makes rows 285, 297, 299, 301, 302 and 560 show a real difference.
 
-Still open from the third review: rows 300, 313, 327, 335, 337, 366, 386, 387, 405, 406, 428, 504 to 506, 523, 527, 543, 549 to 552, 560, 571, 572, 586, 589, 590, 596, 601 and 603. No fourth review pass has run yet.
+Reworked so the pair can differ: 6, 8, 9, 10, 23, 24, 28, 57, 58, 60, 61, 166, 255, 256, 269, 276, 277, 285, 292, 297, 299, 300, 301, 302, 309, 311, 327, 335, 337, 366, 387, 405, 428, 523, 543, 549, 550, 552, 560, 571, 572, 586, 589, 590, 596, 599, 601 and 603.
+
+Valid demos the engine still cannot paint, with descriptions that say so: the mask-border rows 6, 8, 9, 10; 28, 256, 269, 300, 309, 311, 405, 504 to 506, 523, 527, 549 to 552, 571, 572, 589, 590, 596 and 386 (`marker-side` is not a real property). No fourth review pass has run yet.

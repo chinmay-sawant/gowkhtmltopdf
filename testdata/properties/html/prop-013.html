@@ -128,11 +128,11 @@
       <tr>
         <td class="idx">61</td>
         <td class="prop"><code>block-step-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>block-step-size: 16px</code> and a block step set beside it, the step unit for pagination is 16px, so print rounds the 40px tall box toward whole 16px steps. The right box uses <code>block-step-size: 8px</code> for finer steps. This is a best-effort in-cell label.</td>
+        <td class="desc">Both boxes are 40px tall with <code>block-step-insert: padding-box</code>. With <code>block-step-size: 16px</code> on the left the height rounds up to 48px. With <code>block-step-size: 32px</code> on the right it rounds up to the next 32px multiple, 64px, so that box is the taller one.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">step-size 16px</span><div class="p13-step" style="height:40px;block-step:16px;block-step-size:16px;">step box</div></div>
-            <div><span class="cap">step-size 8px</span><div class="p13-step" style="height:40px;block-step:16px;block-step-size:8px;">step box</div></div>
+            <div><span class="cap">step-size 16px</span><div class="p13-step" style="height:40px;block-step:16px;block-step-insert:padding-box;block-step-size:16px;">step box</div></div>
+            <div><span class="cap">step-size 32px</span><div class="p13-step" style="height:40px;block-step:16px;block-step-insert:padding-box;block-step-size:32px;">step box</div></div>
           </div>
         </td>
       </tr>

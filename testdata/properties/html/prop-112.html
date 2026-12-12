@@ -169,13 +169,8 @@
       <tr>
         <td class="idx">560</td>
         <td class="prop"><code>text-autospace</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-autospace: normal</code> a small gap should be inserted automatically between Chinese characters and the Latin letters and digits next to them, so the two scripts do not touch. In print here the demo uses Latin placeholder words instead of Chinese characters, so no CJK glyphs appear in the screenshot and no spacing difference is visible between normal and none.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">normal</span><div class="p112-auto" style="text-autospace:normal;">ABCnoteDEF</div></div>
-            <div><span class="cap">none</span><div class="p112-auto" style="text-autospace:none;">ABCnoteDEF</div></div>
-          </div>
-        </td>
+        <td class="desc">Both boxes use the Gowk Features test font, where the hollow squares stand in for Chinese characters. The left box sets <code>text-autospace: normal</code>, so a small gap opens between the squares and the Latin letters and digits. The right box sets <code>no-autospace</code>, so the squares touch the letters.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:8pt;white-space:nowrap;text-autospace:normal;">&#20013;&#25991;ABC123&#20013;&#25991;</div></div><div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:8pt;white-space:nowrap;text-autospace:no-autospace;">&#20013;&#25991;ABC123&#20013;&#25991;</div></div></div></td>
       </tr>
     </tbody>
   </table>

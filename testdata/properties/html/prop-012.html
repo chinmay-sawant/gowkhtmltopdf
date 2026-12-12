@@ -135,22 +135,22 @@
       <tr>
         <td class="idx">57</td>
         <td class="prop"><code>block-step</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>block-step: 16px</code> on a 40px tall box set beside it, the block size is stepped in 16px units for pagination, so print may round it toward a whole step. By itself in the cell it is a best-effort label.</td>
+        <td class="desc">Both boxes are 40px tall. The right box sets <code>block-step: 16px</code> with <code>block-step-insert: padding-box</code>, so its height is rounded up to a whole number of 16px steps, 48px, and the extra space becomes padding. The left box keeps 40px.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">no step</span><div class="p12-step" style="height:40px;">step box</div></div>
-            <div><span class="cap">step 16px</span><div class="p12-step" style="height:40px;block-step:16px;">step box</div></div>
+            <div><span class="cap">step 16px</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:padding-box;">step box</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">58</td>
         <td class="prop"><code>block-step-align</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>block-step-align: center</code> and a 16px block step set beside it, the stepped box is centered within its step along the block direction. With <code>block-step-align: start</code> it sits at the start. This is a best-effort in-cell label.</td>
+        <td class="desc">Both boxes use a 16px block step and <code>block-step-insert: padding-box</code>, so each grows from 40px to 48px. With <code>block-step-align: start</code> on the left the extra 8px goes below the text, which stays near the top. With <code>center</code> on the right the extra is split above and below, so the text sits lower.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">start</span><div class="p12-step" style="height:40px;block-step:16px;block-step-align:start;">align box</div></div>
-            <div><span class="cap">center</span><div class="p12-step" style="height:40px;block-step:16px;block-step-align:center;">align box</div></div>
+            <div><span class="cap">start</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:padding-box;block-step-align:start;">align box</div></div>
+            <div><span class="cap">center</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:padding-box;block-step-align:center;">align box</div></div>
           </div>
         </td>
       </tr>
@@ -168,11 +168,11 @@
       <tr>
         <td class="idx">60</td>
         <td class="prop"><code>block-step-round</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>block-step-round: up</code> and a 16px block step set beside it, a 40px tall box is rounded up to the next whole step in print. With <code>block-step-round: down</code> it rounds down instead. This is a best-effort in-cell label.</td>
+        <td class="desc">Both boxes are 40px tall with a 16px block step and <code>block-step-insert: padding-box</code>. With <code>block-step-round: down</code> on the left the height drops to 32px, two steps. With <code>up</code> on the right it grows to 48px, three steps.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">down</span><div class="p12-step" style="height:40px;block-step:16px;block-step-round:down;">round box</div></div>
-            <div><span class="cap">up</span><div class="p12-step" style="height:40px;block-step:16px;block-step-round:up;">round box</div></div>
+            <div><span class="cap">down</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:padding-box;block-step-round:down;">round box</div></div>
+            <div><span class="cap">up</span><div class="p12-step" style="height:40px;block-step:16px;block-step-insert:padding-box;block-step-round:up;">round box</div></div>
           </div>
         </td>
       </tr>

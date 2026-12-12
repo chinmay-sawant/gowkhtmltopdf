@@ -114,8 +114,8 @@
       <tr>
         <td class="idx">586</td>
         <td class="prop"><code>text-overflow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-overflow: ellipsis</code> and single-line hidden overflow, a supporting renderer would show three dots at the clipped end instead of a hard cut. In this print the ellipsis box shows three dots at its clipped end, while the clip box lets the text run past its right border instead of cutting it at the edge.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">ellipsis</span><div style="width:98px;height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow: ellipsis;">A long line past edge</div></div><div><span class="cap">clip</span><div style="width:98px;height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow: clip;">A long line past edge</div></div></div></td>
+        <td class="desc">Both boxes hold the same long single line with hidden overflow. The left box sets <code>text-overflow: ellipsis</code>, so the line ends in three dots inside the box. The right box sets <code>clip</code>, so the line is cut hard at the padding edge, in the middle of a letter if need be.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">ellipsis</span><div style="width:98px;height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow: ellipsis;">A long line past the edge of the box</div></div><div><span class="cap">clip</span><div style="width:98px;height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow: clip;">A long line past the edge of the box</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">587</td>
@@ -132,14 +132,14 @@
       <tr>
         <td class="idx">589</td>
         <td class="prop"><code>text-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-spacing: trim-start</code> the leading space before CJK punctuation at the start of a line is trimmed. This PDF catalog entry is implemented, as the row meta shows; this short Latin sample has no CJK punctuation at the line start, so little trim is visible in the box.</td>
-        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:12pt;"><span style="text-spacing: trim-start;">Trim start sample</span></div></td>
+        <td class="desc">Both boxes use the Gowk Features test font with full-width brackets next to squares standing in for Chinese characters, then Latin letters. In a browser <code>text-spacing: normal</code> trims the extra space where brackets meet and adds a gap before the letters, while <code>none</code> turns both off. This engine ignores the <code>text-spacing</code> shorthand, so the two boxes look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing:normal;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div><div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing:none;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">590</td>
         <td class="prop"><code>text-spacing-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-spacing-trim: space-all</code> a supporting renderer removes the extra space around CJK punctuation on both sides. The line carries the declaration; expect little or no visible change in this PDF output.</td>
-        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:12pt;"><span style="text-spacing-trim: space-all;">Space all sample.</span></div></td>
+        <td class="desc">Both boxes use the Gowk Features test font with full-width brackets and a full stop. In a browser <code>text-spacing-trim: normal</code> trims the empty half of a bracket that sits next to another bracket, so the brackets pack closer. <code>space-all</code> keeps every full-width space. This engine does not trim, so both boxes space the brackets the same and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing-trim:normal;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;&#12290;</div></div><div><span class="cap">space-all</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing-trim:space-all;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;&#12290;</div></div></div></td>
       </tr>
     </tbody>
   </table>

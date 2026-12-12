@@ -159,13 +159,11 @@
       <tr>
         <td class="idx">300</td>
         <td class="prop"><code>font-variant-emoji</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-variant-emoji: text</code> emoji presentation characters are forced to text presentation in monochrome instead of colour emoji form. The right box carries the declaration on the sun symbol, and the expected PDF effect is a plain text glyph when a text presentation is available.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">☀ Sun</div></div>
-            <div><span class="cap">text presentation</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-variant-emoji: text;">☀ Sun</div></div>
-          </div>
-        </td>
+        <td class="desc">Both boxes hold three symbols that browsers may draw as color emoji: umbrella with rain, high voltage and sun. The right box sets <code>font-variant-emoji: text</code> to force the plain monochrome forms. The test fonts have no emoji glyphs, so both boxes draw the same fallback shapes and look the same.</td>
+        <td class="effect"><div class="pair">
+            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">&#9748; &#9889; &#9728;</div></div>
+            <div><span class="cap">text</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-variant-emoji:text;">&#9748; &#9889; &#9728;</div></div>
+          </div></td>
       </tr>
     </tbody>
   </table>

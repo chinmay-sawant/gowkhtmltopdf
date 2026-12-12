@@ -146,6 +146,44 @@ def main():
             for idx, name in enumerate(pua):
                 table.cmap[0xE000 + idx] = name
 
+    # Full-width CJK stand-ins (hollow boxes with a cross) so the text-autospace
+    # and text-spacing-trim demos have ideographs and brackets to space.
+    cjk = {0x4E2D: "uni4E2D", 0x6587: "uni6587", 0x3002: "uni3002",
+           0x300C: "uni300C", 0x300D: "uni300D"}
+    for cp, name in cjk.items():
+        pen = TTGlyphPen(None)
+        if name in ("uni4E2D", "uni6587"):
+            for pts in (((160, -100), (160, 1500), (1888, 1500), (1888, -100)),
+                        ((260, 0), (1788, 0), (1788, 1400), (260, 1400))):
+                # Outer box runs clockwise, inner runs counter-clockwise, so
+                # the inner one cuts a hole.
+                pen.moveTo(pts[0])
+                for pt in pts[1:]:
+                    pen.lineTo(pt)
+                pen.closePath()
+        elif name == "uni3002":
+            for pts in (((160, 0), (160, 300), (460, 300), (460, 0)),):
+                pen.moveTo(pts[0])
+                for pt in pts[1:]:
+                    pen.lineTo(pt)
+                pen.closePath()
+        else:
+            # Bracket on the right half (opening) or left half (closing).
+            x0, x1 = (1100, 1400) if name == "uni300C" else (648, 948)
+            pen.moveTo((x0, -100))
+            pen.lineTo((x0, 1500))
+            pen.lineTo((x1, 1500))
+            pen.lineTo((x1, -100))
+            pen.closePath()
+        font["glyf"].glyphs[name] = pen.glyph()
+        font["hmtx"].metrics[name] = (2048, 0)
+        order = font.getGlyphOrder() + [name]
+        font.setGlyphOrder(order)
+        font["glyf"].glyphOrder = order
+        for table in font["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[cp] = name
+
     addOpenTypeFeaturesFromString(font, FEATURES)
 
     names = font["name"]

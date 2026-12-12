@@ -114,8 +114,8 @@
       <tr>
         <td class="idx">596</td>
         <td class="prop"><code>text-wrap-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-wrap-style: pretty</code> a supporting renderer avoids leaving a single short word alone on the last line. The sample carries the declaration; expect normal wrapping here if the renderer does not apply it.</td>
-        <td class="effect"><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:5px 7px;text-wrap-style: pretty;">Pretty wrapping keeps the last line from stranding one word alone here.</div></td>
+        <td class="desc">Both boxes hold the same sentence at the same width. The left box sets <code>text-wrap-style: wrap</code>, the normal greedy wrapping. The right box sets <code>pretty</code>, which in a browser moves a word down so the last line is not left with one short word. This engine does not apply it, so both boxes break at the same places and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wrap</span><div style="width:96px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:5px 7px;text-wrap-style:wrap;">Pretty wrapping keeps the last line from stranding one word.</div></div><div><span class="cap">pretty</span><div style="width:96px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:5px 7px;text-wrap-style:pretty;">Pretty wrapping keeps the last line from stranding one word.</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">597</td>

@@ -126,8 +126,11 @@
       <tr>
         <td class="idx">327</td>
         <td class="prop"><code>hanging-punctuation</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hanging-punctuation: first last</code> a comma, period or quote at the start or end of a line may hang just outside the text edge instead of pushing the line in. In print the opening quote hangs left of the text edge, as expected. The demo has no box without the property beside it for comparison.</td>
-        <td class="effect"><div style="width:130px;margin:0 auto;font-size:10pt;line-height:1.3;background:#fff7ed;border:1px solid #94a3b8;padding:4px 8px;hanging-punctuation:first last;"><span>&#8220;Hello world, she said,&#8221; then stopped.</span></div></td>
+        <td class="desc">Both boxes hold the same quoted sentence. The right box sets <code>hanging-punctuation: first last</code>, so the opening quote hangs outside the left text edge and the first line starts flush with the lines below. The left box keeps the quote inside, which pushes the first line in.</td>
+        <td class="effect"><div class="pair">
+            <div><span class="cap">plain</span><div style="width:98px;font-size:10pt;line-height:1.3;background:#fff7ed;border:1px solid #94a3b8;padding:4px 8px;"><span>&#8220;Hello world, she said,&#8221; then stopped.</span></div></div>
+            <div><span class="cap">first last</span><div style="width:98px;font-size:10pt;line-height:1.3;background:#fff7ed;border:1px solid #94a3b8;padding:4px 8px;hanging-punctuation:first last;"><span>&#8220;Hello world, she said,&#8221; then stopped.</span></div></div>
+          </div></td>
       </tr>
       <tr>
         <td class="idx">328</td>

@@ -139,11 +139,11 @@
       <tr>
         <td class="idx">543</td>
         <td class="prop"><code>stroke-dashoffset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-dashoffset: 11px</code> the whole dash pattern along the outline moves forward by 11px, so a gap sits at the starting corner where a dash was before. With <code>stroke-dashoffset: 0px</code> a dash starts right at the corner. The pair compares the shifted pattern with the unshifted one. In the PDF the moved dashes are the expected result.</td>
+        <td class="desc">Both rectangles use the dash pattern 14 on, 10 off. The left one sets <code>stroke-dashoffset: 12px</code>, which slides the pattern along the outline so the top-left corner starts inside a dash that is already 12 long. The right one sets <code>0px</code>, so a full dash starts at the corner.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">11px</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashoffset:11px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
-            <div><span class="cap">0px</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashoffset:0px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">12px</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashoffset:12px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:14 10;fill:none;"/></svg></div></div>
+            <div><span class="cap">0px</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashoffset:0px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:14 10;fill:none;"/></svg></div></div>
           </div>
         </td>
       </tr>

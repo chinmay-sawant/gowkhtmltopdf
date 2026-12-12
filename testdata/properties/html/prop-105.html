@@ -156,13 +156,8 @@
       <tr>
         <td class="idx">523</td>
         <td class="prop"><code>shape-image-threshold</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>shape-image-threshold: 0.5</code> the boundary of the wrap shape should be taken from the gradient image where its fade passes the halfway point. In print here both sides look identical: both floats already use <code>shape-outside: circle(50%)</code>, so text wraps around a circle on both sides (the right side is a circle, not a square) and the threshold makes no visible difference.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">threshold 0.5</span><div class="p105-wrap"><div class="p105-float" style="shape-image-threshold:0.5;"></div>Text wraps around the round shape beside it here.</div></div>
-            <div><span class="cap">circle shape</span><div class="p105-wrap"><div class="p105-float"></div>Text wraps around the round shape beside it here.</div></div>
-          </div>
-        </td>
+        <td class="desc">Both floats take their wrap shape from a gradient that fades from opaque to clear. A browser cuts the shape where the alpha passes <code>shape-image-threshold</code>, so at 0.1 the text hugs most of the float and at 0.9 it slips in close to the left. This engine treats a gradient shape as the full float rectangle and ignores the threshold, so both wraps look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">threshold 0.1</span><div class="p105-wrap"><div class="p105-float" style="shape-outside:linear-gradient(90deg,#000 0,transparent 100%);shape-image-threshold:0.1;"></div>Text wraps around the shape beside it here.</div></div><div><span class="cap">threshold 0.9</span><div class="p105-wrap"><div class="p105-float" style="shape-outside:linear-gradient(90deg,#000 0,transparent 100%);shape-image-threshold:0.9;"></div>Text wraps around the shape beside it here.</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">524</td>

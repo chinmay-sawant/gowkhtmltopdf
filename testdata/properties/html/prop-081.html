@@ -143,8 +143,8 @@
       <tr>
         <td class="idx">405</td>
         <td class="prop"><code>math-depth</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>math-depth: 2</code> on math content, the nesting depth is raised by two levels, so nested scripts are set smaller and raised as if buried two levels deep. The labelled formula carries the depth declaration on its mrow. The baseline companion formula in the first box has no depth declaration, so the size of the x and its superscript can be judged against it. In PDF output a MathML formula with raised depth should show its scripts shrunk.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">baseline</span><div class="m81math"><math><mi>a</mi><mo>+</mo><mrow><mi>x</mi><msup><mi>y</mi><mn>2</mn></msup></mrow><mo>+</mo><mi>c</mi></math></div></div><div><span class="cap">math-depth: 2</span><div class="m81math"><math><mi>a</mi><mo>+</mo><mrow style="math-depth:2;"><mi>x</mi><msup><mi>y</mi><mn>2</mn></msup></mrow><mo>+</mo><mi>c</mi></math></div></div></div></td>
+        <td class="desc">With <code>math-depth: 2</code> and <code>font-size: math</code> on the second formula, a browser sets the scripts two levels deeper, so the "xy" and its exponent shrink. This engine ignores <code>math-depth</code>, so both formulas draw at the same size and look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">baseline</span><div class="m81math"><math><mi>a</mi><mo>+</mo><mrow><mi>x</mi><msup><mi>y</mi><mn>2</mn></msup></mrow><mo>+</mo><mi>c</mi></math></div></div><div><span class="cap">math-depth: 2</span><div class="m81math"><math><mi>a</mi><mo>+</mo><mrow style="math-depth:2;font-size:math;"><mi>x</mi><msup><mi>y</mi><mn>2</mn></msup></mrow><mo>+</mo><mi>c</mi></math></div></div></div></td>
       </tr>
     </tbody>
   </table>
