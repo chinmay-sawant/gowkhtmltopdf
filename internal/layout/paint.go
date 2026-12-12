@@ -1662,8 +1662,16 @@ func drawText( //nolint:cyclop
 	}
 	// Fake bold only for Latin when CSS wants bold but the face is not bold.
 	// Stroking CJK/Type0 outlines creates horizontal streak artifacts.
+	// An authored -webkit-text-stroke (text_stroke.go) outranks fake bold:
+	// its width and resolved color drive the same fill+stroke mode.
 	fakeBold := FakeBoldFor(paintOp)
-	if fakeBold {
+	strokeWidth, strokeColor, hasStroke := paintOp.TextStroke()
+	if hasStroke {
+		sr, sg, sb := sRGBRangeLimit(strokeColor[0], strokeColor[1], strokeColor[2], opts.colorAdjust.rangeLimit)
+		chld.SetStrokeColor(sr, sg, sb)
+		chld.SetLineWidth(strokeWidth)
+		chld.TextRenderMode(pdfTextRenderFillStroke) // fill + stroke
+	} else if fakeBold {
 		chld.SetStrokeColor(fillR, fillG, fillB)
 		chld.SetLineWidth(paintOp.Size * fakeBoldStrokeRatio)
 		chld.TextRenderMode(pdfTextRenderFillStroke) // fill + stroke
@@ -1676,7 +1684,7 @@ func drawText( //nolint:cyclop
 		chld.TextShowLanguageFeatures(text, paintOp.TextLanguage(), paintOp.FontFeatures())
 	}
 
-	if fakeBold {
+	if fakeBold || hasStroke {
 		chld.TextRenderMode(0)
 	}
 

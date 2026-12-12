@@ -140,6 +140,8 @@ func (e *engine) measureCellMinMax(node *html.Node, style ResolvedStyle) (float6
 		maxW = minW
 	}
 
+	minW = e.compressedMinContentWidth(style, minW)
+
 	return minW, maxW
 }
 
@@ -390,6 +392,9 @@ func (m *cellMeasure) measureElement(nodeN *html.Node, childCS ResolvedStyle, no
 		m.lineW = specifiedBlockOuterWidth(m.engine, childCS)
 		m.flushLine()
 
+		return
+	}
+	if m.measureCompressedMinIntrinsic(nodeN, childCS, nowrap) {
 		return
 	}
 	m.walkBlockChildren(nodeN, childCS, nowrap, blockish)

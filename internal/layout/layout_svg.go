@@ -920,7 +920,11 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	if st.FillOpacity >= 0 && st.FillOpacity < 1 && !written["fill-opacity"] {
 		fmt.Fprintf(b, ` fill-opacity="%g"`, st.FillOpacity)
 	}
-	if st.StrokeSet && !written["stroke"] {
+	// Upstream precedence (svg_paint_ext.go): ordinary stroke wins over
+	// stroke-image, which wins over stroke-color. StrokeColorOnly tells
+	// the last two apart inside the shared Stroke field.
+	if st.StrokeSet && !written["stroke"] &&
+		!(st.StrokeColorOnly && svgStrokeImageAttr(st) != "") {
 		if st.StrokeOpacity == 0 && st.Stroke == [3]float64{} {
 			b.WriteString(` stroke="none"`)
 		} else {
@@ -956,7 +960,19 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 		fmt.Fprintf(b, ` stroke-linejoin="%s"`, escapeXML(st.StrokeLineJoin))
 	}
 
-	if !written["stroke"] && !st.StrokeSet {
+	if align := svgStrokeAlignmentValue(st); align != "" && !written["stroke-alignment"] && !written["stroke-align"] {
+		fmt.Fprintf(b, ` stroke-alignment="%s"`, align)
+	}
+
+	if corner := svgStrokeDashCornerValue(st); corner != "" && !written["stroke-dash-corner"] {
+		fmt.Fprintf(b, ` stroke-dash-corner="%s"`, escapeXML(corner))
+	}
+
+	if justify := svgStrokeDashJustifyValue(st); justify != "" && !written["stroke-dash-justify"] {
+		fmt.Fprintf(b, ` stroke-dash-justify="%s"`, escapeXML(justify))
+	}
+
+	if !written["stroke"] && !(st.StrokeSet && !st.StrokeColorOnly) {
 		if attr := svgStrokeImageAttr(st); attr != "" {
 			fmt.Fprintf(b, ` stroke="%s"`, escapeXML(attr))
 		}
@@ -980,9 +996,17 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 	bake("fill-position", st.FillPosition)
 	bake("fill-repeat", st.FillRepeat)
 	bake("fill-size", st.FillSize)
+	bake("stroke-origin", svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeOriginKey)))
+	bake("stroke-position", svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokePositionKey)))
+	bake("stroke-repeat", svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeRepeatKey)))
+	bake("stroke-size", svgStrokeFirstLayer(svgStrokeDraftValue(st, svgStrokeSizeKey)))
 
 	if nodeName == "text" || nodeName == "tspan" || nodeName == "textpath" {
 		bake("text-anchor", st.TextAnchor)
+	}
+
+	if nodeName == "text" {
+		bake("stroke-break", svgStrokeDraftValue(st, svgStrokeBreakKey))
 	}
 
 	if nodeName == "stop" {

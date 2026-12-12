@@ -92,6 +92,7 @@ func applySVGStrokePaint(style *ResolvedStyle, value string) {
 	if strings.EqualFold(strings.TrimSpace(value), cssDisplayNone) {
 		style.Stroke = [3]float64{}
 		style.StrokeSet = true
+		style.StrokeColorOnly = false
 		style.StrokeOpacity = 0
 
 		return
@@ -100,6 +101,7 @@ func applySVGStrokePaint(style *ResolvedStyle, value string) {
 	if color, ok := parseUsedColor(value, style.Color); ok {
 		style.Stroke = color
 		style.StrokeSet = true
+		style.StrokeColorOnly = false
 	}
 }
 
@@ -115,6 +117,7 @@ func applySVGStrokeColor(style *ResolvedStyle, value string) {
 	if color, parsed := parseUsedColor(items[0], style.Color); parsed {
 		style.Stroke = color
 		style.StrokeSet = true
+		style.StrokeColorOnly = true
 	}
 }
 
@@ -207,9 +210,11 @@ func svgStrokeAlignmentValue(style *ResolvedStyle) string {
 }
 
 // svgStrokeDashJustifyValue returns the effective dash fitting text:
-// stroke-dash-justify first, then the stroke-dashadjust alias.
+// stroke-dash-justify first, then the stroke-dashadjust alias. Reserved
+// "none" on the primary spelling blocks the alias, matching upstream
+// firstNonEmpty plus its none-skipping writer (svg_paint_ext.go).
 func svgStrokeDashJustifyValue(style *ResolvedStyle) string {
-	if value := svgStrokeDraftValue(style, svgStrokeDashJustKey); value != "" && value != cssDisplayNone {
+	if value := svgStrokeDraftValue(style, svgStrokeDashJustKey); value != "" {
 		return value
 	}
 
@@ -221,9 +226,11 @@ func svgStrokeDashJustifyValue(style *ResolvedStyle) string {
 }
 
 // svgStrokeDashCornerValue returns the effective dash corner length text:
-// stroke-dash-corner first, then the stroke-dashcorner alias.
+// stroke-dash-corner first, then the stroke-dashcorner alias. Reserved
+// "none" on the primary spelling blocks the alias, matching upstream
+// firstNonEmpty plus its none-skipping writer (svg_paint_ext.go).
 func svgStrokeDashCornerValue(style *ResolvedStyle) string {
-	if value := svgStrokeDraftValue(style, svgStrokeDashCornerKey); value != "" && value != cssDisplayNone {
+	if value := svgStrokeDraftValue(style, svgStrokeDashCornerKey); value != "" {
 		return value
 	}
 

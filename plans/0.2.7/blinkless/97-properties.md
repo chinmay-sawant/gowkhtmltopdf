@@ -1,7 +1,7 @@
 # Phase 97 - Cascade, boxes and layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 111 verified, 2 partial, 2 open. Counts below describe the initial catalog.**Estimated effort:** L across 8 families
+> **Status:** 111 verified, 4 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** L across 8 families
 > **Priority:** P1
 
 ---
@@ -72,7 +72,7 @@ Fit a 96px square in a constrained cell. Compare used width and height, intrinsi
 - [x] **97.2.2** Verify [`block-size`](../../../documentation/blinkless-matrix.md#L115)
 - [x] **97.2.3** Verify [`box-sizing`](../../../documentation/blinkless-matrix.md#L216)
 - [x] **97.2.4** Implement [`field-sizing`](../../../documentation/blinkless-matrix.md#L321)
-- [ ] **97.2.5** Implement [`frame-sizing`](../../../documentation/blinkless-matrix.md#L379)
+- [~] **97.2.5** Implement [`frame-sizing`](../../../documentation/blinkless-matrix.md#L379) - partial: stored and validated; no layout consumer. Upstream stores only (declared_draft.go) and the spec ties the property to an opted-in iframe document; this engine has no iframe handling, so sizing one from fallback content would fake the effect. TestPrintFrameSizingNoEmbeddedDocumentNoEffect pins the boundary.
 - [x] **97.2.6** Verify [`height`](../../../documentation/blinkless-matrix.md#L398)
 - [x] **97.2.7** Verify [`inline-size`](../../../documentation/blinkless-matrix.md#L412)
 - [x] **97.2.8** Implement [`inline-sizing`](../../../documentation/blinkless-matrix.md#L413) · wave 100.8
@@ -84,7 +84,7 @@ Fit a 96px square in a constrained cell. Compare used width and height, intrinsi
 - [x] **97.2.14** Verify [`min-block-size`](../../../documentation/blinkless-matrix.md#L491)
 - [x] **97.2.15** Verify [`min-height`](../../../documentation/blinkless-matrix.md#L492)
 - [x] **97.2.16** Verify [`min-inline-size`](../../../documentation/blinkless-matrix.md#L493)
-- [ ] **97.2.17** Implement [`min-intrinsic-sizing`](../../../documentation/blinkless-matrix.md#L494) · wave 100.80
+- [~] **97.2.17** Implement [`min-intrinsic-sizing`](../../../documentation/blinkless-matrix.md#L494) · wave 100.80 - partial: inline-axis min-content compression verified (`zero-if-scroll` with inline scroll overflow, `zero-if-extrinsic` with absolute width or max-width) through flex floors in PDF fills (`TestPrintMinIntrinsicSizing*`). Block-axis compression, vertical writing modes, percentage extrinsic sizes and grid min-content tracks remain open (grid intrinsics measure max-content here).
 - [x] **97.2.18** Resolve and implement [`min-size`](../../../documentation/blinkless-matrix.md#L495)
 - [x] **97.2.19** Verify [`min-width`](../../../documentation/blinkless-matrix.md#L496)
 - [x] **97.2.20** Verify [`width`](../../../documentation/blinkless-matrix.md#L784)

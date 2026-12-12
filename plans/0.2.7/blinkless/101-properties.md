@@ -1,7 +1,7 @@
 # Phase 101 - Inline SVG, clipping and masks
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 51 verified, 26 partial, 12 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
+> **Status:** 62 verified, 27 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
 > **Priority:** P2
 
 ---
@@ -49,25 +49,25 @@ Scale an open polyline and a closed polygon. Measure seam continuity, dash phase
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
 - [x] **101.2.1** Verify [`stroke`](../../../documentation/blinkless-matrix.md#L672)
-- [ ] **101.2.2** Implement [`stroke-align`](../../../documentation/blinkless-matrix.md#L673)
-- [ ] **101.2.3** Implement [`stroke-alignment`](../../../documentation/blinkless-matrix.md#L674)
-- [ ] **101.2.4** Implement [`stroke-break`](../../../documentation/blinkless-matrix.md#L675)
+- [x] **101.2.2** Implement [`stroke-align`](../../../documentation/blinkless-matrix.md#L673) · `TestPrintSVGStrokeAlign*` (batch 5). Limit recorded as upstream behavior: alignment clears on open subpaths, dashed non-butt caps, gradient paints, clip-path and paint-order tags.
+- [x] **101.2.3** Implement [`stroke-alignment`](../../../documentation/blinkless-matrix.md#L674) · same alias consumer as stroke-align, proved in `TestPrintSVGStrokeAlign*` (batch 5)
+- [~] **101.2.4** Implement [`stroke-break`](../../../documentation/blinkless-matrix.md#L675) - partial: shape modes paint byte-identical to control, matching upstream (the property places gradient strokes across text fragments only). Multi-fragment text placement stays open: this engine has no SVG text outline path, the same missing piece as fill-break (101.3.4).
 - [x] **101.2.5** Implement [`stroke-color`](../../../documentation/blinkless-matrix.md#L676) · wave 100.43
-- [ ] **101.2.6** Implement [`stroke-dash-corner`](../../../documentation/blinkless-matrix.md#L677)
-- [ ] **101.2.7** Implement [`stroke-dash-justify`](../../../documentation/blinkless-matrix.md#L678)
-- [ ] **101.2.8** Implement [`stroke-dashadjust`](../../../documentation/blinkless-matrix.md#L679)
+- [x] **101.2.6** Implement [`stroke-dash-corner`](../../../documentation/blinkless-matrix.md#L677) · `TestPrintSVGStrokeDashCornerPaint`, `...Seam`, `...Scaled` (batch 5)
+- [x] **101.2.7** Implement [`stroke-dash-justify`](../../../documentation/blinkless-matrix.md#L678) · `TestPrintSVGStrokeDashJustify*` (batch 5). Limit: combined justify plus dash-corner or stroke-align on one tag is not composed (first cutting pass wins).
+- [x] **101.2.8** Implement [`stroke-dashadjust`](../../../documentation/blinkless-matrix.md#L679) · alias of stroke-dash-justify, proved in `TestPrintSVGStrokeDashJustify*` (batch 5)
 - [x] **101.2.9** Implement [`stroke-dasharray`](../../../documentation/blinkless-matrix.md#L680) · wave 100.12
-- [ ] **101.2.10** Implement [`stroke-dashcorner`](../../../documentation/blinkless-matrix.md#L681)
+- [x] **101.2.10** Implement [`stroke-dashcorner`](../../../documentation/blinkless-matrix.md#L681) · `TestPrintSVGStrokeDashCornerAlias*` (batch 5); dash-corner wins over dashcorner in both orders
 - [x] **101.2.11** Implement [`stroke-dashoffset`](../../../documentation/blinkless-matrix.md#L682) · wave 100.13
-- [ ] **101.2.12** Implement [`stroke-image`](../../../documentation/blinkless-matrix.md#L683)
+- [x] **101.2.12** Implement [`stroke-image`](../../../documentation/blinkless-matrix.md#L683) · `TestPrintSVGStrokeImage*` (batch 5). Limits: plain self-closing shapes only; dashed, marker, clip-path, paint-order and aligned strokes keep the authored tag; unresolvable url(#id) keeps canvas handling like the fill sibling.
 - [x] **101.2.13** Implement [`stroke-linecap`](../../../documentation/blinkless-matrix.md#L684) · wave 100.14
 - [x] **101.2.14** Implement [`stroke-linejoin`](../../../documentation/blinkless-matrix.md#L685) · wave 100.15
 - [x] **101.2.15** Implement [`stroke-miterlimit`](../../../documentation/blinkless-matrix.md#L686) · wave 100.16
 - [x] **101.2.16** Verify [`stroke-opacity`](../../../documentation/blinkless-matrix.md#L687)
-- [ ] **101.2.17** Implement [`stroke-origin`](../../../documentation/blinkless-matrix.md#L688)
-- [ ] **101.2.18** Implement [`stroke-position`](../../../documentation/blinkless-matrix.md#L689)
-- [ ] **101.2.19** Implement [`stroke-repeat`](../../../documentation/blinkless-matrix.md#L690)
-- [ ] **101.2.20** Implement [`stroke-size`](../../../documentation/blinkless-matrix.md#L691)
+- [x] **101.2.17** Implement [`stroke-origin`](../../../documentation/blinkless-matrix.md#L688) · `TestPrintSVGStrokeOriginTiles` (batch 5); fill-box family values are upstream no-ops on bare shapes, stroke-box and border-box shift by half the stroke width
+- [x] **101.2.18** Implement [`stroke-position`](../../../documentation/blinkless-matrix.md#L689) · `TestPrintSVGStrokePositionTiles` (batch 5)
+- [x] **101.2.19** Implement [`stroke-repeat`](../../../documentation/blinkless-matrix.md#L690) · `TestPrintSVGStrokeRepeat*` (batch 5)
+- [x] **101.2.20** Implement [`stroke-size`](../../../documentation/blinkless-matrix.md#L691) · `TestPrintSVGStrokeSize*` (batch 5). Note: the fill-side size parser still converts px and pt only; grammar-valid pc, in, cm, mm and q fill sizes paint untiled locally where upstream tiles them (integrator follow-up, not this row).
 - [x] **101.2.21** Verify [`stroke-width`](../../../documentation/blinkless-matrix.md#L692)
 - [ ] Record the PDF result for the svg strokes control and changed cases, including the test command and observed difference.
 

@@ -54,6 +54,10 @@ func applyTextPropsWave3(
 		}
 	case "text-underline-position":
 		setTextUnderlinePosition(style, value)
+	case textStrokeWidthProp:
+		setTextStrokeWidth(style, value, fsize)
+	case textStrokeProp:
+		applyTextStrokeShorthand(style, value, fsize)
 	case textShadowProperty:
 		applyTextShadow(style, value, fsize)
 	case textEmphasisProperty:

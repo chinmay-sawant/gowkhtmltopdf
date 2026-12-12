@@ -42,6 +42,12 @@ type BlendGroup struct {
 	Isolate bool
 	// Parent is the enclosing group, nil at the page root.
 	Parent *BlendGroup
+	// BackdropFilter is the computed CSS backdrop-filter list the host
+	// applies to the backdrop behind the group (upstream Blinkless
+	// blend_group.go:32). Empty or "none" means no backdrop effect. The
+	// local painter proves blur/saturate through a filtered backdrop
+	// raster op (backdrop_filter.go), not through this field alone.
+	BackdropFilter string
 	// Mask is the element's pre-composited CSS mask raster
 	// (phase 101.5), or nil when the element declared no usable
 	// mask. The PDF painter applies it as an ExtGState /SMask on

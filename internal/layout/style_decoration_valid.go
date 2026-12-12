@@ -89,6 +89,12 @@ func validDecorationCascadeValue(prop, value string) bool {
 		}
 
 		return false
+	case textStrokeWidthProp:
+		_, ok := parseTextStrokeWidth(val, 16)
+
+		return ok
+	case textStrokeProp:
+		return validTextStrokeShorthandValue(value)
 	default:
 		return true
 	}

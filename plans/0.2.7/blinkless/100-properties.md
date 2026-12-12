@@ -1,7 +1,7 @@
 # Phase 100 - Page paint and image composition
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 115 verified, 1 partial, 1 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
+> **Status:** 116 verified, 1 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 6 families
 > **Priority:** P2
 
 ---
@@ -158,7 +158,7 @@ Start at [`internal/layout/paint_groups.go`](../../../internal/layout/paint_grou
 Overlap translucent shapes above a striped backdrop. Compare center and halo samples and verify the next sibling has no residual graphics state.
 
 - [ ] Define the accepted values and expected output for this family in a table-driven test.
-- [ ] **100.4.1** Implement [`backdrop-filter`](../../../documentation/blinkless-matrix.md#L91) · wave 100.99
+- [x] **100.4.1** Implement [`backdrop-filter`](../../../documentation/blinkless-matrix.md#L91) · wave 100.99 · `TestPrintCompositingBackdropFilter` and `TestPrintBackdropFilterPixels` (batch 5). Limits: `refract` stores and groups with no pixel effect (upstream paints it in a host this engine lacks); backdrops containing text, lines, strokes, rounded or transformed ops bail the raster and paint unfiltered; inline elements group but are not rasterized yet.
 - [x] **100.4.2** Verify [`box-shadow`](../../../documentation/blinkless-matrix.md#L209)
 - [x] **100.4.3** Verify [`box-shadow-blur`](../../../documentation/blinkless-matrix.md#L210)
 - [x] **100.4.4** Verify [`box-shadow-color`](../../../documentation/blinkless-matrix.md#L211)

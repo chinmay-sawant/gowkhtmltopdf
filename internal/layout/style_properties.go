@@ -173,6 +173,8 @@ func applyDisplayEffectProps(style *ResolvedStyle, prop, value string) bool {
 		setOpacityValue(style, value)
 	case "filter":
 		setFilterValue(style, value)
+	case "backdrop-filter":
+		setBackdropFilterValue(style, value)
 	case "inline-sizing":
 		style.InlineSizing = strings.ToLower(value)
 	case "visibility":
@@ -1444,7 +1446,8 @@ func applyTextGroup(
 		"text-decoration-style", "text-decoration-thickness",
 		"text-underline-offset", "text-underline-position", textShadowProperty,
 		textEmphasisProperty, textEmphasisStyleProperty, textEmphasisColorProperty,
-		textEmphasisPositionProperty, textEmphasisSkipProperty:
+		textEmphasisPositionProperty, textEmphasisSkipProperty,
+		textStrokeWidthProp, textStrokeProp:
 		return applyTextPropsWave3(style, prop, value, fsize, parent, hasParent)
 	}
 

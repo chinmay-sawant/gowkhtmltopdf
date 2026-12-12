@@ -74,7 +74,9 @@ func internalCustomPropWriters(raw map[string]string) bool {
 // stamp strip: __column_rule_* stamps do not inherit, so a child
 // that does not declare the matching property must not keep the
 // parent's stamp. The stamp is reapplied by the handler when the
-// property is declared.
+// property is declared. The non-inherited frame-sizing and
+// min-intrinsic-sizing draft keys (frame_sizing.go) get the same
+// strip through draftKeyNeedsStrip.
 func mergeCustomProps(parentProps, raw map[string]string, registered map[string]css.PropertyRule) map[string]string {
 	out := mergeCustomPropsInner(parentProps, raw, registered)
 
@@ -87,6 +89,11 @@ func mergeCustomProps(parentProps, raw map[string]string, registered map[string]
 				needsStrip = true
 				break
 			}
+		}
+
+		if draftKeyNeedsStrip(key, raw) {
+			needsStrip = true
+			break
 		}
 	}
 
@@ -101,6 +108,10 @@ func mergeCustomProps(parentProps, raw map[string]string, registered map[string]
 			if _, declared := raw[prop]; !declared {
 				delete(cloned, key)
 			}
+		}
+
+		if draftKeyNeedsStrip(key, raw) {
+			delete(cloned, key)
 		}
 	}
 
@@ -438,7 +449,11 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 			dst.FillSize = src.FillSize
 		},
 	},
-	{[]string{"stroke"}, func(dst, src *ResolvedStyle) { dst.Stroke = src.Stroke; dst.StrokeSet = src.StrokeSet }},
+	{[]string{"stroke"}, func(dst, src *ResolvedStyle) {
+		dst.Stroke = src.Stroke
+		dst.StrokeSet = src.StrokeSet
+		dst.StrokeColorOnly = src.StrokeColorOnly
+	}},
 	{[]string{"stroke-width"}, func(dst, src *ResolvedStyle) {
 		dst.StrokeWidth = src.StrokeWidth
 		dst.StrokeWidthSet = src.StrokeWidthSet
@@ -497,7 +512,8 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		"text-autospace", "text-box-edge", "text-spacing", "text-spacing-trim",
 		"hanging-punctuation",
 		"hyphenate-limit-chars", "hyphenate-limit-last", "hyphenate-limit-lines", "hyphenate-limit-zone",
-		"line-padding", "line-fit-edge",
+		"line-padding", "line-fit-edge", "text-rendering", textStrokeColorProperty,
+		textStrokeWidthProp, textStrokeProp,
 	}, func(dst, src *ResolvedStyle) {
 		dst.TextAutospace = src.TextAutospace
 		dst.TextBoxEdgeOver = src.TextBoxEdgeOver
@@ -514,6 +530,10 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		dst.HyphenateLimitLines = src.HyphenateLimitLines
 		dst.HyphenateLimitZonePt = src.HyphenateLimitZonePt
 		dst.HyphenateLimitZonePct = src.HyphenateLimitZonePct
+		dst.TextRendering = src.TextRendering
+		dst.TextStrokeColor = src.TextStrokeColor
+		dst.TextStrokeColorSet = src.TextStrokeColorSet
+		dst.TextStrokeWidth = src.TextStrokeWidth
 	}},
 	// initial-letter is not inherited; align/wrap are (CSS Inline 3).
 	{[]string{"initial-letter-align", "initial-letter-wrap"}, func(dst, src *ResolvedStyle) {
@@ -935,6 +955,12 @@ func validCascadeValue(prop, value string) bool {
 		"text-emphasis-skip", "text-emphasis-style", "text-shadow",
 		"text-underline-offset", "text-underline-position":
 		return validDecorationCascadeValue(prop, value)
+	case textStrokeColorProperty:
+		return validTextStrokeColorCascadeValue(value)
+	case textStrokeProp, textStrokeWidthProp:
+		return validDecorationCascadeValue(prop, value)
+	case textRenderingProperty:
+		return validTextRenderingCascadeValue(value)
 	case "hanging-punctuation", "letter-spacing", "word-spacing", "tab-size",
 		"text-align", "text-align-all", "text-align-last", "text-autospace",
 		"text-group-align", "text-indent", "text-justify",
@@ -967,7 +993,7 @@ func validCascadeValue(prop, value string) bool {
 		return validFloatCascadeValue(prop, value)
 	case "float", "clear":
 		return validFloatClearCascadeValue(prop, value)
-	case "opacity", "mix-blend-mode", "isolation", "filter", "-webkit-filter":
+	case "opacity", "mix-blend-mode", "isolation", "filter", "-webkit-filter", "backdrop-filter":
 		return validCompositingCascadeValue(prop, value)
 	case "anchor-name", "anchor-scope", "position-anchor", "position-area",
 		"position-try", "position-try-fallbacks", "position-try-order", "position-visibility":
@@ -1903,6 +1929,8 @@ var styleGroups = [...]styleGroupFn{ //nolint:gochecknoglobals // static dispatc
 	applyFontWidthProps,
 	applyFontSizeAdjustProps,
 	applyImageAdjustProps,
+	applyTextStrokeColorProps,
+	applyTextRenderingProps,
 	applyTextSupportProps,
 	applyOverflowLogicalProps,
 	applyAspectRatioProps,

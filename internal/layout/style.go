@@ -198,6 +198,7 @@ type ResolvedStyle struct {
 	// Direction is CSS direction ("ltr" | "rtl").
 	Direction           string
 	Filter              string
+	BackdropFilter      string // computed backdrop-filter list, "" or "none" = no effect
 	MixBlendMode        string // normal | multiply | screen | ...
 	BackgroundBlendMode string // comma-separated background layer modes
 	Isolation           string // auto | isolate
@@ -323,7 +324,19 @@ type ResolvedStyle struct {
 	TextShadowBlur          float64
 	TextShadowColor         [3]float64
 	TextShadowSet           bool
-	LetterSpacing           float64
+	// TextStrokeColor is the -webkit-text-stroke-color used color. Set
+	// is false at the currentcolor initial, where the stroke follows
+	// the fill (text_stroke_color.go).
+	TextStrokeColor    [3]float64
+	TextStrokeColorSet bool
+	// TextStrokeWidth is the -webkit-text-stroke-width in points. 0 is
+	// the initial and paints no stroke (text_stroke.go).
+	TextStrokeWidth float64
+	// TextRendering is the canonical text-rendering keyword: auto
+	// (initial), optimizeSpeed, optimizeLegibility, or
+	// geometricPrecision (text_rendering.go).
+	TextRendering string
+	LetterSpacing float64
 	// WordSpacing is CSS word-spacing in points; 0 is normal.
 	WordSpacing float64
 	// WordSpaceTransform is CSS word-space-transform. "none" (initial)
@@ -470,14 +483,19 @@ type ResolvedStyle struct {
 	TextAnchor                string // start | middle | end
 	Stroke                    [3]float64
 	StrokeSet                 bool
-	StrokeWidth               float64
-	StrokeWidthSet            bool
-	StrokeOpacity             float64
-	StrokeDashArray           []float64
-	StrokeDashOffset          float64
-	StrokeLineCap             string
-	StrokeLineJoin            string
-	StrokeMiterLimit          float64
+	// StrokeColorOnly is true when Stroke came from stroke-color rather
+	// than an ordinary stroke declaration. The SVG bake precedence is
+	// ordinary stroke, then stroke-image, then stroke-color (upstream
+	// svg_paint_ext.go), which needs the two sources told apart.
+	StrokeColorOnly  bool
+	StrokeWidth      float64
+	StrokeWidthSet   bool
+	StrokeOpacity    float64
+	StrokeDashArray  []float64
+	StrokeDashOffset float64
+	StrokeLineCap    string
+	StrokeLineJoin   string
+	StrokeMiterLimit float64
 	// SVG geometry properties (canonical strings; empty = unset).
 	SVGCx                    string
 	SVGCy                    string
@@ -736,6 +754,7 @@ func initialStyle() ResolvedStyle { //nolint:funlen // complete CSS initial-valu
 		OverflowWrap:              "normal",
 		WordBreak:                 "normal",
 		TextDecoration:            cssDisplayNone,
+		TextRendering:             textRenderingAuto,
 		ListStyleType:             "disc",
 		BorderCollapse:            "separate",
 		BorderSpacing:             0,

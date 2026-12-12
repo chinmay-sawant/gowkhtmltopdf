@@ -32,6 +32,8 @@ func validCompositingCascadeValue(prop, value string) bool {
 		return val == overflowAuto || val == "isolate"
 	case "filter", "-webkit-filter":
 		return validFilterCascadeValue(val)
+	case "backdrop-filter":
+		return backdropFilterValueAccepted(value)
 	default:
 		return true
 	}

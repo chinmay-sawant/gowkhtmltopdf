@@ -77,6 +77,7 @@ func applySVGPresentationProps(style *ResolvedStyle, prop, value string, fsize f
 		if color, parsed := parseUsedColor(value, style.Color); parsed {
 			style.Stroke = color
 			style.StrokeSet = true
+			style.StrokeColorOnly = false
 		}
 	case "stroke-width":
 		if width, parsed := plainLength(value, fsize, 0); parsed {

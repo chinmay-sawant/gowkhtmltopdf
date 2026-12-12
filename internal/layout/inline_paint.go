@@ -393,7 +393,7 @@ func (e *engine) emitInlineTextRun(
 		e.emitTextShadowRuns(item, run, textX, paintBaseline, textWidth, paintSize, descent)
 	}
 
-	e.add(decorateTextOp(Op{ //nolint:exhaustruct // intentional zero fields
+	e.add(withTextStroke(decorateTextOp(Op{ //nolint:exhaustruct // intentional zero fields
 		Kind: OpText, X: textX, Y: paintBaseline, W: textWidth, H: item.h,
 		Text: raw, Font: run.face, Size: paintSize,
 		InkDescent:    descent,
@@ -401,7 +401,7 @@ func (e *engine) emitInlineTextRun(
 		Bold:          item.style.FontWeight >= fontWeightBoldValue,
 		R:             child[0], G: child[1], B: child[2],
 		RotateDeg: e.noteRotatedRun(item, run, textWidth),
-	}, item.style))
+	}, item.style), item.style, e.scale))
 
 	if item.href != "" {
 		e.add((Op{ //nolint:exhaustruct // intentional zero fields

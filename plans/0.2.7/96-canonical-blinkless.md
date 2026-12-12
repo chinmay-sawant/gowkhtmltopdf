@@ -1,7 +1,7 @@
 # 0.2.7 - Blinkless CSS for static PDFs
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 96 in progress. 473 property checks passed, 132 are partial and 20 remain open. Owner manual validation of the 2026-12-12 batches is pending.
+> **Status:** Phase 96 in progress. 488 property checks passed, 137 are partial and none remain open. Owner manual validation of the 2026-12-12 batches is pending.
 > **Estimated effort:** XL. Six implementation phases covering 40 families, plus integration and final validation. Re-estimate after the pilot.
 
 ---
@@ -314,6 +314,42 @@ upstream consumer.
 
 Deferred past batch 4: `-webkit-text-stroke` and backdrop-filter were
 not in this batch scope, and ligature glyph emission is unchanged.
+
+#### Batch 5 of 2026-12-12 (the 20 remaining opens, owner validation pending)
+
+Ten agents, two properties each, in waves with disjoint file ownership
+on one tree. Integrator verified every wave with anchored runs before
+the next launched. Result: 15 verified, 5 partial and 0 open. Totals
+now stand at 488 verified, 137 partial and 0 open of 625. Phase 97 has
+111 verified, 4 partial and 0 open. Phase 98 has 94 verified, 18 partial
+and 0 open. Phase 100 has 116 verified, 1 partial and 0 open. Phase 101
+has 62 verified, 27 partial and 0 open.
+
+Landed: `min-intrinsic-sizing` inline-axis compression (partial),
+`text-wrap-style` avoid-short-last-line, the `-webkit-text-stroke`
+family through native PDF render mode 2, `backdrop-filter` backdrop
+raster for blur and saturate, and the full SVG stroke tail
+(`stroke-align` and `stroke-alignment`, `stroke-dash-corner` and
+`stroke-dashcorner`, `stroke-dash-justify` and `stroke-dashadjust`,
+`stroke-image` tiling with origin, position, repeat and size, and
+`stroke-break` proven a shape no-op like upstream).
+
+Still honestly partial, with reasons on each row: `frame-sizing` (no
+iframe handling exists to size), `text-rendering` (no paint effect
+upstream or locally), `stroke-break` text placement (no SVG text
+outline path), the text-stroke shorthand same-element source order
+(cascade name-sorted pass), and `min-intrinsic-sizing` block axis.
+
+Integrator fixes in this batch: the stroke bake precedence split
+(ordinary stroke, then stroke-image, then stroke-color) through a new
+`StrokeColorOnly` field, alias `none`-blocking in the dash-justify and
+dash-corner bake helpers matching upstream firstNonEmpty, and the two
+stale text-stroke comments in the older paint test. Two reds already
+present at 53840c1 stay open business for a later session:
+`TestInheritablePropBitsComplete` (71 inheritable entries against a
+64-bit mask) and `TestTextPropsWave3` (hyphenate-character). The fill
+tile length parser also still converts px and pt only, where the new
+stroke tile path converts the full upstream unit table.
 
 ## Phases 97 to 102
 

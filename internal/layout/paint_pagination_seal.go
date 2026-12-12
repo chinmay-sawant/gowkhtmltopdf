@@ -698,6 +698,14 @@ func lastInkBottom(res *Result, idxs []int, pageTop, pageBot float64) (float64, 
 
 			bot = paintOp.Y + height
 		case OpImage:
+			// Background washes (background/border images, filtered
+			// backdrop rasters) are chrome, not content ink: counting
+			// them would strip authored fills below the wash as
+			// orphan rows.
+			if paintOp.IsBackground {
+				continue
+			}
+
 			bot = paintOp.Y + paintOp.H
 		case OpFillRect, OpStrokeRect, OpLine, OpGridRun, OpLinkURI, OpUnknown, opKindNoop:
 			continue

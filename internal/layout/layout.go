@@ -1020,7 +1020,8 @@ func (e *engine) pushZ(style ResolvedStyle, owner *ResolvedStyle) blendScope {
 		prevGroupOwner: e.blendGroupOwner,
 		beginMark:      -1,
 	}
-	createsBlendContext := style.MixBlendMode != blendNormal || style.Isolation == "isolate"
+	createsBlendContext := style.MixBlendMode != blendNormal || style.Isolation == "isolate" ||
+		hasBackdropFilter(style.BackdropFilter)
 
 	e.enterPositioned(style.Position)
 
@@ -1070,17 +1071,18 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 	// unmasked elements keep the original early return.
 	mask := e.softMaskForStyle(style)
 
-	if mode == "" && style.Isolation != "isolate" && mask == nil {
+	if mode == "" && style.Isolation != "isolate" && mask == nil && !hasBackdropFilter(style.BackdropFilter) {
 		return
 	}
 
 	e.nextGroupID++
 	e.blendGroup = &BlendGroup{
-		ID:      e.nextGroupID,
-		Mode:    mode,
-		Isolate: true,
-		Parent:  e.blendGroup,
-		Mask:    mask,
+		ID:             e.nextGroupID,
+		Mode:           mode,
+		Isolate:        true,
+		Parent:         e.blendGroup,
+		Mask:           mask,
+		BackdropFilter: style.BackdropFilter,
 	}
 	e.blendGroupOwner = owner
 

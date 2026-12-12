@@ -181,6 +181,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.WritingMode == b.WritingMode &&
 		a.Direction == b.Direction &&
 		a.Filter == b.Filter &&
+		a.BackdropFilter == b.BackdropFilter &&
 		a.MixBlendMode == b.MixBlendMode &&
 		a.BackgroundBlendMode == b.BackgroundBlendMode &&
 		a.Isolation == b.Isolation &&
@@ -312,6 +313,10 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.TextShadowBlur == b.TextShadowBlur &&
 		a.TextShadowColor == b.TextShadowColor &&
 		a.TextShadowSet == b.TextShadowSet &&
+		a.TextStrokeColor == b.TextStrokeColor &&
+		a.TextStrokeColorSet == b.TextStrokeColorSet &&
+		a.TextStrokeWidth == b.TextStrokeWidth &&
+		a.TextRendering == b.TextRendering &&
 		a.LetterSpacing == b.LetterSpacing &&
 		a.WordSpacing == b.WordSpacing &&
 		a.WordSpaceTransform == b.WordSpaceTransform &&
@@ -436,6 +441,7 @@ func styleInternEqual(a, b *ResolvedStyle) bool {
 		a.TextAnchor == b.TextAnchor &&
 		a.Stroke == b.Stroke &&
 		a.StrokeSet == b.StrokeSet &&
+		a.StrokeColorOnly == b.StrokeColorOnly &&
 		a.StrokeWidth == b.StrokeWidth &&
 		a.StrokeWidthSet == b.StrokeWidthSet &&
 		a.StrokeOpacity == b.StrokeOpacity &&
@@ -662,6 +668,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 	h = styleInternHashString(h, s.WritingMode)
 	h = styleInternHashString(h, s.Direction)
 	h = styleInternHashString(h, s.Filter)
+	h = styleInternHashString(h, s.BackdropFilter)
 	h = styleInternHashString(h, s.MixBlendMode)
 	h = styleInternHashString(h, s.BackgroundBlendMode)
 	h = styleInternHashString(h, s.Isolation)
@@ -803,6 +810,12 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 		h = styleInternHashFloat64(h, e)
 	}
 	h = styleInternHashBool(h, s.TextShadowSet)
+	for _, e := range s.TextStrokeColor {
+		h = styleInternHashFloat64(h, e)
+	}
+	h = styleInternHashBool(h, s.TextStrokeColorSet)
+	h = styleInternHashFloat64(h, s.TextStrokeWidth)
+	h = styleInternHashString(h, s.TextRendering)
 	h = styleInternHashFloat64(h, s.LetterSpacing)
 	h = styleInternHashFloat64(h, s.WordSpacing)
 	h = styleInternHashString(h, s.WordSpaceTransform)
@@ -937,6 +950,7 @@ func styleInternFingerprint(s *ResolvedStyle) uint64 {
 		h = styleInternHashFloat64(h, e)
 	}
 	h = styleInternHashBool(h, s.StrokeSet)
+	h = styleInternHashBool(h, s.StrokeColorOnly)
 	h = styleInternHashFloat64(h, s.StrokeWidth)
 	h = styleInternHashBool(h, s.StrokeWidthSet)
 	h = styleInternHashFloat64(h, s.StrokeOpacity)
@@ -1161,6 +1175,7 @@ func styleInternFields() []string {
 		"WritingMode",
 		"Direction",
 		"Filter",
+		"BackdropFilter",
 		"MixBlendMode",
 		"BackgroundBlendMode",
 		"Isolation",
@@ -1292,6 +1307,10 @@ func styleInternFields() []string {
 		"TextShadowBlur",
 		"TextShadowColor",
 		"TextShadowSet",
+		"TextStrokeColor",
+		"TextStrokeColorSet",
+		"TextStrokeWidth",
+		"TextRendering",
 		"LetterSpacing",
 		"WordSpacing",
 		"WordSpaceTransform",
@@ -1416,6 +1435,7 @@ func styleInternFields() []string {
 		"TextAnchor",
 		"Stroke",
 		"StrokeSet",
+		"StrokeColorOnly",
 		"StrokeWidth",
 		"StrokeWidthSet",
 		"StrokeOpacity",

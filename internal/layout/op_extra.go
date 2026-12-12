@@ -31,6 +31,13 @@ type opExtra struct {
 	// measure widths.
 	FontWidth  float64
 	NoFakeBold bool
+	// TextStrokeWidth and TextStrokeColor carry the -webkit-text-stroke
+	// glyph outline of a text op: width in points, color already resolved
+	// against the fill at emit time (text_stroke.go withTextStroke). Zero
+	// width means no stroke. The PDF painter emits render mode 2 with
+	// this width and a stroking color set to TextStrokeColor.
+	TextStrokeWidth float64
+	TextStrokeColor [3]float64
 	// ImageRendering is the CSS image-rendering keyword carried on an
 	// image op: auto (default, not stored), optimizeQuality, or
 	// optimizeSpeed.

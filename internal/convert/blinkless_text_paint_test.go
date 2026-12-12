@@ -641,9 +641,11 @@ func TestPrintTextPaintUnderlinePosition(t *testing.T) {
 	}
 }
 
-// 98.7.17 text-rendering has no handler, field, or paint effect in this
+// 98.7.17 text-rendering is stored and validated locally
+// (internal/layout/text_rendering.go) but has no paint effect in this
 // engine, and upstream only bakes it into SVG text. Identical operations
-// document the open row; no effect is invented.
+// document the no-effect verdict; no effect is invented. Full value and
+// malformed coverage lives in blinkless_text_rendering_test.go.
 func TestPrintTextPaintRendering(t *testing.T) {
 	t.Parallel()
 
@@ -657,9 +659,12 @@ func TestPrintTextPaintRendering(t *testing.T) {
 	}
 }
 
-// 98.7.21-98.7.23 -webkit-text-stroke names have no local handler, field,
-// Op carrier, or PDF text-stroke mode. Identical operations document the
-// open rows (upstream: css_behavior_text_stroke_test.go, Op.TextStroke).
+// 98.7.21-98.7.23 -webkit-text-stroke now paints through the native PDF
+// path (stroking color, line width, render mode 2; see
+// internal/layout/text_stroke.go). pdf.PageOps records none of those
+// operators, so equality here pins only that glyph positions, fills, and
+// stroke paths do not move. Stream-level stroke proof lives in
+// blinkless_text_stroke_test.go and blinkless_text_stroke_color_test.go.
 func TestPrintTextPaintStroke(t *testing.T) {
 	t.Parallel()
 

@@ -110,6 +110,10 @@ func rasterizeCanvas(data []byte, maxSide int) (pngBytes []byte, w, h int, err e
 
 	data = emulateSVGPaint101(data)
 	data = EmulateSVGFillTiles(EmulateSVGFilters(data))
+	data = EmulateSVGStrokeDashCorner(data)
+	data = emulateStrokeAlign(data)
+	data = EmulateSVGStrokeImageTiles(data)
+	data = EmulateSVGStrokeDashJustify(data)
 
 	svgCanvas, err := canvas.ParseSVG(bytes.NewReader(data))
 	if err != nil {

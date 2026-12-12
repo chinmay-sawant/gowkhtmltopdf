@@ -397,14 +397,17 @@ func (e *engine) layoutInlineFloats(
 		fullLineW := lineW
 		capped := false
 
-		if balanceCanApply(floats, clampLimit, blockStyle) || prettyCanApply(floats, clampLimit, blockStyle) {
+		if balanceCanApply(floats, clampLimit, blockStyle) || prettyCanApply(floats, clampLimit, blockStyle) ||
+			avoidShortCanApply(floats, clampLimit, blockStyle) {
 			if idx >= segEnd {
 				segEnd = inlineSegmentEnd(items, idx)
 
 				if balanceCanApply(floats, clampLimit, blockStyle) {
 					segW = e.balanceSegmentWidth(items, idx, lineW)
-				} else {
+				} else if prettyCanApply(floats, clampLimit, blockStyle) {
 					segW = prettyLineWidth(items[idx:segEnd], lineW, pxToPt(1)*e.scale)
+				} else {
+					segW = avoidShortLineWidth(items[idx:segEnd], lineW, pxToPt(1)*e.scale)
 				}
 			}
 
@@ -1338,12 +1341,15 @@ func (e *engine) pushInlineBlend(style *ResolvedStyle) inlineBlendScope {
 		mode = style.MixBlendMode
 	}
 
-	if mode == "" && style.Isolation != "isolate" {
+	if mode == "" && style.Isolation != "isolate" && !hasBackdropFilter(style.BackdropFilter) {
 		return scope
 	}
 
 	e.nextGroupID++
-	e.blendGroup = &BlendGroup{ID: e.nextGroupID, Mode: mode, Isolate: true, Parent: e.blendGroup}
+	e.blendGroup = &BlendGroup{
+		ID: e.nextGroupID, Mode: mode, Isolate: true, Parent: e.blendGroup,
+		BackdropFilter: style.BackdropFilter,
+	}
 	e.blendGroupOwner = style
 
 	if style.Isolation == "isolate" {

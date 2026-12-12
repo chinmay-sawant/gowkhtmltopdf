@@ -454,21 +454,83 @@ func TestPrintCompositingIsolation(t *testing.T) {
 	}
 }
 
-// TestPrintCompositingBackdropFilter documents the open row: locally there is
-// no backdrop-filter declaration handler, resolved field, or group carrier,
-// and PDF has no operator that filters the backdrop behind a form. The
-// declaration therefore paints exactly like the control (no form, no blend
-// mode, no graphics state). This test locks that absence until the shared
-// style and layout owners land the upstream Blinkless chain.
+// TestPrintCompositingBackdropFilter covers row 100.4.1. PDF has no
+// backdrop-filter operator, so layout rasterizes the backdrop ops behind
+// the shape, filters that raster (blur/saturate), and splices it in as
+// one background image at the shape rect, under the shape's group form.
+// Vector fills and the lime sibling must stay byte-for-byte the control
+// geometry and colors; only the extra image placement and the shape
+// group form appear. Pixel proof lives in
+// TestPrintBackdropFilterPixels (blinkless_backdrop_filter_test.go).
+// Accepted values mirror upstream Blinkless backdrop_filter.go: none,
+// blur, saturate, refract. brightness is outside that set and paints
+// like the control.
 func TestPrintCompositingBackdropFilter(t *testing.T) {
 	t.Parallel()
 
 	_, control := compositingFixture(t, "", "")
 	assertCompositingBase(t, control)
 
+	if len(control.Images) != 0 {
+		t.Fatalf("control images = %v, want none", control.Images)
+	}
+
+	shapeImage := func(decl string) (*pdf.PageOps, string) {
+		t.Helper()
+
+		raw, ops := compositingFixture(t, decl, "")
+		text := string(raw)
+
+		if !slices.Equal(ops.Fills, control.Fills) {
+			t.Errorf("%s changed the fills: %v, want %v", decl, ops.Fills, control.Fills)
+		}
+
+		assertNoLimeInForms(t, text)
+
+		return ops, text
+	}
+
 	for _, decl := range []string{
+		"backdrop-filter:blur(4px);",
 		"backdrop-filter:blur(12px) saturate(1.25);",
+		"backdrop-filter:saturate(0);",
+	} {
+		ops, text := shapeImage(decl)
+
+		if len(ops.Images) != 1 {
+			t.Fatalf("%s images = %v, want one backdrop raster", decl, ops.Images)
+		}
+
+		img := ops.Images[0]
+		if math.Abs(img.X-60) > 0.01 || math.Abs(img.W-40) > 0.01 ||
+			math.Abs(img.Y-805.89) > 0.01 || math.Abs(img.H-24) > 0.01 {
+			t.Errorf("%s backdrop raster placement = %+v, want the shape rect (60,805.89,40x24)", decl, img)
+		}
+
+		if len(compositingForms(text)) != 1 {
+			t.Errorf("%s forms = %d, want the shape group form only", decl, len(compositingForms(text)))
+		}
+
+		if strings.Contains(text, "/BM /") {
+			t.Errorf("%s unexpectedly produced a blend mode", decl)
+		}
+	}
+
+	// A malformed later declaration keeps the earlier valid blur.
+	blurOps, _ := shapeImage("backdrop-filter:blur(4px);")
+
+	malformedOps, _ := shapeImage("backdrop-filter:blur(4px);backdrop-filter:blur(bogus);")
+
+	if !slices.Equal(malformedOps.Images, blurOps.Images) {
+		t.Errorf("malformed later backdrop-filter displaced the blur: %v, want %v",
+			malformedOps.Images, blurOps.Images)
+	}
+
+	// none and the out-of-vocabulary brightness paint like the control:
+	// no group, no raster, no graphics state.
+	for _, decl := range []string{
 		"backdrop-filter:none;",
+		"backdrop-filter:brightness(2);",
 	} {
 		raw, ops := compositingFixture(t, decl, "")
 		text := string(raw)
@@ -477,8 +539,9 @@ func TestPrintCompositingBackdropFilter(t *testing.T) {
 			t.Errorf("%s changed the fills: %v, want %v", decl, ops.Fills, control.Fills)
 		}
 
-		if len(compositingForms(text)) != 0 || strings.Contains(text, "/BM /") || strings.Contains(text, " gs\n") {
-			t.Errorf("%s unexpectedly produced a group, blend mode, or graphics state", decl)
+		if len(ops.Images) != 0 || len(compositingForms(text)) != 0 ||
+			strings.Contains(text, "/BM /") || strings.Contains(text, " gs\n") {
+			t.Errorf("%s unexpectedly produced an image, group, blend mode, or graphics state", decl)
 		}
 	}
 }

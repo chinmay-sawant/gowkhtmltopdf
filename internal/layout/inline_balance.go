@@ -12,9 +12,8 @@ package layout
 // TextIndent are direct fields here, not an inlineText() group) and to the
 // local packInlineLine signature. The pack-loop hook is reported to the
 // integrator, not applied here: layoutInlineFloats in inline.go owns the
-// call site. `avoid-short-last-line` is not ported: the local cascade
-// validator (validTextWrapStyleValue) rejects it, so wiring it here would
-// be dead code until that validator changes.
+// call site. `avoid-short-last-line` lives in text_wrap_style.go beside
+// this file and reuses prettyLineWidth.
 const (
 	textWrapStyleAuto    = "auto"
 	textWrapStyleBalance = "balance"
@@ -165,11 +164,10 @@ const prettyMinLastWords = 2
 // per candidate width. prettyPackStats below counts lines and the last
 // line's word count in place, so the scan allocates nothing.
 //
-// End-to-end CSS wiring is a named gap, not part of this close: the inline
-// pack loop (inline.go) does not consult prettyCanApply yet (see the hook
-// patch in the task report), so no shipped paragraph reaches here through
-// layout until that hook lands. Reference: Chrome 143.0.7499.40 avoids the
-// orphan without adding lines.
+// The inline pack loop (inline.go) consults prettyCanApply for the
+// pretty style and avoidShortCanApply (text_wrap_style.go) for
+// avoid-short-last-line, which reuses this search. Reference: Chrome
+// 143.0.7499.40 avoids the orphan without adding lines.
 //
 // contentW and the returned width are engine points.
 func prettyLineWidth(items []inlineItem, contentW, epsilon float64) float64 {

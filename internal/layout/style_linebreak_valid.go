@@ -132,7 +132,7 @@ func validHyphenateLimitZoneValue(val string) bool {
 
 func validTextWrapStyleValue(val string) bool {
 	switch val {
-	case overflowAuto, "balance", "pretty", "stable":
+	case overflowAuto, "balance", "pretty", "stable", "avoid-short-last-line":
 		return true
 	default:
 		return false

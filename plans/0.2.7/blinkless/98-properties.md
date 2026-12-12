@@ -1,7 +1,7 @@
 # Phase 98 - Text, fonts and inline layout
 
 > **Parent:** [Phase 96 and the implementation sequence](../96-canonical-blinkless.md)
-> **Status:** 91 verified, 16 partial, 5 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
+> **Status:** 94 verified, 18 partial, 0 open. Counts below describe the initial catalog.**Estimated effort:** XL across 7 families
 > **Priority:** P1
 
 ---
@@ -102,7 +102,7 @@ Narrow a paragraph one glyph at a time. Compare break indices, retained spaces, 
 - [~] **98.4.13** Verify [`text-overflow`](../../../documentation/blinkless-matrix.md#L725) - partial: clip, ellipsis and quoted-string forms verified; fade form has no per-run gradient alpha carrier
 - [~] **98.4.14** Verify [`text-wrap`](../../../documentation/blinkless-matrix.md#L734) - partial: mode verified; style tokens stored only, balance consumer open
 - [x] **98.4.15** Verify [`text-wrap-mode`](../../../documentation/blinkless-matrix.md#L735)
-- [ ] **98.4.16** Verify [`text-wrap-style`](../../../documentation/blinkless-matrix.md#L736)
+- [x] **98.4.16** Verify [`text-wrap-style`](../../../documentation/blinkless-matrix.md#L736) · `TestPrintTextWrapStyleAvoidShortLastLine` (batch 5)
 - [x] **98.4.17** Verify [`white-space`](../../../documentation/blinkless-matrix.md#L780)
 - [x] **98.4.18** Verify [`white-space-collapse`](../../../documentation/blinkless-matrix.md#L781)
 - [x] **98.4.19** Verify [`white-space-trim`](../../../documentation/blinkless-matrix.md#L782)
@@ -179,13 +179,13 @@ Underline descenders across two lines. Isolate the requested ink layer, measure 
 - [x] **98.7.14** Verify [`text-emphasis-position`](../../../documentation/blinkless-matrix.md#L717)
 - [x] **98.7.15** Verify [`text-emphasis-skip`](../../../documentation/blinkless-matrix.md#L718)
 - [x] **98.7.16** Verify [`text-emphasis-style`](../../../documentation/blinkless-matrix.md#L719)
-- [ ] **98.7.17** Implement [`text-rendering`](../../../documentation/blinkless-matrix.md#L726) · wave 100.40
+- [~] **98.7.17** Implement [`text-rendering`](../../../documentation/blinkless-matrix.md#L726) · wave 100.40 - partial: stored, validated and inherited; no PDF paint effect upstream or locally (upstream only bakes the keyword into serialized SVG text and pins byte-identical raster). `TestPrintTextRenderingHonesty` proves all four values render identical ops.
 - [x] **98.7.18** Verify [`text-shadow`](../../../documentation/blinkless-matrix.md#L727)
 - [x] **98.7.19** Verify [`text-underline-offset`](../../../documentation/blinkless-matrix.md#L732)
 - [x] **98.7.20** Verify [`text-underline-position`](../../../documentation/blinkless-matrix.md#L733)
-- [ ] **98.7.21** Implement [`-webkit-text-stroke`](../../../documentation/blinkless-matrix.md#L54) · wave 100.9
-- [ ] **98.7.22** Implement [`-webkit-text-stroke-color`](../../../documentation/blinkless-matrix.md#L55) · wave 100.10
-- [ ] **98.7.23** Implement [`-webkit-text-stroke-width`](../../../documentation/blinkless-matrix.md#L56) · wave 100.11
+- [~] **98.7.21** Implement [`-webkit-text-stroke`](../../../documentation/blinkless-matrix.md#L54) · wave 100.9 - partial: shorthand paints through render mode 2 (`TestPrintTextStrokeWidthAndShorthand`); same-element source order against the width longhand is not preserved (the cascade applies the shorthand in its name-sorted pass, so the longhand always lands last). Reset across inheritance is verified. Inline text path only; alpha is dropped (translucent stroke colors paint opaque).
+- [x] **98.7.22** Implement [`-webkit-text-stroke-color`](../../../documentation/blinkless-matrix.md#L55) · wave 100.10 · `TestPrintTextStrokeColorPaint` and `TestPrintTextStrokeColorMalformed` (batch 5)
+- [x] **98.7.23** Implement [`-webkit-text-stroke-width`](../../../documentation/blinkless-matrix.md#L56) · wave 100.11 · `TestPrintTextStrokeWidthAndShorthand` and `TestPrintTextStrokeCascade` (batch 5); inline text path only, alpha dropped
 - [ ] Record the PDF result for the decorations and text paint control and changed cases, including the test command and observed difference.
 
 #### Batch evidence (2026-12-12, owner validation pending)

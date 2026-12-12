@@ -900,6 +900,10 @@ func (e *engine) finalizeChrome(root *box) {
 		restampStickyFixed(root, e.ops)
 	}
 
+	// Filtered backdrop rasters splice in after chrome ranges are final
+	// and before overflow clips run, so clips see the raster too.
+	e.applyBackdropFilters(root)
+
 	e.applyOverflowClips(root)
 }
 
