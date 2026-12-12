@@ -77,6 +77,8 @@
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
     .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -170,7 +172,7 @@
         <td class="prop"><code>table-layout</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>table-layout: fixed</code> the three columns share the table width equally, so the long first cell text is squeezed into its equal third instead of stretching that column. With automatic layout the long cell wins more width. The pair compares equal columns with content-sized columns. In the PDF the equal thirds are the expected result.</td>
         <td class="effect">
-          <div class="pair">
+          <div class="pair stack">
             <div><span class="cap">fixed</span><table class="p111-table" style="table-layout:fixed;"><tr><td>Longcelltext</td><td>Two</td><td>Three</td></tr></table></div>
             <div><span class="cap">auto</span><table class="p111-table" style="table-layout:auto;"><tr><td>Longcelltext</td><td>Two</td><td>Three</td></tr></table></div>
           </div>

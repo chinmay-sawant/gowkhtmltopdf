@@ -128,7 +128,7 @@
         <td class="idx">437</td>
         <td class="prop"><code>outline-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>outline-width: 5px</code> and a solid orange outline style, the outline ring is drawn thick at 5px instead of thin at 1px. Compare the thin ring with the thick ring.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">1px</span><div class="m88box" style="outline-style:solid;outline-width:1px;outline-color:#e4572e;">Width</div></div><div><span class="cap">5px</span><div class="m88box" style="outline-style:solid;outline-width:5px;outline-color:#e4572e;">Width</div></div></div></td>
+        <td class="effect"><div class="pair" style="gap:14px;padding:6px 8px 2px;"><div><span class="cap">1px</span><div class="m88box" style="outline-style:solid;outline-width:1px;outline-color:#e4572e;">Width</div></div><div><span class="cap">5px</span><div class="m88box" style="outline-style:solid;outline-width:5px;outline-color:#e4572e;">Width</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">438</td>
@@ -139,8 +139,8 @@
       <tr>
         <td class="idx">439</td>
         <td class="prop"><code>overflow-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-block: hidden</code> on a box capped in block size, content past the block end edge is clipped in the vertical direction for horizontal text. Compare the clipped box with the uncapped box showing all lines.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">hidden</span><div style="height:38px;overflow:hidden;line-height:1.2;"><div class="m88tall" style="max-block-size:36px;overflow-block:hidden;line-height:1.2;">Block overflow hidden clips lines below.</div></div></div><div><span class="cap">visible</span><div class="m88tall">Block overflow hidden clips lines below.</div></div></div></td>
+        <td class="desc">With <code>overflow-block: hidden</code> on a box capped in block size, content past the block end edge is clipped in the vertical direction for horizontal text. In print the hidden box is capped at 36px tall, but its third line is not clipped and spills below the box as faint white text.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">hidden</span><div class="m88tall" style="max-block-size:36px;overflow-block:hidden;line-height:1.2;">Block overflow hidden clips lines below.</div></div><div><span class="cap">visible</span><div class="m88tall">Block overflow hidden clips lines below.</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">440</td>

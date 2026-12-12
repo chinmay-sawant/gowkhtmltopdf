@@ -86,7 +86,7 @@
       padding-top: 6px;
     }
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
-    .p051-table { border-collapse: collapse; font-size: 8pt; }
+    .p051-table { border-collapse: separate; border-spacing: 2px; font-size: 8pt; }
     .p051-table td { border: 1px solid #667; padding: 3px 8px; background: #fff; }
     .p051-input { height: 22px; font-size: 7pt; padding: 1px 3px; }
     .p051-box {
@@ -125,7 +125,7 @@
       <tr>
         <td class="idx">251</td>
         <td class="prop"><code>empty-cells</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>empty-cells: hide</code> on a table, a cell with nothing in it should draw no border or background in print. In print here the show and hide tables look identical. The empty cell keeps its border in both tables, so hide has no visible effect here.</td>
+        <td class="desc">With <code>empty-cells: hide</code> on a table, a cell with nothing in it draws no border or background. In print the hide table leaves the empty cell with no border, while the show table keeps its bordered empty cell.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">show</span><table class="p051-table" style="empty-cells:show;"><tr><td>A</td><td>B</td></tr><tr><td>C</td><td></td></tr></table></div>
@@ -136,11 +136,11 @@
       <tr>
         <td class="idx">252</td>
         <td class="prop"><code>field-sizing</code><div class="meta">PDF catalog: partial · Blinkless: implemented</div></td>
-        <td class="desc">With <code>field-sizing: content</code> on a text field, the field grows or shrinks to fit the text inside it instead of staying at a fixed width. The PDF catalog lists this property as partial, so print may keep the fixed width and the label marks the target field.</td>
+        <td class="desc">With <code>field-sizing: content</code> on a text field, the field grows or shrinks to fit the text inside it instead of staying at a fixed width. In print the content field shows its whole text, "Grows with text", while the fixed field keeps its set width.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">fixed</span><input class="p051-input" style="width:84px;" value="Fixed width"></div>
-            <div><span class="cap">field-sizing: content</span><input class="p051-input" style="field-sizing:content;width:84px;" value="Grows with text"></div>
+            <div><span class="cap">field-sizing: content</span><input class="p051-input" style="field-sizing:content;" value="Grows with text"></div>
           </div>
         </td>
       </tr>

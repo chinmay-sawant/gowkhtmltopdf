@@ -60,3 +60,34 @@ Open the HTML and its PNG side by side. Confirm: 5 rows, global numbers
 consecutive, property names and statuses match `documentation/eligible-matrix.md`,
 the declaration quoted in "What it should do" is the one applied in the Effect
 cell, and nothing in the Effect cell is clipped or overflowing its row.
+
+## Validation record
+
+Two review passes cover all 625 rows.
+
+Pass 1 (structure, scripted): names, order and statuses match
+`documentation/eligible-matrix.md`; every file renders to one page.
+
+Pass 2 (visual, three reviewers, one per file range 1-42, 43-84, 85-125): each
+row's Effect cell was compared with its description and with what real CSS
+paints. Result before fixes: 279 rows fine, 26 description wrong, 221 weak or
+broken demo, 93 engine gap, 6 unsure.
+
+Fixed in the HTML after that pass: descriptions that contradicted the PNG,
+invalid declarations (container shorthand, border-right-radius, border-top-clip,
+box-shadow-position, bookmark levels), demos that could not differ in real CSS
+(background size for position rows, narrow caps, overflow-clip-margin chips,
+text-justify, text-rendering), clipped column boxes, and the corner-shape rows,
+which now use a 16px radius so the bevel, scoop and notch shapes show.
+
+Still open, by design:
+- Label-only rows that need a page break, a region flow or a print driver to
+  show anything (for example margin-break, float-defer, widows, page,
+  print-color-adjust, the row-rule family).
+- Font rows that need a font with the right tables; Liberation Sans has no
+  ligatures, small caps or alternates. `testdata/fonts` has a variable font
+  that could replace it.
+- Engine gaps: hard-stop gradients paint flat, masks and mask-border paint
+  nothing, a double border side is dropped, preserve-3d drops its child, the
+  logical padding properties and word-spacing are not applied, counter-set runs
+  before the increment, and several overflow clips are not applied.

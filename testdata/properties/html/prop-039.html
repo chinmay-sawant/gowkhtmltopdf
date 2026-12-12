@@ -136,14 +136,14 @@
       <tr>
         <td class="idx">194</td>
         <td class="prop"><code>columns</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>columns: 2</code> the shorthand asks for two columns and the text splits side by side in the effect box. The heading above the box stays one line wide.</td>
+        <td class="desc">With <code>columns: 2</code> the shorthand asks for two columns and the text splits side by side in the effect box.</td>
         <td class="effect"><div class="p39-text" style="columns: 2; column-gap: 12px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></td>
       </tr>
       <tr>
         <td class="idx">195</td>
         <td class="prop"><code>contain</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>contain: layout paint</code> the orange chip is expected to be clipped at the bottom edge of its frame even though it hangs lower. In print the chip sits fully inside the 48px frame with its text readable, so the cut off effect does not show here.</td>
-        <td class="effect"><div style="position: relative; height: 48px; border: 2px solid #1f4b99; background: #f7f9fc; contain: layout paint; overflow: hidden;"><div style="position: absolute; left: 8px; top: 22px; background: #e4572e; color: #ffffff; font-size: 8pt; padding: 3px 7px; border-radius: 3px;">Cut off here</div></div></td>
+        <td class="desc">With <code>contain: layout paint</code> the orange chip is clipped at the bottom edge of its frame even though it hangs lower. In print the chip is cut off at the bottom edge, so only a thin orange strip shows above the border.</td>
+        <td class="effect"><div style="position: relative; height: 48px; border: 2px solid #1f4b99; background: #f7f9fc; contain: layout paint;"><div style="position: absolute; left: 8px; top: 38px; background: #e4572e; color: #ffffff; font-size: 8pt; padding: 3px 7px; border-radius: 3px;">Cut off here</div></div></td>
       </tr>
     </tbody>
   </table>

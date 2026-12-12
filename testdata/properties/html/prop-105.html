@@ -137,8 +137,8 @@
         <td class="desc">With <code>ry: 14px</code> on a shape, the corners round off vertically by 14px, so the blue shape gets a pill outline when the rounding is large. With <code>ry: 2px</code> the corners stay almost square. The pair shows the same shape with large and small vertical corner rounding. In the PDF the rounded shape corners are the expected result.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">ry 14px</span><div class="p105-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" ry="14" style="ry:14px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Round</text></svg></div></div>
-            <div><span class="cap">ry 2px</span><div class="p105-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" ry="2" style="ry:2px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Square</text></svg></div></div>
+            <div><span class="cap">ry 14px</span><div class="p105-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" style="ry:14px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Round</text></svg></div></div>
+            <div><span class="cap">ry 2px</span><div class="p105-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" style="ry:2px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Square</text></svg></div></div>
           </div>
         </td>
       </tr>
@@ -173,7 +173,7 @@
       <tr>
         <td class="idx">525</td>
         <td class="prop"><code>shape-margin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>shape-margin: 8px</code> the text wraps around the round float with an extra 8px gap all around the circle. With <code>shape-margin: 0px</code> the text hugs the circle closely. In print the gap difference is weak at this small size and the pair looks near identical, so compare the text edge with care.</td>
+        <td class="desc">With <code>shape-margin: 8px</code> the text wraps around the round float with an extra 8px gap all around the circle. With <code>shape-margin: 0px</code> the text hugs the circle closely. In print the 8px box leaves a clear gap between the circle and the first lines, while the 0px box lets the text touch the circle, so the difference shows.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">8px</span><div class="p105-wrap"><div class="p105-float" style="shape-margin:8px;"></div>Text wraps around the round shape beside it here.</div></div>

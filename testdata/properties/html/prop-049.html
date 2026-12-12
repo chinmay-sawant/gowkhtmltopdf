@@ -88,8 +88,8 @@
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
     .p049-box {
       height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
-      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
-      text-align: center; line-height: 26px;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
     }
     .p049-num { margin: 0; font-size: 9pt; }
     .p049-num p { margin: 0 0 2px 0; }
@@ -125,11 +125,11 @@
       <tr>
         <td class="idx">241</td>
         <td class="prop"><code>corner-top-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-top-shape: notch</code> on a box, the two top corners should take a small notch cut shape. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-top-shape: notch</code> on a box, the two top corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the two top corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">top-shape: notch</span><div class="p049-box" style="corner-top-shape:notch;">Top notch shape</div></div>
-            <div><span class="cap">plain</span><div class="p049-box">Plain box</div></div>
+            <div><span class="cap">top-shape: notch</span><div class="p049-box" style="border-radius:16px;corner-top-shape:notch;">Top notch shape</div></div>
+            <div><span class="cap">plain</span><div class="p049-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>
@@ -160,7 +160,7 @@
       <tr>
         <td class="idx">244</td>
         <td class="prop"><code>counter-set</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>counter-set: item 7</code> on the middle step, the counter is set to 7 before that step steps it up by one. The group helper resets it as <code>counter-reset: item 0</code> and each step steps it with <code>counter-increment: item</code>, so the printed numbers run 1, 8, 9.</td>
+        <td class="desc">With <code>counter-set: item 7</code> on the middle step, the counter is set to 7. Per the CSS lists order (reset, then increment, then set) a browser prints 1, 7, 8, because the set runs after the increment. In print this engine shows 1, 8, 9, so it sets the counter before the increment.</td>
         <td class="effect">
           <div class="p049-num" style="counter-reset:item 0;">
             <p style="counter-increment:item;">First step</p>

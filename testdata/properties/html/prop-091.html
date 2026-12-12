@@ -75,7 +75,7 @@
     td.desc { width: 38%; font-size: 8.5pt; }
     td.effect { width: 34%; }
     .pair { display: flex; gap: 6px; }
-    .pair > div { flex: 1; }
+    .pair > div { flex: 1; min-width: 0; }
     .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
@@ -115,8 +115,8 @@
       <tr>
         <td class="idx">451</td>
         <td class="prop"><code>overflow-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-inline: hidden</code> on a one-line box, text past the inline edges would be clipped instead of spilling out. In PDF print hidden does not cut or clip here: both boxes show the same short line inside the border, with no difference visible.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">visible</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;white-space:nowrap;">a short line</div></div><div><span class="cap">hidden</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;overflow-inline:hidden;white-space:nowrap;">a short line</div></div></div></td>
+        <td class="desc">With <code>overflow-inline: hidden</code> on a one-line box, text past the inline edges would be clipped instead of spilling out. In PDF print hidden does not clip here: the long line spills past the right edge in both boxes.</td>
+        <td class="effect"><div class="pair" style="padding-right:0;"><div><span class="cap">visible</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;white-space:nowrap;">text that is wider than box</div></div><div><span class="cap">hidden</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;overflow-inline:hidden;white-space:nowrap;">text that is wider than box</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">452</td>
@@ -127,14 +127,14 @@
       <tr>
         <td class="idx">453</td>
         <td class="prop"><code>overflow-x</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-x: hidden</code> on a one-line box, text past the right edge would be cut off instead of spilling out. In PDF print hidden does not cut or clip here: both boxes show the same short text inside the border, with no difference visible.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">visible</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;white-space:nowrap;">short text</div></div><div><span class="cap">hidden</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;overflow-x:hidden;white-space:nowrap;">short text</div></div></div></td>
+        <td class="desc">With <code>overflow-x: hidden</code> on a one-line box, text past the right edge would be cut off instead of spilling out. In PDF print hidden does not clip here: the long line spills past the right edge in both boxes.</td>
+        <td class="effect"><div class="pair" style="padding-right:0;"><div><span class="cap">visible</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;white-space:nowrap;">text that is wider than box</div></div><div><span class="cap">hidden</span><div style="height:38px;border:1px solid #8899aa;background:#e8eef8;padding:5px 7px;font-size:7.5pt;overflow-x:hidden;white-space:nowrap;">text that is wider than box</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">454</td>
         <td class="prop"><code>overflow-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-y: hidden</code> on a short box, lines past the bottom edge would be cut off instead of spilling below. In PDF print hidden does not cut or clip here: both fixed boxes show both lines inside the border, with no difference visible.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">tall plain</span><div style="height:44px;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;font-size:8pt;line-height:15px;">Line one<br>Line two</div></div><div><span class="cap">short + hidden</span><div style="height:44px;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;font-size:8pt;line-height:15px;overflow-y:hidden;">Line one<br>Line two</div></div></div></td>
+        <td class="desc">With <code>overflow-y: hidden</code> on a short box, lines past the bottom edge would be cut off instead of spilling below. In PDF print the short box grows to fit both lines, so it is as tall as the plain box and nothing is cut.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">tall plain</span><div style="height:44px;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;font-size:8pt;line-height:15px;">Line one<br>Line two</div></div><div><span class="cap">short + hidden</span><div style="height:22px;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;font-size:8pt;line-height:15px;overflow-y:hidden;">Line one<br>Line two</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">455</td>

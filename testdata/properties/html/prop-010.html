@@ -94,7 +94,7 @@
     .p10-dot {
       height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
       background-image: radial-gradient(circle, #e4572e 7px, transparent 8px);
-      background-repeat: no-repeat;
+      background-repeat: no-repeat; background-size: 24px 24px;
     }
   </style>
 </head>
@@ -126,7 +126,7 @@
       <tr>
         <td class="idx">46</td>
         <td class="prop"><code>background-position-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-position-y: 90%</code> set beside it, both boxes paint identical solid orange in this printed screenshot. The orange dot and its vertical position do not show, so the pair looks the same.</td>
+        <td class="desc">With <code>background-position-y: 90%</code> set beside it, the orange dot sits near the bottom instead of near the top. In print the dot paints as an orange square higher in the 10% box and lower in the 90% box.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">10%</span><div class="p10-dot" style="background-position-y:10%;background-position-x:center;"></div></div>

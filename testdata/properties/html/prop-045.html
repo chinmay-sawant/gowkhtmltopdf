@@ -88,8 +88,8 @@
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
     .p045-box {
       height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
-      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
-      text-align: center; line-height: 26px;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
     }
   </style>
 </head>
@@ -121,10 +121,10 @@
       <tr>
         <td class="idx">221</td>
         <td class="prop"><code>corner-end-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-end-start: bevel</code> on a box, the corner where the block-end and inline-start meet (the bottom-left corner in normal left-to-right writing) should change to a flat bevel cut. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-end-start: 16px bevel</code> on a box, the bottom left corner should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the bottom left corner, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">end-start: bevel</span><div class="p045-box" style="corner-end-start:bevel;">End-start bevel</div></div>
+            <div><span class="cap">end-start: bevel</span><div class="p045-box" style="corner-end-start:16px bevel;">End-start bevel</div></div>
             <div><span class="cap">plain</span><div class="p045-box">Plain box</div></div>
           </div>
         </td>
@@ -132,21 +132,21 @@
       <tr>
         <td class="idx">222</td>
         <td class="prop"><code>corner-end-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-end-start-shape: squircle</code> on a box, the corner where the block-end and inline-start meet (the bottom-left corner in normal left-to-right writing) should take a squircle curve shape. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-end-start-shape: squircle</code> on a box, the bottom left corner should take a squircle curve. In print the target box looks almost the same as the plain box beside it, because a squircle corner at this radius is hard to tell from a round one.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">end-start-shape: squircle</span><div class="p045-box" style="corner-end-start-shape:squircle;">End-start squircle</div></div>
-            <div><span class="cap">plain</span><div class="p045-box">Plain box</div></div>
+            <div><span class="cap">end-start-shape: squircle</span><div class="p045-box" style="border-radius:16px;corner-end-start-shape:squircle;">End-start squircle</div></div>
+            <div><span class="cap">plain</span><div class="p045-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">223</td>
         <td class="prop"><code>corner-inline-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-inline-end: round</code> on a box, the two inline-end corners (the right corners in normal left-to-right writing) should change to a round curve. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-inline-end: 16px round</code> on a box, the two right corners get a 16px round curve. In print the target box shows the 16px curve at the two right corners, while the plain box beside it keeps its 3px corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">inline-end: round</span><div class="p045-box" style="corner-inline-end:round;">Inline-end round</div></div>
+            <div><span class="cap">inline-end: round</span><div class="p045-box" style="corner-inline-end:16px round;">Inline-end round</div></div>
             <div><span class="cap">plain</span><div class="p045-box">Plain box</div></div>
           </div>
         </td>
@@ -154,21 +154,21 @@
       <tr>
         <td class="idx">224</td>
         <td class="prop"><code>corner-inline-end-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-inline-end-shape: notch</code> on a box, the two inline-end corners (the right corners in normal left-to-right writing) should gain a small notch cut shape. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-inline-end-shape: notch</code> on a box, the two right corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the two right corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">inline-end-shape: notch</span><div class="p045-box" style="corner-inline-end-shape:notch;">Inline-end notch</div></div>
-            <div><span class="cap">plain</span><div class="p045-box">Plain box</div></div>
+            <div><span class="cap">inline-end-shape: notch</span><div class="p045-box" style="border-radius:16px;corner-inline-end-shape:notch;">Inline-end notch</div></div>
+            <div><span class="cap">plain</span><div class="p045-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">225</td>
         <td class="prop"><code>corner-inline-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-inline-start: scoop</code> on a box, the two inline-start corners (the left corners in normal left-to-right writing) should curve inward as scoops. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-inline-start: 16px scoop</code> on a box, the two left corners should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the two left corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">inline-start: scoop</span><div class="p045-box" style="corner-inline-start:scoop;">Inline-start scoop</div></div>
+            <div><span class="cap">inline-start: scoop</span><div class="p045-box" style="corner-inline-start:16px scoop;">Inline-start scoop</div></div>
             <div><span class="cap">plain</span><div class="p045-box">Plain box</div></div>
           </div>
         </td>

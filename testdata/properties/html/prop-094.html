@@ -133,7 +133,7 @@
       <tr>
         <td class="idx">469</td>
         <td class="prop"><code>perspective-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>perspective-origin: 10% 50%</code> on a parent box that also sets perspective, a child turned with rotateY would slant as if viewed from near the left edge. In PDF print both turned boxes are flat rectangles with no slant visible, and the two sides look identical apart from color.</td>
+        <td class="desc">With <code>perspective-origin: 10% 50%</code> on a parent box that also sets perspective, a child turned with rotateY would slant as if viewed from near the left edge. In PDF print both turned boxes are flat rectangles with no slant, but the right box is drawn narrower than the left, so the pair differs in width, not in perspective.</td>
         <td class="effect"><div class="pair"><div><span class="cap">origin 50% 50%</span><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;padding:5px;text-align:center;perspective:280px;perspective-origin:50% 50%;"><div style="display:inline-block;background:#1f4b99;color:#fff;padding:4px 12px;font-size:9pt;transform:rotateY(40deg);">Turned</div></div></div><div><span class="cap">origin 10% 50%</span><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;padding:5px;text-align:center;perspective:280px;perspective-origin:10% 50%;"><div style="display:inline-block;background:#e4572e;color:#fff;padding:4px 12px;font-size:9pt;transform:rotateY(40deg);">Turned</div></div></div></div></td>
       </tr>
       <tr>

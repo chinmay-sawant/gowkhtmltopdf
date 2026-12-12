@@ -141,8 +141,8 @@
       <tr>
         <td class="idx">140</td>
         <td class="prop"><code>border-top-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-top-clip: padding-box</code> the top border is expected to be clipped at the padding edge in print, so the pale fill starts under the border instead of behind it. In print both boxes look the same, so the clip difference does not show here. The labels name the declaration each box carries.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">padding-box</span><div class="p28-box" style="border-top: 8px solid #e4572e; border-top-clip: padding-box; background: #fef3c7; padding-top: 2px;">Top clip</div></div><div><span class="cap">border-box</span><div class="p28-box" style="border-top: 8px solid #e4572e; border-top-clip: border-box; background: #fef3c7; padding-top: 2px;">Top clip</div></div></div></td>
+        <td class="desc">With <code>border-top-clip: 14pt 6pt</code> a 6pt gap is cut into the top border, starting 14pt from the left end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the top edge in print.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">whole edge</span><div class="p28-box" style="border-top: 8px solid #e4572e; background: #fef3c7; padding-top: 2px;">Top clip</div></div><div><span class="cap">with clip</span><div class="p28-box" style="border-top: 8px solid #e4572e; border-top-clip: 14pt 6pt; background: #fef3c7; padding-top: 2px;">Top clip</div></div></div></td>
       </tr>
     </tbody>
   </table>

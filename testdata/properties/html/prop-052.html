@@ -99,7 +99,7 @@
     .p052-blob {
       height: 40px; border: 1px solid #12263f; border-radius: 3px; background-color: #dbeafe;
       background-image: radial-gradient(circle at 30% 50%, #e4572e 10px, transparent 11px);
-      font-size: 8pt; padding: 6px; text-align: right;
+      background-size: 24px 24px; background-repeat: no-repeat; font-size: 8pt; padding: 6px; text-align: right;
     }
     .p052-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
   </style>
@@ -165,7 +165,7 @@
       <tr>
         <td class="idx">259</td>
         <td class="prop"><code>fill-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-position: right center</code> on a box, the fill picture should be placed at the right side instead of the left. In print here both boxes are solid orange with the dot at the top-right in both. The left center and right center boxes look the same in position, so fill-position has no visible effect here.</td>
+        <td class="desc">With <code>fill-position: right center</code> on a box, the fill picture should be placed at the right side instead of the left. In print the dot paints as an orange square at the left edge of the left box and at the right edge of the right box, so the position shows.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">left center</span><div class="p052-blob" style="fill-position:left center;background-position:left center;">Dot</div></div>
@@ -176,7 +176,7 @@
       <tr>
         <td class="idx">260</td>
         <td class="prop"><code>fill-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-repeat: no-repeat</code> on a box, the fill picture should be drawn once and should not tile across the box. With <code>fill-repeat: repeat</code> it should tile everywhere. In print here both boxes are identical solid orange blocks with no tiling difference. The no-repeat and repeat boxes look the same, so fill-repeat has no visible effect here.</td>
+        <td class="desc">With <code>fill-repeat: no-repeat</code> on a box, the fill picture should be drawn once and should not tile across the box. With <code>fill-repeat: repeat</code> it should tile everywhere. In print the no-repeat box shows one orange square and the repeat box fills solid orange, so the repeat difference shows.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">no-repeat</span><div class="p052-blob" style="fill-repeat:no-repeat;background-repeat:no-repeat;">Once</div></div>

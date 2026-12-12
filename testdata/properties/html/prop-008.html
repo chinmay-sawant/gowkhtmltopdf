@@ -159,7 +159,7 @@
       <tr>
         <td class="idx">38</td>
         <td class="prop"><code>background-clip</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-clip: padding-box</code> set beside it, both boxes paint identical solid blue inside the dashed border in this printed screenshot. No dot pattern or clip difference shows.</td>
+        <td class="desc">With <code>background-clip: padding-box</code> set beside it, the blue fill stops at the padding edge and does not run under the dashed border. In print the padding-box box leaves white gaps between the dashes and the border-box box fills blue under them, so the clip difference shows. The dot pattern does not paint, so both fills are solid blue.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">padding-box</span><div class="p8-dots" style="background-clip:padding-box;">Clip</div></div>

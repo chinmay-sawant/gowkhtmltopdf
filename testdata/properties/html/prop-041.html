@@ -130,11 +130,11 @@
       <tr>
         <td class="idx">201</td>
         <td class="prop"><code>container</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>container: demo41 inline-size</code> on the outer box, inner rules can react to that box and not to the page. In print both the narrow box and the wide box show the child pale blue, with no amber difference. The query <code>@container demo41 (max-width: 100px)</code> does not paint the child amber in the narrow box here, so the two labeled boxes look the same in color.</td>
+        <td class="desc">With <code>container: demo41 / inline-size</code> on the outer box, inner rules can react to that box and not to the page. In print the child in the narrow box turns amber because the query @container demo41 (max-width: 100px) matches, and the child in the wide box stays pale blue.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">narrow</span><div class="p041-box" style="container:demo41 inline-size;width:82px;"><span class="p041-child p041-q1">hit</span></div></div>
-            <div><span class="cap">wide</span><div class="p041-box" style="container:demo41 inline-size;"><span class="p041-child p041-q1">hit</span></div></div>
+            <div><span class="cap">narrow</span><div class="p041-box" style="container:demo41 / inline-size;width:82px;"><span class="p041-child p041-q1">hit</span></div></div>
+            <div><span class="cap">wide</span><div class="p041-box" style="container:demo41 / inline-size;"><span class="p041-child p041-q1">hit</span></div></div>
           </div>
         </td>
       </tr>

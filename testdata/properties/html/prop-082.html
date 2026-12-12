@@ -118,19 +118,19 @@
       <tr>
         <td class="idx">406</td>
         <td class="prop"><code>math-shift</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>math-shift: compact</code> on a math element, the limits of tall operators shift closer to the operator instead of staying centered. In print the pair is identical plain fractions at the same size and spacing, so compact shift makes no visible difference.</td>
+        <td class="desc">With <code>math-shift: compact</code> on a math element, superscripts are raised less than in normal style. In print the compact fraction is drawn smaller and tighter than the normal one, so the two differ, although a fraction has no superscript to raise.</td>
         <td class="effect"><div class="pair"><div><span class="cap">normal</span><div class="m82math"><math style="math-shift:normal;"><mi>a</mi><mo>+</mo><mfrac><mi>b</mi><mi>c</mi></mfrac></math></div></div><div><span class="cap">compact</span><div class="m82math"><math style="math-shift:compact;"><mi>a</mi><mo>+</mo><mfrac><mi>b</mi><mi>c</mi></mfrac></math></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">407</td>
         <td class="prop"><code>math-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>math-style: compact</code> on a math element, a fraction is set in the smaller compact style instead of display style. In print the pair is identical fractions at the same size and height, so the compact style makes no visible difference.</td>
+        <td class="desc">With <code>math-style: compact</code> on a math element, a fraction is set in the smaller compact style instead of display style. In print the compact fraction is visibly smaller and tighter than the normal one, so the compact style shows.</td>
         <td class="effect"><div class="pair"><div><span class="cap">normal</span><div class="m82math"><math style="math-style:normal;"><mfrac><mi>a</mi><mi>b</mi></mfrac></math></div></div><div><span class="cap">compact</span><div class="m82math"><math style="math-style:compact;"><mfrac><mi>a</mi><mi>b</mi></mfrac></math></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">408</td>
         <td class="prop"><code>max-block-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>max-block-size: 36px</code> the box height in block direction is capped at 36px, so the third line of text is cut off. Compare the uncapped box, which grows to fit all three lines, with the capped box.</td>
+        <td class="desc">With <code>max-block-size: 36px</code> the box height in block direction is capped at 36px, so the lower lines of text are cut off. Compare the uncapped box, which grows to fit all four lines, with the capped box.</td>
         <td class="effect"><div class="pair"><div><span class="cap">uncapped</span><div class="m82box">Block size caps this box at 36px tall, so lines below are cut.</div></div><div><span class="cap">36px</span><div class="m82box" style="max-block-size:36px;">Block size caps this box at 36px tall, so lines below are cut.</div></div></div></td>
       </tr>
       <tr>
@@ -142,8 +142,8 @@
       <tr>
         <td class="idx">410</td>
         <td class="prop"><code>max-inline-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>max-inline-size: 120px</code> the box width in inline direction stops at 120px, so the text wraps onto more lines instead of running wide. In print the pair is identical in width and wrap: both boxes fill the same narrow half cell and wrap at the same place, because the half cell is already narrower than 120px, so the cap has no visible effect.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">wide</span><div class="m82box">Inline size cap makes this text wrap early.</div></div><div><span class="cap">120px</span><div class="m82box" style="max-inline-size:120px;">Inline size cap makes this text wrap early.</div></div></div></td>
+        <td class="desc">With <code>max-inline-size: 60px</code> the box width in inline direction stops at 60px, so the text wraps onto more lines instead of running wide. In print the capped box is visibly narrower and taller than the uncapped box beside it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wide</span><div class="m82box">Inline size cap makes this text wrap early.</div></div><div><span class="cap">60px</span><div class="m82box" style="max-inline-size:60px;">Inline size cap makes this text wrap early.</div></div></div></td>
       </tr>
     </tbody>
   </table>

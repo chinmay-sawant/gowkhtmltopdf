@@ -88,8 +88,8 @@
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
     .p042-box {
       height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
-      border-radius: 3px; padding: 6px; font-size: 8.5pt; font-weight: bold;
-      text-align: center; line-height: 26px;
+      border-radius: 3px; padding: 4px; font-size: 8.5pt; font-weight: bold;
+      text-align: center; line-height: 13px;
     }
   </style>
 </head>
@@ -143,10 +143,10 @@
       <tr>
         <td class="idx">208</td>
         <td class="prop"><code>corner</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner: bevel</code> on a box, all four corners should change to flat bevel cuts instead of square corners. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner: 16px bevel</code> on a box, all four corners should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at all four corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">corner: bevel</span><div class="p042-box" style="corner:bevel;">All corners bevel</div></div>
+            <div><span class="cap">corner: bevel</span><div class="p042-box" style="corner:16px bevel;">All corners bevel</div></div>
             <div><span class="cap">plain</span><div class="p042-box">Plain box</div></div>
           </div>
         </td>
@@ -154,10 +154,10 @@
       <tr>
         <td class="idx">209</td>
         <td class="prop"><code>corner-block-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-block-end: scoop</code> on a box, the two block-end corners (the bottom corners in normal top-to-bottom writing) should curve inward as scoops. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-block-end: 16px scoop</code> on a box, the two bottom corners should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the two bottom corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">block-end: scoop</span><div class="p042-box" style="corner-block-end:scoop;">Block-end scoop</div></div>
+            <div><span class="cap">block-end: scoop</span><div class="p042-box" style="corner-block-end:16px scoop;">Block-end scoop</div></div>
             <div><span class="cap">plain</span><div class="p042-box">Plain box</div></div>
           </div>
         </td>
@@ -165,11 +165,11 @@
       <tr>
         <td class="idx">210</td>
         <td class="prop"><code>corner-block-end-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-block-end-shape: notch</code> on a box, the two block-end corners (the bottom corners in normal writing) should gain a small notch cut. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-block-end-shape: notch</code> on a box, the two bottom corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the two bottom corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">block-end-shape</span><div class="p042-box" style="corner-block-end-shape:notch;">Block-end notch</div></div>
-            <div><span class="cap">plain</span><div class="p042-box">Plain box</div></div>
+            <div><span class="cap">block-end-shape</span><div class="p042-box" style="border-radius:16px;corner-block-end-shape:notch;">Block-end notch</div></div>
+            <div><span class="cap">plain</span><div class="p042-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>

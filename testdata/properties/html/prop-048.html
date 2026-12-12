@@ -88,8 +88,8 @@
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
     .p048-box {
       height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
-      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
-      text-align: center; line-height: 26px;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
     }
   </style>
 </head>
@@ -121,10 +121,10 @@
       <tr>
         <td class="idx">236</td>
         <td class="prop"><code>corner-top</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-top: notch</code> on a box, the two top corners should gain a small notch cut instead of square corners. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-top: 16px notch</code> on a box, the two top corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the two top corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">top: notch</span><div class="p048-box" style="corner-top:notch;">Top notch</div></div>
+            <div><span class="cap">top: notch</span><div class="p048-box" style="corner-top:16px notch;">Top notch</div></div>
             <div><span class="cap">plain</span><div class="p048-box">Plain box</div></div>
           </div>
         </td>
@@ -132,10 +132,10 @@
       <tr>
         <td class="idx">237</td>
         <td class="prop"><code>corner-top-left</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-top-left: bevel</code> on a box, only the top-left corner should change to a flat bevel cut. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-top-left: 16px bevel</code> on a box, the top left corner should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the top left corner, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">top-left: bevel</span><div class="p048-box" style="corner-top-left:bevel;">Top-left bevel</div></div>
+            <div><span class="cap">top-left: bevel</span><div class="p048-box" style="corner-top-left:16px bevel;">Top-left bevel</div></div>
             <div><span class="cap">plain</span><div class="p048-box">Plain box</div></div>
           </div>
         </td>
@@ -143,21 +143,21 @@
       <tr>
         <td class="idx">238</td>
         <td class="prop"><code>corner-top-left-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-top-left-shape: squircle</code> on a box, only the top-left corner should take a squircle curve shape. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-top-left-shape: squircle</code> on a box, the top left corner should take a squircle curve. In print the target box looks almost the same as the plain box beside it, because a squircle corner at this radius is hard to tell from a round one.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">top-left-shape: squircle</span><div class="p048-box" style="corner-top-left-shape:squircle;">Top-left squircle</div></div>
-            <div><span class="cap">plain</span><div class="p048-box">Plain box</div></div>
+            <div><span class="cap">top-left-shape: squircle</span><div class="p048-box" style="border-radius:16px;corner-top-left-shape:squircle;">Top-left squircle</div></div>
+            <div><span class="cap">plain</span><div class="p048-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">239</td>
         <td class="prop"><code>corner-top-right</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-top-right: round</code> on a box, only the top-right corner should change to a round curve. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-top-right: 16px round</code> on a box, the top right corner get a 16px round curve. In print the target box shows the 16px curve at the top right corner, while the plain box beside it keeps its 3px corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">top-right: round</span><div class="p048-box" style="corner-top-right:round;">Top-right round</div></div>
+            <div><span class="cap">top-right: round</span><div class="p048-box" style="corner-top-right:16px round;">Top-right round</div></div>
             <div><span class="cap">plain</span><div class="p048-box">Plain box</div></div>
           </div>
         </td>
@@ -165,11 +165,11 @@
       <tr>
         <td class="idx">240</td>
         <td class="prop"><code>corner-top-right-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-top-right-shape: scoop</code> on a box, only the top-right corner should curve inward as a scoop shape. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-top-right-shape: scoop</code> on a box, the top right corner should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the top right corner, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">top-right-shape: scoop</span><div class="p048-box" style="corner-top-right-shape:scoop;">Top-right scoop</div></div>
-            <div><span class="cap">plain</span><div class="p048-box">Plain box</div></div>
+            <div><span class="cap">top-right-shape: scoop</span><div class="p048-box" style="border-radius:16px;corner-top-right-shape:scoop;">Top-right scoop</div></div>
+            <div><span class="cap">plain</span><div class="p048-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>

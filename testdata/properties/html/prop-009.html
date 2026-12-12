@@ -90,12 +90,12 @@
       height: 44px; border: 4px dashed #12263f; padding: 10px; font-size: 8pt;
       background-color: #f2b705;
       background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
-      background-repeat: repeat;
+      background-repeat: repeat; background-size: 16px 16px;
     }
     .p9-pos {
       height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
       background-image: radial-gradient(circle, #e4572e 7px, transparent 8px);
-      background-repeat: no-repeat;
+      background-repeat: no-repeat; background-size: 24px 24px;
     }
   </style>
 </head>
@@ -138,7 +138,7 @@
       <tr>
         <td class="idx">42</td>
         <td class="prop"><code>background-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-position: right center</code> set beside it, both boxes paint identical solid orange in this printed screenshot. The orange dot and its position do not show, so the pair looks the same.</td>
+        <td class="desc">With <code>background-position: right center</code> a single orange dot sits at the right edge instead of the left. In print the dot paints as an orange square: it sits at the left edge in the left box and at the right edge in the right box.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">left center</span><div class="p9-pos" style="background-position:left center;"></div></div>
@@ -149,7 +149,7 @@
       <tr>
         <td class="idx">43</td>
         <td class="prop"><code>background-position-block</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-position-block: end</code> and centering set inline beside it, both boxes paint identical solid orange in this printed screenshot. The orange dot and its block position do not show, so the pair looks the same.</td>
+        <td class="desc">With <code>background-position-block: end</code> and centering set inline beside it, the orange dot sits at the bottom instead of the top. In print the two boxes look the same, with the orange square at the top in both, so the block position does not show.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">start</span><div class="p9-pos" style="background-position-block:start;background-position-inline:center;"></div></div>
@@ -160,7 +160,7 @@
       <tr>
         <td class="idx">44</td>
         <td class="prop"><code>background-position-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-position-inline: end</code> and centering set in the block direction beside it, both boxes paint identical solid orange in this printed screenshot. The orange dot and its inline position do not show, so the pair looks the same.</td>
+        <td class="desc">With <code>background-position-inline: end</code> and centering set in the block direction beside it, the orange dot sits at the right end instead of the left. In print the two boxes look the same, with the orange square at the left in both, so the inline position does not show.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">start</span><div class="p9-pos" style="background-position-inline:start;background-position-block:center;"></div></div>
@@ -171,7 +171,7 @@
       <tr>
         <td class="idx">45</td>
         <td class="prop"><code>background-position-x</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>background-position-x: 90%</code> set beside it, both boxes paint identical solid orange in this printed screenshot. The orange dot and its horizontal position do not show, so the pair looks the same.</td>
+        <td class="desc">With <code>background-position-x: 90%</code> set beside it, the orange dot sits near the right edge instead of near the left. In print the dot paints as an orange square near the left in the 10% box and near the right in the 90% box.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">10%</span><div class="p9-pos" style="background-position-x:10%;background-position-y:center;"></div></div>

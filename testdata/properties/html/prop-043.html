@@ -88,8 +88,8 @@
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
     .p043-box {
       height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
-      border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
-      text-align: center; line-height: 26px;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
     }
   </style>
 </head>
@@ -121,10 +121,10 @@
       <tr>
         <td class="idx">211</td>
         <td class="prop"><code>corner-block-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-block-start: squircle</code> on a box, the two block-start corners (the top corners in normal writing) should take a squircle curve. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-block-start: 16px squircle</code> on a box, the two top corners should take a squircle curve. In print the target box looks almost the same as the plain box beside it, because a squircle corner at this radius is hard to tell from a round one.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">block-start: squircle</span><div class="p043-box" style="corner-block-start:squircle;">Block-start squircle</div></div>
+            <div><span class="cap">block-start: squircle</span><div class="p043-box" style="corner-block-start:16px squircle;">Block-start squircle</div></div>
             <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
           </div>
         </td>
@@ -132,21 +132,21 @@
       <tr>
         <td class="idx">212</td>
         <td class="prop"><code>corner-block-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-block-start-shape: bevel</code> on a box, the two block-start corners (the top corners in normal writing) should change to flat bevel cuts. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-block-start-shape: bevel</code> on a box, the two top corners should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the two top corners, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">block-start-shape</span><div class="p043-box" style="corner-block-start-shape:bevel;">Block-start bevel</div></div>
-            <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
+            <div><span class="cap">block-start-shape</span><div class="p043-box" style="border-radius:16px;corner-block-start-shape:bevel;">Block-start bevel</div></div>
+            <div><span class="cap">plain</span><div class="p043-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">213</td>
         <td class="prop"><code>corner-bottom</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-bottom: round</code> on a box, the two bottom corners should change to a round curve instead of square corners. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-bottom: 16px round</code> on a box, the two bottom corners get a 16px round curve. In print the target box shows the 16px curve at the two bottom corners, while the plain box beside it keeps its 3px corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">bottom: round</span><div class="p043-box" style="corner-bottom:round;">Bottom round</div></div>
+            <div><span class="cap">bottom: round</span><div class="p043-box" style="corner-bottom:16px round;">Bottom round</div></div>
             <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
           </div>
         </td>
@@ -154,10 +154,10 @@
       <tr>
         <td class="idx">214</td>
         <td class="prop"><code>corner-bottom-left</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-bottom-left: scoop</code> on a box, only the bottom-left corner should curve inward as a scoop. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-bottom-left: 16px scoop</code> on a box, the bottom left corner should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the bottom left corner, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">bottom-left: scoop</span><div class="p043-box" style="corner-bottom-left:scoop;">Bottom-left scoop</div></div>
+            <div><span class="cap">bottom-left: scoop</span><div class="p043-box" style="corner-bottom-left:16px scoop;">Bottom-left scoop</div></div>
             <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
           </div>
         </td>
@@ -165,11 +165,11 @@
       <tr>
         <td class="idx">215</td>
         <td class="prop"><code>corner-bottom-left-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>corner-bottom-left-shape: notch</code> on a box, only the bottom-left corner should gain a small notch cut. The PDF catalog lists this property as unsupported, so the PDF paints the plain box and the label marks the target box.</td>
+        <td class="desc">With <code>corner-bottom-left-shape: notch</code> on a box, the bottom left corner should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the bottom left corner, and the plain box beside it keeps its round corners.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">bottom-left-shape</span><div class="p043-box" style="corner-bottom-left-shape:notch;">Bottom-left notch</div></div>
-            <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
+            <div><span class="cap">bottom-left-shape</span><div class="p043-box" style="border-radius:16px;corner-bottom-left-shape:notch;">Bottom-left notch</div></div>
+            <div><span class="cap">plain</span><div class="p043-box" style="border-radius:16px;">Plain box</div></div>
           </div>
         </td>
       </tr>
