@@ -75,7 +75,7 @@
 - [x] `make claim-scan` — clean.
 - [x] `make size-check` — clean (6 allowlisted over-limit files; counts updated for layout.go, style_cascade.go, inline_paint.go, flex.go during this program).
 - [x] `make build` — both binaries build with the VERSION stamp.
-- [ ] `make lint` — **not run successfully in the author environment**: the locally installed golangci-lint is v2.15.0 and rejects the repo v1 config, and a locally built pinned v1.64.8 reports go1.23 against the go1.26.12 target at config load. Master CI is green with the same pinned install, so CI is the arbiter here. `go vet` on all touched packages shows only pre-existing unkeyed-field warnings in untouched test files; `gofmt` is clean on every touched file.
+- [x] `make lint` — passes. Local verification used the CI-identical pinned v1.64.8 built with go1.26.11 (full run exit 0, no findings); CI `test + lint` on this PR is green. `go vet` shows only pre-existing unkeyed-field warnings in untouched test files; `gofmt` is clean on every touched file. One follow-up commit fixed the roughly 2,500 findings in batch 2-8 code (see Changes).
 - [ ] `make test-race`, visual GS corpus, and benchmark comparison — phase 103 items, not run in this program.
 - [x] Per-property PDF proof: every one of the 625 rows carries a control-versus-changed PDF case (text positions, page operations, content-stream operators, or pixel probes) recorded in the phase ledgers.
 
@@ -135,15 +135,16 @@ Regenerated samples: `output/fixture-22`, `35`, `40`, `43`, `47`, `50`, `56`, `5
 
 | Extension | Files | Insertions | Deletions |
 | --- | ---: | ---: | ---: |
-| `.go` | 299 | 91083 | 1166 |
+| `.go` | 400 | 99488 | 1981 |
 | `.html` | 5 | 47 | 7 |
 | `.json` | 2 | 27 | 27 |
-| `.md` | 21 | 4601 | 79 |
+| `.md` | 21 | 4603 | 79 |
 | `.mod` | 1 | 15 | 15 |
 | `.pdf` | 16 | Binary | Binary |
 | `.png` | 2 | Binary | Binary |
 | `.py` | 2 | 956 | 0 |
 | `.sum` | 1 | 36 | 33 |
-| `.txt` | 1 | 6 | 1 |
+| `.txt` | 1 | 9 | 1 |
+| `.yml` | 1 | 6 | 0 |
 | No extension | 1 | 2 | 1 |
-| **Total** | **351** | **96773** | **1329** |
+| **Total** | **453** | **105189** | **2144** |
