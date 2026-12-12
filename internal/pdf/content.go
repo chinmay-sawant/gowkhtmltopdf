@@ -1355,9 +1355,9 @@ func (c *Content) extGState() string {
 		sep = " "
 		out = append(out, '/')
 		out = append(out, resourceName...)
-		out = append(out, " << /S /Alpha /G "...)
+		out = append(out, " << /Type /ExtGState /SMask << /Type /Mask /S /Alpha /G "...)
 		out = append(out, c.softMasks[resourceName].String()...)
-		out = append(out, " >>"...)
+		out = append(out, " >> >>"...)
 	}
 
 	out = append(out, " >>"...)
