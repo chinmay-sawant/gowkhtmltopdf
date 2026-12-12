@@ -446,7 +446,7 @@ func renderGradientPNG(raw string, width, height float64, current [3]float64) ([
 	}
 
 	if lin, ok := parseLinearGradient(raw, current); ok {
-		return rasterizeLinearGradient(lin, imgW, imgH)
+		return rasterizeLinearGradient(lin, imgW, imgH, scaleX)
 	}
 
 	if rad, ok := parseRadialGradient(raw, current); ok {
@@ -466,7 +466,7 @@ const (
 	maxRGBFloat    = 255.0
 )
 
-func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int) ([]byte, int, int, bool) {
+func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int, scale float64) ([]byte, int, int, bool) {
 	img := image.NewNRGBA(image.Rect(0, 0, imgW, imgH))
 	rad := lin.angleDeg * math.Pi / degToRadFactor
 	sinA := math.Sin(rad)
@@ -482,8 +482,9 @@ func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int) ([]byte, i
 		length = 1
 	}
 
-	firstPos := lin.stops[0].pos
-	lastPos := lin.stops[len(lin.stops)-1].pos
+	stops := rescaleLengthStops(lin.stops, length, scale)
+	firstPos := stops[0].pos
+	lastPos := stops[len(stops)-1].pos
 	period := lastPos - firstPos
 
 	if period <= 0 {
@@ -507,7 +508,7 @@ func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int) ([]byte, i
 				t += firstPos
 			}
 
-			cr, cg, cb, ca := sampleStops(lin.stops, t)
+			cr, cg, cb, ca := sampleStops(stops, t)
 			img.SetNRGBA(x, y, color.NRGBA{
 				R: uint8(math.Round(clamp01(cr) * maxRGBFloat)),
 				G: uint8(math.Round(clamp01(cg) * maxRGBFloat)),

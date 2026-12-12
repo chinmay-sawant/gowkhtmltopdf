@@ -1679,7 +1679,7 @@ func (e *engine) rowBaseline(
 
 		offset := page.box.height
 		if page.box.firstBaseline > page.box.y {
-			offset = page.box.firstBaseline - page.box.y
+			offset = e.flexBaselineSourceOffset(page.box, page.box.firstBaseline-page.box.y)
 		}
 		margin := e.scalePt(itemStyle.MarginTop)
 		items = append(items, baselineItem{box: page.box, margin: margin, offset: offset})

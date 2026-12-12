@@ -169,3 +169,19 @@ func baselineSourceDelta(item *inlineItem) float64 {
 
 	return item.h - item.sourceBaseline
 }
+
+// flexBaselineSourceOffset returns the last text baseline offset when a flex
+// item declares baseline-source: last, falling back to firstOffset otherwise.
+func (e *engine) flexBaselineSourceOffset(pageBox *box, firstOffset float64) float64 {
+	if pageBox == nil || pageBox.style == nil {
+		return firstOffset
+	}
+
+	if pageBox.style.BaselineSource == baselineSourceLast {
+		if _, last, found := e.inlineBlockTextBaselines(pageBox); found && last > pageBox.y {
+			return last - pageBox.y
+		}
+	}
+
+	return firstOffset
+}

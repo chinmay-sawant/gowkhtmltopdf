@@ -323,6 +323,8 @@ func (e *engine) layoutInlineFloats(
 			clampLimit = boxNode.style.LineClamp
 		} else if boxNode.style.MaxLines > 0 {
 			clampLimit = boxNode.style.MaxLines
+		} else if limit := e.blockEllipsisLineLimit(boxNode); limit > 0 {
+			clampLimit = limit
 		}
 	}
 

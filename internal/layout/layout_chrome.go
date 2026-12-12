@@ -547,6 +547,8 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 			chrome = append(chrome, e.roundedBorderOps(sty, posX, posY, width, height, radii)...)
 		case hasRoundedRadii(radii) && roundedAccentBorder(sty):
 			chrome = append(chrome, e.roundedAccentBorderOps(sty, posX, posY, width, height, radii)...)
+		case hasRoundedRadii(radii) && uniformRoundedDashedBorder(sty):
+			chrome = append(chrome, e.roundedDashedBorderOps(sty, posX, posY, width, height, radii)...)
 		default:
 			chrome = append(chrome, e.collapsedOrFullBorderOps(boxNode, sty, posX, posY, width, height)...)
 		}
