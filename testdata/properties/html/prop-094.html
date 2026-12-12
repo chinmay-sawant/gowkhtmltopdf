@@ -139,7 +139,7 @@
       <tr>
         <td class="idx">470</td>
         <td class="prop"><code>place-content</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>place-content: center</code> on a grid box, the rows and columns as a group would be centered both across and down in the middle. In PDF print the orange box stays at the start, at the top left, not in the middle, in the same place as the plain box.</td>
+        <td class="desc">With <code>place-content: center</code> on a grid box, the rows and columns as a group would be centered both across and down. In print the orange box moves to the middle of the box down the page, but it stays at the left edge. This engine centers the row group but does not center the column group, so the horizontal half of the property does not show.</td>
         <td class="effect"><div class="pair"><div><span class="cap">start</span><div style="display:grid;height:42px;border:1px solid #8899aa;background:#e8eef8;padding:3px;"><div style="width:38px;height:20px;background:#1f4b99;color:#fff;font-size:7.5pt;text-align:center;line-height:20px;">box</div></div></div><div><span class="cap">centered</span><div style="display:grid;height:42px;border:1px solid #8899aa;background:#e8eef8;padding:3px;place-content:center;"><div style="width:38px;height:20px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:20px;">box</div></div></div></div></td>
       </tr>
     </tbody>

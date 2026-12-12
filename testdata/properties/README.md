@@ -143,3 +143,14 @@ Valid demos the engine still cannot paint, with descriptions that say so: the ma
 ### Fourth review pass
 
 Three read-only reviewers viewed all 625 rows against the regenerated PNGs. Combined result: OK 423, ENGINE_GAP 131, LABEL_ONLY 57, DEMO_BAD 7, DESC_WRONG 6, UNSURE 1 (third pass: 403, 125, 52, 44, 0, 1). After the pass, descriptions for rows 166, 339, 368, 451, 453 and 596 were corrected, rows 7, 11 and 406 got valid demos. Still open: DEMO_BAD rows 153 (`box-shadow-inset` is not a real property), 168 (`color-adjust` only matters to a printer), 504 and 527; the LABEL_ONLY rows, which need a page break, a PDF outline or an SVG-only context to show anything; and the ENGINE_GAP rows, which need new engine features.
+
+### Engine gap check
+
+After the fourth review, a probe of the ENGINE_GAP rows found four that were engine bugs rather than missing features, and fixed them:
+
+- `word-spacing` was measured but never painted; it is now emitted as the PDF `Tw` operator (row 614).
+- Tabs in preformatted text were measured but painted as zero-width glyphs, so text overlapped; they now expand to `tab-size` spaces (row 554).
+- `<q>` had no default quote marks; it now gets generated open and close quotes, honouring `quotes` (row 481).
+- A grid with a definite height left its auto row at content height, so `align-items`, `place-items` and `place-self` could not center vertically; auto rows now stretch and `align-content` moves the row group (rows 470 to 472).
+
+Left alone on purpose: a fixed `height` only grows a box, never shrinks it, so `overflow` rows 438, 439 and 454 cannot show a clip. Print output keeps content from spilling over the next block. Still gaps: horizontal `justify-content` on grids, `box-shadow-*` draft longhands, mask-border, stroke-image, ruby, and the others listed above.
