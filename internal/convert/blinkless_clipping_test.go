@@ -17,7 +17,6 @@ import (
 	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/skialess/bitmap"
@@ -204,8 +203,14 @@ func clipLayoutOpImage(t *testing.T, source string) image.Image {
 		t.Fatal(err)
 	}
 
-	res, err := imageout.LayoutResult(t.Context(), root, imageout.RenderOptions{
-		Width: 200, Background: true, Images: clipDataURIImages,
+	font, err := pdf.DefaultFont()
+	if err != nil {
+		t.Fatalf("default font: %v", err)
+	}
+
+	res, err := layout.LayoutContext(t.Context(), root, layout.Options{
+		Width: 200 * 72.0 / 96.0, Height: 200 * 72.0 / 96.0, Font: font,
+		Background: true, Images: clipDataURIImages,
 	})
 	if err != nil {
 		t.Fatalf("layout: %v", err)

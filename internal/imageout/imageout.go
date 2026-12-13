@@ -17,10 +17,7 @@ import (
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
 	renderpipeline "github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/render"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/errs"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
@@ -92,17 +89,24 @@ const maxSmartViewport = 4096
 // The final layout result is returned when content still exceeds the cap.
 const maxSmartWidthLayouts = 8
 
-// RenderOptions controls one RenderHTML or LayoutResult call. Width/Height and
-// Crop are in output pixels; the layout viewport is Width CSS pixels at 96 dpi.
+// MatchState controls interactive pseudo-class matching (:focus, :hover, :active)
+// during one RenderHTML call.
+type MatchState struct {
+	Focus  string
+	Hover  string
+	Active string
+}
+
+// RenderOptions controls one RenderHTML call. Width/Height and Crop are in
+// output pixels; the layout viewport is Width CSS pixels at 96 dpi.
 type RenderOptions struct {
 	Width       int // viewport width in pixels; <= 0 means 1024
 	Height      int // minimum canvas height in pixels; 0 = content height
 	Padding     int // output pixels added to every canvas edge
 	Font        *pdf.Font
 	Registry    *pdf.Registry // optional --font-path / system faces (CJK)
-	Sheets      []*css.Stylesheet
-	Media       string // "screen" (default), "print" or ""
-	State       css.MatchState
+	Media       string        // "screen" (default), "print" or ""
+	State       MatchState
 	Images      func(src string) ([]byte, error)
 	Background  bool // paint background colors
 	Transparent bool // PNG background: alpha 0 instead of white
@@ -110,8 +114,8 @@ type RenderOptions struct {
 	SmartWidth  bool // grow the viewport until content fits (default on)
 	// PrintLinkUnderline mirrors --print-link-underline (opt-in).
 	PrintLinkUnderline bool
-	// Zoom scales style lengths in layout; 0 keeps the layout default of 1,
-	// matching layout.Options.Zoom. Values must be 0 or finite positive.
+	// Zoom scales style lengths in layout; 0 keeps the layout default of 1.
+	// Values must be 0 or finite positive.
 	Zoom float64
 }
 
@@ -237,52 +241,11 @@ func paintHTMLDisplay(ctx context.Context, display *blinklayout.Display, opts Re
 	return img, nil
 }
 
-// layoutResult lays out root at the SmartWidth-grown or fixed viewport.
-func layoutResult(ctx context.Context, root *html.Node, opts RenderOptions, font *pdf.Font) (*layout.Result, error) {
-	if opts.SmartWidth {
-		return layoutSmartWidth(ctx, root, opts, font)
-	}
-
-	viewport := float64(opts.Width)
-	if viewport <= 0 {
-		viewport = screenWidthDefault
-	}
-
-	res, err := layout.LayoutContext(ctx, root, layoutOptions(opts, font, viewport))
-	if err != nil {
-		return nil, fmt.Errorf("imageout: layout: %w", err)
-	}
-
-	return res, nil
-}
-
-// layoutOptions builds layout.Options for a viewport of viewportPx pixels.
-func layoutOptions(opts RenderOptions, font *pdf.Font, viewportPx float64) layout.Options {
-	heightPt := float64(opts.Height) * cssPxToPt
-	if heightPt <= 0 {
-		heightPt = viewportPx * cssPxToPt
-	}
-
-	return layout.Options{ //nolint:exhaustruct // intentional zero/partial fields
-		Width:              viewportPx * cssPxToPt,
-		Height:             heightPt,
-		Font:               font,
-		Registry:           opts.Registry,
-		Sheets:             opts.Sheets,
-		Media:              opts.Media,
-		State:              opts.State,
-		Images:             opts.Images,
-		Background:         opts.Background,
-		PrintLinkUnderline: opts.PrintLinkUnderline,
-		Zoom:               opts.Zoom,
-	}
-}
-
 // imageViewport is one resolved image-mode layout viewport in the two units
 // the pipeline needs: CSS pixels for the raster context (RenderOptions) and
 // points for media matching. HeightPt falls back to WidthPt when the caller
-// left Height unset, mirroring layoutOptions, so linked and imported sheet
-// media queries evaluate against the geometry layout will actually use.
+// left Height unset, so linked and imported sheet media queries evaluate
+// against the geometry layout will actually use.
 type imageViewport struct {
 	WidthPx  float64
 	HeightPx float64 // 0 keeps content height for the raster canvas
@@ -317,80 +280,6 @@ func resolveImageViewport(width, height int) imageViewport {
 		WidthPt:  widthPt,
 		HeightPt: heightPt,
 	}
-}
-
-// layoutSmartWidth lays out repeatedly, growing the viewport by 1.5x while
-// painted content overflows the right edge (the layout engine always fills
-// the full viewport width, so overflow is measured from the display list:
-// max op.X+op.W). Growth is capped at maxSmartViewport pixels and at
-// maxSmartWidthLayouts complete layout passes.
-func layoutSmartWidth(
-	ctx context.Context, root *html.Node, opts RenderOptions, font *pdf.Font,
-) (*layout.Result, error) {
-	viewport := float64(opts.Width)
-	if viewport <= 0 {
-		viewport = screenWidthDefault
-	}
-
-	var res *layout.Result
-
-	for range maxSmartWidthLayouts {
-		if err := ctx.Err(); err != nil {
-			return nil, fmt.Errorf("imageout: context: %w", err)
-		}
-
-		var err error
-
-		res, err = layout.LayoutContext(ctx, root, layoutOptions(opts, font, viewport))
-		if err != nil {
-			return nil, fmt.Errorf("imageout: layout: %w", err)
-		}
-
-		if viewport >= maxSmartViewport || contentWidthPx(res) <= viewport+0.5 {
-			return res, nil
-		}
-
-		viewport *= 1.5
-		if viewport > maxSmartViewport {
-			viewport = maxSmartViewport
-		}
-	}
-
-	return res, nil
-}
-
-// contentWidthPx returns the rightmost painted edge of the display list,
-// converted to pixels. Link annotations do not paint and are ignored.
-func contentWidthPx(res *layout.Result) float64 {
-	maxW := 0.0
-
-	for i := range res.Ops {
-		op := &res.Ops[i]
-		if op.Kind == layout.OpLinkURI {
-			continue
-		}
-
-		if e := op.X + op.W; e > maxW {
-			maxW = e
-		}
-	}
-
-	return maxW * ptToPx
-}
-
-// CanvasHeight resolves the canvas height in points for a placement: the
-// larger of the laid-out content height and the requested minimum (--height).
-func CanvasHeight(res *layout.Result, opts RenderOptions) float64 {
-	return maxHeight(res, opts)
-}
-
-func maxHeight(res *layout.Result, opts RenderOptions) float64 {
-	h := res.Height
-	if hp := float64(opts.Height) * cssPxToPt; hp > h {
-		h = hp
-	}
-
-	return h
 }
 
 // RunRequest drives image conversion from an image-only request. req.Output

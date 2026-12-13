@@ -1,0 +1,59 @@
+# 0.2.7 - Single source of truth: unify gowkhtmltopdf on Blinkless
+
+> **Parent:** [0.2.7 plans](README.md)
+> **Status:** Phase 1 and Phase 2 complete on `chore/fixes`; Phase 3 next.
+
+## Problem
+
+`gowkhtmltoimage` and `gowkhtmltopdf` currently run two separate HTML + CSS + layout engines:
+
+- `gowkhtmltoimage` ([internal/imageout/imageout.go](../../internal/imageout/imageout.go#L169-L238)) runs `blinkless/html` -> `blinkless/css` -> `blinkless/layout.DisplayListOptions` -> `skialess/bitmap.PaintWithOptions`.
+- `gowkhtmltopdf` ([internal/convert/convert.go](../../internal/convert/convert.go#L643)) runs local `internal/html` -> `internal/css` -> `internal/layout.Layout` -> `internal/layout.PaintContext` -> `internal/pdf`.
+
+Every CSS or layout fix (for example `background-attachment: fixed` image cropping and `border-*-clip` square-cap insetting) has to be implemented twice, and properties supported by Blinkless do not automatically appear in PDF output.
+
+## Target architecture
+
+One HTML + CSS + layout engine (`blinkless`), two thin output backends:
+
+1. `skialess/bitmap` paints `blinkless/layout.Display` to PNG/JPEG (`gowkhtmltoimage`).
+2. `gowkhtmltopdf`'s PDF paginator + vector painter (`internal/pdfpaint` -> `internal/pdf`) paginates and paints `blinkless/layout.Display` directly to vector PDF (`gowkhtmltopdf`), preserving selectable text, embedded fonts, clickable links, outlines/TOC, named pages, repeating `<thead>`, and PDF/A / PDF/UA tagging.
+
+`skialess/bitmap` stays image-only and is not used to rasterize PDF pages.
+
+## Phases
+
+### Phase 1: Remove dead local-layout code from `internal/imageout`
+
+- [x] Audit `internal/imageout/` for remaining `gowkhtmltopdf/internal/(html|css|layout)` references.
+- [x] Delete `internal/imageout/frame.go` (`LayoutResult`) and dead local-layout helpers (`layoutResult`, `layoutOptions`, `layoutSmartWidth`, `contentWidthPx`, `CanvasHeight`, `maxHeight`) from `internal/imageout/imageout.go`.
+- [x] Replace `css.MatchState` on `RenderOptions` with a local `MatchState` struct (`Focus, Hover, Active string`) and drop all `internal/html`, `internal/css`, `internal/layout` imports from `internal/imageout` production files.
+- [x] Migrate `internal/imageout/zoom_test.go` to test `layoutBlinkDisplay` and move `internal/convert/blinkless_clipping_test.go`'s `clipLayoutOpImage` onto `layout.LayoutContext`.
+
+### Phase 2: Export the print-pagination seam from `blinkless/layout`
+
+`blinkless/layout.Display` already exports `Ops`, `OpOwners`, `Order`, `Boxes`, `ForcedBreaks`, and `KeepTogether` ([displaylist.go](../../../blinkless/layout/displaylist.go#L199-L250)). To drive `gowkhtmltopdf`'s 12 PDF pagination and tagging passes ([internal/layout/paint.go](../../internal/layout/paint.go#L343-L404)), Blinkless also needs to export a lightweight, opt-in pagination snapshot on `Display`:
+
+- [x] Add `Options.IncludePagination bool` and `Display.Pagination *PaginationMeta` in `blinkless/layout`.
+- [x] Populate `PaginationMeta` with:
+  - `Boxes []PrintBox` in document preorder (`ParentIndex`, `OpStart`, `OpEnd`, `X, Y, W, H` in points, `Tag`, `ID`, `PageName`, `BreakBefore`, `BreakAfter`, `BreakInside`, `Orphans`, `Widows`, `IsTable`, `IsThead`, `IsTableRow`, `IsTableCell`, `Fixed`, `Sticky`).
+  - `RootColorScheme` and `RootColorAdjust`.
+- [x] Add targeted tests in `blinkless/layout/pagination_meta_test.go` verifying `OpStart..OpEnd`, `PageName`, `BreakInside`, and table/`<thead>`/cell flags.
+
+### Phase 3: Build a Blinkless-backed PDF paginator and painter
+
+- [ ] Introduce `internal/pdfpaint` (or refactor `internal/layout/paint*.go`) to consume `blinkless/layout.Display` + `Display.Pagination` and emit to `internal/pdf.Document` / `internal/pdf.Page`.
+- [ ] Map `blinkless` font handles (`op.Font.Bytes()`, `PostScriptName`, metrics) into `internal/pdf.Registry` so PDF embeds the exact faces Blinkless shaped against.
+- [ ] Port the 12 pagination passes (named page breaks, `paginateOps`, chrome stretch, rect split, orphan row strip, table top caps, print sticky, fixed background expansion, locations, PDF/UA structure tree, transform restamp, page paint) onto `Display.Pagination`.
+
+### Phase 4: Switch `internal/convert`, `prepare`, `outline`, and `pubstate` to Blinkless
+
+- [ ] Switch `internal/convert/convert.go`, `hf.go`, `toc.go`, `outline.go`, `links.go`, `page_blocks.go`, `page_margin_boxes.go` to `blinkless/html`, `blinkless/css`, and `blinkless/layout`.
+- [ ] Switch `internal/convert/prepare/`, `internal/outline/`, and `internal/pubstate/` to Blinkless DOM/CSS types.
+- [ ] Verify all 63 golden fixtures (`make golden`) and PDF/A + PDF/UA checks pass.
+
+### Phase 5: Delete duplicated packages from `gowkhtmltopdf`
+
+- [ ] Remove duplicated `internal/html/`, `internal/css/`, and the layout half of `internal/layout/` from `gowkhtmltopdf`.
+- [ ] Remove local `replace` directives once `blinkless` and `skialess` are tagged/pushed and pinned cleanly in `go.mod`.
+- [ ] Run full verification gates (`make test`, `make golden`, `make claim-scan`, `make lint`).
