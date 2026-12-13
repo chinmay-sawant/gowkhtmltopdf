@@ -196,11 +196,15 @@ func layoutTOC(ctx context.Context, font *pdf.Font, state *objectState, entries 
 		media = mediaPrint
 	}
 
-	res, err := layout.LayoutContext(ctx, root, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
-		Width:  contentW,
-		Height: state.geom.contentH,
-		Font:   font,
-		Media:  media,
+	res, err := layoutBodyViaBlinkless(ctx, blinklessBodyInput{
+		rawHTML: []byte(htmlDoc),
+		media:   media,
+	}, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
+		Width:      contentW,
+		Height:     state.geom.contentH,
+		Font:       font,
+		Media:      media,
+		Background: true,
 	})
 
 	if err != nil {

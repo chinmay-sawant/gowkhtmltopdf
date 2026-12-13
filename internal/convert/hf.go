@@ -439,9 +439,14 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 	// Lay out once regardless: placeholder-free docs reuse this display list
 	// for every page; placeholder docs use it only for the natural height
 	// (auto margins) and re-layout per page at draw time.
-	lst.res, err = layout.LayoutContext(ctx, root, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
+	lst.res, err = layoutBodyViaBlinkless(ctx, blinklessBodyInput{
+		rawHTML:   []byte(raw),
+		baseURL:   lst.base,
+		resources: lst.resources,
+		media:     media,
+	}, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
 		Width: lst.width, Height: lst.height, Font: font, Registry: lst.registry,
-		Sheets: sheets, Media: media, Images: imagesFn,
+		Media: media, Images: imagesFn, Background: true,
 	})
 
 	if err != nil {
@@ -539,14 +544,15 @@ func drawHTMLHF(ctx context.Context, page *pdf.Page, hfL *htmlHFLayout, hfVal se
 	if hfL.perPage {
 		raw := parms.substitute(hfL.raw)
 
-		root, err := html.Parse(raw)
-		if err != nil {
-			return fmt.Errorf("header/footer html: parse: %w", err)
-		}
-
-		res, err = layout.LayoutContext(ctx, root, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
+		var err error
+		res, err = layoutBodyViaBlinkless(ctx, blinklessBodyInput{
+			rawHTML:   []byte(raw),
+			baseURL:   hfL.base,
+			resources: hfL.resources,
+			media:     media,
+		}, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
 			Width: hfL.width, Height: hfL.height, Font: hfL.font, Registry: hfL.registry,
-			Sheets: hfL.sheets, Media: media, Images: hfL.imagesFn,
+			Media: media, Images: hfL.imagesFn, Background: true,
 		})
 
 		if err != nil {

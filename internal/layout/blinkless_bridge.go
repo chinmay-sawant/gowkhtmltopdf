@@ -41,6 +41,7 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 
 	if display.Pagination != nil {
 		res.root, res.boxes = rebuildBlinklessBoxTree(display.Pagination)
+		applyBlinklessBackdropFilters(res)
 	}
 
 	return res, nil
@@ -237,6 +238,7 @@ func mapBlinklessGroup(
 		Mode:           src.Mode,
 		Isolate:        src.Isolate,
 		BackdropFilter: src.BackdropFilter,
+		Mask:           blinklessSoftMask(src.Mask),
 	}
 	cache[src] = dst
 
@@ -316,4 +318,71 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 	}
 
 	return boxes[0], boxes
+}
+
+func blinklessSoftMask(src *blinklayout.MaskDescriptor) *pdf.SoftMask {
+	if src == nil || src.Raster == nil || len(src.Raster.ImageBytes) == 0 {
+		return nil
+	}
+
+	decoded, err := decodeImageBytes(src.Raster.ImageBytes)
+	if err != nil {
+		return nil
+	}
+
+	rgba := toNRGBA(decoded)
+	bounds := rgba.Bounds()
+	w, h := bounds.Dx(), bounds.Dy()
+	if w < 1 || h < 1 {
+		return nil
+	}
+
+	gray := make([]byte, w*h)
+	for y := range h {
+		for x := range w {
+			gray[y*w+x] = rgba.NRGBAAt(bounds.Min.X+x, bounds.Min.Y+y).A
+		}
+	}
+
+	return &pdf.SoftMask{Gray: gray, Width: w, Height: h} //nolint:exhaustruct // BBox set by painter
+}
+
+// applyBlinklessBackdropFilters propagates BackdropFilter from group begin
+// markers onto their owning boxes and splices the filtered backdrop rasters
+// into res.Ops so PDF output matches Blinkless/Skialess backdrop-filter blur.
+func applyBlinklessBackdropFilters(res *Result) {
+	if res == nil || res.root == nil || len(res.Ops) == 0 {
+		return
+	}
+
+	hasBackdrop := false
+	var maxID uint64
+	for i := range res.Ops {
+		if res.Ops[i].ID > maxID {
+			maxID = res.Ops[i].ID
+		}
+	}
+
+	for _, b := range res.boxes {
+		if b == nil || b.style == nil || b.opStart < 0 || b.opStart >= len(res.Ops) {
+			continue
+		}
+
+		op := &res.Ops[b.opStart]
+		if g := op.Group(); g != nil && op.IsGroupBegin() && hasBackdropFilter(g.BackdropFilter) {
+			b.style.BackdropFilter = g.BackdropFilter
+			if b.style.FontSize <= 0 {
+				b.style.FontSize = backdropFilterFontSize
+			}
+			hasBackdrop = true
+		}
+	}
+
+	if !hasBackdrop {
+		return
+	}
+
+	eng := &engine{ops: res.Ops, nextOpID: maxID}
+	eng.applyBackdropFilters(res.root)
+	res.Ops = eng.ops
 }

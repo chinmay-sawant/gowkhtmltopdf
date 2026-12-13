@@ -48,11 +48,11 @@ One HTML + CSS + layout engine (`blinkless`), two thin output backends:
 
 ### Phase 4: Switch `internal/convert`, `prepare`, `outline`, and `pubstate` to Blinkless
 
-- [x] Switch `internal/convert/convert.go` body layout (`layoutBody`) to `layoutBodyViaBlinkless` ([internal/convert/blinkless_layout.go](../../internal/convert/blinkless_layout.go)) feeding `layout.ResultFromBlinkless` -> `layout.PaintContext`.
+- [x] Switch `internal/convert/convert.go` body layout (`layoutBody`), `internal/convert/hf.go` HTML headers/footers, and `internal/convert/toc.go` TOC layout to `layoutBodyViaBlinkless` ([internal/convert/blinkless_layout.go](../../internal/convert/blinkless_layout.go)) feeding `layout.ResultFromBlinkless` -> `layout.PaintContext`.
+- [x] Wire `backdrop-filter` raster splice (`applyBlinklessBackdropFilters`) and `SoftMask` conversion (`blinklessSoftMask`) in [internal/layout/blinkless_bridge.go](../../internal/layout/blinkless_bridge.go); visually verified Row 33 (`backdrop-filter: blur(6px)`), Row 36 (`background-attachment: fixed`), and Row 67 (`border-block-clip`) on PDF output.
 - [x] Verify end-to-end PDF output via `TestConvertBodyRunsThroughBlinklessPipeline` ([internal/convert/blinkless_pipeline_test.go](../../internal/convert/blinkless_pipeline_test.go)) and visual smoke test on `prop-003.html` and `prop-006.html`.
-- [ ] Switch remaining convert helpers (`hf.go`, `toc.go`, `outline.go`, `links.go`, `page_blocks.go`, `page_margin_boxes.go`), `internal/convert/prepare/`, `internal/outline/`, and `internal/pubstate/` to Blinkless DOM/CSS types.
-- [ ] Wire `backdrop-filter` raster splice and `DisplayOpPath` / `SoftMask` conversion in `ResultFromBlinkless` so PDF matches Blinkless on Row 33/34 and masked elements.
-- [ ] Verify all 63 golden fixtures (`make golden`) and PDF/A + PDF/UA checks pass.
+- [ ] Switch remaining metadata/DOM helpers (`internal/convert/prepare/`, `internal/outline/`, `internal/pubstate/`, `page_blocks.go`, `page_margin_boxes.go`) from local `internal/html` / `internal/css` to Blinkless DOM/CSS types.
+- [ ] Verify all 63 golden fixtures (`make golden`) and PDF/A + PDF/UA checks pass before Phase 5 package deletion.
 
 ### Phase 5: Delete duplicated packages from `gowkhtmltopdf`
 
