@@ -8,9 +8,11 @@ import (
 	"image/png"
 	"strings"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/html"
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/layout"
+	"github.com/chinmay-sawant/skialess/bitmap"
 )
 
 // Sentinel errors for caller mistakes. Engine failures are wrapped errors
@@ -19,6 +21,7 @@ var (
 	ErrNilContext = errors.New("screen: nil context")
 	ErrEmptyHTML  = errors.New("screen: empty html")
 	ErrBadSize    = errors.New("screen: width and height must be positive")
+	errNoImage    = errors.New("screen: no image")
 )
 
 // Box is one element the host can hit-test.
@@ -54,40 +57,69 @@ func Render(ctx context.Context, source []byte, widthPx, heightPx int) (*Frame, 
 		return nil, ErrBadSize
 	}
 
-	doc, err := html.Parse(source)
+	doc, err := blinkhtml.Parse(source)
 	if err != nil {
 		return nil, fmt.Errorf("screen: parse: %w", err)
 	}
 
-	styled, err := css.Apply(ctx, doc, css.Options{
-		WidthPx:  widthPx,
-		HeightPx: heightPx,
-		Media:    "screen",
-		Extra:    nil,
-		Focus:    "",
-		Hover:    "",
-		Active:   "",
+	styled, err := blinkcss.Apply(ctx, doc, blinkcss.Options{
+		WidthPx:         widthPx,
+		HeightPx:        heightPx,
+		Media:           "screen",
+		Extra:           nil,
+		Focus:           "",
+		Hover:           "",
+		Active:          "",
+		RestrictNetwork: false,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("screen: css: %w", err)
 	}
 
-	placed, err := layout.Lay(ctx, styled)
+	display, err := blinklayout.DisplayList(ctx, styled)
 	if err != nil {
 		return nil, fmt.Errorf("screen: layout: %w", err)
 	}
+	defer display.Release()
+
+	img, err := bitmap.PaintWithOptions(ctx, display, bitmap.PaintOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("screen: paint: %w", err)
+	}
+
+	if img == nil {
+		return nil, errNoImage
+	}
 
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, placed.Image()); err != nil {
+	if err := png.Encode(&buf, img); err != nil {
 		return nil, fmt.Errorf("screen: png: %w", err)
 	}
 
-	width, height := placed.Size()
+	bounds := img.Bounds()
 
 	return &Frame{
 		PNG:    buf.Bytes(),
-		Boxes:  placed.Boxes(),
-		Width:  width,
-		Height: height,
+		Boxes:  boxesFrom(display.Boxes),
+		Width:  bounds.Dx(),
+		Height: bounds.Dy(),
 	}, nil
+}
+
+func boxesFrom(src []blinklayout.Box) []Box {
+	boxes := make([]Box, len(src))
+	for idx, item := range src {
+		boxes[idx] = Box{
+			ID:     item.ID,
+			Tag:    item.Tag,
+			Action: item.Action,
+			Text:   item.Text,
+			X:      item.X,
+			Y:      item.Y,
+			W:      item.W,
+			H:      item.H,
+		}
+	}
+
+	return boxes
 }
