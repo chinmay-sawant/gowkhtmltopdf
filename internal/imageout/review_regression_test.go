@@ -78,12 +78,10 @@ func TestImagePipelineFinalizeChecksCancellation(t *testing.T) {
 			Now:     nil,
 			Output:  out,
 		},
-		obj:      nil,
-		loader:   nil,
-		font:     nil,
-		registry: nil,
-		log:      io.Discard,
-		img:      image.NewNRGBA(image.Rect(0, 0, 2, 2)),
+		obj:    nil,
+		loader: nil,
+		log:    io.Discard,
+		img:    image.NewNRGBA(image.Rect(0, 0, 2, 2)),
 	}
 
 	err := pipeline.Finalize(ctx)

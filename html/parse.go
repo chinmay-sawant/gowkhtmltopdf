@@ -1,6 +1,7 @@
 package html
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
@@ -16,12 +17,22 @@ func registerRoot() {
 
 		return parsed.root
 	})
+
+	pubstate.RegisterSource(func(doc any) []byte {
+		parsed, ok := doc.(*Document)
+		if !ok || parsed == nil {
+			return nil
+		}
+
+		return parsed.source
+	})
 }
 
 // Document is one parsed HTML tree.
 // The CSS package reads it. Callers do not see the engine node.
 type Document struct {
-	root *html.Node
+	root   *html.Node
+	source []byte
 }
 
 // Element is one element found by id.
@@ -45,7 +56,7 @@ func Parse(source []byte) (*Document, error) {
 		return nil, errEmpty
 	}
 
-	return &Document{root: root}, nil
+	return &Document{root: root, source: bytes.Clone(source)}, nil
 }
 
 // Find returns the element with the given id.

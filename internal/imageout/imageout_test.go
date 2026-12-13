@@ -2,6 +2,7 @@ package imageout
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -18,8 +19,6 @@ import (
 	"testing"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/cli"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -32,25 +31,20 @@ func renderHTML(t *testing.T, src string) image.Image {
 		Width: 200, Background: true,
 	})
 	if err != nil {
-		t.Fatalf("Render: %v", err)
+		t.Fatalf("RenderHTML: %v", err)
 	}
 
 	return img
 }
 
 func renderHTMLOpts(src string, opts RenderOptions) (image.Image, error) {
-	root, err := html.Parse(src)
-	if err != nil {
-		return nil, fmt.Errorf("imageout: parse: %w", err)
-	}
-
 	if opts.Width <= 0 {
 		opts.Width = 200
 	}
 
 	opts.Background = true
 
-	return Render(root, opts)
+	return RenderHTML(context.Background(), []byte(src), opts)
 }
 
 // TestRunRequestValidatesBeforeWritingOutput proves preflight runs before the
@@ -346,71 +340,6 @@ func TestRenderImageDataURI(t *testing.T) {
 	}
 }
 
-// TestScaleNearest checks the stdlib-free scaler preserves content.
-func TestScaleNearest(t *testing.T) {
-	t.Parallel()
-
-	src := image.NewNRGBA(image.Rect(0, 0, 2, 2))
-	src.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 255})
-
-	dst := scaleNearest(src, 4, 4)
-
-	wantRed := color.NRGBA{R: 255, A: 255}
-	if got := dst.At(0, 0); color.NRGBAModel.Convert(got) != wantRed {
-		t.Errorf("scaled (0,0) = %v, want red", got)
-	}
-
-	wantEmpty := color.NRGBA{}
-	if got := dst.At(3, 3); color.NRGBAModel.Convert(got) != wantEmpty {
-		t.Errorf("scaled (3,3) = %v, want transparent", got)
-	}
-}
-
-type imageWrapper struct {
-	image.Image
-}
-
-func TestScaleNearestNRGBAMatchesGeneric(t *testing.T) {
-	t.Parallel()
-
-	src := image.NewNRGBA(image.Rect(0, 0, 3, 2))
-
-	for row := range 2 {
-		for col := range 3 {
-			src.SetNRGBA(col, row, color.NRGBA{
-				R: uint8(20 + col*30),           //nolint:gosec // test pattern values stay in uint8 range
-				G: uint8(40 + row*50),           //nolint:gosec // test pattern values stay in uint8 range
-				B: uint8(60 + col*10 + row*5),   //nolint:gosec // test pattern values stay in uint8 range
-				A: uint8(100 + col*40 + row*20), //nolint:gosec // test pattern values stay in uint8 range
-			})
-		}
-	}
-
-	got := scaleNearest(src, 7, 5)
-	want := scaleNearestGeneric(imageWrapper{Image: src}, 7, 5)
-
-	if string(got.Pix) != string(want.Pix) {
-		t.Fatalf("NRGBA fast path differs from generic path")
-	}
-}
-
-func TestDownscaleBoxUsesExactNRGBAAverages(t *testing.T) {
-	t.Parallel()
-
-	src := image.NewNRGBA(image.Rect(0, 0, 2, 2))
-	src.SetNRGBA(0, 0, color.NRGBA{R: 10, G: 20, B: 30, A: 40})
-	src.SetNRGBA(1, 0, color.NRGBA{R: 20, G: 30, B: 40, A: 50})
-	src.SetNRGBA(0, 1, color.NRGBA{R: 30, G: 40, B: 50, A: 60})
-	src.SetNRGBA(1, 1, color.NRGBA{R: 40, G: 50, B: 60, A: 70})
-
-	got := downscaleBox(src, 2)
-	want := color.NRGBA{R: 25, G: 35, B: 45, A: 55}
-
-	if pixel := got.NRGBAAt(0, 0); pixel != want {
-		t.Fatalf("downscaled pixel = %v, want %v", pixel, want)
-	}
-}
-
 // TestEncodeFormats checks PNG and JPEG encode with the expected dimensions.
 func TestEncodeFormats(t *testing.T) {
 	t.Parallel()
@@ -634,16 +563,11 @@ func TestSmartWidth(t *testing.T) {
 		t.Errorf("fixed canvas = %d, want 1024", got)
 	}
 
-	defRoot, err := html.Parse(src)
-	if err != nil {
-		t.Fatalf("parse: %v", err)
-	}
-
-	def, err := Render(defRoot, RenderOptions{
+	def, err := RenderHTML(t.Context(), []byte(src), RenderOptions{
 		Width: 0, SmartWidth: false, Background: true,
 	})
 	if err != nil {
-		t.Fatalf("Render default: %v", err)
+		t.Fatalf("RenderHTML default: %v", err)
 	}
 
 	if got := def.Bounds().Dx(); got != 1024 {
@@ -651,29 +575,38 @@ func TestSmartWidth(t *testing.T) {
 	}
 }
 
-func TestPrepareImageDocumentUsesImageWidthViewport(t *testing.T) {
+func TestRunRequestUsesImageWidthViewport(t *testing.T) {
 	t.Parallel()
 
-	imgSet := &settings.ImageGlobal{
-		Width: 1400, Height: 900,
-	}
-	obj := &settings.PdfObject{
+	global := settings.DefaultPdfGlobal()
+	global.Background = true
+
+	imgSet := settings.DefaultImageGlobal()
+	imgSet.Width = 1400
+	imgSet.Height = 100
+	imgSet.SmartWidth = false
+
+	obj := settings.PdfObject{
 		Page: `inline:<!DOCTYPE html><html><head><style>
-		@media (min-width: 1200px) { body { background-color: red; } }
-		</style></head><body>Hello</body></html>`,
+		@media (min-width: 1200px) { .box { background-color: #ff0000; } }
+		</style></head><body style="margin:0"><div class="box" style="width:300px;height:80px">Hello</div></body></html>`,
+		Load: settings.DefaultLoadPage(),
 	}
 
-	loader, err := load.NewLoaderWithError(settings.LoadGlobal{})
-	if err != nil {
+	var out bytes.Buffer
+	req := NewRequest(global, imgSet, []settings.PdfObject{obj}, &out)
+
+	if err := RunRequest(t.Context(), req, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 
-	prep, _, err := prepareImageDocument(t.Context(), loader, obj, settings.PdfGlobal{}, imgSet, nil, io.Discard)
+	img, err := png.Decode(bytes.NewReader(out.Bytes()))
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("decode png: %v", err)
 	}
 
-	if len(prep.Sheets) == 0 {
-		t.Fatal("expected at least 1 stylesheet prepared")
+	got, _ := color.NRGBAModel.Convert(img.At(200, 50)).(color.NRGBA)
+	if got.R < 200 || got.G > 50 || got.B > 50 {
+		t.Fatalf("background pixel = %+v, want red for 1400px viewport", got)
 	}
 }

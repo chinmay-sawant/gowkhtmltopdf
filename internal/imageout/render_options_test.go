@@ -4,8 +4,6 @@ import (
 	"errors"
 	"image"
 	"testing"
-
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 )
 
 func TestRenderOptionsValidate(t *testing.T) {
@@ -60,18 +58,15 @@ func TestRenderOptionsValidateAcceptsDefaults(t *testing.T) {
 func TestRenderContextRejectsNegativeWidthBeforeLayout(t *testing.T) {
 	t.Parallel()
 
-	root, err := html.Parse(`<html><body><p>x</p></body></html>`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	src := []byte(`<html><body><p>x</p></body></html>`)
 
-	_, err = Render(root, RenderOptions{Width: -1})
+	_, err := RenderHTML(t.Context(), src, RenderOptions{Width: -1})
 	if !errors.Is(err, errNegativeDimension) {
-		t.Fatalf("Render error = %v, want errNegativeDimension", err)
+		t.Fatalf("RenderHTML error = %v, want errNegativeDimension", err)
 	}
 
-	_, err = Render(root, RenderOptions{Media: "tv"})
+	_, err = RenderHTML(t.Context(), src, RenderOptions{Media: "tv"})
 	if !errors.Is(err, errInvalidMediaType) {
-		t.Fatalf("Render error = %v, want errInvalidMediaType", err)
+		t.Fatalf("RenderHTML error = %v, want errInvalidMediaType", err)
 	}
 }

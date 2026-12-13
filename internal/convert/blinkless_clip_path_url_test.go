@@ -24,7 +24,7 @@ func clipURLAssertProbes(t *testing.T, name, source string, probes []struct {
 }) {
 	t.Helper()
 
-	img := clipRenderImage(t, source)
+	img := clipLayoutOpImage(t, source)
 
 	for _, probe := range probes {
 		if got := clipPixel(t, img, probe.x, probe.y) == clipRedPx(); got != probe.red {

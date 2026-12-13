@@ -19,6 +19,8 @@ type Styled struct {
 	WidthPx  int
 	HeightPx int
 	State    css.MatchState
+	Source   []byte
+	ExtraCSS []string
 }
 
 // The readers are package state because html, css, and layout cannot share
@@ -29,6 +31,7 @@ type Styled struct {
 //nolint:gochecknoglobals // registration point for the public engine packages
 var (
 	readRoot   func(any) *html.Node
+	readSource func(any) []byte
 	readStyled func(any) (Styled, bool)
 )
 
@@ -46,6 +49,21 @@ func Root(doc any) *html.Node {
 	}
 
 	return readRoot(doc)
+}
+
+// RegisterSource stores the raw-source reader for a public HTML document.
+func RegisterSource(fn func(any) []byte) {
+	readSource = fn
+}
+
+// Source returns the raw HTML bytes for a public HTML document.
+// A nil document or a missing reader returns nil.
+func Source(doc any) []byte {
+	if doc == nil || readSource == nil {
+		return nil
+	}
+
+	return readSource(doc)
 }
 
 // RegisterStyled stores the reader for a public CSS document.
