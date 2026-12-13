@@ -1638,8 +1638,9 @@ func winAnsiFold(rVal rune) rune {
 		// U+25E6 (white bullet, list-style-type:circle) is deliberately not
 		// folded: it keeps its own glyph on the Type0 path so disc and
 		// circle markers stay distinct.
-	case '\u2026': // ellipsis
-		return '.'
+		// U+2026 (ellipsis) is deliberately not folded to '.': it keeps its
+		// own glyph on the Type0 path so line-clamp and block-ellipsis show
+		// a real ellipsis instead of a single full stop.
 	case '\u00A0', '\u2009', '\u200A', '\u2008', '\u2002', '\u2003':
 		return ' '
 	case '\u00D7', '\u2715', '\u2716': // multiplication / cross marks → ASCII x

@@ -117,12 +117,12 @@
       color: #fff; text-align: center; font-size: 8pt;
     }
     .p7-backwrap {
-      height: 48px; display: flex; align-items: center; justify-content: center;
+      height: 64px; margin-top: 8px; display: flex; align-items: center; justify-content: center;
       background: repeating-linear-gradient(90deg, #e4572e 0 12px, #1f4b99 12px 24px);
     }
     .p7-backdrop {
       background: rgba(255, 255, 255, 0.35); border: 1px solid #fff;
-      padding: 4px 8px; font-size: 8pt;
+      padding: 10px 28px; font-size: 8pt; position: relative;
     }
     .p7-stage {
       height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
@@ -141,7 +141,7 @@
     .p8-attach {
       height: 40px; border: 1px solid #12263f; color: #fff; text-align: center;
       line-height: 40px; font-weight: bold; font-size: 9pt;
-      background-image: radial-gradient(circle at 30% 40%, #f2b705 10px, transparent 11px), linear-gradient(90deg, #1f4b99, #12263f);
+      background-image: radial-gradient(circle at 12% 50%, #f2b705 10px, transparent 11px), linear-gradient(90deg, #1f4b99, #12263f);
       background-repeat: no-repeat;
     }
     .p8-blend {
@@ -196,7 +196,7 @@
         <td class="idx">28</td>
         <td class="prop"><code>alignment-baseline</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc">The red line is the text baseline. In the left box the small word "mid" sits on it. In the right box <code>alignment-baseline: hanging</code> on the tspan hangs the word below the line. In print the right "mid" sits lower than the left one.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">baseline</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="0.5"/><text x="6" y="20" font-size="14" fill="#1a1f24">A<tspan font-size="10" alignment-baseline="baseline">mid</tspan>B</text></svg></div><div><span class="cap">hanging</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="0.5"/><text x="6" y="20" font-size="14" fill="#1a1f24">A<tspan font-size="10" alignment-baseline="hanging">mid</tspan>B</text></svg></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">baseline</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="1.2"/><text x="6" y="20" font-size="14" fill="#1a1f24">A&#160;<tspan font-size="10" alignment-baseline="baseline">mid</tspan>&#160;B</text></svg></div><div><span class="cap">hanging</span><svg width="100%" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#eef2f8"/><line x1="0" y1="20" x2="120" y2="20" stroke="#e4572e" stroke-width="1.2"/><text x="6" y="20" font-size="14" fill="#1a1f24">A&#160;<tspan font-size="10" alignment-baseline="hanging">mid</tspan>&#160;B</text></svg></div></div></td>
       </tr>
       <tr>
         <td class="idx">29</td>
@@ -219,7 +219,7 @@
         <td class="idx">31</td>
         <td class="prop"><code>anchor-scope</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc"><code>anchor-scope: --panel</code> limits where the name <code>--panel</code> can be found: only anchors inside this box count. Print note: it only changes which anchor a lookup finds, never a pixel, so the box looks the same.</td>
-        <td class="effect"><div class="p7-scope" style="anchor-scope:--panel;">scope for --panel <span style="border:1px solid #e4572e;padding:1px 4px;">anchor inside</span></div></td>
+        <td class="effect"><div class="p7-scope" style="anchor-scope:--panel;">scope for --panel <span style="display:inline-block;margin:2px 0 0 8px;border:1px solid #e4572e;padding:1px 4px;">anchor inside</span></div></td>
       </tr>
       <tr>
         <td class="idx">32</td>
@@ -235,11 +235,11 @@
       <tr>
         <td class="idx">33</td>
         <td class="prop"><code>backdrop-filter</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>backdrop-filter: blur(3px)</code> set beside it, both panels paint identical orange-and-blue stripes in this printed screenshot and the frosted labels look the same. No blur shows, so the pair looks the same.</td>
+        <td class="desc">With <code>backdrop-filter: blur(6px)</code> the stripes behind the frosted label are blurred into soft blended color. The left label has no filter, so the sharp orange and blue stripes show through it. Only the area behind the label blurs; the rest of the panel stays sharp.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">no filter</span><div class="p7-backwrap"><div class="p7-backdrop">frosted</div></div></div>
-            <div><span class="cap">blur(3px)</span><div class="p7-backwrap"><div class="p7-backdrop" style="-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);">frosted</div></div></div>
+            <div><span class="cap">blur(6px)</span><div class="p7-backwrap"><div class="p7-backdrop" style="backdrop-filter:blur(6px);">frosted</div></div></div>
           </div>
         </td>
       </tr>

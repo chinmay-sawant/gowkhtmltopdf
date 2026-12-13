@@ -1189,6 +1189,13 @@ func (e *engine) emitLine(
 		return 0
 	}
 
+	// A wrapped line must not begin with the collapsible space that
+	// separated it from the previous word (CSS Text 3 white-space
+	// processing: spaces at the start of a line are removed).
+	if !firstLine {
+		e.trimLeadingSpace(line)
+	}
+
 	// trim trailing whitespace of the last run
 	e.trimTrailingSpace(line)
 
@@ -1440,6 +1447,26 @@ func (e *engine) trimTrailingSpace(line []inlineItem) {
 		spaceCount := len(last.text) - len(trimmed)
 		last.text = trimmed
 		last.w -= float64(spaceCount) * e.measureRuneFace(' ', last.style)
+	}
+}
+
+// trimLeadingSpace drops collapsible leading spaces from the first run of a
+// wrapped line. Runs under white-space: pre or pre-wrap keep their spaces.
+func (e *engine) trimLeadingSpace(line []inlineItem) {
+	if len(line) == 0 || line[0].img || line[0].blockBox != nil || line[0].style == nil {
+		return
+	}
+
+	first := &line[0]
+	if ws := first.style.WhiteSpace; ws == "pre" || ws == "pre-wrap" || ws == "break-spaces" {
+		return
+	}
+
+	trimmed := strings.TrimLeft(first.text, " ")
+	if trimmed != first.text {
+		spaceCount := len(first.text) - len(trimmed)
+		first.text = trimmed
+		first.w -= float64(spaceCount) * e.measureRuneFace(' ', first.style)
 	}
 }
 

@@ -185,15 +185,15 @@
         <td class="desc">With <code>-webkit-background-origin: border-box</code> the blue dot pattern starts from the outer dashed border edge, while <code>padding-box</code> starts it inside the border. In print the dot grid start offset visibly shifts between the two boxes.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">border-box</span><div class="dots" style="-webkit-background-origin:border-box;background-origin:border-box;">Origin</div></div>
-            <div><span class="cap">padding-box</span><div class="dots" style="-webkit-background-origin:padding-box;background-origin:padding-box;">Origin</div></div>
+            <div><span class="cap">border-box</span><div class="dots" style="-webkit-background-origin:border-box;background-origin:border-box;"><span style="background:#fff;padding:0 3px;">Origin</span></div></div>
+            <div><span class="cap">padding-box</span><div class="dots" style="-webkit-background-origin:padding-box;background-origin:padding-box;"><span style="background:#fff;padding:0 3px;">Origin</span></div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">4</td>
         <td class="prop"><code>-webkit-background-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-background-size: cover</code> the two-colour picture is scaled to fill the whole box and is cropped where it does not fit. With <code>contain</code> it is scaled to fit inside the box, so the blue box colour shows at the sides. In print the cover box is filled with orange and yellow, and the contain box shows a narrower picture with blue on both sides.</td>
+        <td class="desc">With <code>-webkit-background-size: cover</code> the two-color picture is scaled to fill the whole box and is cropped where it does not fit. With <code>contain</code> it is scaled to fit inside the box, so the blue box color shows at the sides. In print the cover box is filled with orange and yellow, and the contain box shows a narrower picture with blue on both sides.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">cover</span><div class="ball" style="background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAH0lEQVR42mN8Eq73nwEP4Eu4jk+agYmBQjBqwGAwAABYDgO9GxONeQAAAABJRU5ErkJggg==);background-position:center;-webkit-background-size:cover;background-size:cover;"></div></div>
@@ -233,7 +233,7 @@
         <td class="idx">8</td>
         <td class="prop"><code>-webkit-mask-box-image-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc">Same 20%-sliced mask with <code>repeat</code> (left) vs <code>stretch</code> (right), changing how edge tiles repeat vs stretch across the frame.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 20% fill;-webkit-mask-box-image-repeat:repeat;">MASK</div></div><div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 20% fill;-webkit-mask-box-image-repeat:stretch;">MASK</div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image:repeating-linear-gradient(90deg,#000 0,#000 5px,rgba(0,0,0,0.1) 5px,rgba(0,0,0,0.1) 10px) 20% fill;-webkit-mask-box-image-repeat:repeat;">MASK</div></div><div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image:repeating-linear-gradient(90deg,#000 0,#000 5px,rgba(0,0,0,0.1) 5px,rgba(0,0,0,0.1) 10px) 20% fill;-webkit-mask-box-image-repeat:stretch;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">9</td>

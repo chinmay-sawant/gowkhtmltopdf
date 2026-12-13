@@ -119,7 +119,7 @@
     .p9-pos {
       height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
       background-image: radial-gradient(circle, #e4572e 7px, transparent 8px);
-      background-repeat: no-repeat; background-size: 24px 24px;
+      background-repeat: no-repeat; background-size: 16px 16px;
     }
     /* From prop-010 */
     .p10-tile {
@@ -130,7 +130,7 @@
     .p10-dot {
       height: 42px; border: 1px solid #12263f; background-color: #dbeafe;
       background-image: radial-gradient(circle, #e4572e 7px, transparent 8px);
-      background-repeat: no-repeat; background-size: 24px 24px;
+      background-repeat: no-repeat; background-size: 16px 16px;
     }
     /* From prop-011 */
     .p11-tile {
@@ -188,7 +188,7 @@
         <td class="effect">
           <div class="pair">
             <div><span class="cap">no image</span><div class="p8-color" style="background-color:#dbeafe;color:#1a1f24;">Dots</div></div>
-            <div><span class="cap">dot image</span><div class="p8-color" style="background-color:#dbeafe;background-image:radial-gradient(circle,#1f4b99 4px,transparent 5px);background-size:14px 14px;background-repeat:repeat;color:#fff;">Dots</div></div>
+            <div><span class="cap">dot image</span><div class="p8-color" style="background-color:#dbeafe;background-image:radial-gradient(circle,#1f4b99 4px,transparent 5px);background-size:14px 14px;background-repeat:repeat;color:#fff;"><span style="background:#fff;color:#1a1f24;padding:0 3px;">Dots</span></div></div>
           </div>
         </td>
       </tr>
@@ -198,8 +198,8 @@
         <td class="desc">Both boxes have a dotted background, a thick dashed border and padding. With <code>background-origin: padding-box</code> the dot grid starts at the inner edge of the border, and with <code>content-box</code> it starts further in, at the text area, so the two grids sit at different offsets.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">content-box</span><div class="p9-origin" style="background-origin:content-box;">Origin</div></div>
-            <div><span class="cap">padding-box</span><div class="p9-origin" style="background-origin:padding-box;">Origin</div></div>
+            <div><span class="cap">content-box</span><div class="p9-origin" style="background-origin:content-box;"><span style="background:#fff;padding:0 3px;">Origin</span></div></div>
+            <div><span class="cap">padding-box</span><div class="p9-origin" style="background-origin:padding-box;"><span style="background:#fff;padding:0 3px;">Origin</span></div></div>
           </div>
         </td>
       </tr>
