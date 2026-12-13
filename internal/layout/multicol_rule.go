@@ -20,8 +20,9 @@ import (
 //     interrupts the rule by splitting emission into per-segment lines);
 //     the segment algorithm below implements the upstream junction and
 //     span maths so a future grid consumer can call it directly;
-//   - column-rule-visibility-items around/all add rules on the content
-//     edges.
+//   - column-rule-visibility-items filters interior gap segments by
+//     adjacent column occupancy (css-gaps-1 section 3.4); the outer
+//     content edges are not gaps and never paint.
 //
 // Storage: the inset, break and visibility values ride in CustomProps
 // under __column_rule_* keys, stamped by the handlers in
@@ -388,25 +389,44 @@ func (e *engine) columnRuleInsetOffset(
 	}
 }
 
-// columnRulePaintsEdges reports whether column-rule-visibility-items
-// asks for the rule on the two content edges too. around and all do;
-// between and normal paint the gaps only.
-func columnRulePaintsEdges(style ResolvedStyle) bool {
-	if style.CustomProps == nil {
-		return false
+// columnOccupiedAt reports whether column i received content.
+func columnOccupiedAt(occupied []bool, i int) bool {
+	return i >= 0 && i < len(occupied) && occupied[i]
+}
+
+// columnRuleGapPaints reports whether the gap between columns i and
+// i+1 paints under column-rule-visibility-items: all always paints,
+// around when either neighboring column is occupied, and between or
+// normal (the multicol initial) only when both are occupied. More
+// content in later lines or segments counts as occupied, so a gap
+// above a spanner still paints when the columns fill below it. A nil
+// occupancy slice (unknown) paints every gap.
+func columnRuleGapPaints(style ResolvedStyle, occupied []bool, hasMore bool, gapIndex int) bool {
+	if occupied == nil {
+		return true
 	}
 
-	switch style.CustomProps[columnRuleVisibilityKey] {
-	case columnRuleVisibilityAround, columnRuleVisibilityAll:
+	left := hasMore || columnOccupiedAt(occupied, gapIndex)
+	right := hasMore || columnOccupiedAt(occupied, gapIndex+1)
+	vis := ""
+
+	if style.CustomProps != nil {
+		vis = strings.ToLower(strings.TrimSpace(style.CustomProps[columnRuleVisibilityKey]))
+	}
+
+	switch vis {
+	case columnRuleVisibilityAll:
 		return true
+	case columnRuleVisibilityAround:
+		return left || right
 	default:
-		return false
+		return left && right
 	}
 }
 
 // paintColumnRules paints the column rules between columns for one
-// multicol line, plus the content-edge rules when visibility asks for
-// them. Each gap rule is one segment of the line: cap-start moves the
+// multicol line, filtered by column occupancy under
+// column-rule-visibility-items. Each gap rule is one segment of the line: cap-start moves the
 // top end down and cap-end moves the bottom end up, unless an edge
 // touches a spanner band, in which case that end is a junction
 // endpoint (see column_rule_inset.go). A collapsed segment paints
@@ -445,20 +465,9 @@ func (e *engine) emitColumnRuleSegment(
 	e.emitBorderLine(ruleX, segment.start, 0, height, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
 }
 
-// paintColumnRuleContentEdges paints the content-edge rules for
-// visibility around or all.
-func (e *engine) paintColumnRuleContentEdges(
-	style ResolvedStyle, segments []columnRuleSegment, ruleW float64, col [3]float64, left, right float64,
-) {
-	for _, segment := range segments {
-		for _, x := range [2]float64{left, right} {
-			e.emitColumnRuleSegment(style, segment, x, ruleW, col)
-		}
-	}
-}
-
 func (e *engine) paintColumnRules(
-	style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64, edges columnRuleLineEdges,
+	style ResolvedStyle, contentX, colW, gap float64, nCols int, yTop, lineH float64,
+	edges columnRuleLineEdges, occupied []bool, hasMore bool,
 ) {
 	if e == nil || e.noEmit || nCols <= 1 || lineH <= 0 {
 		return
@@ -481,21 +490,16 @@ func (e *engine) paintColumnRules(
 	}
 
 	for i := range nCols - 1 {
+		if !columnRuleGapPaints(style, occupied, hasMore, i) {
+			continue
+		}
+
 		ruleX := contentX + float64(i+1)*(colW+gap) - gap/two
 
 		for _, segment := range segments {
 			e.emitColumnRuleSegment(style, segment, ruleX, ruleW, col)
 		}
 	}
-
-	if !columnRulePaintsEdges(style) {
-		return
-	}
-
-	left := contentX
-	right := contentX + float64(nCols)*colW + float64(nCols-1)*gap
-
-	e.paintColumnRuleContentEdges(style, segments, ruleW, col, left, right)
 }
 
 // expandColumnRuleInsetDeclaration expands the column-rule-inset*

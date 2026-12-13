@@ -570,11 +570,6 @@ func TestPrintGapRuleSegmentsCapInsets(t *testing.T) {
 		t.Error("rule-overlap priority: only column-over-row paints the column last")
 	}
 
-	if !layout.PrintGapRulePaintsAround("around") || !layout.PrintGapRulePaintsAround("all") ||
-		layout.PrintGapRulePaintsAround("between") || layout.PrintGapRulePaintsAround("normal") {
-		t.Error("visibility around/all must paint the content edges")
-	}
-
 	if !gapRuleNear(layout.PrintRowRuleCenter(30, 20), 40) {
 		t.Error("row rule centerline must sit mid-gap")
 	}

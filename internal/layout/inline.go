@@ -1359,7 +1359,7 @@ func (e *engine) emitLineItems(boxNode *box, line []inlineItem, leftX, baseline,
 				itemBaseline = e.rubyAnnotBaseline(item, lineY, lineH)
 			}
 
-			leftX = e.emitInlineText(item, leftX, lineY, lineH, itemBaseline, justifyGap, idx < len(line)-1, &und)
+			leftX = e.emitInlineText(boxNode, item, leftX, lineY, lineH, itemBaseline, justifyGap, idx < len(line)-1, &und)
 		}
 		e.popInlineBlend(&blendScope)
 

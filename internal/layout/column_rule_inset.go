@@ -137,11 +137,6 @@ func (e *engine) paintColumnRuleSpannerContinuation(
 		xPositions = append(xPositions, contentX+float64(i+1)*(colW+gap)-gap/2)
 	}
 
-	if columnRulePaintsEdges(style) {
-		right := contentX + float64(nCols)*colW + float64(nCols-1)*gap
-		xPositions = append([]float64{contentX}, append(xPositions, right)...)
-	}
-
 	for _, ruleX := range xPositions {
 		e.emitBorderLine(ruleX, segment.start, 0, height, ruleW, style.ColumnRuleStyle, col[0], col[1], col[2])
 	}

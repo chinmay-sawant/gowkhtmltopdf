@@ -355,37 +355,46 @@ func TestPrintColumnRuleBreak(t *testing.T) {
 }
 
 // TestPrintColumnRuleVisibilityItems covers 102.5.14
-// (column-rule-visibility-items). around and all add rules on both
-// content edges (x0 and x220 for count 2, shortened by the same cap
-// insets); between and normal paint the gaps only.
+// (column-rule-visibility-items). Outer content edges are not gaps
+// and never paint (css-gaps-1 3.4). With both columns occupied every
+// value paints the centre gap only. With the second column empty,
+// between and normal paint no rule while around and all paint the
+// centre rule.
 func TestPrintColumnRuleVisibilityItems(t *testing.T) {
 	t.Parallel()
 
 	body := mc2Ones(6)
 
-	for _, value := range []string{"around", "all"} {
-		ops := cr2Ops(t, cr2Rule+";column-rule-visibility-items:"+value, body)
-		cr2WantRule(t, ops, 0, [2]float64{0, 36})
-		cr2WantRule(t, ops, 110, [2]float64{0, 36})
-		cr2WantRule(t, ops, 220, [2]float64{0, 36})
-	}
-
-	for _, value := range []string{"between", "normal"} {
+	for _, value := range []string{"around", "all", "between", "normal"} {
 		ops := cr2Ops(t, cr2Rule+";column-rule-visibility-items:"+value, body)
 		cr2WantRule(t, ops, 110, [2]float64{0, 36})
 		cr2WantNoRule(t, ops, 0)
 		cr2WantNoRule(t, ops, 220)
 	}
 
+	// Empty second column: auto fill at 36pt column height packs
+	// both items into column 1, leaving column 2 empty.
+	empty := cr2Rule + ";column-fill:auto;column-height:36pt"
+	ops := cr2Ops(t, empty, mc2Ones(2))
+	cr2WantNoRule(t, ops, 110)
+
+	for _, value := range []string{"around", "all"} {
+		ops := cr2Ops(t, empty+";column-rule-visibility-items:"+value, mc2Ones(2))
+		cr2WantRule(t, ops, 110, [2]float64{0, 36})
+		cr2WantNoRule(t, ops, 0)
+		cr2WantNoRule(t, ops, 220)
+	}
+
 	capped := cr2Ops(t, cr2Rule+";column-rule-visibility-items:around;column-rule-inset-cap-start:10pt", body)
-	cr2WantRule(t, capped, 0, [2]float64{10, 36})
-	cr2WantRule(t, capped, 220, [2]float64{10, 36})
+	cr2WantRule(t, capped, 110, [2]float64{10, 36})
+	cr2WantNoRule(t, capped, 0)
+	cr2WantNoRule(t, capped, 220)
 
 	three := mc2Ops(t, "A4", mc2Base+".mc{column-count:3"+cr2Rule+";column-rule-visibility-items:around}", body)
-	cr2WantRule(t, three, 0, [2]float64{0, 24})
 	cr2WantRule(t, three, 70, [2]float64{0, 24})
 	cr2WantRule(t, three, 150, [2]float64{0, 24})
-	cr2WantRule(t, three, 220, [2]float64{0, 24})
+	cr2WantNoRule(t, three, 0)
+	cr2WantNoRule(t, three, 220)
 }
 
 // TestPrintColumnRuleMalformed asserts CSS error recovery: a bogus

@@ -613,13 +613,6 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 	{[]string{wordBreakProperty}, func(dst, src *ResolvedStyle) { dst.WordBreak = src.WordBreak }},
 	{[]string{"clip-rule"}, func(dst, src *ResolvedStyle) { dst.ClipRule = src.ClipRule }},
 	{
-		[]string{verticalAlignProperty},
-		func(dst, src *ResolvedStyle) {
-			dst.VerticalAlign = src.VerticalAlign
-			dst.VerticalAlignShift = src.VerticalAlignShift
-		},
-	},
-	{
 		[]string{dominantBaselineProperty},
 		func(dst, src *ResolvedStyle) { dst.DominantBaseline = src.DominantBaseline },
 	},

@@ -225,25 +225,25 @@
       <tr>
         <td class="idx">7</td>
         <td class="prop"><code>-webkit-mask-box-image-outset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Left uses <code>-webkit-mask-box-image-outset: 0</code>; right uses <code>6px</code>, pushing the fading mask frame 6px past the border box on every side.</td>
+        <td class="desc">Both boxes use a 6px-wide mask frame without fill, so the center stays transparent and only the frame shows. Left outset 0 puts the frame on the border box. Right outset 12px pushes the frame past the clipped border box, so the frame lands nowhere on the box and the right box is masked away entirely.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">outset 0</span><div class="p2-maskbox" style="margin:6px 4px 0 0;-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:0;"><span class="lbl">MASK</span></div></div>
-            <div><span class="cap">outset 6px</span><div class="p2-maskbox" style="margin:6px 0 0 6px;-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:6px;"><span class="lbl">MASK</span></div></div>
+            <div><span class="cap">outset 0</span><div class="p2-maskbox" style="margin:6px 4px 0 0;-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1;-webkit-mask-box-image-width:6px;-webkit-mask-box-image-outset:0;">MASK</div></div>
+            <div><span class="cap">outset 12px</span><div class="p2-maskbox" style="margin:6px 0 0 6px;-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1;-webkit-mask-box-image-width:6px;-webkit-mask-box-image-outset:12px;">MASK</div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">8</td>
         <td class="prop"><code>-webkit-mask-box-image-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Same 20%-sliced mask with <code>repeat</code> (left) vs <code>stretch</code> (right), changing how edge tiles repeat vs stretch across the frame.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAAYElEQVR4nGNkYGD4z4AfiELp12TysQImApbSDIxaPPwtZmQgnKppAgbUxyI45PDmQxKAKDbB0TimGxiNY7qB0TimGxiNY2QwGsdUBYO66SPKgBpPpPLJtpgmYNTi4W8xAKBuDyU+uT8DAAAAAElFTkSuQmCC) 20% fill;-webkit-mask-box-image-repeat:repeat;"><span class="lbl">MASK</span></div></div><div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAAYElEQVR4nGNkYGD4z4AfiELp12TysQImApbSDIxaPPwtZmQgnKppAgbUxyI45PDmQxKAKDbB0TimGxiNY7qB0TimGxiNY2QwGsdUBYO66SPKgBpPpPLJtpgmYNTi4W8xAKBuDyU+uT8DAAAAAElFTkSuQmCC) 20% fill;-webkit-mask-box-image-repeat:stretch;"><span class="lbl">MASK</span></div></div></div></td>
+        <td class="desc">The source tile middle slices are half opaque, half clear, and the frame width is 14px. Stretch spreads one opaque-to-clear transition across each edge. Repeat tiles that half-clear slice along the edge, so clear blocks repeat inside the 14px frame. The center stays solid because of fill.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAATklEQVR4nO3WQQoAIAhE0bH737kuIBFOi7A/a+mBSBqSpuqJg5r0/WGgVoD7wyFvqsv5r9XAwP3g3Vq79bGkxn+tBgbuB7sXCHc18HvwAhAYBjYutqcGAAAAAElFTkSuQmCC) 20% fill;-webkit-mask-box-image-width:14px;-webkit-mask-box-image-repeat:repeat;">MASK</div></div><div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAATklEQVR4nO3WQQoAIAhE0bH737kuIBFOi7A/a+mBSBqSpuqJg5r0/WGgVoD7wyFvqsv5r9XAwP3g3Vq79bGkxn+tBgbuB7sXCHc18HvwAhAYBjYutqcGAAAAAElFTkSuQmCC) 20% fill;-webkit-mask-box-image-width:14px;-webkit-mask-box-image-repeat:stretch;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">9</td>
         <td class="prop"><code>-webkit-mask-box-image-slice</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Same fading mask with <code>10% fill</code> (left) vs <code>40% fill</code> (right), shifting how the nine-slice cuts fade across the middle.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">slice 10%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:10% fill;"><span class="lbl">MASK</span></div></div><div><span class="cap">slice 40%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:40% fill;"><span class="lbl">MASK</span></div></div></div></td>
+        <td class="desc">Left 10% slice leaves a wide middle band, so fill carries the fading gradient across the center. Right 90% slice makes opposite slices overlap and the middle band empty, so the center and edge middles drop out and only the four corners remain.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">slice 10%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:10% fill;">MASK</div></div><div><span class="cap">slice 90%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 90% fill;-webkit-mask-box-image-slice:90% fill;">MASK</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">10</td>
@@ -254,11 +254,11 @@
       <tr>
         <td class="idx">11</td>
         <td class="prop"><code>-webkit-mask-box-image-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the same solid mask frame without <code>fill</code>. The left box sets <code>-webkit-mask-box-image-width: 14px</code> and the right box sets <code>3px</code>, so the left box shows a thick 14px striped frame while the right box shows a thin 3px frame.</td>
+        <td class="desc">The source is opaque at both ends and clear in the middle, and both boxes use fill. Left width 24px keeps a wide opaque band at the left and right edges before the clear middle starts. Right width 3px ends the opaque band near the border, so the clear middle starts almost at the edge. The middle band is clear in both boxes.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">width 14px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.35)) 10;-webkit-mask-box-image-width:14px;"><span class="lbl">MASK</span></div></div>
-            <div><span class="cap">width 3px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.35)) 10;-webkit-mask-box-image-width:3px;"><span class="lbl">MASK</span></div></div>
+            <div><span class="cap">width 24px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,#000 12%,transparent 12%,transparent 88%,#000 88%,#000) 10 fill;-webkit-mask-box-image-width:24px;">MASK</div></div>
+            <div><span class="cap">width 3px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,#000 12%,transparent 12%,transparent 88%,#000 88%,#000) 10 fill;-webkit-mask-box-image-width:3px;">MASK</div></div>
           </div>
         </td>
       </tr>

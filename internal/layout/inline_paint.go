@@ -132,7 +132,7 @@ func (e *engine) emitInlineBlock(
 //
 //nolint:cyclop,funlen // emitInlineText keeps its decision branches together
 func (e *engine) emitInlineText(
-	item *inlineItem, leftX, lineY, lineH, baseline, justifyGap float64,
+	boxNode *box, item *inlineItem, leftX, lineY, lineH, baseline, justifyGap float64,
 	gapAfter bool, und *undRun,
 ) float64 {
 	child := item.style.Color
@@ -177,7 +177,7 @@ func (e *engine) emitInlineText(
 	// Apply vertical-align <length> for text spans: positive raises.
 	shiftedBaseline := baseline + item.relDY
 	if item.style != nil {
-		shiftedBaseline -= e.scalePt(e.effectiveVerticalAlignShift(item.style))
+		shiftedBaseline -= e.scalePt(e.effectiveVerticalAlignShiftInBox(item.style, boxNode))
 	}
 
 	textBaseline := shiftedBaseline

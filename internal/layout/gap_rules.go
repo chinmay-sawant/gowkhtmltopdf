@@ -1064,12 +1064,6 @@ type PrintGapRuleCell struct {
 	RowSpan, ColSpan int
 }
 
-// PrintGapRulePaintsAround reports whether a rule is also drawn on the
-// content edges (row-rule-visibility-items: around or all).
-func PrintGapRulePaintsAround(visibility string) bool {
-	return visibility == printGapVisibilityAround || visibility == allProperty
-}
-
 // PrintGapRuleColumnPaintedLast reports the crossing priority from
 // rule-overlap: column-over-row paints the column rule last, so it
 // wins at junctions. Every other value (including the initial
@@ -1447,7 +1441,7 @@ func applyRowRuleProps(style *ResolvedStyle, prop, value string, fsize float64) 
 // placement conversion allocates once per painting container; grids
 // without a painting row rule return before any work. This painter
 // covers inter-row gaps only; the visibility around/all content-edge
-// lines are painted by paintGridRowRuleEdges in grid_rule_inset.go.
+// lines are painted by paintGridRowRules below.
 // printGapRuleCells converts placed grid boxes to plain placements.
 func printGapRuleCells(pboxes []gridPlacedBox) []PrintGapRuleCell {
 	cells := make([]PrintGapRuleCell, len(pboxes))

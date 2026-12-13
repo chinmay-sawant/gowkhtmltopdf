@@ -13,6 +13,10 @@ const (
 
 	verticalAlignSubRatio   = 0.2
 	verticalAlignSuperRatio = 0.4
+
+	// hangingAscentRatio scales a font ascent to its hanging baseline
+	// offset above alphabetic (no face exposes a hanging metric).
+	hangingAscentRatio = 0.8
 )
 
 // alignedInlineTop is the canvas Y of an atomic inline box (image or
@@ -60,6 +64,33 @@ func (e *engine) effectiveVerticalAlignShift(style *ResolvedStyle) float64 {
 	}
 
 	return style.VerticalAlignShift + e.alignmentBaselineShift(style) + e.baselineShiftValue(style)
+}
+
+// effectiveVerticalAlignShiftInBox is effectiveVerticalAlignShift with the
+// parent-relative hanging rule: alignment-baseline: hanging aligns the
+// child's hanging baseline with the containing box's hanging baseline, so
+// the shift is 0.8 * (parent ascent - child ascent) instead of the child's
+// own hanging offset. Every other case falls back to the plain shift.
+// Mirrors upstream Blinkless effectiveVerticalAlignShiftInBox.
+func (e *engine) effectiveVerticalAlignShiftInBox(style *ResolvedStyle, boxNode *box) float64 {
+	if style == nil {
+		return 0
+	}
+
+	if boxNode != nil && boxNode.style != nil && boxNode.style != style {
+		va := strings.ToLower(strings.TrimSpace(style.VerticalAlign))
+		if va == "" || va == baselineName {
+			if strings.EqualFold(strings.TrimSpace(style.AlignmentBaseline), dominantBaselineHanging) {
+				parentAscent, _, _ := e.baselineFontMetrics(boxNode.style)
+				childAscent, _, _ := e.baselineFontMetrics(style)
+
+				return style.VerticalAlignShift + e.baselineShiftValue(style) +
+					hangingAscentRatio*(parentAscent-childAscent)
+			}
+		}
+	}
+
+	return e.effectiveVerticalAlignShift(style)
 }
 
 // Baseline selector spellings and fallbacks for the metric shift table below.

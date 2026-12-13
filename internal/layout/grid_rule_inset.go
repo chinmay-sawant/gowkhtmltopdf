@@ -10,11 +10,9 @@ const (
 // paints both axes from one entry point: paintGridGapRules
 // (internal/layout/gap_rules.go:410) paints the column lines and the
 // row lines in the order rule-overlap selects, with
-// paintGridRowRules at :431 (content edges at :435 when
-// rowRulePaintsAround at :187 holds) and paintGridColumnRules at
+// paintGridRowRules at :431 and paintGridColumnRules at
 // :489. Junction and span derivation for the column axis is at
-// gap_rules.go:654-744; the column content edges are
-// emitColumnRuleEdges in internal/layout/shapes_column_edges.go:17.
+// gap_rules.go:654-744.
 // Store and expansion semantics live in
 // internal/layout/style_gap_rules.go: applyRowRuleGroup at :24,
 // expandGapRuleDeclaration at :115 (rule-visibility-items aliases to
@@ -23,18 +21,16 @@ const (
 // Locally the segment maths already lives in gap_rules.go
 // (ForEachPrintGapRuleSegment) and the inter-row painter calls it.
 // This file adds the missing shared-path pieces: the column-axis
-// painter with its junctions and spans, the row content-edge lines
-// for visibility around/all, and the rule-overlap ordering. It
+// painter with its junctions and spans, and the rule-overlap ordering. It
 // reuses the column-rule store in multicol_rule.go read-only
 // (insets and visibility stamps); that file owns the multicol
 // painter and is not touched here.
 //
-// Honest limits, matching upstream: column content edges paint the
-// full top-to-bottom span with no inset shortening
-// (shapes_column_edges.go:17-32), while row content edges run the
-// cap-only segment maths (upstream emitRowRuleLine,
-// gap_rules.go:151-174) so row cap insets shorten them and percent
-// or overlap-join insets resolve to zero there. Only the standard
+// Honest limits: outer content edges never paint (css-gaps-1
+// section 3.4: visibility-items governs interior segments next to
+// empty areas only), and per-segment occupancy filtering for grid
+// gaps is not modeled yet, so grid interior rules paint regardless
+// of adjacent occupancy. Only the standard
 // grid path calls this painter; masonry and flex gap rules have no
 // local call site to wire into.
 func (e *engine) paintGridGapRules(
@@ -56,7 +52,6 @@ func (e *engine) paintGridGapRules(
 		e.paintGridColumnRules(sty, cells, cols, columnGap, contentX, posY, rows, rowYs)
 	}
 
-	e.paintGridRowRuleEdges(sty, cols, columnGap, contentX, posY, rows, rowYs)
 	e.paintGridRowRules(sty, pboxes, cols, columnGap, rowGap, contentX, posY, rows, rowYs)
 
 	if columnLast {
@@ -79,81 +74,16 @@ func gridRuleInsetCells(pboxes []gridPlacedBox) []PrintGapRuleCell {
 	return cells
 }
 
-func gridRuleInsetBoundsEnd(contentX float64, cols []float64, columnGap float64) float64 {
-	boundsEnd := contentX
-
-	for idx, colW := range cols {
-		if idx > 0 {
-			boundsEnd += columnGap
-		}
-
-		boundsEnd += colW
-	}
-
-	return boundsEnd
-}
-
-// paintGridRowRuleEdges paints the row rule on the top and bottom
-// content edges when row-rule-visibility-items (or its rule*
-// alias) is around or all. Upstream paintGridRowRules emits these
-// before the inter-row gaps (gap_rules.go:435-443) through the
-// cap-only emitRowRuleLine (gap_rules.go:151-174): no junctions
-// exist at a content edge, so junction insets never move these
-// lines and percent or overlap-join cap insets resolve to zero.
-func (e *engine) paintGridRowRuleEdges(
-	sty ResolvedStyle, cols []float64, columnGap, contentX, posY float64,
-	rows, rowYs []float64,
-) {
-	if len(rows) == 0 || len(rowYs) != len(rows) {
-		return
-	}
-
-	state := rowRuleStateOf(&sty)
-	if !state.Paints() || !PrintGapRulePaintsAround(state.Visibility) {
-		return
-	}
-
-	ruleW := e.scalePt(state.Width)
-	if ruleW <= 0 {
-		return
-	}
-
-	col := state.Color
-	if !state.ColorSet {
-		col = sty.Color
-	}
-
-	boundsEnd := gridRuleInsetBoundsEnd(contentX, cols, columnGap)
-	if boundsEnd <= contentX {
-		return
-	}
-
-	top := posY + rowYs[0]
-	bottom := posY + rowYs[len(rows)-1] + rows[len(rows)-1]
-
-	for _, lineY := range [2]float64{top, bottom} {
-		ForEachPrintGapRuleSegment(
-			contentX, boundsEnd, state.Insets(), state.Break, nil, nil, 0, e.scale,
-			func(segment PrintGapRuleSegment) {
-				if segment.End <= segment.Start {
-					return
-				}
-
-				e.emitBorderLine(segment.Start, lineY, segment.End-segment.Start, 0, ruleW, state.Style, col[0], col[1], col[2])
-			},
-		)
-	}
-}
-
 // paintGridColumnRules paints the column rules centered in each
-// inter-column gap of a standard grid, plus the left and right
-// content edges when column-rule-visibility-items asks for them.
+// inter-column gap of a standard grid. Outer content edges are not
+// gaps and never paint (css-gaps-1 section 3.4); per-segment
+// occupancy filtering for grids is not modeled yet.
 // It mirrors upstream paintGridColumnRules (gap_rules.go:489-533):
 // one segment run per column gap over the full content height,
 // junctions and spans from the placement, crossRuleW from the row
 // rule width for overlap-join, then emitColumnRuleEdges.
 //
-//nolint:cyclop,funlen // paintGridColumnRules keeps its decision branches together
+//nolint:cyclop // paintGridColumnRules keeps its decision branches together
 func (e *engine) paintGridColumnRules(
 	sty ResolvedStyle, cells []PrintGapRuleCell, cols []float64,
 	columnGap, contentX, posY float64, rows, rowYs []float64,
@@ -208,19 +138,6 @@ func (e *engine) paintGridColumnRules(
 					ruleW, sty.ColumnRuleStyle, col[0], col[1], col[2])
 			},
 		)
-	}
-
-	// Upstream emitColumnRuleEdges (shapes_column_edges.go:17):
-	// full-height lines at the two content edges, no inset
-	// shortening, only when visibility is around or all.
-	if !columnRulePaintsEdges(sty) {
-		return
-	}
-
-	right := cursor + cols[len(cols)-1]
-
-	for _, x := range [2]float64{contentX, right} {
-		e.emitBorderLine(x, top, 0, bottom-top, ruleW, sty.ColumnRuleStyle, col[0], col[1], col[2])
 	}
 }
 
