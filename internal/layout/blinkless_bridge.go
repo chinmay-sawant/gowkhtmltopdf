@@ -66,6 +66,7 @@ func convertBlinklessOp(
 		Width:              src.Width,
 		Size:               src.Size,
 		LetterSpacing:      src.LetterSpacing,
+		InkDescent:         src.InkDescent,
 		Text:               src.Text,
 		Radius:             src.Radius,
 		RadiusTopLeft:      src.RadiusTopLeft,
@@ -280,15 +281,29 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 
 		sty := &ResolvedStyle{
 			Opacity:         1,
+			Display:         pb.Display,
+			FlexWrap:        pb.FlexWrap,
+			Position:        pb.Position,
+			Float:           pb.Float,
 			PageName:        pb.PageName,
 			PageBreakBefore: pb.BreakBefore,
 			PageBreakAfter:  pb.BreakAfter,
 			PageBreakInside: pb.BreakInside,
+			MarginBreak:     pb.MarginBreak,
+			MarginTop:       pb.MarginTop,
+			PaddingBottom:   pb.PaddingBottom,
+			Height:          pb.StyleHeight,
+			HeightPercent:   pb.StyleHeightPct,
 			Orphans:         pb.Orphans,
 			Widows:          pb.Widows,
 		}
 		if pb.Fixed {
 			sty.Position = positionFixed
+		}
+		if pb.HasCalloutChrome {
+			sty.BGColor[3] = 1
+			sty.BorderLeft.Style = solidKeyword
+			sty.BorderLeft.Width = 3
 		}
 		if i == 0 {
 			sty.ColorScheme = meta.RootColorScheme

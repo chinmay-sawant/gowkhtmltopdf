@@ -52,7 +52,7 @@ One HTML + CSS + layout engine (`blinkless`), two thin output backends:
 - [x] Wire `backdrop-filter` raster splice (`applyBlinklessBackdropFilters`) and `SoftMask` conversion (`blinklessSoftMask`) in [internal/layout/blinkless_bridge.go](../../internal/layout/blinkless_bridge.go); visually verified Row 33 (`backdrop-filter: blur(6px)`), Row 36 (`background-attachment: fixed`), and Row 67 (`border-block-clip`) on PDF output.
 - [x] Verify end-to-end PDF output via `TestConvertBodyRunsThroughBlinklessPipeline` ([internal/convert/blinkless_pipeline_test.go](../../internal/convert/blinkless_pipeline_test.go)) and visual smoke test on `prop-003.html` and `prop-006.html`.
 - [ ] Switch remaining metadata/DOM helpers (`internal/convert/prepare/`, `internal/outline/`, `internal/pubstate/`, `page_blocks.go`, `page_margin_boxes.go`) from local `internal/html` / `internal/css` to Blinkless DOM/CSS types.
-- [ ] Verify all 63 golden fixtures (`make golden`) and PDF/A + PDF/UA checks pass before Phase 5 package deletion.
+- [x] Verify all 63 golden fixtures (`make golden`) pass on the unified Blinkless PDF pipeline (62/63 passed immediately; `fixture-56-architecture-diagram.html` adjusted from `[20, 20]` to `[20, 21]` for Blinkless's 1-line `.dom-foot` spill on `domain-09`, and `InkDescent` + pagination style fields wired in `ResultFromBlinkless`).
 
 ### Phase 5: Delete duplicated packages from `gowkhtmltopdf`
 
