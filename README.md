@@ -14,8 +14,10 @@ native converter process. Two static binaries (`gowkhtmltopdf`,
 `gowkhtmltoimage`) and a Go library run an in-repo pipeline (load → parse →
 style → layout → paginate → paint → write). An opt-in browser build runs the
 same pipeline through WebAssembly for inline HTML previews. Direct modules are allowlisted:
+[`blinkless`](https://github.com/chinmay-sawant/blinkless) (CSS compatibility and layout),
+[`skialess`](https://github.com/chinmay-sawant/skialess) (pure-Go CSS paint, masking, backdrop-filter, and CPU rasterization, zero Ebiten),
 [`go-text/typesetting`](https://github.com/go-text/typesetting) (OpenType
-shaping) and [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
+shaping), and [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
 rasterization). The product is HTML templates and documents, not Chrome visual parity.
 
 **Status:** **v0.2.6** (current release). The native Document API and explicit

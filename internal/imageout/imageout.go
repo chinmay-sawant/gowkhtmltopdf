@@ -27,6 +27,7 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
+	"github.com/chinmay-sawant/skialess/masking"
 )
 
 const (
@@ -856,7 +857,7 @@ func paint(img *image.NRGBA, paintOp *layout.Op, pxPerPt float64, atlas *glyphAt
 
 	paintOp.BindEmptyExtra()
 
-	if paintOp.BlendMode != "" && paintOp.BlendMode != "normal" {
+	if !masking.BlendNormal(paintOp.BlendMode) {
 		paintBlended(img, paintOp, pxPerPt, atlas, imageCache)
 
 		return

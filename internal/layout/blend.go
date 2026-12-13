@@ -4,6 +4,8 @@ package layout
 import (
 	"math"
 	"strings"
+
+	"github.com/chinmay-sawant/skialess/masking"
 )
 
 const (
@@ -25,28 +27,9 @@ const (
 	blendLuminosity = "luminosity"
 )
 
-var supportedBlendModes = map[string]struct{}{ //nolint:gochecknoglobals // immutable CSS mode vocabulary
-	blendNormal:     {},
-	blendMultiply:   {},
-	blendScreen:     {},
-	blendOverlay:    {},
-	blendDarken:     {},
-	blendLighten:    {},
-	blendColorDodge: {},
-	blendColorBurn:  {},
-	blendHardLight:  {},
-	blendSoftLight:  {},
-	blendDifference: {},
-	blendExclusion:  {},
-	blendHue:        {},
-	blendSaturation: {},
-	blendColor:      {},
-	blendLuminosity: {},
-}
-
 func normalizeBlendMode(value string) (string, bool) {
 	mode := strings.ToLower(strings.TrimSpace(value))
-	if _, ok := supportedBlendModes[mode]; !ok {
+	if mode == "" || !masking.BlendSupported(mode) {
 		return "", false
 	}
 
@@ -76,6 +59,10 @@ func backgroundBlendModeForLayer(value string, layerIndex int) string {
 func BlendColor(mode string, backdrop, source [3]float64) [3]float64 {
 	backdrop = clampColor(backdrop)
 	source = clampColor(source)
+
+	if masking.BlendNormal(mode) {
+		return source
+	}
 
 	switch mode {
 	case blendMultiply:

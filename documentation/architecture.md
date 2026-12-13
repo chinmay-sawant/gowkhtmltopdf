@@ -38,8 +38,9 @@ Deep-dives with `file:line` references live under
 | `internal/convert/render` | Mode-neutral lifecycle: `RenderObjects` → `Assemble` → `Finalize` |
 | `internal/pdf` | PDF writer (default 1.4, opt-in 1.7 / 2.0 via `WriterPolicy`; opt-in `--pdf-profile` / `Document.PDFProfile`), TTF subset, Type0/CID, images, annotations, outlines, tagged structure |
 | `internal/pdfprofile` | Leaf: canonical profile tokens, aliases, `Parse` / `IsPDFA*` / `IsPDFUA*` |
-| `internal/imageout` | Raster path for one PNG/JPEG canvas |
+| `internal/imageout` | Raster path for one PNG/JPEG canvas (shares blend/paint rules and cross-validates with pure-Go `skialess/bitmap`) |
 | `internal/svg` | SVG-as-`<img>` rasterization (`tdewolff/canvas`) |
+| `skialess` (external pure-Go module) | Shared CSS `backdrop-filter` parsing (`skialess/backdrop`), mask placement/compositing and blend-mode helpers (`skialess/masking`), and headless CPU rasterization (`skialess/bitmap`) with zero Ebiten dependency |
 
 ## Conversion pipeline
 
