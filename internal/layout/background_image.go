@@ -2,6 +2,9 @@
 package layout
 
 import (
+	"bytes"
+	"image"
+	"image/png"
 	"math"
 	"strconv"
 	"strings"
@@ -713,6 +716,8 @@ func tileCoverStart(pos, coverStart, tile float64) float64 {
 }
 
 func clipOpToPaintArea(op *Op, clip clipRect) {
+	origX, origY, origW, origH := op.X, op.Y, op.W, op.H
+
 	if op.X < clip.x {
 		op.W -= clip.x - op.X
 		op.X = clip.x
@@ -730,6 +735,78 @@ func clipOpToPaintArea(op *Op, clip clipRect) {
 	if op.Y+op.H > clip.y+clip.h {
 		op.H = clip.y + clip.h - op.Y
 	}
+
+	if op.Kind != OpImage || len(op.Image) == 0 || op.W <= 0 || op.H <= 0 || origW <= 0 || origH <= 0 {
+		return
+	}
+
+	if op.X == origX && op.Y == origY && op.W == origW && op.H == origH {
+		return
+	}
+
+	cropBackgroundImageOp(op, origX, origY, origW, origH)
+}
+
+func cropBackgroundImageOp(op *Op, origX, origY, origW, origH float64) {
+	srcImg, err := decodeImageBytes(op.Image)
+	if err != nil {
+		return
+	}
+
+	src := toNRGBA(srcImg)
+	bounds := src.Bounds()
+	imgW, imgH := bounds.Dx(), bounds.Dy()
+	if imgW < 1 || imgH < 1 {
+		return
+	}
+
+	u0 := clamp01((op.X - origX) / origW)
+	v0 := clamp01((op.Y - origY) / origH)
+	u1 := clamp01((op.X + op.W - origX) / origW)
+	v1 := clamp01((op.Y + op.H - origY) / origH)
+
+	px0 := int(math.Round(u0 * float64(imgW)))
+	py0 := int(math.Round(v0 * float64(imgH)))
+	px1 := int(math.Round(u1 * float64(imgW)))
+	py1 := int(math.Round(v1 * float64(imgH)))
+
+	if px1 <= px0 {
+		if px0 < imgW {
+			px1 = px0 + 1
+		} else {
+			px0 = imgW - 1
+			px1 = imgW
+		}
+	}
+
+	if py1 <= py0 {
+		if py0 < imgH {
+			py1 = py0 + 1
+		} else {
+			py0 = imgH - 1
+			py1 = imgH
+		}
+	}
+
+	if px0 == 0 && py0 == 0 && px1 == imgW && py1 == imgH {
+		return
+	}
+
+	cropW, cropH := px1-px0, py1-py0
+	out := image.NewNRGBA(image.Rect(0, 0, cropW, cropH))
+	for y := range cropH {
+		srcOff := src.PixOffset(bounds.Min.X+px0, bounds.Min.Y+py0+y)
+		dstOff := out.PixOffset(0, y)
+		copy(out.Pix[dstOff:dstOff+cropW*4], src.Pix[srcOff:srcOff+cropW*4])
+	}
+
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, out); err != nil {
+		return
+	}
+
+	op.IsJPEG = false
+	op.setImage(buf.Bytes(), cropW, cropH, "")
 }
 
 // backgroundImageSrc returns the fetch target for a layer. Accepts url("x"),

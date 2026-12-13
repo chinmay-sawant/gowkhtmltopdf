@@ -1064,11 +1064,27 @@ func ClipBorderOps(
 
 	spans, cut := borderClipEdgeSpans(values, style, width, height, fontPt)
 
+	anyCut := cut[0] || cut[1] || cut[2] || cut[3]
+
 	out := make([]Op, 0, len(ops))
 
 	for _, line := range ops {
 		side, ok := borderClipOpSide(line, posX, posY, width, height)
-		if !ok || !cut[side] {
+		if !ok {
+			out = append(out, line)
+
+			continue
+		}
+
+		// Inset every border side of a clipped box so square line caps
+		// stay inside each segment's [From, To] span instead of projecting
+		// half the stroke width into the clipped gap, while keeping
+		// unclipped sides flush at the four corners.
+		if anyCut && line.LineInset == 0 {
+			line.LineInset = borderClipSideLineInset(side)
+		}
+
+		if !cut[side] {
 			out = append(out, line)
 
 			continue
@@ -1082,6 +1098,21 @@ func ClipBorderOps(
 	}
 
 	return out
+}
+
+func borderClipSideLineInset(side int) uint8 {
+	switch side {
+	case BorderClipEdgeTop:
+		return LineInsetTop
+	case BorderClipEdgeRight:
+		return LineInsetRight
+	case BorderClipEdgeBottom:
+		return LineInsetBottom
+	case BorderClipEdgeLeft:
+		return LineInsetLeft
+	default:
+		return 0
+	}
 }
 
 // borderClipEdgeSpans computes the painted spans and cut flags of
