@@ -173,7 +173,7 @@
       <tr>
         <td class="idx">99</td>
         <td class="prop"><code>border-image-repeat</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-repeat: repeat</code> the small striped gradient tile is set to repeat along each side of the border instead of being stretched to fill the side. In print the repeat box shows visible tile steps along its border and the stretch box is smooth, so the difference shows.</td>
+        <td class="desc">With <code>border-image-repeat: repeat</code> the small striped gradient tile is set to repeat along each side of the border instead of being stretched to fill the side. In print the repeat box shows many narrow stripes along its border and the stretch box shows a few wide stripes, so the difference shows.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">stretch</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: repeating-linear-gradient(90deg, #1f4b99 0 7px, #f2b705 7px 14px); border-image-slice: 12; border-image-repeat: stretch;">Border image</div></div>
@@ -184,11 +184,11 @@
       <tr>
         <td class="idx">100</td>
         <td class="prop"><code>border-image-slice</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-slice: 33%</code> the gradient source is cut one third in from each edge and the middle part is thrown away, so the border pieces take color from the outer bands of the gradient. The left box slices at 10% instead.</td>
+        <td class="desc">With <code>border-image-slice: 33%</code> the banded source is cut one third in from each edge, so the top and bottom edges take only the middle blue band. The left box slices at 10% instead, so its edges also pick up the orange band.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">slice 10%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e, #f2b705); border-image-slice: 10%;">Border image</div></div>
-            <div><span class="cap">slice 33%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e, #f2b705); border-image-slice: 33%;">Border image</div></div>
+            <div><span class="cap">slice 10%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99 0 10%, #e4572e 10% 33%, #1f4b99 33% 67%, #f2b705 67% 100%); border-image-slice: 10%;">Border image</div></div>
+            <div><span class="cap">slice 33%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99 0 10%, #e4572e 10% 33%, #1f4b99 33% 67%, #f2b705 67% 100%); border-image-slice: 33%;">Border image</div></div>
           </div>
         </td>
       </tr>
