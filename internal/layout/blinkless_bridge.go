@@ -109,6 +109,7 @@ func convertBlinklessOp(
 		op.Grid = &GridRun{Segs: segs}
 	}
 
+	op.bindEmptyExtra()
 	copyBlinklessExtra(&op, src, groups)
 
 	return op
@@ -276,6 +277,7 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 		nodes[i] = domNode
 
 		sty := &ResolvedStyle{
+			Opacity:         1,
 			PageName:        pb.PageName,
 			PageBreakBefore: pb.BreakBefore,
 			PageBreakAfter:  pb.BreakAfter,

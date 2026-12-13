@@ -620,13 +620,24 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 		}
 	}
 
+	blinkInput := blinklessBodyInput{
+		rawHTML:   prep.Resource.Body,
+		baseURL:   prep.Resource.Base,
+		resources: resources,
+		fontPaths: run.req.Global.FontPaths,
+		media:     media,
+		globalWeb: run.req.Global.Web,
+		objWeb:    obj.Web,
+		log:       run.log,
+	}
+
 	lres, objectRender, err := layoutBody(
 		ctx,
 		state,
 		objectRender,
 		run.log,
 		func(options layout.Options) (*layout.Result, error) {
-			return layout.ContextWithStyles(ctx, root, options, sharedStyles)
+			return layoutBodyViaBlinkless(ctx, blinkInput, options)
 		},
 	)
 

@@ -1,7 +1,7 @@
 # 0.2.7 - Single source of truth: unify gowkhtmltopdf on Blinkless
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phases 1, 2, and 3 complete on `chore/fixes`; Phase 4 next.
+> **Status:** Phases 1-3 complete, Phase 4 body layout switched to Blinkless on `chore/fixes`.
 
 ## Problem
 
@@ -48,8 +48,10 @@ One HTML + CSS + layout engine (`blinkless`), two thin output backends:
 
 ### Phase 4: Switch `internal/convert`, `prepare`, `outline`, and `pubstate` to Blinkless
 
-- [ ] Switch `internal/convert/convert.go`, `hf.go`, `toc.go`, `outline.go`, `links.go`, `page_blocks.go`, `page_margin_boxes.go` to `blinkless/html`, `blinkless/css`, and `blinkless/layout`.
-- [ ] Switch `internal/convert/prepare/`, `internal/outline/`, and `internal/pubstate/` to Blinkless DOM/CSS types.
+- [x] Switch `internal/convert/convert.go` body layout (`layoutBody`) to `layoutBodyViaBlinkless` ([internal/convert/blinkless_layout.go](../../internal/convert/blinkless_layout.go)) feeding `layout.ResultFromBlinkless` -> `layout.PaintContext`.
+- [x] Verify end-to-end PDF output via `TestConvertBodyRunsThroughBlinklessPipeline` ([internal/convert/blinkless_pipeline_test.go](../../internal/convert/blinkless_pipeline_test.go)) and visual smoke test on `prop-003.html` and `prop-006.html`.
+- [ ] Switch remaining convert helpers (`hf.go`, `toc.go`, `outline.go`, `links.go`, `page_blocks.go`, `page_margin_boxes.go`), `internal/convert/prepare/`, `internal/outline/`, and `internal/pubstate/` to Blinkless DOM/CSS types.
+- [ ] Wire `backdrop-filter` raster splice and `DisplayOpPath` / `SoftMask` conversion in `ResultFromBlinkless` so PDF matches Blinkless on Row 33/34 and masked elements.
 - [ ] Verify all 63 golden fixtures (`make golden`) and PDF/A + PDF/UA checks pass.
 
 ### Phase 5: Delete duplicated packages from `gowkhtmltopdf`

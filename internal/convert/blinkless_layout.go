@@ -1,0 +1,125 @@
+package convert
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"math"
+	"strings"
+
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
+)
+
+const blinkPtToPx = 96.0 / 72.0
+
+// blinklessBodyInput bundles the prepared document inputs needed to lay out a
+// PDF body through Blinkless as the single HTML + CSS + layout engine.
+type blinklessBodyInput struct {
+	rawHTML   []byte
+	baseURL   string
+	resources prepare.ResourceContext
+	fontPaths []string
+	media     string
+	globalWeb settings.Web
+	objWeb    settings.Web
+	log       io.Writer
+}
+
+// layoutBodyViaBlinkless parses, cascades, and lays out rawHTML through
+// Blinkless, then bridges the resulting Display + PaginationMeta into a
+// layout.Result ready for PaintContext.
+func layoutBodyViaBlinkless(
+	ctx context.Context,
+	input blinklessBodyInput,
+	opts layout.Options,
+) (*layout.Result, error) {
+	doc, err := blinkhtml.Parse(input.rawHTML)
+	if err != nil {
+		return nil, fmt.Errorf("blinkless parse html: %w", err)
+	}
+
+	widthPx := int(math.Round(opts.Width * blinkPtToPx))
+	heightPx := int(math.Round(opts.Height * blinkPtToPx))
+	if widthPx <= 0 {
+		widthPx = 794
+	}
+	if heightPx <= 0 {
+		heightPx = widthPx
+	}
+
+	loaderFetch := func(fetchCtx context.Context, rawURL string) ([]byte, error) {
+		sub, fetchErr := input.resources.Fetch(fetchCtx, rawURL)
+		if fetchErr != nil {
+			line.Emit(input.log, line.Warn, "blinkless subresource %q: %v", rawURL, fetchErr)
+
+			return nil, fmt.Errorf("fetch subresource %q: %w", rawURL, fetchErr)
+		}
+
+		return sub.Body, nil
+	}
+
+	extra := buildConvertBlinkExtraSheets(input)
+
+	cssOpts := blinkcss.Options{ //nolint:exhaustruct // interactive state stays zero in print
+		WidthPx:   widthPx,
+		HeightPx:  heightPx,
+		Media:     input.media,
+		BaseURL:   input.baseURL,
+		Fetch:     loaderFetch,
+		FontPaths: input.fontPaths,
+		Extra:     extra,
+	}
+
+	styled, err := blinkcss.Apply(ctx, doc, cssOpts)
+	if err != nil {
+		return nil, fmt.Errorf("blinkless css apply: %w", err)
+	}
+
+	// Lock zoom to 1 when opts.Zoom is unset so convert.layoutBody keeps sole
+	// ownership of SmartShrinking instead of double-scaling with Blinkless's
+	// built-in print fit.
+	zoom := opts.Zoom
+	if zoom <= 0 {
+		zoom = 1
+	}
+
+	layoutOpts := blinklayout.Options{ //nolint:exhaustruct // RetainState/CullWindow stay zero
+		Zoom:              zoom,
+		NoBackground:      !opts.Background,
+		Images:            opts.Images,
+		IncludePagination: true,
+	}
+
+	display, err := blinklayout.DisplayListOptions(ctx, styled, layoutOpts)
+	if err != nil {
+		return nil, fmt.Errorf("blinkless display list: %w", err)
+	}
+	defer display.Release()
+
+	return layout.ResultFromBlinkless(display)
+}
+
+func buildConvertBlinkExtraSheets(input blinklessBodyInput) []*blinkcss.Sheet {
+	var sheets []*blinkcss.Sheet
+
+	prepOpts := prepare.BuildOptions(0, 0, "", 1, input.globalWeb, input.objWeb)
+	if prepOpts.SimplifyDOM {
+		if sheet, err := blinkcss.Parse(prepare.SimplifyChromeCSS); err == nil && sheet != nil {
+			sheets = append(sheets, sheet)
+		}
+
+		if strings.EqualFold(strings.TrimSpace(prepOpts.SimplifyProfile), "mediawiki") {
+			if sheet, err := blinkcss.Parse(prepare.SimplifyMediaWikiCSS); err == nil && sheet != nil {
+				sheets = append(sheets, sheet)
+			}
+		}
+	}
+
+	return sheets
+}
