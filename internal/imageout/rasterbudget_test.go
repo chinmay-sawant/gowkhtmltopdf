@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 )
 
 // TestRasterDimensionBudgetErrorIsActionable checks the enriched dimension
@@ -106,17 +106,17 @@ func TestRasterCanvasBudgetErrorIsActionable(t *testing.T) {
 	}
 }
 
-// TestRasterizeContextBudgetErrorReportsCSSAndZoom proves the plumbing: the
-// context dimensions reach the error message as CSS pixels and the caller's
-// zoom scales the suggested bound.
-func TestRasterizeContextBudgetErrorReportsCSSAndZoom(t *testing.T) {
+// TestDisplayBudgetErrorReportsLimitAndZoom proves the plumbing: over-budget
+// display dimensions wrap errRasterTooLarge, name maxRasterHeight, and scale
+// the suggested --zoom bound by the caller's zoom.
+func TestDisplayBudgetErrorReportsLimitAndZoom(t *testing.T) {
 	t.Parallel()
 
-	res := &layout.Result{Width: 100}
+	display := &blinklayout.Display{Width: 133, Height: 26667}
 
-	_, err := rasterizeContext(t.Context(), res, 20000, false, 0, 0)
+	err := validateDisplayBudget(display, 0, 0)
 	if err == nil {
-		t.Fatal("rasterizeContext accepted an over-limit height")
+		t.Fatal("validateDisplayBudget accepted an over-limit height")
 	}
 
 	if !errors.Is(err, errRasterTooLarge) {
@@ -127,20 +127,19 @@ func TestRasterizeContextBudgetErrorReportsCSSAndZoom(t *testing.T) {
 	for _, want := range []string{
 		"raster exceeds resource budget",
 		"maxRasterHeight 16384 px",
-		"CSS 26667 px",
-		"--zoom <= 0.30",
+		"--zoom <= 0.61",
 	} {
 		if !strings.Contains(message, want) {
-			t.Errorf("context error %q does not contain %q", message, want)
+			t.Errorf("budget error %q does not contain %q", message, want)
 		}
 	}
 
-	_, err = rasterizeContext(t.Context(), res, 20000, false, 0, 2)
+	err = validateDisplayBudget(display, 0, 2)
 	if err == nil {
-		t.Fatal("rasterizeContext accepted an over-limit height at zoom 2")
+		t.Fatal("validateDisplayBudget accepted an over-limit height at zoom 2")
 	}
 
-	if !strings.Contains(err.Error(), "--zoom <= 0.61") {
-		t.Errorf("zoom-2 context error %q does not contain the scaled bound %q", err, "--zoom <= 0.61")
+	if !strings.Contains(err.Error(), "--zoom <= 1.22") {
+		t.Errorf("zoom-2 budget error %q does not contain the scaled bound %q", err, "--zoom <= 1.22")
 	}
 }

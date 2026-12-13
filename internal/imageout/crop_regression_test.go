@@ -4,8 +4,6 @@ import (
 	"image"
 	"image/color"
 	"testing"
-
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 )
 
 // TestCropWindowsStayInkful is the visual gate for representative headers.
@@ -35,12 +33,7 @@ func TestCropWindowsStayInkful(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			root, err := html.Parse(testCase.html)
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			img, err := Render(root, RenderOptions{Width: 240, Height: 80, Background: true})
+			img, err := RenderHTML(t.Context(), []byte(testCase.html), RenderOptions{Width: 240, Height: 80, Background: true})
 			if err != nil {
 				t.Fatal(err)
 			}

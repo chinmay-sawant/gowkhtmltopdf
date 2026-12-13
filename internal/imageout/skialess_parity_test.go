@@ -10,7 +10,6 @@ import (
 	bcss "github.com/chinmay-sawant/blinkless/css"
 	bhtml "github.com/chinmay-sawant/blinkless/html"
 	blayout "github.com/chinmay-sawant/blinkless/layout"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
 	"github.com/chinmay-sawant/skialess/bitmap"
 )
@@ -70,18 +69,13 @@ func TestBlinklessSkialessBitmapCrossValidation(t *testing.T) {
 
 	skialessRGBA := paintBlinklessSkialessRGBA(t, source, width, height)
 
-	root, err := html.Parse(source)
-	if err != nil {
-		t.Fatalf("local html.Parse: %v", err)
-	}
-
-	localImg, err := imageout.Render(root, imageout.RenderOptions{
+	localImg, err := imageout.RenderHTML(t.Context(), []byte(source), imageout.RenderOptions{
 		Width:      width,
 		Height:     height,
 		Background: true,
 	})
 	if err != nil {
-		t.Fatalf("imageout.Render: %v", err)
+		t.Fatalf("imageout.RenderHTML: %v", err)
 	}
 
 	probes := []struct {

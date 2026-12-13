@@ -3,7 +3,6 @@ package imageout
 import (
 	"context"
 	"fmt"
-	"image"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
@@ -42,28 +41,4 @@ func LayoutResult(ctx context.Context, root *html.Node, opts RenderOptions) (*la
 	}
 
 	return layoutResult(ctx, root, opts, font)
-}
-
-// RenderLayout lays out root and rasterizes it, and also returns the layout
-// result. RenderContext stays the image-only entry. This second entry exists
-// so a caller can read element boxes from the same layout that produced the
-// pixels. The returned image is the cropped final canvas, not the supersample
-// buffer.
-func RenderLayout(ctx context.Context, root *html.Node, opts RenderOptions) (image.Image, *layout.Result, error) {
-	res, err := LayoutResult(ctx, root, opts)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	img, err := rasterizeContext(ctx, res, maxHeight(res, opts), opts.Transparent, opts.Padding, opts.Zoom)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	out, err := applyCrop(img, opts.Crop)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return out, res, nil
 }
