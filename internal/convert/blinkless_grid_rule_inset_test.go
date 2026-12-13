@@ -515,3 +515,63 @@ func TestGridRuleInsetOverlapPDF(t *testing.T) {
 			gridRuleInsetRanges(ops, gridBlue(), false), [][2]float64{{0, 80}})
 	}
 }
+
+// TestGridRuleInsetVisibilityEmptyTracks covers css-gaps-1 3.4 on
+// grids: a gap adjacent to an empty track paints under around and
+// all (and normal, which means all on grid), but not under between.
+func TestGridRuleInsetVisibilityEmptyRow(t *testing.T) {
+	t.Parallel()
+
+	rowGrid := ".g{display:grid;width:220pt;grid-template-columns:100pt 100pt;" +
+		"grid-template-rows:30pt 30pt 30pt;column-gap:20pt;row-gap:20pt}"
+	rowBody := `<div class="g"><div style="grid-row:1">a</div><div style="grid-row:1">b</div>` +
+		`<div style="grid-row:3">c</div><div style="grid-row:3">d</div></div>`
+
+	for _, testCase := range []struct {
+		vis  string
+		want bool
+	}{
+		{"between", false}, {"around", true}, {"all", true}, {"normal", true},
+	} {
+		ops := gridOps(t, rowGrid+".g{row-rule:3pt solid #ff0000;row-rule-visibility-items:"+testCase.vis+"}", rowBody)
+
+		for _, y := range []float64{40, 90} {
+			got := gridRuleInsetCountAtY(ops, gridRed(), y)
+			if testCase.want && len(got) == 0 {
+				t.Errorf("%s: no row rule at y=%.0f, want one", testCase.vis, y)
+			}
+
+			if !testCase.want && len(got) != 0 {
+				t.Errorf("%s: row rule at y=%.0f = %v, want none", testCase.vis, y, got)
+			}
+		}
+	}
+}
+
+func TestGridRuleInsetVisibilityEmptyColumn(t *testing.T) {
+	t.Parallel()
+
+	colGrid := ".g{display:grid;width:220pt;grid-template-columns:60pt 60pt 60pt;" +
+		"grid-template-rows:30pt 30pt;column-gap:20pt;row-gap:20pt}"
+	colBody := `<div class="g"><div style="grid-column:1">a</div><div style="grid-column:1;grid-row:2">b</div>` +
+		`<div style="grid-column:3">c</div><div style="grid-column:3;grid-row:2">d</div></div>`
+
+	for _, testCase := range []struct {
+		vis  string
+		want bool
+	}{
+		{"between", false}, {"around", true}, {"all", true}, {"normal", true},
+	} {
+		ops := gridOps(t, colGrid+".g{column-rule:3pt solid #0000ff;column-rule-visibility-items:"+testCase.vis+"}", colBody)
+		xs := gridRuleInsetStrokeXs(ops, gridBlue())
+		sort.Float64s(xs)
+
+		if testCase.want {
+			if len(xs) != 2 || !gridNear(xs[0], 70) || !gridNear(xs[1], 150) {
+				t.Errorf("%s: column stroke x positions %v, want [70 150]", testCase.vis, xs)
+			}
+		} else if len(xs) != 0 {
+			t.Errorf("%s: column stroke x positions %v, want none", testCase.vis, xs)
+		}
+	}
+}

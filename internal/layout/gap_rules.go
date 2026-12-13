@@ -1064,6 +1064,43 @@ type PrintGapRuleCell struct {
 	RowSpan, ColSpan int
 }
 
+// gridGapPaints reports whether a grid gap paints under a
+// rule-visibility-items value: all and normal (the grid initial)
+// always paint, around when either adjacent track is occupied,
+// between only when both are. Outer content edges are not gaps
+// and never reach this filter (css-gaps-1 section 3.4).
+func gridGapPaints(vis string, before, after bool) bool {
+	switch strings.ToLower(strings.TrimSpace(vis)) {
+	case allProperty, initialLetterNormal, "":
+		return true
+	case "around":
+		return before || after
+	default:
+		return before && after
+	}
+}
+
+// gridOccupiedTracks reports which row (or column) tracks hold any
+// placed cell, span-aware and bounds-guarded.
+func gridOccupiedTracks(cells []PrintGapRuleCell, tracks int, rowAxis bool) []bool {
+	occupied := make([]bool, tracks)
+
+	for _, cell := range cells {
+		start, span := cell.Col, cell.ColSpan
+		if rowAxis {
+			start, span = cell.Row, cell.RowSpan
+		}
+
+		for track := start; track < start+span && track < tracks; track++ {
+			if track >= 0 {
+				occupied[track] = true
+			}
+		}
+	}
+
+	return occupied
+}
+
 // PrintGapRuleColumnPaintedLast reports the crossing priority from
 // rule-overlap: column-over-row paints the column rule last, so it
 // wins at junctions. Every other value (including the initial
@@ -1517,9 +1554,14 @@ func (e *engine) paintGridRowRules(
 	}
 
 	cells := printGapRuleCells(pboxes)
+	occupiedRows := gridOccupiedTracks(cells, len(rows), true)
 	boundsEnd := printGridContentBoundsEnd(contentX, cols, columnGap)
 
 	for gapIndex := range len(rows) - 1 {
+		if !gridGapPaints(state.Visibility, occupiedRows[gapIndex], occupiedRows[gapIndex+1]) {
+			continue
+		}
+
 		gapTop := posY + rowYs[gapIndex] + rows[gapIndex]
 		centerY := PrintRowRuleCenter(gapTop, rowGap)
 		junctions := PrintGridRowGapJunctions(cells, cols, columnGap, contentX, gapIndex)

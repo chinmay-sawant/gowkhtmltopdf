@@ -240,8 +240,8 @@ func TestPrintBreaksOrphansWidows(t *testing.T) {
 
 // TestPrintBreaksBoxDecorationBreak covers 99.1.1 (box-decoration-break)
 // for a wrapping inline, the scope Blinkless implements upstream
-// (inline_decoration_break.go): slice paints one background for the whole
-// inline, clone paints one per wrapped line, each wider than its glyphs
+// (inline_decoration_break.go): slice paints one background per line,
+// clone paints one per wrapped line, each wider than its glyphs
 // by the padding and border.
 func TestPrintBreaksBoxDecorationBreak(t *testing.T) {
 	t.Parallel()
@@ -265,11 +265,11 @@ func TestPrintBreaksBoxDecorationBreak(t *testing.T) {
 		return fills
 	}
 
-	// slice (initial, declared or not): one fill covering every line.
+	// slice (initial, declared or not): one fill per line.
 	for _, decl := range []string{"", ";box-decoration-break:slice"} {
 		fills := redFills(decl)
-		if len(fills) != 1 {
-			t.Errorf("slice decl %q: red fills = %d %v, want 1", decl, len(fills), fills)
+		if len(fills) != 4 {
+			t.Errorf("slice decl %q: red fills = %d %v, want 4 (one per line)", decl, len(fills), fills)
 		}
 	}
 
@@ -279,6 +279,35 @@ func TestPrintBreaksBoxDecorationBreak(t *testing.T) {
 		fills := redFills(decl)
 		if len(fills) != 4 {
 			t.Errorf("clone decl %q: red fills = %d %v, want 4 (one per line)", decl, len(fills), fills)
+		}
+	}
+}
+
+// TestPrintBreaksBoxDecorationBreakSliceNoBleed checks that a wrapping
+// slice span paints one fill per line at the fragment x, never a union
+// box rewound over the preceding word on the first line.
+func TestPrintBreaksBoxDecorationBreakSliceNoBleed(t *testing.T) {
+	t.Parallel()
+
+	const base = "p{margin:0;width:60pt}span{background:red;padding:2pt;border:1pt solid blue}"
+
+	ops := printBreaksOps(t, base, "<p>pre <span>wordone wordtwo</span></p>")
+
+	var fills []pdf.FillRect
+
+	for _, fill := range ops.Fills {
+		if fill.Color == [3]float64{1, 0, 0} {
+			fills = append(fills, fill)
+		}
+	}
+
+	if len(fills) != 2 {
+		t.Fatalf("slice fills = %d %v, want 2 (one per line)", len(fills), fills)
+	}
+
+	for _, fill := range fills {
+		if fill.H > 20 {
+			t.Errorf("slice fill %v is taller than one line, want per-line fills", fill)
 		}
 	}
 }

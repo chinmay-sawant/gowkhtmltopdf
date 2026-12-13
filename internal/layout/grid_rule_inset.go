@@ -75,15 +75,16 @@ func gridRuleInsetCells(pboxes []gridPlacedBox) []PrintGapRuleCell {
 }
 
 // paintGridColumnRules paints the column rules centered in each
-// inter-column gap of a standard grid. Outer content edges are not
-// gaps and never paint (css-gaps-1 section 3.4); per-segment
-// occupancy filtering for grids is not modeled yet.
+// inter-column gap of a standard grid, filtered per gap by track
+// occupancy under column-rule-visibility-items. Outer content
+// edges are not gaps and never paint (css-gaps-1 section 3.4);
+// per-segment partial-track filtering is not modeled yet.
 // It mirrors upstream paintGridColumnRules (gap_rules.go:489-533):
 // one segment run per column gap over the full content height,
 // junctions and spans from the placement, crossRuleW from the row
 // rule width for overlap-join, then emitColumnRuleEdges.
 //
-//nolint:cyclop // paintGridColumnRules keeps its decision branches together
+//nolint:cyclop,funlen // paintGridColumnRules keeps its decision branches together
 func (e *engine) paintGridColumnRules(
 	sty ResolvedStyle, cells []PrintGapRuleCell, cols []float64,
 	columnGap, contentX, posY float64, rows, rowYs []float64,
@@ -116,6 +117,12 @@ func (e *engine) paintGridColumnRules(
 	insets := printGapRuleInsetsFromColumn(columnRuleInsetsFromStyle(sty))
 	brk := sty.CustomProps[columnRuleBreakKey]
 	crossRowW := e.scalePt(rowRuleStateOf(&sty).Width)
+	occupiedCols := gridOccupiedTracks(cells, len(cols), false)
+
+	vis := ""
+	if sty.CustomProps != nil {
+		vis = sty.CustomProps[columnRuleVisibilityKey]
+	}
 
 	cursor := contentX
 
@@ -123,6 +130,10 @@ func (e *engine) paintGridColumnRules(
 		cursor += cols[index]
 		center := cursor + columnGap*gridColumnGapHalfFactor
 		cursor += columnGap
+
+		if !gridGapPaints(vis, occupiedCols[index], occupiedCols[index+1]) {
+			continue
+		}
 
 		junctions := printGridColumnGapJunctions(cells, rowYs, rows, posY, index)
 		spans := printGridColumnGapSpans(cells, rowYs, rows, posY, index)
