@@ -467,7 +467,14 @@ func (e *engine) layoutInlineFloats(
 
 		if explicitClamp > 0 && lineCount >= clampLimit && idx < len(items) {
 			if end > start && items[end-1].text != "" {
-				items[end-1].text += "…"
+				// The marker attaches to the last word, not to the space after it.
+				last := &items[end-1]
+				if trimmed := strings.TrimRight(last.text, " "); trimmed != "" && trimmed != last.text {
+					last.w -= float64(len(last.text)-len(trimmed)) * e.measureRuneFace(' ', last.style)
+					last.text = trimmed
+				}
+
+				last.text += "…"
 			}
 		}
 
