@@ -4,7 +4,7 @@
   Properties 470-481 of 625: place-content, place-items, place-self, position, position-anchor, position-area, position-try, position-try-fallbacks, position-try-order, position-visibility, print-color-adjust, quotes.
   Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
-  masthead, needle pill, audit table with a live Effect cell per property.
+  masthead, needle pill, audit table with an effect or check per property.
   Render: see ../README.md in testdata/properties.
 -->
 <html lang="en">
@@ -100,8 +100,8 @@
 
   <div class="needle">PROPERTY-DEMO-038</div>
   <p style="font-size:8.5pt;margin:0 0 10px 0;">
-    Each row names one property, explains the expected effect in plain words, and applies
-    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Each row shows a property and its expected effect. Labels identify PDF previews and
+    checks that require a browser or print settings.
     Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
   </p>
 
@@ -111,7 +111,7 @@
         <th class="idx">#</th>
         <th>Property</th>
         <th>What it should do</th>
-        <th>Effect (live)</th>
+        <th>Effect or check</th>
       </tr>
     </thead>
     <tbody>
@@ -171,15 +171,15 @@
       </tr>
       <tr>
         <td class="idx">479</td>
-        <td class="prop"><code>position-visibility</code><div class="meta">Needs a scrolling anchor</div></td>
-        <td class="desc"><code>position-visibility: anchors-visible</code> hides a positioned box when its anchor has scrolled out of view. Print note: nothing scrolls in a PDF, so the box stays visible with or without it.</td>
-        <td class="effect"><div style="position:relative;height:44px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;"><span style="anchor-name:--p96;display:inline-block;background:#f2b705;padding:3px 7px;font-size:8.5pt;">anchor</span> <span style="position:absolute;position-anchor:--p96;top:6px;right:6px;background:#1f4b99;color:#fff;padding:3px 7px;font-size:8.5pt;position-visibility:anchors-visible;">watch target</span></div></td>
+        <td class="prop"><code>position-visibility</code><div class="meta">Scroll test · open the HTML</div></td>
+        <td class="desc">Scroll inside the sample until the yellow anchor leaves view. With <code>position-visibility: anchors-visible</code>, the blue target should disappear. The PNG shows the initial state.</td>
+        <td class="effect"><div style="position:relative;height:54px;border:1px solid #8899aa;background:#f7f9fc;padding:5px;font-size:8pt;"><div style="overflow:auto;height:40px;width:90px;"><div style="height:96px;"><span style="anchor-name:--visibility479;display:inline-block;width:66px;"><span style="display:inline-block;background:#f2b705;padding:3px 6px;">anchor</span></span><div>Scroll down</div></div></div><span style="position:absolute;position-anchor:--visibility479;top:6px;right:6px;left:anchor(right);margin-left:8px;width:78px;text-align:center;background:#1f4b99;color:#fff;padding:3px 7px;position-visibility:anchors-visible;">watch target</span></div></td>
       </tr>
       <tr>
         <td class="idx">480</td>
-        <td class="prop"><code>print-color-adjust</code><div class="meta">Both samples retain their color</div></td>
-        <td class="desc"><code>print-color-adjust: economy</code> allows a renderer to save ink. <code>exact</code> requests the original colors. Both samples keep their fill here. The difference depends on print settings.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">economy</span><div style="height:40px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:8px 10px;font-size:8.5pt;text-align:center;print-color-adjust:economy;">keep color</div></div><div><span class="cap">exact</span><div style="height:40px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:8px 10px;font-size:8.5pt;text-align:center;print-color-adjust:exact;">keep color</div></div></div></td>
+        <td class="prop"><code>print-color-adjust</code><div class="meta">Print test · compare ink settings</div></td>
+        <td class="desc">Both fills appear in the generated files. When Chrome printed with backgrounds off, <code>economy</code> lost its orange fill and <code>exact</code> kept it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">economy</span><div style="height:40px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:8px 10px;font-size:8.5pt;text-align:center;print-color-adjust:economy;">May adjust</div></div><div><span class="cap">exact</span><div style="height:40px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:8px 10px;font-size:8.5pt;text-align:center;print-color-adjust:exact;">Keep color</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">481</td>

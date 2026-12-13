@@ -4,7 +4,7 @@
   Properties 482-493 of 625: r, reading-flow, reading-order, region-fragment, right, rotate, row-gap, row-rule, row-rule-break, row-rule-color, row-rule-inset, row-rule-inset-cap.
   Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
-  masthead, needle pill, audit table with a live Effect cell per property.
+  masthead, needle pill, audit table with an effect or check per property.
   Render: see ../README.md in testdata/properties.
 -->
 <html lang="en">
@@ -85,6 +85,7 @@
       border-top: 1px solid #ccd;
       padding-top: 6px;
     }
+    .focus-demo span:focus { outline: 2px dashed #12263f; outline-offset: 2px; }
   </style>
 </head>
 <body>
@@ -97,8 +98,8 @@
 
   <div class="needle">PROPERTY-DEMO-039</div>
   <p style="font-size:8.5pt;margin:0 0 10px 0;">
-    Each row names one property, explains the expected effect in plain words, and applies
-    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Each row shows a property and its expected effect. Labels identify PDF previews and
+    checks that require a browser or print settings.
     Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
   </p>
 
@@ -108,7 +109,7 @@
         <th class="idx">#</th>
         <th>Property</th>
         <th>What it should do</th>
-        <th>Effect (live)</th>
+        <th>Effect or check</th>
       </tr>
     </thead>
     <tbody>
@@ -120,27 +121,27 @@
       </tr>
       <tr>
         <td class="idx">483</td>
-        <td class="prop"><code>reading-flow</code><div class="meta">Check keyboard navigation</div></td>
-        <td class="desc"><code>reading-flow: flex-flow</code> sets the navigation sequence along the flex flow. Open the HTML and tab through the numbered items. The image only shows their positions.</td>
-        <td class="effect"><div style="display:flex;flex-direction:row-reverse;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;reading-flow:flex-flow;"><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">1</span><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">2</span><span tabindex="0" style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;">3</span></div></td>
+        <td class="prop"><code>reading-flow</code><div class="meta">Keyboard test · open the HTML</div></td>
+        <td class="desc">The flex row runs from right to left. With <code>reading-flow: flex-flow</code>, press Tab to follow the numbered items in flex order. The dashed outline marks focus in the browser.</td>
+        <td class="effect"><div class="focus-demo" style="display:flex;flex-direction:row-reverse;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;reading-flow:flex-flow;"><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">1</span><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">2</span><span tabindex="0" style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;">3</span></div><div style="font-size:8pt;margin-top:5px;">Expected Tab order: 1, 2, 3</div></td>
       </tr>
       <tr>
         <td class="idx">484</td>
-        <td class="prop"><code>reading-order</code><div class="meta">Check focus order</div></td>
-        <td class="desc"><code>reading-order</code> changes the sequence used for navigation. A still image cannot show which item receives focus next.</td>
-        <td class="effect"><div style="display:flex;reading-flow:source-order;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;"><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">A</span><span tabindex="0" style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;reading-order:1;">B</span><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">C</span></div></td>
+        <td class="prop"><code>reading-order</code><div class="meta">Keyboard test · open the HTML</div></td>
+        <td class="desc">The middle item B has <code>reading-order: 1</code>. A and C keep the default order of 0. In a supporting browser, Tab should reach B last.</td>
+        <td class="effect"><div class="focus-demo" style="display:flex;reading-flow:source-order;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;"><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">A</span><span tabindex="0" style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;reading-order:1;">B</span><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">C</span></div><div style="font-size:8pt;margin-top:5px;">Expected Tab order: A, C, B</div></td>
       </tr>
       <tr>
         <td class="idx">485</td>
-        <td class="prop"><code>region-fragment</code><div class="meta">Two regions per sample</div></td>
-        <td class="desc">The first region fits one line. With <code>region-fragment: auto</code>, the paragraph splits across the two regions. With <code>break</code>, the entire paragraph moves into the second region.</td>
-        <td class="effect"><div class="pair"><div style="font-size:8pt;line-height:14px;"><span class="cap">auto</span>
-              <div style="flow-into: demo-auto content;"><p style="margin:0;region-fragment:auto;">First line<br>Second line<br>Third line</p></div>
-              <div style="flow-from:demo-auto;height:20px;border:1px solid #1f4b99;background:#e8eef8;"></div>
-              <div style="flow-from:demo-auto;height:50px;border:1px solid #b8c0cc;"></div></div><div style="font-size:8pt;line-height:14px;"><span class="cap">break</span>
-              <div style="flow-into: demo-break content;"><p style="margin:0;region-fragment:break;">First line<br>Second line<br>Third line</p></div>
-              <div style="flow-from:demo-break;height:20px;border:1px solid #1f4b99;background:#e8eef8;"></div>
-              <div style="flow-from:demo-break;height:50px;border:1px solid #b8c0cc;"></div></div></div></td>
+        <td class="prop"><code>region-fragment</code><div class="meta">Count the lines in each region</div></td>
+        <td class="desc">With <code>region-fragment: auto</code>, the first line fits in the blue region. With <code>break</code>, the blue region stays empty and all three lines move together.</td>
+        <td class="effect"><div class="pair"><div style="font-size:8pt;line-height:14px;"><span class="cap">auto · 1 + 2</span>
+              <div style="flow-into: demo-auto content;"><p style="margin:0;region-fragment:auto;"><strong>First line</strong><br>Second line<br>Third line</p></div>
+              <div style="flow-from:demo-auto;height:23px;border:1px solid #1f4b99;background:#c6ddff;"></div>
+              <div style="flow-from:demo-auto;height:52px;border:1px solid #b8c0cc;background:#fff;"></div></div><div style="font-size:8pt;line-height:14px;"><span class="cap">break · 0 + 3</span>
+              <div style="flow-into: demo-break content;"><p style="margin:0;region-fragment:break;"><strong>First line</strong><br>Second line<br>Third line</p></div>
+              <div style="flow-from:demo-break;height:23px;border:1px solid #1f4b99;background:#c6ddff;"></div>
+              <div style="flow-from:demo-break;height:52px;border:1px solid #b8c0cc;background:#fff;"></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">486</td>

@@ -13,7 +13,7 @@ page. 625 properties, 50 files.
 
 Style follows the implemented-properties audit fixtures (`testdata/golden/fixture-60`
 to `fixture-64`): masthead, blue needle pill, then an audit table with `#`,
-`Property`, `What it should do`, `Effect (live)`. Each row names one property,
+`Property`, `What it should do`, and an effect or check. Each row names one property,
 explains the declaration and applies it in the Effect cell. The line below the
 property name gives either catalog data or an observation about the sample.
 
@@ -40,16 +40,32 @@ too little for “A determination” (see `html/prop-026.html:162`).
 | 261, 262, 276, 277, 383 to 385 | Compare the SVG cutout, tile size, flood color, opacity and arrowheads in both formats. |
 | 269, 273, 280 | Look for C on the first row, F in the last column and B moving below A in the masonry grid. |
 | 278, 279, 485 | Follow the source text into its target. In 485, compare a split paragraph with one moved intact. |
-| 307, 308, 375 | A single table cell cannot establish footnote placement or margin handling across pages. |
-| 309 | Neither renderer lays out the embedded document in this example. |
+| 307, 308, 375 | Compare actual PDF pages. Row 307 shows the note and separator on page 1. Row 308 shows both pages and where the note splits. Row 375 shows the 32px margin at the top of page 2. |
+| 309 | Static renders show a support notice. The HTML exposes the two frames in browsers that accept the sizing declaration and the iframe selector. |
 | 311, 336, 603 | The PNG shows glyph rotation, image smoothing and reversed letters. The PDF preview lacks those contrasts. |
 | 357, 362, 363 | Compare the first word split, the distance between lines and the inset of the highlighted text. |
-| 360, 364 | The PDF aligns the second baseline to the guide. The PNG shows matching baselines. |
+| 360, 364 | Both sheets embed PDF previews. The right baseline drops to the red guide. This demonstrates the PDF engine only. |
 | 365, 483, 484 | Inspect link metadata or tab through the focusable items in the HTML. |
 | 406 | Compare the top of the 2 with the fixed red guide. |
 | 440 to 450 | Compare the orange strip at 0px and 12px on the specified edge. |
 | 479, 480, 587 | Scroll the anchor out of view, vary print settings or check font shaping. The static samples show no difference. |
-| 617, 619 | The 42px exclusion reserves 8px beyond the 34px blue box. Only the `none` sample deliberately overlaps it. |
+| 617, 619 | The 48px exclusion reserves 16px beyond the 32px blue box. Only the `none` sample deliberately overlaps it. |
+
+## Refresh the embedded PDF previews
+
+Rows 307, 308, 360, 364 and 375 use small documents rendered by the PDF CLI.
+The labels identify the source page. The PNG renderer displays those page
+images without running pagination itself. To refresh them after a PDF change,
+run `make build` and `python3 scripts/property-pdf-previews.py` with PyMuPDF
+available, then regenerate the sheets below. The script checks page counts,
+separator placement, the words on each page and the minimum vertical shift
+before writing the HTML.
+
+For the browser checks, open sheet 38 and scroll the yellow anchor out of
+the small panel. Print with backgrounds off to compare the two orange fills.
+In sheet 39, focus the first numbered item and press Tab through the samples.
+The expected sequences are 1, 2, 3 and A, C, B. Sheet 24 needs a browser
+with responsive frame sizing to verify row 309.
 
 ## Regenerate PDFs and screenshots
 
