@@ -65,4 +65,16 @@ Fixes engine bugs and demo problems found while validating the 625-property demo
 
 ## Diff stat by extension
 
-@@TABLE@@
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 70 | 2822 | 155 |
+| `.html` | 50 | 11808 | 0 |
+| `.md` | 3 | 267 | 0 |
+| `.pdf` | 55 | Binary | Binary |
+| `.png` | 50 | Binary | Binary |
+| `.py` | 1 | 205 | 0 |
+| `.pyc` | 1 | Binary | Binary |
+| `.ttf` | 1 | Binary | Binary |
+| `.txt` | 1 | 1 | 1 |
+| No extension | 1 | 5 | 0 |
+| **Total** | **233** | **15108** | **156** |
