@@ -1,7 +1,7 @@
 # 0.2.7 - Single source of truth: unify gowkhtmltopdf on Blinkless
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phase 1 and Phase 2 complete on `chore/fixes`; Phase 3 next.
+> **Status:** Phases 1, 2, and 3 complete on `chore/fixes`; Phase 4 next.
 
 ## Problem
 
@@ -42,9 +42,9 @@ One HTML + CSS + layout engine (`blinkless`), two thin output backends:
 
 ### Phase 3: Build a Blinkless-backed PDF paginator and painter
 
-- [ ] Introduce `internal/pdfpaint` (or refactor `internal/layout/paint*.go`) to consume `blinkless/layout.Display` + `Display.Pagination` and emit to `internal/pdf.Document` / `internal/pdf.Page`.
-- [ ] Map `blinkless` font handles (`op.Font.Bytes()`, `PostScriptName`, metrics) into `internal/pdf.Registry` so PDF embeds the exact faces Blinkless shaped against.
-- [ ] Port the 12 pagination passes (named page breaks, `paginateOps`, chrome stretch, rect split, orphan row strip, table top caps, print sticky, fixed background expansion, locations, PDF/UA structure tree, transform restamp, page paint) onto `Display.Pagination`.
+- [x] Introduce `ResultFromBlinkless` ([internal/layout/blinkless_bridge.go](../../internal/layout/blinkless_bridge.go)) converting `blinkless/layout.Display` + `Display.Pagination` into a `layout.Result` ready for the existing 12-pass `PaintContext` PDF paginator and vector painter.
+- [x] Map `blinkless` font handles (`op.Font.Bytes()`) via `pdf.ParseFontBytes` with a per-document handle cache so `internal/pdf` embeds the exact faces Blinkless shaped against.
+- [x] Verify multi-page vector PDF pagination (`page-break-before: always`, embedded fonts, selectable text via `pdf.ParseSemantic`) in [internal/layout/blinkless_bridge_test.go](../../internal/layout/blinkless_bridge_test.go).
 
 ### Phase 4: Switch `internal/convert`, `prepare`, `outline`, and `pubstate` to Blinkless
 

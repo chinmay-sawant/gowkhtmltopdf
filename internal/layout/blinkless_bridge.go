@@ -1,0 +1,317 @@
+package layout
+
+import (
+	"errors"
+	"fmt"
+
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+)
+
+var errNilBlinklessDisplay = errors.New("layout: nil blinkless display")
+
+// ResultFromBlinkless converts a Blinkless Display (laid out with
+// Options.IncludePagination enabled) into a local layout.Result ready for
+// Paint / PaintContext. Font faces are parsed once per unique Blinkless font
+// handle so internal/pdf embeds the exact faces Blinkless shaped against.
+func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
+	if display == nil {
+		return nil, errNilBlinklessDisplay
+	}
+
+	defaultFont, err := pdf.DefaultFont()
+	if err != nil {
+		return nil, fmt.Errorf("layout: blinkless default font: %w", err)
+	}
+
+	fonts := make(map[any]*pdf.Font)
+	groups := make(map[*blinklayout.DisplayGroup]*BlendGroup)
+
+	ops := make([]Op, len(display.Ops))
+	for i := range display.Ops {
+		ops[i] = convertBlinklessOp(&display.Ops[i], fonts, groups, defaultFont)
+	}
+
+	res := &Result{
+		Ops:    ops,
+		Width:  float64(display.Width) * display.PointsPerPixel,
+		Height: float64(display.Height) * display.PointsPerPixel,
+	}
+
+	if display.Pagination != nil {
+		res.root, res.boxes = rebuildBlinklessBoxTree(display.Pagination)
+	}
+
+	return res, nil
+}
+
+func convertBlinklessOp(
+	src *blinklayout.DisplayOp,
+	fonts map[any]*pdf.Font,
+	groups map[*blinklayout.DisplayGroup]*BlendGroup,
+	defaultFont *pdf.Font,
+) Op {
+	op := Op{
+		ID:                 src.ID,
+		X:                  src.X,
+		Y:                  src.Y,
+		W:                  src.W,
+		H:                  src.H,
+		R:                  src.R,
+		G:                  src.G,
+		B:                  src.B,
+		Alpha:              src.Alpha,
+		Width:              src.Width,
+		Size:               src.Size,
+		LetterSpacing:      src.LetterSpacing,
+		Text:               src.Text,
+		Radius:             src.Radius,
+		RadiusTopLeft:      src.RadiusTopLeft,
+		RadiusTopRight:     src.RadiusTopRight,
+		RadiusBottomRight:  src.RadiusBottomRight,
+		RadiusBottomLeft:   src.RadiusBottomLeft,
+		RadiusY:            src.RadiusY,
+		RadiusTopLeftY:     src.RadiusTopLeftY,
+		RadiusTopRightY:    src.RadiusTopRightY,
+		RadiusBottomRightY: src.RadiusBottomRightY,
+		RadiusBottomLeftY:  src.RadiusBottomLeftY,
+		StickyID:           src.StickyID,
+		ZIndex:             int32(src.ZIndex),
+		RotateDeg:          src.RotateDeg,
+		Kind:               convertBlinklessKind(src.Kind),
+		StrokeMask:         src.StrokeMask,
+		LineInset:          src.LineInset,
+		Bold:               src.Bold,
+		FakeOblique:        src.FakeOblique,
+		IsJPEG:             src.IsJPEG,
+		IsBackground:       src.IsBackground,
+		Fixed:              src.Fixed,
+		Pinned:             src.Pinned,
+		ZIndexSet:          src.ZIndexSet,
+		Positioned:         src.Positioned,
+		XformSet:           src.XformSet,
+	}
+
+	if src.Font != nil {
+		op.Font = resolveBlinklessFont(src.Font, fonts, defaultFont)
+	}
+
+	if src.Grid != nil && len(src.Grid.Segs) > 0 {
+		segs := make([]GridSeg, len(src.Grid.Segs))
+		for i, s := range src.Grid.Segs {
+			segs[i] = GridSeg{
+				X: s.X, Y: s.Y, W: s.W, H: s.H,
+				Width: s.Width, R: s.R, G: s.G, B: s.B,
+				LineInset: s.LineInset,
+			}
+		}
+		op.Grid = &GridRun{Segs: segs}
+	}
+
+	copyBlinklessExtra(&op, src, groups)
+
+	return op
+}
+
+func convertBlinklessKind(kind blinklayout.DisplayKind) OpKind {
+	switch kind {
+	case blinklayout.DisplayOpFillRect:
+		return OpFillRect
+	case blinklayout.DisplayOpStrokeRect:
+		return OpStrokeRect
+	case blinklayout.DisplayOpLine:
+		return OpLine
+	case blinklayout.DisplayOpText:
+		return OpText
+	case blinklayout.DisplayOpImage:
+		return OpImage
+	case blinklayout.DisplayOpLinkURI:
+		return OpLinkURI
+	case blinklayout.DisplayOpBullet:
+		return OpBullet
+	case blinklayout.DisplayOpGridRun:
+		return OpGridRun
+	case blinklayout.DisplayOpNoop:
+		return opKindNoop
+	default:
+		return OpUnknown
+	}
+}
+
+func resolveBlinklessFont(
+	src interface{ Bytes() []byte },
+	cache map[any]*pdf.Font,
+	fallback *pdf.Font,
+) *pdf.Font {
+	if cached, ok := cache[src]; ok {
+		return cached
+	}
+
+	data := src.Bytes()
+	if len(data) == 0 {
+		cache[src] = fallback
+
+		return fallback
+	}
+
+	parsed, err := pdf.ParseFontBytes(data)
+	if err != nil || parsed == nil {
+		cache[src] = fallback
+
+		return fallback
+	}
+
+	cache[src] = parsed
+
+	return parsed
+}
+
+func copyBlinklessExtra(
+	op *Op,
+	src *blinklayout.DisplayOp,
+	groups map[*blinklayout.DisplayGroup]*BlendGroup,
+) {
+	if uri := src.LinkURI(); uri != "" {
+		op.setURI(uri)
+	}
+
+	if data, w, h := src.ImageBytes(); len(data) > 0 {
+		op.setImage(data, w, h, src.ImageAlt())
+	}
+
+	if mode := src.BlendModeName(); mode != "" && mode != blendNormal {
+		op.setBlendMode(mode)
+	}
+
+	if src.XformSet {
+		m := src.Transform()
+		op.setXform(Matrix2D{A: m.A, B: m.B, C: m.C, D: m.D, E: m.E, F: m.F})
+	}
+
+	if opacity := src.Opacity(); opacity > 0 && opacity < 1 {
+		op.setPaintOpacity(opacity)
+	}
+
+	if ff := src.FontFeatures(); ff != "" {
+		op.setFontFeatures(ff)
+	}
+
+	if lang := src.TextLanguage(); lang != "" {
+		op.setTextLanguage(lang)
+	}
+
+	if tt := src.TextTransformValue(); tt != "" {
+		op.setTextTransform(tt)
+	}
+
+	if src.IsCanvasBackground() {
+		op.setCanvasBackground()
+	}
+
+	if g := src.Group(); g != nil {
+		mapped := mapBlinklessGroup(g, groups)
+		if mark := src.GroupBoundary(); mark != 0 {
+			op.setGroupMark(mapped, mark)
+		} else {
+			op.setBlendGroup(mapped)
+		}
+	}
+}
+
+func mapBlinklessGroup(
+	src *blinklayout.DisplayGroup,
+	cache map[*blinklayout.DisplayGroup]*BlendGroup,
+) *BlendGroup {
+	if src == nil {
+		return nil
+	}
+
+	if existing, ok := cache[src]; ok {
+		return existing
+	}
+
+	dst := &BlendGroup{
+		ID:             src.ID,
+		Mode:           src.Mode,
+		Isolate:        src.Isolate,
+		BackdropFilter: src.BackdropFilter,
+	}
+	cache[src] = dst
+
+	if src.Parent != nil {
+		dst.Parent = mapBlinklessGroup(src.Parent, cache)
+	}
+
+	return dst
+}
+
+func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
+	if meta == nil || len(meta.Boxes) == 0 {
+		return nil, nil
+	}
+
+	boxes := make([]*box, len(meta.Boxes))
+	nodes := make([]*html.Node, len(meta.Boxes))
+
+	for i, pb := range meta.Boxes {
+		kind := boxKindBlock
+		switch {
+		case pb.IsTable:
+			kind = boxKindTable
+		case pb.IsTableCell:
+			kind = boxKindCell
+		}
+
+		var attrs map[string]string
+		if pb.ID != "" {
+			attrs = map[string]string{"id": pb.ID}
+		}
+
+		domNode := &html.Node{
+			Type:  html.ElementNode,
+			Name:  pb.Tag,
+			Attrs: attrs,
+		}
+		nodes[i] = domNode
+
+		sty := &ResolvedStyle{
+			PageName:        pb.PageName,
+			PageBreakBefore: pb.BreakBefore,
+			PageBreakAfter:  pb.BreakAfter,
+			PageBreakInside: pb.BreakInside,
+			Orphans:         pb.Orphans,
+			Widows:          pb.Widows,
+		}
+		if pb.Fixed {
+			sty.Position = positionFixed
+		}
+		if i == 0 {
+			sty.ColorScheme = meta.RootColorScheme
+			sty.ColorAdjust = meta.RootColorAdjust
+		}
+
+		boxes[i] = &box{
+			node:    domNode,
+			style:   sty,
+			x:       pb.X,
+			y:       pb.Y,
+			w:       pb.W,
+			height:  pb.H,
+			kind:    kind,
+			sticky:  pb.Sticky,
+			opStart: pb.OpStart,
+			opEnd:   pb.OpEnd,
+		}
+	}
+
+	for i, pb := range meta.Boxes {
+		if pb.ParentIndex >= 0 && pb.ParentIndex < len(boxes) {
+			parent := boxes[pb.ParentIndex]
+			parent.children = append(parent.children, boxes[i])
+			nodes[i].Parent = nodes[pb.ParentIndex]
+		}
+	}
+
+	return boxes[0], boxes
+}
