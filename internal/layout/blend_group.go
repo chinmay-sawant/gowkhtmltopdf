@@ -63,6 +63,10 @@ type BlendGroup struct {
 	// and clears it; nil means placement already happened or the
 	// element carries no mask.
 	maskSpec *maskPlacementSpec
+	// maskBorderSpec is the deferred mask-border group state built at
+	// pushZ time (mask_border_group.go). popZ consumes it the same way;
+	// nil means the element takes the frame-cell mask-border paint.
+	maskBorderSpec *maskBorderGroupSpec
 	// maskRect is the element border box in canvas coordinates
 	// [x0 y0 x1 y1], recorded when the mask was placed. The zero
 	// value keeps the legacy page placement in the soft-mask

@@ -59,6 +59,11 @@ const fakeBoldStrokeRatio = 0.06
 // pdfTextRenderFillStroke is the PDF text rendering mode for fill plus stroke.
 const pdfTextRenderFillStroke = 2
 
+// pdfTextRenderClip is the PDF text rendering mode that adds the glyph
+// outlines to the clipping path without painting. fill-image gradients
+// paint through it (text_fill_image.go).
+const pdfTextRenderClip = 7
+
 // PaintOptions describes the destination page geometry, in points.
 type PaintOptions struct {
 	PageWidth    float64
@@ -1631,7 +1636,8 @@ func drawText(
 ) {
 	clipMinX, maxClipX, clipped := paintOp.textClipX()
 	if !clipped {
-		drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
+		drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
+		drawTextFillImage(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
 
 		return
 	}
@@ -1643,8 +1649,38 @@ func drawText(
 	chld.Save()
 	chld.Rect(pdfX0, baseY-span, pdfX1-pdfX0, span*textClipBandMultiplier)
 	chld.Clip()
-	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
+	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
+	drawTextFillImage(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
 	chld.Restore()
+}
+
+// drawTextFillImage paints a fill-image gradient through the glyphs of one
+// text run (text_fill_image.go). The flat run color has already painted
+// underneath as the fallback behind transparent stops. The glyphs are
+// shown again in render mode 7, which adds their outlines to the clipping
+// path without painting, and the gradient image fills that clip. A run
+// with no gradient, or an image that fails to embed, keeps the flat paint.
+func drawTextFillImage(
+	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
+) {
+	fill, ok := paintOp.TextFillImageValue()
+	if !ok || len(fill.Image) == 0 {
+		return
+	}
+
+	rectX, rectY := canvasToPDF(paintOp.X+fill.X, paintOp.Y+fill.Y+fill.H, pageIdx, contentH, opts, pageH)
+	name := fmt.Sprintf("TF%d", paintOp.ID)
+
+	chld.Save()
+	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, true)
+
+	err := chld.AddPNGImageInterpolate(name, rectX, rectY, fill.W, fill.H, fill.Image, 0)
+
+	chld.Restore()
+
+	if err != nil {
+		return
+	}
 }
 
 // textClipBandEm is the vertical half-height, in ems, of the clip band around
@@ -1656,6 +1692,7 @@ const textClipBandMultiplier = 2
 
 func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps together
 	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
+	clipOnly bool,
 ) {
 	paintOp.bindEmptyExtra()
 
@@ -1723,6 +1760,12 @@ func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps 
 		chld.TextRenderMode(pdfTextRenderFillStroke) // fill + stroke
 	}
 
+	if clipOnly {
+		// Glyph outlines join the clipping path; nothing paints. The
+		// caller fills the clip (drawTextFillImage).
+		chld.TextRenderMode(pdfTextRenderClip)
+	}
+
 	text := transformInlineText(paintOp.Text, paintOp.TextTransform)
 	if gap := paintOp.TextAutospaceGap(); gap > 0 {
 		chld.TextShowLanguageFeaturesWithAutospace(text, paintOp.TextLanguage(), paintOp.FontFeatures(), gap)
@@ -1730,7 +1773,7 @@ func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps 
 		chld.TextShowLanguageFeatures(text, paintOp.TextLanguage(), paintOp.FontFeatures())
 	}
 
-	if fakeBold || hasStroke {
+	if fakeBold || hasStroke || clipOnly {
 		chld.TextRenderMode(0)
 	}
 

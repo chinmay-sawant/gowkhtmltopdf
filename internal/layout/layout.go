@@ -1101,7 +1101,13 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 	// unmasked elements keep the original early return.
 	mask, maskSpec := e.softMaskForStyle(style)
 
-	if mode == "" && style.Isolation != "isolate" && mask == nil && maskSpec == nil &&
+	var maskBorderSpec *maskBorderGroupSpec
+
+	if maskSpec == nil {
+		maskBorderSpec = e.maskBorderGroupSpecForStyle(style)
+	}
+
+	if mode == "" && style.Isolation != "isolate" && mask == nil && maskSpec == nil && maskBorderSpec == nil &&
 		!hasBackdropFilter(style.BackdropFilter) {
 		return
 	}
@@ -1114,6 +1120,7 @@ func (e *engine) enterBlendIsolation(style ResolvedStyle, owner *ResolvedStyle) 
 		Parent:         e.blendGroup,
 		Mask:           mask,
 		maskSpec:       maskSpec,
+		maskBorderSpec: maskBorderSpec,
 		BackdropFilter: style.BackdropFilter,
 		maskRect:       [4]float64{},
 	}
@@ -1173,6 +1180,7 @@ func (e *engine) popZ(scope blendScope, boxNode *box) {
 	if scope.beginMark >= 0 {
 		if boxNode != nil {
 			e.placeMaskOnBox(boxNode)
+			e.placeMaskBorderOnBox(boxNode)
 			e.patchGroupMark(scope.beginMark, boxNode.x, boxNode.y, boxNode.w, boxNode.height)
 		}
 

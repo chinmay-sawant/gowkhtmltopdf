@@ -38,6 +38,9 @@ type opExtra struct {
 	// this width and a stroking color set to TextStrokeColor.
 	TextStrokeWidth float64
 	TextStrokeColor [3]float64
+	// TextFill carries a fill-image gradient painted through the glyphs of
+	// a text op (text_fill_image.go). Nil on ordinary text ops.
+	TextFill *TextFill
 	// TextClipX0/TextClipX1 bound a text op that straddles an overflow clip
 	// edge horizontally (canvas points). TextClipSet marks them valid; the
 	// painter wraps the text in a PDF clip so the visible part is cut hard.

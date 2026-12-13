@@ -416,7 +416,8 @@ func (e *engine) emitInlineTextRun(
 		Bold:          item.style.FontWeight >= fontWeightBoldValue,
 		R:             child[0], G: child[1], B: child[2],
 		RotateDeg: e.noteRotatedRun(item, run, textWidth),
-	}, item.style).withWordSpacing(item.style.WordSpacing*e.scale), item.style, e.scale))
+	}, item.style).withWordSpacing(item.style.WordSpacing*e.scale), item.style, e.scale).
+		withTextFillImage(item.style, ascent, descent, textFillScale(paintSize, size)))
 
 	if item.href != "" {
 		e.add((Op{ //nolint:exhaustruct // intentional zero fields

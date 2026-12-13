@@ -520,7 +520,7 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 
 	if sty.BorderImageSource != "" {
 		chrome = e.appendBorderImage(chrome, sty, posX, posY, width, height)
-	} else if sty.MaskBorderSource != "" {
+	} else if sty.MaskBorderSource != "" && !maskBorderGroupApplies(sty) {
 		chrome = e.appendMaskBorderFrame(
 			chrome, sty, sty.MaskBorderSource, sty.MaskBorderSlice,
 			sty.MaskBorderWidth, sty.MaskBorderOutset, sty.MaskBorderRepeat,
@@ -553,7 +553,8 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 			chrome = append(chrome, e.collapsedOrFullBorderOps(boxNode, sty, posX, posY, width, height)...)
 		}
 	}
-	if clipValues.Active() && sty.BorderImageSource == "" && sty.MaskBorderSource == "" {
+	if clipValues.Active() && sty.BorderImageSource == "" &&
+		(sty.MaskBorderSource == "" || maskBorderGroupApplies(sty)) {
 		clipped := ClipBorderOps(chrome[borderStart:], clipValues, &sty, posX, posY, width, height)
 		chrome = append(chrome[:borderStart], clipped...)
 	}

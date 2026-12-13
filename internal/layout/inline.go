@@ -1417,7 +1417,7 @@ func (e *engine) pushInlineBlend(style *ResolvedStyle) inlineBlendScope {
 	e.nextGroupID++
 	e.blendGroup = &BlendGroup{
 		ID: e.nextGroupID, Mode: mode, Isolate: true, Parent: e.blendGroup,
-		BackdropFilter: style.BackdropFilter, Mask: nil, maskSpec: nil, maskRect: [4]float64{},
+		BackdropFilter: style.BackdropFilter, Mask: nil, maskSpec: nil, maskBorderSpec: nil, maskRect: [4]float64{},
 	}
 	e.blendGroupOwner = style
 

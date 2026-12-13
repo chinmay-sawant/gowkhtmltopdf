@@ -86,22 +86,40 @@ func TestMaskBorderSourceAcceptsGradient(t *testing.T) {
 }
 
 // TestMaskBorderGradientPaintsFrame checks that a gradient mask-border-source,
-// rejected before, now paints the frame as image pieces.
+// rejected before, now paints: the ordinary border strokes plus a group
+// soft mask composed from the gradient (mask_border_group.go), with no
+// frame image pieces.
 func TestMaskBorderGradientPaintsFrame(t *testing.T) {
 	t.Parallel()
 
 	res := layoutHTML(t, `<html><body><div style="width:80pt;height:30pt;border:6pt solid #1f4b99;`+
 		`mask-border:linear-gradient(90deg,#000,#fff) 30"></div></body></html>`, sheet(t, `body{margin:0}`))
 
-	images := 0
+	images, strokes, masked := 0, 0, false
 
 	for _, op := range res.Ops {
 		if op.Kind == OpImage {
 			images++
 		}
+
+		if op.Kind == OpStrokeRect || op.Kind == OpLine {
+			strokes++
+		}
+
+		if group := op.Group(); group != nil && group.Mask != nil {
+			masked = true
+		}
 	}
 
-	if images == 0 {
-		t.Fatal("mask-border with a gradient source painted no frame pieces")
+	if images != 0 {
+		t.Errorf("gradient mask-border painted %d frame image pieces, want group mask only", images)
+	}
+
+	if strokes == 0 {
+		t.Error("gradient mask-border painted no ordinary border strokes")
+	}
+
+	if !masked {
+		t.Fatal("gradient mask-border attached no group soft mask")
 	}
 }

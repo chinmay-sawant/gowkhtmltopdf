@@ -1608,6 +1608,10 @@ func parseMaskBorderShorthandValues(value string) (maskBorderValues, bool) {
 		return initial, false
 	}
 
+	if strings.EqualFold(trimmed, cssDisplayNone) {
+		return initial, true
+	}
+
 	source, rest := maskBorderSourceAndRemainder(trimmed)
 	parse := maskBorderParseState{values: initial, source: source} //nolint:exhaustruct // token accumulators start empty
 

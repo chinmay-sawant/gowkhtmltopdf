@@ -1560,6 +1560,10 @@ func expandShorthandDeclaration(prop, value string) ([]logicalPropDecl, bool) {
 		return expanded, true
 	}
 
+	if expanded, ok := expandMaskBorderDeclaration(prop, value); ok {
+		return expanded, true
+	}
+
 	return expandLogicalBoxDeclaration(prop, value)
 }
 
