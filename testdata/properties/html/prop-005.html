@@ -106,7 +106,7 @@
       display: flex; align-items: baseline; gap: 6px; padding: 6px; font-size: 11pt;
     }
     .p11-ellipsis {
-      height: 16px; border: 1px solid #b8c0cc; background: #e8eef8;
+      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
       padding: 6px; font-size: 9pt; overflow: hidden;
     }
     /* From prop-012 */
@@ -183,8 +183,8 @@
       <tr>
         <td class="idx">55</td>
         <td class="prop"><code>block-ellipsis</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>block-ellipsis: auto</code> on a fixed-height <code>overflow: hidden</code> box, overflowing lines are clamped to the box height and an ellipsis marker ends the last visible line.</td>
-        <td class="effect"><div class="p11-ellipsis" style="block-ellipsis:auto;padding-right:16px;">First line of long text that keeps going past the bottom of this small fixed height box and past the next line too.</div></td>
+        <td class="desc">With <code>line-clamp: 2</code> and <code>block-ellipsis: auto</code> on a fixed-height <code>overflow: hidden</code> box, the text is cut after two lines and an ellipsis marker ends the second line.</td>
+        <td class="effect"><div class="p11-ellipsis" style="line-clamp:2;block-ellipsis:auto;padding-right:16px;">First line of long text that keeps going past the bottom of this small fixed height box and past the next line too.</div></td>
       </tr>
       <tr>
         <td class="idx">56</td>

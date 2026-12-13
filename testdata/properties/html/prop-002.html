@@ -127,7 +127,7 @@
     .p4-card {
       height: 32px; width: 58%; background: #1f4b99; color: #fff; text-align: center;
       line-height: 32px; font-weight: bold; font-size: 9pt; border-radius: 3px;
-      transform: rotateY(38deg);
+      transform: rotateY(55deg);
     }
     /* From prop-005 */
     .p5-word {
@@ -252,10 +252,10 @@
       <tr>
         <td class="idx">19</td>
         <td class="prop"><code>-webkit-perspective</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-perspective: 350px</code> on the stage, the card turned 38 degrees about the y axis gets foreshortened: its near edge is taller than its far edge, so it paints as a trapezoid. Without perspective the same turn only narrows the card to a plain rectangle.</td>
+        <td class="desc">With <code>-webkit-perspective: 140px</code> on the stage, the card turned 55 degrees about the y axis gets foreshortened: its near edge is taller than its far edge, so it paints as a trapezoid. Without perspective the same turn only narrows the card to a plain rectangle.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">350px</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;"><div class="p4-card">3D</div></div></div>
+            <div><span class="cap">140px</span><div class="p4-stage" style="-webkit-perspective:140px;perspective:140px;"><div class="p4-card">3D</div></div></div>
             <div><span class="cap">none</span><div class="p4-stage"><div class="p4-card">3D</div></div></div>
           </div>
         </td>
@@ -266,8 +266,8 @@
         <td class="desc">With <code>-webkit-perspective-origin: left center</code> the vanishing point moves to the left edge of the stage, so the turned card is foreshortened from that side and its trapezoid leans differently than with <code>center center</code>.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">left center</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;-webkit-perspective-origin:left center;perspective-origin:left center;"><div class="p4-card">3D</div></div></div>
-            <div><span class="cap">center center</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;-webkit-perspective-origin:center center;perspective-origin:center center;"><div class="p4-card">3D</div></div></div>
+            <div><span class="cap">left center</span><div class="p4-stage" style="-webkit-perspective:140px;perspective:140px;-webkit-perspective-origin:left center;perspective-origin:left center;"><div class="p4-card">3D</div></div></div>
+            <div><span class="cap">center center</span><div class="p4-stage" style="-webkit-perspective:140px;perspective:140px;-webkit-perspective-origin:center center;perspective-origin:center center;"><div class="p4-card">3D</div></div></div>
           </div>
         </td>
       </tr>
