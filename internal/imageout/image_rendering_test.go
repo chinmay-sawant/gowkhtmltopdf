@@ -2,7 +2,6 @@ package imageout
 
 import (
 	"bytes"
-	"context"
 	"image"
 	"image/color"
 	"image/png"
@@ -32,55 +31,54 @@ func TestImageRenderingPixelatedKeepsHardPixels(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	colors := func(rendering string) int {
-		page := `<!DOCTYPE html><body style="margin:0"><img src="a.png" width="40" height="40" ` +
-			`style="image-rendering:` + rendering + `"></body>`
-
-		ctx := context.Background()
-
-		doc, err := blinkhtml.Parse([]byte(page))
-		if err != nil {
-			t.Fatal(err)
+	for _, mode := range []string{"pixelated", "crisp-edges"} {
+		if got := countRenderedImageColors(t, buf.Bytes(), mode); got != 2 {
+			t.Errorf("%s colors = %d, want 2 hard pixels", mode, got)
 		}
-
-		styled, err := blinkcss.Apply(ctx, doc, blinkcss.Options{WidthPx: 60, HeightPx: 60, Media: "screen"})
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		display, err := blinklayout.DisplayListOptions(ctx, styled, blinklayout.Options{
-			Images: func(string) ([]byte, error) { return buf.Bytes(), nil },
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		img, err := bitmap.Paint(display)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		seen := map[color.NRGBA]bool{}
-
-		for y := 0; y < 40; y++ {
-			for x := 0; x < 40; x++ {
-				r, g, b, _ := img.At(x, y).RGBA()
-				seen[color.NRGBA{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8), 255}] = true
-			}
-		}
-
-		return len(seen)
 	}
 
-	if got := colors("pixelated"); got != 2 {
-		t.Errorf("pixelated colors = %d, want 2 hard pixels", got)
-	}
-
-	if got := colors("crisp-edges"); got != 2 {
-		t.Errorf("crisp-edges colors = %d, want 2", got)
-	}
-
-	if got := colors("auto"); got <= 2 {
+	if got := countRenderedImageColors(t, buf.Bytes(), "auto"); got <= 2 {
 		t.Errorf("auto colors = %d, want blended edge colors", got)
 	}
+}
+
+func countRenderedImageColors(t *testing.T, imageData []byte, rendering string) int {
+	t.Helper()
+
+	page := `<!DOCTYPE html><body style="margin:0"><img src="a.png" width="40" height="40" ` +
+		`style="image-rendering:` + rendering + `"></body>`
+	doc, err := blinkhtml.Parse([]byte(page))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	styled, err := blinkcss.Apply(t.Context(), doc, blinkcss.Options{WidthPx: 60, HeightPx: 60, Media: "screen"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	display, err := blinklayout.DisplayListOptions(t.Context(), styled, blinklayout.Options{
+		Images: func(string) ([]byte, error) { return imageData, nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer display.Release()
+
+	img, err := bitmap.Paint(display)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	seen := map[[3]uint32]bool{}
+
+	for y := range 40 {
+		for x := range 40 {
+			red, green, blue, _ := img.At(x, y).RGBA()
+			seen[[3]uint32{red >> 8, green >> 8, blue >> 8}] = true
+		}
+	}
+
+	return len(seen)
 }

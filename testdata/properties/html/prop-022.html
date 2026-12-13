@@ -2,8 +2,7 @@
 <!--
   prop-022 - separate property demo file 22 of 50 (13 properties).
   Properties 274-286 of 625: float-offset, float-reference, flood-color, flood-opacity, flow-from, flow-into, flow-tolerance, font, font-family, font-feature-settings, font-kerning, font-language-override, font-optical-sizing.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -132,7 +131,7 @@
       </tr>
       <tr>
         <td class="idx">276</td>
-        <td class="prop"><code>flood-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="prop"><code>flood-color</code><div class="meta">SVG flood visible in PNG and PDF</div></td>
         <td class="desc">The left bar is a plain blue rounded rect. The right bar uses a filter holding a single <code>feFlood</code> with <code>flood-color: #e4572e</code>, so the filter region fills with orange-red instead of the blue source.</td>
         <td class="effect">
           <div class="pair">
@@ -143,7 +142,7 @@
       </tr>
       <tr>
         <td class="idx">277</td>
-        <td class="prop"><code>flood-opacity</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="prop"><code>flood-opacity</code><div class="meta">SVG opacity visible in PNG and PDF</div></td>
         <td class="desc">Both bars use a single <code>feFlood</code> with <code>flood-color: #e4572e</code>. At <code>flood-opacity: 1</code> the bar is solid orange-red. At <code>0.45</code> it is a pale orange-red that lets the light blue backdrop show through.</td>
         <td class="effect"><div class="pair">
             <div><span class="cap">flood-opacity 1</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#dbeafe"/><defs><filter id="p56solid" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color: #e4572e;flood-opacity: 1"/></filter></defs><rect x="8" y="4" width="104" height="28" rx="4" fill="#1f4b99" filter="url(#p56solid)"/></svg></div>
@@ -153,21 +152,27 @@
       </tr>
       <tr>
         <td class="idx">278</td>
-        <td class="prop"><code>flow-from</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="prop"><code>flow-from</code><div class="meta">Receives row 279 in PNG and PDF</div></td>
         <td class="desc">With <code>flow-from: sample-region</code> on a box, the box becomes a region that shows the text poured in by the matching <code>flow-into</code> source. In print the region shows the text poured in from the flow-into box in the next row, not its own text.</td>
         <td class="effect"><div style="border:2px solid #1f4b99;background:#dbeafe;padding:6px;text-align:center;font-size:8.5pt;flow-from: sample-region;">Source for sample-region</div></td>
       </tr>
       <tr>
         <td class="idx">279</td>
-        <td class="prop"><code>flow-into</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="prop"><code>flow-into</code><div class="meta">Feeds row 278 in PNG and PDF</div></td>
         <td class="desc">With <code>flow-into: sample-region</code> this box sends its content into the named flow <code>sample-region</code>. In print the dashed source box paints empty because its text ("Target: sample-region") is poured into the <code>flow-from: sample-region</code> region in row 278 above.</td>
         <td class="effect"><span class="cap">flow-into: sample-region</span><div style="border:2px dashed #e4572e;background:#fdeee7;padding:6px;text-align:center;font-size:8.5pt;flow-into: sample-region;">Target: sample-region</div></td>
       </tr>
       <tr>
         <td class="idx">280</td>
-        <td class="prop"><code>flow-tolerance</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>flow-tolerance: 6px</code> would let a region accept text that overflows by a few pixels. Print note: this cell has no region flow, so the dashed box shows only its own text.</td>
-        <td class="effect"><div style="border:2px dashed #3a7d44;background:#e8f3e9;padding:6px;text-align:center;font-size:8.5pt;flow-tolerance: 6px;">Region with 6px tolerance</div></td>
+        <td class="prop"><code>flow-tolerance</code><div class="meta">Compare the orange block</div></td>
+        <td class="desc">Both masonry grids have two columns. With <code>flow-tolerance: infinite</code>, B goes into the empty column. At <code>0px</code>, the renderer puts B below A.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">infinite</span>
+              <div style="display:grid;grid-template-rows:masonry;grid-template-columns:42px 42px;column-gap:4px;width:88px;flow-tolerance:infinite;color:white;text-align:center;font-size:8pt;">
+                <div style="height:18px;background:#1f4b99;">A</div><div style="height:38px;background:#e4572e;">B</div>
+              </div></div><div><span class="cap">0px</span>
+              <div style="display:grid;grid-template-rows:masonry;grid-template-columns:42px 42px;column-gap:4px;width:88px;flow-tolerance:0px;color:white;text-align:center;font-size:8pt;">
+                <div style="height:18px;background:#1f4b99;">A</div><div style="height:38px;background:#e4572e;">B</div>
+              </div></div></div></td>
       </tr>
       <tr>
         <td class="idx">281</td>

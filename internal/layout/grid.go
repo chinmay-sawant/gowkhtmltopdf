@@ -153,23 +153,23 @@ func justifyGridColumns(justify string, cols []float64, columnGap, startX, conte
 		return columnGap, startX
 	}
 
-	n := float64(count)
+	trackCount := float64(count)
 
 	switch justify {
 	case fxCenter:
 		startX += extra / two
 	case fxEnd, fxFlexEnd, "right":
 		startX += extra
-	case "space-between":
+	case fxBetween:
 		if count > 1 {
-			columnGap += extra / (n - 1)
+			columnGap += extra / (trackCount - 1)
 		}
 	case "space-around":
-		columnGap += extra / n
-		startX += extra / n / two
+		columnGap += extra / trackCount
+		startX += extra / trackCount / two
 	case "space-evenly":
-		columnGap += extra / (n + 1)
-		startX += extra / (n + 1)
+		columnGap += extra / (trackCount + 1)
+		startX += extra / (trackCount + 1)
 	}
 
 	return columnGap, startX
@@ -198,29 +198,36 @@ func alignGridRows(
 		return rowGap, startY
 	}
 
-	n := float64(count)
+	return distributeGridRowSpace(align, rows, rowGap, startY, extra, autoRows)
+}
+
+func distributeGridRowSpace(
+	align string, rows []float64, rowGap, startY, extra float64, autoRows bool,
+) (float64, float64) {
+	count := len(rows)
+	rowCount := float64(count)
 
 	switch align {
-	case "", "normal", fxStretch:
+	case "", contentNormal, fxStretch:
 		if autoRows {
 			for idx := range rows {
-				rows[idx] += extra / n
+				rows[idx] += extra / rowCount
 			}
 		}
 	case fxCenter:
 		startY += extra / two
 	case fxEnd, fxFlexEnd:
 		startY += extra
-	case "space-between":
+	case fxBetween:
 		if count > 1 {
-			rowGap += extra / (n - 1)
+			rowGap += extra / (rowCount - 1)
 		}
 	case "space-around":
-		rowGap += extra / n
-		startY += extra / n / two
+		rowGap += extra / rowCount
+		startY += extra / rowCount / two
 	case "space-evenly":
-		rowGap += extra / (n + 1)
-		startY += extra / (n + 1)
+		rowGap += extra / (rowCount + 1)
+		startY += extra / (rowCount + 1)
 	}
 
 	return rowGap, startY

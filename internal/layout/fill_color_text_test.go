@@ -5,6 +5,8 @@ import "testing"
 // TestFillColorDrivesTextColor checks that fill-color colors HTML text the
 // same way plain color does, so the property is not SVG-only.
 func TestFillColorDrivesTextColor(t *testing.T) {
+	t.Parallel()
+
 	want := styleForDecl(t, "color: #e4572e").Color
 	got := styleForDecl(t, "fill-color: #e4572e").Color
 	plain := styleForDecl(t, "").Color
@@ -22,6 +24,8 @@ func TestFillColorDrivesTextColor(t *testing.T) {
 // CSS layout box resolves fill-box to its content box, while view-box stays
 // on the border box.
 func TestTransformBoxFillBoxUsesContentBox(t *testing.T) {
+	t.Parallel()
+
 	boxNode := &box{
 		x: 10, y: 20, w: 140, height: 60,
 		style: &ResolvedStyle{PaddingLeft: 40, PaddingRight: 0},

@@ -1629,19 +1629,19 @@ func drawLine(chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opt
 func drawText(
 	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
 ) {
-	x0, x1, clipped := paintOp.textClipX()
+	clipMinX, maxClipX, clipped := paintOp.textClipX()
 	if !clipped {
 		drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
 
 		return
 	}
 
-	pdfX0, baseY := canvasToPDF(x0, paintOp.Y, pageIdx, contentH, opts, pageH)
-	pdfX1, _ := canvasToPDF(x1, paintOp.Y, pageIdx, contentH, opts, pageH)
+	pdfX0, baseY := canvasToPDF(clipMinX, paintOp.Y, pageIdx, contentH, opts, pageH)
+	pdfX1, _ := canvasToPDF(maxClipX, paintOp.Y, pageIdx, contentH, opts, pageH)
 	span := paintOp.Size * textClipBandEm
 
 	chld.Save()
-	chld.Rect(pdfX0, baseY-span, pdfX1-pdfX0, span*2)
+	chld.Rect(pdfX0, baseY-span, pdfX1-pdfX0, span*textClipBandMultiplier)
 	chld.Clip()
 	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
 	chld.Restore()
@@ -1651,6 +1651,8 @@ func drawText(
 // a baseline for horizontally clipped text. It is wide enough to keep the
 // ascenders and descenders of the visible glyphs.
 const textClipBandEm = 1.5
+
+const textClipBandMultiplier = 2
 
 func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps together
 	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,

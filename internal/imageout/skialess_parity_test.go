@@ -1,7 +1,6 @@
 package imageout_test
 
 import (
-	"context"
 	"image"
 	"image/color"
 	"image/draw"
@@ -14,10 +13,16 @@ import (
 	"github.com/chinmay-sawant/skialess/bitmap"
 )
 
+type parityProbe struct {
+	name string
+	x, y int
+	want color.RGBA
+}
+
 func paintBlinklessSkialessRGBA(t *testing.T, source string, width, height int) *image.RGBA {
 	t.Helper()
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	doc, err := bhtml.Parse([]byte(source))
 	if err != nil {
@@ -78,33 +83,41 @@ func TestBlinklessSkialessBitmapCrossValidation(t *testing.T) {
 		t.Fatalf("imageout.RenderHTML: %v", err)
 	}
 
-	probes := []struct {
-		name string
-		x, y int
-		want color.RGBA
-	}{
+	assertProbeParity(t, skialessRGBA, localImg, parityProbes())
+	assertOpacityParity(t, skialessRGBA, localImg)
+}
+
+func parityProbes() []parityProbe {
+	return []parityProbe{
 		{name: "border blue", x: 1, y: 20, want: color.RGBA{R: 0, G: 0, B: 255, A: 255}},
 		{name: "fill red", x: 20, y: 20, want: color.RGBA{R: 255, G: 0, B: 0, A: 255}},
 		{name: "outside white", x: 90, y: 20, want: color.RGBA{R: 255, G: 255, B: 255, A: 255}},
 	}
+}
+
+func assertProbeParity(t *testing.T, skialess *image.RGBA, local image.Image, probes []parityProbe) {
+	t.Helper()
 
 	for _, probe := range probes {
-		gotSkialess := skialessRGBA.RGBAAt(probe.x, probe.y)
+		gotSkialess := skialess.RGBAAt(probe.x, probe.y)
 		if gotSkialess != probe.want {
 			t.Errorf("%s: skialess pixel(%d,%d) = %+v, want %+v",
 				probe.name, probe.x, probe.y, gotSkialess, probe.want)
 		}
 
-		gotLocal, _ := color.RGBAModel.Convert(localImg.At(probe.x, probe.y)).(color.RGBA)
+		gotLocal, _ := color.RGBAModel.Convert(local.At(probe.x, probe.y)).(color.RGBA)
 		if gotLocal != gotSkialess {
 			t.Errorf("%s: parity mismatch at (%d,%d): local=%+v skialess=%+v",
 				probe.name, probe.x, probe.y, gotLocal, gotSkialess)
 		}
 	}
+}
 
+func assertOpacityParity(t *testing.T, skialess *image.RGBA, local image.Image) {
+	t.Helper()
 	// Verify semi-transparent green over white composited consistently in both engines.
-	gotAlphaSkialess := skialessRGBA.RGBAAt(20, 60)
-	gotAlphaLocal, _ := color.RGBAModel.Convert(localImg.At(20, 60)).(color.RGBA)
+	gotAlphaSkialess := skialess.RGBAAt(20, 60)
+	gotAlphaLocal, _ := color.RGBAModel.Convert(local.At(20, 60)).(color.RGBA)
 
 	diff := func(a, b uint8) int {
 		if a > b {

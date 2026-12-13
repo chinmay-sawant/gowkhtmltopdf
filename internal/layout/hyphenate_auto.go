@@ -10,6 +10,7 @@ const softHyphen = "\u00ad"
 // autoHyphenateMinAfter is the default minimum number of letters left after a
 // hyphen when the author set no hyphenate-limit-chars.
 const autoHyphenateMinAfter = 3
+const hyphenClusterPairSize = 2
 
 // autoHyphenate inserts soft hyphens into long Latin words so the normal
 // soft-hyphen breaker can split them for hyphens: auto. It is a rule-based
@@ -25,6 +26,7 @@ func autoHyphenate(text string, style *ResolvedStyle) string {
 	minWord := hyphenateLimitWord(style)
 	before := hyphenateLimitBefore(style)
 	after := hyphenateLimitAfter(style)
+
 	if style.HyphenateLimitMinAfter <= 0 {
 		after = autoHyphenateMinAfter // typography avoids one or two letter tails
 	}
@@ -150,9 +152,7 @@ func syllableBreaks(word []rune) []int {
 			break // trailing consonants never start a syllable
 		}
 
-		if pos, ok := clusterBreak(low, groupEnd, clusterEnd); ok {
-			breaks = append(breaks, pos)
-		}
+		breaks = append(breaks, clusterBreak(low, groupEnd, clusterEnd))
 
 		idx = clusterEnd
 	}
@@ -162,28 +162,28 @@ func syllableBreaks(word []rune) []int {
 
 // clusterBreak decides where to break inside the consonants low[start:end]
 // that sit between two vowel groups.
-func clusterBreak(low []rune, start, end int) (int, bool) {
+func clusterBreak(low []rune, start, end int) int {
 	size := end - start
 
 	switch {
 	case size == 1:
 		if low[start] == 'x' {
-			return start + 1, true
+			return start + 1
 		}
 
-		return start, true
-	case size == 2:
+		return start
+	case size == hyphenClusterPairSize:
 		if inseparablePairs[string(low[start:start+2])] {
-			return start, true
+			return start
 		}
 
-		return start + 1, true
+		return start + 1
 	default:
 		if inseparablePairs[string(low[start+1:start+3])] {
-			return start + 1, true
+			return start + 1
 		}
 
-		return start + 2, true
+		return start + hyphenClusterPairSize
 	}
 }
 

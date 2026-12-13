@@ -291,7 +291,7 @@ func (e *engine) inflowPseudoImage(
 // baseline on the box. When floats is non-nil, each line re-queries exclusion
 // at its canvas Y so text widens again after a float ends mid-paragraph.
 //
-//nolint:cyclop,gocognit,gocyclo,funlen,mnd,wsl,maintidx // hot path: per-line wrap against float exclusion zones
+//nolint:cyclop,gocognit,gocyclo,funlen,wsl,maintidx // hot path: per-line wrap against float exclusion zones
 func (e *engine) layoutInlineFloats(
 	boxNode *box, nodes []*html.Node, contentW, contentX, lineY float64,
 	floats *floatState, firstRun bool,
@@ -396,12 +396,12 @@ func (e *engine) layoutInlineFloats(
 		// Pack one line under current exclusion width.
 		start := idx
 		tailW, _ := tailRemaining(items, start)
-		lastLikely := tailW <= lineW+1e-6
+		limitLast := hyphenateLimitLastBlocks(blockStyle)
 
 		blockHyphen := true
 
 		if blockStyle != nil {
-			if hyphenateLimitLastBlocks(blockStyle, lastLikely) {
+			if limitLast && tailW <= lineW+1e-6 {
 				blockHyphen = false
 			}
 
@@ -438,7 +438,7 @@ func (e *engine) layoutInlineFloats(
 		}
 
 		idx, lineX, lineW, leftY = e.packInlineLine(
-			&items, start, lineX, lineW, leftY, contentX, contentW, floats, blockHyphen,
+			&items, start, lineX, lineW, leftY, contentX, contentW, floats, blockHyphen, limitLast,
 		)
 
 		if capped {
@@ -532,7 +532,7 @@ func (e *engine) releaseInlineItems(items []inlineItem) {
 //nolint:cyclop,gocognit,nestif,funlen // line packing has separate split, fit, and float paths
 func (e *engine) packInlineLine(
 	items *[]inlineItem, start int, lineX, lineW, leftY float64,
-	contentX, contentW float64, floats *floatState, allowHyphen bool,
+	contentX, contentW float64, floats *floatState, allowHyphen, limitLast bool,
 ) (int, float64, float64, float64) {
 	idx := start
 	lineAdv := 0.0
@@ -549,7 +549,15 @@ func (e *engine) packInlineLine(
 			remain = 0
 		}
 
-		if allowHyphen {
+		canHyphen := allowHyphen
+		if canHyphen && limitLast && item.w > remain {
+			// Keep the final word whole when the remaining text fits on the next line.
+			_, nextW := e.lineBounds(floats, nil, contentX, contentW, leftY+maxY(item.h, 1))
+			tailW, _ := tailRemaining(*items, idx)
+			canHyphen = tailW > nextW+layoutEpsilon
+		}
+
+		if canHyphen {
 			if parts := e.maybeSplitHyphen(*item, remain, lineW); len(parts) > 1 {
 				e.spliceInlineParts(items, idx, parts)
 				item = &(*items)[idx]
@@ -595,7 +603,7 @@ func (e *engine) packInlineLine(
 			}
 
 			// Last chance: SHY-split the current item into the remaining room.
-			if allowHyphen {
+			if canHyphen {
 				if parts := e.maybeSplitHyphen(*item, remain, lineW); len(parts) > 1 {
 					e.spliceInlineParts(items, idx, parts)
 					item = &(*items)[idx]
@@ -1814,9 +1822,11 @@ func (e *engine) justifyMaxGap(line []inlineItem) float64 {
 
 // bodyFontPoints is the block's font size in device points, for estimating its
 // first baseline.
+const bodyFontFallbackPt = 12
+
 func bodyFontPoints(blockStyle *ResolvedStyle, scale float64) float64 {
 	if blockStyle == nil {
-		return 12 * scale
+		return bodyFontFallbackPt * scale
 	}
 
 	return blockStyle.FontSize * scale

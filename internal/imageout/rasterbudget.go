@@ -59,22 +59,22 @@ func cssDimension(canvasPx float64) int {
 // maxRasterWidth limit, rounding the way the canvas allocation does. A failure
 // names the limit, reports the CSS-pixel size, and adds a deterministic --zoom
 // bound when the budget carries a zoom remedy.
-func rasterDimension(value float64, limitName string, budget rasterBudget) (int, error) {
+func rasterDimension(value float64, limitName string, budget rasterBudget) error {
 	if math.IsNaN(value) || math.IsInf(value, 0) {
-		return 0, fmt.Errorf("%w: non-finite dimension", errRasterTooLarge)
+		return fmt.Errorf("%w: non-finite dimension", errRasterTooLarge)
 	}
 
 	if value <= 0 {
-		return 1, nil
+		return nil
 	}
 
 	rounded := math.Round(value)
 	if rounded < 1 {
-		return 1, nil
+		return nil
 	}
 
 	if rounded <= float64(maxRasterWidth) {
-		return int(rounded), nil
+		return nil
 	}
 
 	message := fmt.Sprintf(
@@ -89,7 +89,7 @@ func rasterDimension(value float64, limitName string, budget rasterBudget) (int,
 		message += fmt.Sprintf("; try --zoom <= %.2f", fit)
 	}
 
-	return 0, fmt.Errorf("%w: %s", errRasterTooLarge, message)
+	return fmt.Errorf("%w: %s", errRasterTooLarge, message)
 }
 
 // validateRasterSize checks a final-resolution image against the raster

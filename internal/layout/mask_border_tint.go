@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"image"
 	"image/color"
 	"math"
 	"strings"
@@ -12,21 +13,21 @@ import (
 // luminance mode). If the tinted copy cannot be built, the luminance-baked
 // copy and then the plain source paint the frame instead.
 func (e *engine) appendMaskBorderRef(
-	dst []Op, frame ResolvedStyle, source string, posX, posY, w, h float64,
+	dst []Op, frame ResolvedStyle, source string, posX, posY, width, height float64,
 ) []Op {
 	if isGradientFunc(strings.TrimSpace(source)) {
-		if ref := e.maskBorderTintedRef(frame, source, posX, posY, w, h); ref != nil {
-			return e.appendBorderImageWithRef(dst, frame, posX, posY, w, h, ref)
+		if ref := e.maskBorderTintedRef(frame, source, posX, posY, width, height); ref != nil {
+			return e.appendBorderImageWithRef(dst, frame, posX, posY, width, height, ref)
 		}
 	}
 
 	if strings.EqualFold(strings.TrimSpace(frame.MaskBorderMode), maskBorderModeLuminance) {
 		if ref := e.maskBorderLuminanceRef(source); ref != nil {
-			return e.appendBorderImageWithRef(dst, frame, posX, posY, w, h, ref)
+			return e.appendBorderImageWithRef(dst, frame, posX, posY, width, height, ref)
 		}
 	}
 
-	return e.appendBorderImage(dst, frame, posX, posY, w, h)
+	return e.appendBorderImage(dst, frame, posX, posY, width, height)
 }
 
 // maskBorderTintedRef resolves the mask-border source at the frame's outer
@@ -60,33 +61,9 @@ func (e *engine) maskBorderTintedRef(
 		return nil
 	}
 
-	tint := frame.Color
-	if frame.BorderTop.Width > 0 && frame.BorderTop.Style != cssDisplayNone && !frame.BorderTop.Transparent {
-		tint = frame.BorderTop.Color
-	}
-
 	luminance := strings.EqualFold(strings.TrimSpace(frame.MaskBorderMode), maskBorderModeLuminance)
 	nrgba := toNRGBA(decoded)
-	bounds := nrgba.Bounds()
-
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			pix := nrgba.NRGBAAt(x, y)
-			alpha := float64(pix.A) / maxRGBFloat
-
-			if luminance {
-				alpha = maskSampleAlpha(maskModeLuminance,
-					float64(pix.R)/maxRGBFloat, float64(pix.G)/maxRGBFloat, float64(pix.B)/maxRGBFloat, alpha)
-			}
-
-			nrgba.SetNRGBA(x, y, color.NRGBA{
-				R: uint8(math.Round(tint[0] * maxRGBFloat)),
-				G: uint8(math.Round(tint[1] * maxRGBFloat)),
-				B: uint8(math.Round(tint[2] * maxRGBFloat)),
-				A: uint8(math.Round(alpha * maxRGBFloat)),
-			})
-		}
-	}
+	tintMaskPixels(nrgba, maskBorderColor(&frame), luminance)
 
 	data, err := encodePNGImage(nrgba)
 	if err != nil {
@@ -95,5 +72,38 @@ func (e *engine) maskBorderTintedRef(
 
 	return &imageRef{ //nolint:exhaustruct // paint-only tinted copy, no crop cache
 		src: orig.src, data: data, w: orig.w, h: orig.h,
+	}
+}
+
+func maskBorderColor(frame *ResolvedStyle) [3]float64 {
+	top := frame.BorderTop
+	if top.Width > 0 && top.Style != cssDisplayNone && !top.Transparent {
+		return top.Color
+	}
+
+	return frame.Color
+}
+
+func tintMaskPixels(nrgba *image.NRGBA, tint [3]float64, luminance bool) {
+	tintRed := uint8(math.Round(tint[0] * maxRGBFloat))
+	tintGreen := uint8(math.Round(tint[1] * maxRGBFloat))
+	tintBlue := uint8(math.Round(tint[2] * maxRGBFloat))
+	bounds := nrgba.Bounds()
+
+	for pixelY := bounds.Min.Y; pixelY < bounds.Max.Y; pixelY++ {
+		for pixelX := bounds.Min.X; pixelX < bounds.Max.X; pixelX++ {
+			pix := nrgba.NRGBAAt(pixelX, pixelY)
+			alpha := float64(pix.A) / maxRGBFloat
+
+			if luminance {
+				alpha = maskSampleAlpha(maskModeLuminance,
+					float64(pix.R)/maxRGBFloat, float64(pix.G)/maxRGBFloat, float64(pix.B)/maxRGBFloat, alpha)
+			}
+
+			nrgba.SetNRGBA(pixelX, pixelY, color.NRGBA{
+				R: tintRed, G: tintGreen, B: tintBlue,
+				A: uint8(math.Round(alpha * maxRGBFloat)),
+			})
+		}
 	}
 }

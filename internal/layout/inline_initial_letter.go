@@ -13,10 +13,6 @@ package layout
 // hanging, leading, ideographic). Both require initial-letter: N on the
 // same element; :first-letter is not synthesized.
 
-// initialLetterCapRatio is the synthesized Latin cap-height fraction of the
-// sized letter box. Alphabetic hanging uses this as the ascent.
-const initialLetterCapRatio = 0.8
-
 // Latin metrics used to estimate where the first body line's baseline sits in
 // its line box: the font box is about 1.117em tall with a 0.905em ascent.
 const (
@@ -88,6 +84,7 @@ func (e *engine) sizeInitialLetterRun(letter []inlineItem, blockStyle, letterSty
 
 	targetH := size * parentLH
 	bodyFont := letterStyle.FontSize
+
 	if blockStyle != nil && blockStyle.FontSize > 0 {
 		bodyFont = blockStyle.FontSize
 	}
@@ -233,7 +230,7 @@ func (e *engine) placeInitialLetter(
 
 	// The letter sits on the baseline of line N: estimate the first line's
 	// baseline from the body font, then step down N-1 lines.
-	firstBaseline := (parentLH-initialLetterFontBox*bodyFont)/2 + initialLetterAscent*bodyFont
+	firstBaseline := (parentLH-initialLetterFontBox*bodyFont)/two + initialLetterAscent*bodyFont
 	baseline := letterTop + firstBaseline + float64(initialLetterSinkLines(sty)-1)*parentLH
 
 	leftX := contentX

@@ -6,6 +6,10 @@ import (
 	"strings"
 )
 
+const radialGradientFallbackFontSize = 12
+const radialGradientFarthestCorner = "farthest-corner"
+const radialGradientClosestCorner = "closest-corner"
+
 // isRadialPrelude reports whether the first radial-gradient argument is the
 // shape/size/position prelude rather than the first color stop.
 func isRadialPrelude(low string) bool {
@@ -15,7 +19,8 @@ func isRadialPrelude(low string) bool {
 
 	for _, word := range strings.Fields(low) {
 		switch word {
-		case "circle", "ellipse", "closest-side", "farthest-side", "closest-corner", "farthest-corner", "at":
+		case "circle", "ellipse", "closest-side", "farthest-side", radialGradientClosestCorner,
+			radialGradientFarthestCorner, "at":
 			return true
 		}
 	}
@@ -35,18 +40,7 @@ func parseRadialShapeSize(rad *radialGradientSpec, prelude string) {
 	var lengths []float64
 
 	for _, word := range strings.Fields(prelude) {
-		switch word {
-		case "circle":
-			rad.circle = true
-		case "ellipse":
-			rad.circle = false
-		case "closest-side", "farthest-side", "closest-corner", "farthest-corner":
-			rad.sizeKey = word
-		default:
-			if val, ok := plainLength(word, 12, 0); ok {
-				lengths = append(lengths, val)
-			}
-		}
+		lengths = parseRadialPreludeWord(rad, word, lengths)
 	}
 
 	switch len(lengths) {
@@ -58,15 +52,32 @@ func parseRadialShapeSize(rad *radialGradientSpec, prelude string) {
 	}
 }
 
+func parseRadialPreludeWord(rad *radialGradientSpec, word string, lengths []float64) []float64 {
+	switch word {
+	case "circle":
+		rad.circle = true
+	case "ellipse":
+		rad.circle = false
+	case "closest-side", "farthest-side", radialGradientClosestCorner, radialGradientFarthestCorner:
+		rad.sizeKey = word
+	default:
+		if val, ok := plainLength(word, radialGradientFallbackFontSize, 0); ok {
+			lengths = append(lengths, val)
+		}
+	}
+
+	return lengths
+}
+
 // radialRadii resolves the gradient radii in raster pixels for a box of w by h
 // pixels. scale converts points to pixels for explicit radii.
-func radialRadii(rad *radialGradientSpec, w, h, scale float64) (float64, float64) {
+func radialRadii(rad *radialGradientSpec, width, height, scale float64) (float64, float64) {
 	if rad.radiusAt {
 		return math.Max(rad.radiusX*scale, 1), math.Max(rad.radiusY*scale, 1)
 	}
 
-	left, top := w*rad.cx, h*rad.cy
-	right, bottom := w-left, h-top
+	left, top := width*rad.cx, height*rad.cy
+	right, bottom := width-left, height-top
 	nearX, farX := math.Min(left, right), math.Max(left, right)
 	nearY, farY := math.Min(top, bottom), math.Max(top, bottom)
 
@@ -133,7 +144,7 @@ func secondStopPosition(tokens []string) (gradientStop, bool) {
 			}
 
 			stop.pos = val / oneHundred
-		} else if val, ok := plainLength(tok, 12, 0); ok {
+		} else if val, ok := plainLength(tok, radialGradientFallbackFontSize, 0); ok {
 			stop.pos, stop.isLen = val, true
 		} else {
 			continue
@@ -145,5 +156,7 @@ func secondStopPosition(tokens []string) (gradientStop, bool) {
 		}
 	}
 
-	return gradientStop{}, false
+	var emptyStop gradientStop
+
+	return emptyStop, false
 }

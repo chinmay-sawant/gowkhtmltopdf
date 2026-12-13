@@ -1,7 +1,6 @@
 package imageout
 
 import (
-	"context"
 	"testing"
 
 	blinkcss "github.com/chinmay-sawant/blinkless/css"
@@ -19,7 +18,7 @@ func TestDisplayContentWidthIgnoresClippedOverflow(t *testing.T) {
 		`<div style="flex:0 0 46%;min-width:600px;height:20px;background:#00f"></div>` +
 		`<div style="flex:0 0 600px;height:20px;background:#f00"></div></div></body>`
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	doc, err := blinkhtml.Parse([]byte(page))
 	if err != nil {

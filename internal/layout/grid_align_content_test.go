@@ -29,6 +29,8 @@ body { margin: 0 }
 // stretches its auto row, so align-items can place an item inside the free
 // space, and that align-content moves the row group.
 func TestGridBlockAxisAlignment(t *testing.T) {
+	t.Parallel()
+
 	start := gridItemTopInStage(t, "")
 	center := gridItemTopInStage(t, "align-items: center")
 	end := gridItemTopInStage(t, "align-items: end")
@@ -50,6 +52,8 @@ func TestGridBlockAxisAlignment(t *testing.T) {
 // TestGridJustifyContentCenter checks that justify-content moves a grid whose
 // tracks do not fill the container.
 func TestGridJustifyContentCenter(t *testing.T) {
+	t.Parallel()
+
 	left := gridItemLeft(t, "")
 	mid := gridItemLeft(t, "justify-content: center")
 

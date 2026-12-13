@@ -6,6 +6,8 @@ import "testing"
 // marker used to paint on top of the first letter because the text kept its
 // start edge; now the text starts after the marker and a gap.
 func TestInsideListMarkerPushesFirstLine(t *testing.T) {
+	t.Parallel()
+
 	css := sheet(t, `body { margin: 0 } ul { margin: 0; padding-left: 30pt; font-size: 12pt }`)
 	res := layoutHTML(t, `<html><body><ul style="list-style: square inside"><li>Item</li></ul></body></html>`, css)
 
@@ -22,6 +24,8 @@ func TestInsideListMarkerPushesFirstLine(t *testing.T) {
 			if !haveText {
 				textX, haveText = op.X, true
 			}
+		case OpUnknown, OpFillRect, OpStrokeRect, OpLine, OpImage, OpLinkURI, OpGridRun, opKindNoop:
+			continue
 		}
 	}
 
@@ -30,6 +34,7 @@ func TestInsideListMarkerPushesFirstLine(t *testing.T) {
 	}
 
 	if textX < markerX+markerW {
-		t.Fatalf("text starts at %.2f, but the marker at %.2f needs room up to at least %.2f", textX, markerX, markerX+markerW)
+		t.Fatalf("text starts at %.2f, marker at %.2f needs room up to %.2f",
+			textX, markerX, markerX+markerW)
 	}
 }

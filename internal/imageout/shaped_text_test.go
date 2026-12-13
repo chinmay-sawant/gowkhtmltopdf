@@ -1,7 +1,6 @@
 package imageout
 
 import (
-	"context"
 	"testing"
 
 	blinkcss "github.com/chinmay-sawant/blinkless/css"
@@ -15,12 +14,15 @@ import (
 func TestTextOpShapedTextAppliesFeatures(t *testing.T) {
 	t.Parallel()
 
-	const page = `<!DOCTYPE html><body style="font-family:'Gowk Features'">` +
-		`<p id="a">agag</p>` +
-		`<p id="b" style="font-feature-settings:'salt' 1">agag</p>` +
-		`<p id="c" style="font-language-override:'TRK'">agag</p></body>`
+	const (
+		plainText = "agag"
+		page      = `<!DOCTYPE html><body style="font-family:'Gowk Features'">` +
+			`<p id="a">` + plainText + `</p>` +
+			`<p id="b" style="font-feature-settings:'salt' 1">` + plainText + `</p>` +
+			`<p id="c" style="font-language-override:'TRK'">` + plainText + `</p></body>`
+	)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	doc, err := blinkhtml.Parse([]byte(page))
 	if err != nil {
@@ -41,23 +43,30 @@ func TestTextOpShapedTextAppliesFeatures(t *testing.T) {
 	}
 	defer display.Release()
 
-	var shaped []string
-
-	for i := range display.Ops {
-		if op := &display.Ops[i]; op.Kind == blinklayout.DisplayOpText && op.Text == "agag" {
-			shaped = append(shaped, op.ShapedText())
-		}
-	}
+	shaped := shapedRuns(display, plainText)
 
 	if len(shaped) != 3 {
 		t.Fatalf("text ops = %d, want 3", len(shaped))
 	}
 
-	if shaped[0] != "agag" {
+	if shaped[0] != plainText {
 		t.Errorf("plain run was reshaped to %q", shaped[0])
 	}
 
-	if shaped[1] == "agag" || shaped[2] == "agag" || shaped[1] == shaped[2] {
+	if shaped[1] == plainText || shaped[2] == plainText || shaped[1] == shaped[2] {
 		t.Errorf("salt run %q and TRK run %q should both differ from plain and from each other", shaped[1], shaped[2])
 	}
+}
+
+func shapedRuns(display *blinklayout.Display, text string) []string {
+	var shaped []string
+
+	for i := range display.Ops {
+		operation := &display.Ops[i]
+		if operation.Kind == blinklayout.DisplayOpText && operation.Text == text {
+			shaped = append(shaped, operation.ShapedText())
+		}
+	}
+
+	return shaped
 }

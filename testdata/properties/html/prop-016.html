@@ -98,7 +98,7 @@
       font-size: 8pt; vertical-align: top; overflow: hidden;
     }
     .p040-wrap { display: inline-block; vertical-align: top; margin-right: 8px; }
-    .p040-wrap .cap { margin-bottom: 0; padding-bottom: 7px; }
+    .p040-pair .cap, .p040-wrap .cap { margin-bottom: 0; padding-bottom: 13px; }
     /* From prop-041 */
     .p041-box {
       border: 2px solid #1f4b99; background: #e8eef8; padding: 6px;
@@ -152,7 +152,7 @@
         <td class="prop"><code>contain-intrinsic-block-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>contain-intrinsic-block-size: 36px</code> and <code>content-visibility: hidden</code>, the skipped box keeps a 36px tall placeholder in print instead of collapsing flat. Boxes after it stay where they were placed. Compare with a hidden box that has no intrinsic block size.</td>
         <td class="effect">
-          <div class="pair">
+          <div class="pair p040-pair">
             <div><span class="cap">36px intrinsic</span><div class="p040-block" style="contain-intrinsic-block-size:36px;content-visibility:hidden;">Skipped content</div></div>
             <div><span class="cap">no intrinsic</span><div class="p040-block" style="content-visibility:hidden;">Skipped content</div></div>
           </div>
@@ -163,7 +163,7 @@
         <td class="prop"><code>contain-intrinsic-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>contain-intrinsic-height: 34px</code> and <code>content-visibility: hidden</code>, the skipped box keeps a 34px tall placeholder in print. This is the plain height name for the same job. Compare with a hidden box that has no intrinsic height.</td>
         <td class="effect">
-          <div class="pair">
+          <div class="pair p040-pair">
             <div><span class="cap">34px intrinsic</span><div class="p040-block" style="contain-intrinsic-height:34px;content-visibility:hidden;">Skipped content</div></div>
             <div><span class="cap">no intrinsic</span><div class="p040-block" style="content-visibility:hidden;">Skipped content</div></div>
           </div>

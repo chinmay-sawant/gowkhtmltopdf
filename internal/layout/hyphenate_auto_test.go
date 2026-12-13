@@ -6,6 +6,8 @@ import (
 )
 
 func TestAutoHyphenateSplitsLongWords(t *testing.T) {
+	t.Parallel()
+
 	style := &ResolvedStyle{Hyphens: "auto"}
 
 	got := autoHyphenate("extraordinary", style)

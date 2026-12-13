@@ -2,8 +2,7 @@
 <!--
   prop-039 - separate property demo file 39 of 50 (12 properties).
   Properties 482-493 of 625: r, reading-flow, reading-order, region-fragment, right, rotate, row-gap, row-rule, row-rule-break, row-rule-color, row-rule-inset, row-rule-inset-cap.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -121,21 +120,27 @@
       </tr>
       <tr>
         <td class="idx">483</td>
-        <td class="prop"><code>reading-flow</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>reading-flow: flex-flow</code> makes keyboard and screen-reader order follow the visual order of a flex box instead of the source order. Print note: it changes navigation order, not painting, so the boxes look the same.</td>
-        <td class="effect"><div style="display:flex;flex-direction:row-reverse;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;reading-flow:flex-flow;"><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">1</span><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">2</span><span style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;">3</span></div></td>
+        <td class="prop"><code>reading-flow</code><div class="meta">Check keyboard navigation</div></td>
+        <td class="desc"><code>reading-flow: flex-flow</code> sets the navigation sequence along the flex flow. Open the HTML and tab through the numbered items. The image only shows their positions.</td>
+        <td class="effect"><div style="display:flex;flex-direction:row-reverse;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;reading-flow:flex-flow;"><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">1</span><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">2</span><span tabindex="0" style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;">3</span></div></td>
       </tr>
       <tr>
         <td class="idx">484</td>
-        <td class="prop"><code>reading-order</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>reading-order: 1</code> puts this item first in keyboard and screen-reader order. Print note: it changes navigation order, not painting, so the boxes look the same.</td>
-        <td class="effect"><div style="display:flex;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;"><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">A</span><span style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;reading-order:1;">B first</span><span style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">C</span></div></td>
+        <td class="prop"><code>reading-order</code><div class="meta">Check focus order</div></td>
+        <td class="desc"><code>reading-order</code> changes the sequence used for navigation. A still image cannot show which item receives focus next.</td>
+        <td class="effect"><div style="display:flex;reading-flow:source-order;gap:5px;height:40px;align-items:center;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;"><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">A</span><span tabindex="0" style="background:#e4572e;color:#fff;padding:4px 9px;font-size:9pt;reading-order:1;">B</span><span tabindex="0" style="background:#1f4b99;color:#fff;padding:4px 9px;font-size:9pt;">C</span></div></td>
       </tr>
       <tr>
         <td class="idx">485</td>
-        <td class="prop"><code>region-fragment</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>region-fragment: break</code> forces the content of a CSS region to break at the region edge instead of carrying on. Print note: this cell has no region flow, so the box is plain.</td>
-        <td class="effect"><div style="height:40px;border:1px dashed #8899aa;background:#f7f9fc;padding:8px 10px;font-size:8.5pt;text-align:center;region-fragment:break;">region fragment box</div></td>
+        <td class="prop"><code>region-fragment</code><div class="meta">Two regions per sample</div></td>
+        <td class="desc">The first region fits one line. With <code>region-fragment: auto</code>, the paragraph splits across the two regions. With <code>break</code>, the entire paragraph moves into the second region.</td>
+        <td class="effect"><div class="pair"><div style="font-size:8pt;line-height:14px;"><span class="cap">auto</span>
+              <div style="flow-into: demo-auto content;"><p style="margin:0;region-fragment:auto;">First line<br>Second line<br>Third line</p></div>
+              <div style="flow-from:demo-auto;height:20px;border:1px solid #1f4b99;background:#e8eef8;"></div>
+              <div style="flow-from:demo-auto;height:50px;border:1px solid #b8c0cc;"></div></div><div style="font-size:8pt;line-height:14px;"><span class="cap">break</span>
+              <div style="flow-into: demo-break content;"><p style="margin:0;region-fragment:break;">First line<br>Second line<br>Third line</p></div>
+              <div style="flow-from:demo-break;height:20px;border:1px solid #1f4b99;background:#e8eef8;"></div>
+              <div style="flow-from:demo-break;height:50px;border:1px solid #b8c0cc;"></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">486</td>

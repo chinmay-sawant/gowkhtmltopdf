@@ -268,7 +268,10 @@ func parseRadialGradient(raw string, current [3]float64) (*radialGradientSpec, b
 
 	firstPart := strings.TrimSpace(parts[0])
 	firstLow := strings.ToLower(firstPart)
-	rad := &radialGradientSpec{}
+	rad := &radialGradientSpec{
+		cx: 0, cy: 0, rx: 0, ry: 0, stops: nil, repeating: false,
+		circle: false, sizeKey: "", radiusX: 0, radiusY: 0, radiusAt: false,
+	}
 
 	if isRadialPrelude(firstLow) {
 		parseRadialShapeSize(rad, firstLow)

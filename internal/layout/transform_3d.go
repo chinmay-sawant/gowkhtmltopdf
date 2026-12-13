@@ -181,14 +181,14 @@ func (mat matrix3D) flatten3DAt(refX, refY, vanishX, vanishY, dist float64) (Mat
 		return vanishX + (transX-vanishX)*scale, vanishY + (transY-vanishY)*scale
 	}
 
-	ox, oy := project(refX, refY, 0)
+	originX, originY := project(refX, refY, 0)
 	xx, xy := project(refX+1, refY, 0)
 	yx, yy := project(refX, refY+1, 0)
-	scaleX, shearY, shearX, scaleY := xx-ox, xy-oy, yx-ox, yy-oy
+	scaleX, shearY, shearX, scaleY := xx-originX, xy-originY, yx-originX, yy-originY
 	baked := Matrix2D{
 		A: scaleX, B: shearY, C: shearX, D: scaleY,
-		E: ox - scaleX*refX - shearX*refY,
-		F: oy - shearY*refX - scaleY*refY,
+		E: originX - scaleX*refX - shearX*refY,
+		F: originY - shearY*refX - scaleY*refY,
 	}
 
 	for _, val := range [6]float64{baked.A, baked.B, baked.C, baked.D, baked.E, baked.F} {

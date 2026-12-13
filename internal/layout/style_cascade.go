@@ -640,7 +640,7 @@ var inheritableProps = []inheritCopy{ //nolint:gochecknoglobals // static inheri
 		func(dst, src *ResolvedStyle) { dst.WordSpaceTransform = src.WordSpaceTransform },
 	},
 	{
-		[]string{"marker-start", "marker-mid", "marker-end", "vector-effect"},
+		[]string{"marker-start", "marker-mid", "marker-end", svgVectorEffectProperty},
 		func(dst, src *ResolvedStyle) {
 			dst.SVGMarkerStart = src.SVGMarkerStart
 			dst.SVGMarkerMid = src.SVGMarkerMid
@@ -1412,7 +1412,7 @@ func validCascadeQuintary(prop, value string) (bool, bool) {
 		return true, validSVGPaintCascadeValue(prop, value)
 	case "cx", "cy", "r", "rx", "ry", "x", "y", "d",
 		"marker", "marker-start", "marker-mid", "marker-end",
-		pathLengthProperty, "vector-effect":
+		pathLengthProperty, svgVectorEffectProperty:
 		return true, validSVGGeometryCascadeValue(prop, value)
 	case strokeProperty, strokeAlignProperty, strokeAlignmentProperty, strokeBreakProperty, strokeColorProperty,
 		strokeDashCornerProperty, strokeDashJustifyProperty, strokeDashadjustProperty, "stroke-dasharray",

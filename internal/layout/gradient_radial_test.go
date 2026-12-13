@@ -9,6 +9,8 @@ import (
 // TestRadialGradientLengthStopsMakeADot checks that px color stops are measured
 // from the radius, so a 4px to 5px hard edge paints a small dot, not a solid fill.
 func TestRadialGradientLengthStopsMakeADot(t *testing.T) {
+	t.Parallel()
+
 	data, _, _, ok := renderGradientPNG(
 		"radial-gradient(circle, #0000ff 4px, transparent 5px)", 60, 40, [3]float64{})
 	if !ok {
@@ -30,6 +32,8 @@ func TestRadialGradientLengthStopsMakeADot(t *testing.T) {
 }
 
 func TestRadialGradientCircleIsRound(t *testing.T) {
+	t.Parallel()
+
 	rad, ok := parseRadialGradient("radial-gradient(circle closest-side, red 80%, blue)", [3]float64{})
 	if !ok {
 		t.Fatal("parse failed")
@@ -42,6 +46,8 @@ func TestRadialGradientCircleIsRound(t *testing.T) {
 }
 
 func TestGradientStopTwoPositions(t *testing.T) {
+	t.Parallel()
+
 	stops := parseGradientStops([]string{"red 0 40%", "blue 41%"}, [3]float64{})
 	if len(stops) != 3 || stops[1].pos != 0.4 {
 		t.Fatalf("two-position stop gave %+v", stops)

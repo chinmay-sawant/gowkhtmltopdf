@@ -224,6 +224,7 @@ func clipLayoutOpImage(t *testing.T, source string) image.Image {
 
 		data, _, _ := op.ImageBytes()
 		decoded, err := png.Decode(bytes.NewReader(data))
+
 		if err != nil {
 			t.Fatalf("decode OpImage PNG: %v", err)
 		}
@@ -236,9 +237,11 @@ func clipLayoutOpImage(t *testing.T, source string) image.Image {
 
 		for y := range dstH {
 			sy := srcB.Min.Y + y*srcB.Dy()/dstH
+
 			for x := range dstW {
 				sx := srcB.Min.X + x*srcB.Dx()/dstW
 				c, ok := color.NRGBAModel.Convert(decoded.At(sx, sy)).(color.NRGBA)
+
 				if ok && c.A > 0 {
 					canvas.SetNRGBA(dstX+x, dstY+y, c)
 				}

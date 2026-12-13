@@ -691,7 +691,7 @@ func (e *engine) svgComputeOverrides(node *html.Node, rootScale float64) svgGeom
 		}
 
 		o.pathLength, o.hasPathLength = svgInlineValidValue(styleAttr, "path-length", svgGeomPathLengthValue)
-		o.vectorEffect, o.hasVectorEffect = svgInlineValidValue(styleAttr, "vector-effect", svgGeomVectorEffectValue)
+		o.vectorEffect, o.hasVectorEffect = svgInlineValidValue(styleAttr, svgVectorEffectProperty, svgGeomVectorEffectValue)
 		svgInlineMarkerValues(styleAttr, &o)
 	}
 
@@ -753,7 +753,7 @@ func (e *engine) svgComputeOverrides(node *html.Node, rootScale float64) svgGeom
 	effect := o.vectorEffect
 
 	if !o.hasVectorEffect {
-		if raw, ok := node.Attrs["vector-effect"]; ok {
+		if raw, ok := node.Attrs[svgVectorEffectProperty]; ok {
 			effect = strings.ToLower(strings.TrimSpace(raw))
 		}
 	}
@@ -1017,7 +1017,7 @@ func (e *engine) writeSVGPresentationAttrs(b *bytes.Buffer, node *html.Node, wri
 
 	// The svg package applies these itself (non-scaling stroke under group
 	// transforms, baseline shifts), so hand over the computed values.
-	if v := strings.TrimSpace(st.SVGVectorEffect); v != "" && !strings.EqualFold(v, "none") && !written["vector-effect"] {
+	if v := strings.TrimSpace(st.SVGVectorEffect); v != "" && !strings.EqualFold(v, "none") && !written[svgVectorEffectProperty] {
 		fmt.Fprintf(b, ` vector-effect="%s"`, escapeXML(v))
 	}
 

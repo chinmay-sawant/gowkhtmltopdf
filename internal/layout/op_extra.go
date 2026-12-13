@@ -520,14 +520,14 @@ func cloneOpExtra(src *opExtra) *opExtra {
 
 // setTextClipX narrows the horizontal paint range of a text op to [x0, x1],
 // intersecting with any range an enclosing clip already set.
-func (op *Op) setTextClipX(x0, x1 float64) {
+func (op *Op) setTextClipX(minX, maxX float64) {
 	extra := op.detachExtra()
 	if extra.TextClipSet {
-		x0 = max(x0, extra.TextClipX0)
-		x1 = min(x1, extra.TextClipX1)
+		minX = max(minX, extra.TextClipX0)
+		maxX = min(maxX, extra.TextClipX1)
 	}
 
-	extra.TextClipX0, extra.TextClipX1, extra.TextClipSet = x0, x1, true
+	extra.TextClipX0, extra.TextClipX1, extra.TextClipSet = minX, maxX, true
 }
 
 // textClipX returns the horizontal clip range of a text op, if one is set.

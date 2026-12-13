@@ -248,6 +248,12 @@ func TestPrintLineBreakClampAndMaxLines(t *testing.T) {
 		t.Fatalf("block-ellipsis:auto %q, want the same marker as the default clamp %q", auto, clamped)
 	}
 
+	lineBreakCheckNoMarker(t)
+}
+
+func lineBreakCheckNoMarker(t *testing.T) {
+	t.Helper()
+
 	noMarker := lineBreakLines(t, lineBreakBase+"p{line-clamp:2;block-ellipsis:no-ellipsis}", "<p>"+lineBreakProse+"</p>")
 	if len(noMarker) != 2 || noMarker[1] != "jumps over the lazy" {
 		t.Fatalf("block-ellipsis:no-ellipsis %q, want plain line 2 with no marker", noMarker)

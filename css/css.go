@@ -101,20 +101,8 @@ func Parse(source string) (*Sheet, error) {
 func Apply(ctx context.Context, doc *html.Document, opts Options) (*Document, error) {
 	registerStyled()
 
-	if ctx == nil {
-		return nil, ErrNilContext
-	}
-
-	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("css: context: %w", err)
-	}
-
-	if doc == nil {
-		return nil, ErrNilDocument
-	}
-
-	if opts.WidthPx <= 0 || opts.HeightPx <= 0 {
-		return nil, ErrBadSize
+	if err := validateApplyInputs(ctx, doc, opts); err != nil {
+		return nil, err
 	}
 
 	media, kind, err := mediaType(opts.Media)
@@ -155,6 +143,26 @@ func Apply(ctx context.Context, doc *html.Document, opts Options) (*Document, er
 		extra:      opts.Extra,
 		cache:      cache,
 	}, nil
+}
+
+func validateApplyInputs(ctx context.Context, doc *html.Document, opts Options) error {
+	if ctx == nil {
+		return ErrNilContext
+	}
+
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("css: context: %w", err)
+	}
+
+	if doc == nil {
+		return ErrNilDocument
+	}
+
+	if opts.WidthPx <= 0 || opts.HeightPx <= 0 {
+		return ErrBadSize
+	}
+
+	return nil
 }
 
 func mediaType(media string) (settings.MediaType, string, error) {

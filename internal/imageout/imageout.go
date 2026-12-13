@@ -187,6 +187,7 @@ func RenderHTML(ctx context.Context, source []byte, opts RenderOptions) (image.I
 	viewport := resolveImageViewport(opts.Width, opts.Height)
 	widthPx := int(viewport.WidthPx)
 	heightPx := int(viewport.HeightPx)
+
 	if heightPx <= 0 {
 		heightPx = widthPx
 	}
@@ -211,6 +212,10 @@ func RenderHTML(ctx context.Context, source []byte, opts RenderOptions) (image.I
 	}
 	defer display.Release()
 
+	return paintHTMLDisplay(ctx, display, opts)
+}
+
+func paintHTMLDisplay(ctx context.Context, display *blinklayout.Display, opts RenderOptions) (image.Image, error) {
 	if err := validateDisplayBudget(display, opts.Padding, opts.Zoom); err != nil {
 		return nil, err
 	}
@@ -483,20 +488,7 @@ func (p *imagePipeline) RenderObjects(ctx context.Context) error {
 	}
 
 	resources := prepare.NewResourceContext(p.loader, res.Base, p.obj.Load)
-	loaderFetch := func(fetchCtx context.Context, rawURL string) ([]byte, error) {
-		sub, fetchErr := resources.Fetch(fetchCtx, rawURL)
-		if fetchErr != nil {
-			if isFontResourceURL(rawURL) {
-				line.Emit(p.log, line.Warn, "@font-face src %q: %v", rawURL, fetchErr)
-			} else {
-				line.Emit(p.log, line.Warn, "subresource %q: %v", rawURL, fetchErr)
-			}
-
-			return nil, fetchErr
-		}
-
-		return sub.Body, nil
-	}
+	loaderFetch := p.resourceFetcher(resources)
 
 	viewport := resolveImageViewport(imgSet.Width, imgSet.Height)
 	media := mediaFor(p.req.Global, *imgSet, p.obj)
@@ -507,6 +499,7 @@ func (p *imagePipeline) RenderObjects(ctx context.Context) error {
 
 	widthPx := int(viewport.WidthPx)
 	heightPx := int(viewport.HeightPx)
+
 	if heightPx <= 0 {
 		heightPx = widthPx
 	}
@@ -542,6 +535,25 @@ func (p *imagePipeline) RenderObjects(ctx context.Context) error {
 	return nil
 }
 
+func (p *imagePipeline) resourceFetcher(
+	resources prepare.ResourceContext,
+) func(context.Context, string) ([]byte, error) {
+	return func(fetchCtx context.Context, rawURL string) ([]byte, error) {
+		sub, fetchErr := resources.Fetch(fetchCtx, rawURL)
+		if fetchErr != nil {
+			if isFontResourceURL(rawURL) {
+				line.Emit(p.log, line.Warn, "@font-face src %q: %v", rawURL, fetchErr)
+			} else {
+				line.Emit(p.log, line.Warn, "subresource %q: %v", rawURL, fetchErr)
+			}
+
+			return nil, fmt.Errorf("imageout: fetch resource %q: %w", rawURL, fetchErr)
+		}
+
+		return sub.Body, nil
+	}
+}
+
 func (p *imagePipeline) Assemble(context.Context) error {
 	return nil
 }
@@ -566,6 +578,7 @@ func (p *imagePipeline) encodePendingDisplay(ctx context.Context) error {
 	display := p.display.display
 	defer func() {
 		display.Release()
+
 		p.display.display = nil
 	}()
 
@@ -605,14 +618,33 @@ func layoutBlinkDisplay(
 		return nil, fmt.Errorf("imageout: css: %w", err)
 	}
 
-	viewport := float64(cssOpts.WidthPx)
-	passes := 1
-	if smartWidth {
-		passes = maxSmartWidthLayouts
+	display, err := layoutBlinkPasses(ctx, styled, cssOpts, layoutOpts, smartWidth, reqHeightPx)
+	if err != nil {
+		return nil, err
 	}
+
+	if reqHeightPx <= 0 && display != nil {
+		display.Height = displayContentHeightPx(display)
+	}
+
+	return display, nil
+}
+
+func layoutBlinkPasses(
+	ctx context.Context,
+	styled *blinkcss.Document,
+	cssOpts blinkcss.Options,
+	layoutOpts blinklayout.Options,
+	smartWidth bool,
+	reqHeightPx int,
+) (*blinklayout.Display, error) {
+	viewport := float64(cssOpts.WidthPx)
 
 	var display *blinklayout.Display
 
+	var err error
+
+	passes := smartWidthPasses(smartWidth)
 	for pass := range passes {
 		if err := ctx.Err(); err != nil {
 			return nil, fmt.Errorf("imageout: context: %w", err)
@@ -620,10 +652,7 @@ func layoutBlinkDisplay(
 
 		if pass > 0 {
 			nextW := int(math.Round(viewport))
-			nextH := cssOpts.HeightPx
-			if reqHeightPx <= 0 {
-				nextH = nextW
-			}
+			nextH := relayoutHeight(cssOpts.HeightPx, nextW, reqHeightPx)
 
 			styled, err = blinkcss.Relayout(ctx, styled, nextW, nextH, "", "", "")
 			if err != nil {
@@ -636,7 +665,7 @@ func layoutBlinkDisplay(
 			return nil, fmt.Errorf("imageout: layout: %w", err)
 		}
 
-		if !smartWidth || viewport >= maxSmartViewport || displayContentWidthPx(display) <= viewport+0.5 {
+		if !needsWiderViewport(smartWidth, viewport, display) {
 			break
 		}
 
@@ -652,26 +681,42 @@ func layoutBlinkDisplay(
 		}
 	}
 
-	if reqHeightPx <= 0 && display != nil {
-		display.Height = displayContentHeightPx(display)
-	}
-
 	return display, nil
 }
 
-func displayContentWidthPx(d *blinklayout.Display) float64 {
-	if d == nil {
+func smartWidthPasses(smartWidth bool) int {
+	if smartWidth {
+		return maxSmartWidthLayouts
+	}
+
+	return 1
+}
+
+func relayoutHeight(currentHeight, nextWidth, requestedHeight int) int {
+	if requestedHeight <= 0 {
+		return nextWidth
+	}
+
+	return currentHeight
+}
+
+func needsWiderViewport(smartWidth bool, viewport float64, display *blinklayout.Display) bool {
+	return smartWidth && viewport < maxSmartViewport && displayContentWidthPx(display) > viewport+0.5
+}
+
+func displayContentWidthPx(display *blinklayout.Display) float64 {
+	if display == nil {
 		return 0
 	}
 
-	maxW := float64(d.Width)
+	maxW := float64(display.Width)
 
-	for i := range d.Boxes {
-		edge := d.Boxes[i].X + d.Boxes[i].W
+	for i := range display.Boxes {
+		edge := display.Boxes[i].X + display.Boxes[i].W
 		// A box inside an overflow clip paints no ink past the clip's right
 		// edge, so a clipped nowrap row must not widen the canvas.
-		if d.Boxes[i].HasOverflowClip {
-			if clipEdge := d.Boxes[i].OverflowClip[0] + d.Boxes[i].OverflowClip[2]; clipEdge < edge {
+		if display.Boxes[i].HasOverflowClip {
+			if clipEdge := display.Boxes[i].OverflowClip[0] + display.Boxes[i].OverflowClip[2]; clipEdge < edge {
 				edge = clipEdge
 			}
 		}
@@ -681,76 +726,60 @@ func displayContentWidthPx(d *blinklayout.Display) float64 {
 		}
 	}
 
-	scale := d.PixelPerPoint
+	scale := display.PixelPerPoint
 	if scale <= 0 {
 		scale = ptToPx
 	}
 
-	for i := range d.Ops {
-		op := &d.Ops[i]
-		switch op.Kind {
-		case blinklayout.DisplayOpLinkURI, blinklayout.DisplayOpNoop, blinklayout.DisplayOpUnknown:
-			continue
-		}
-
-		if op.IsCanvasBackground() {
-			continue
-		}
-
-		edge := op.X + op.W
-		// Text or ink that straddles an overflow clip carries the clip, and
-		// nothing paints past its right edge.
-		if clipX, _, clipW, _, clipped := op.OverflowClip(); clipped && clipX+clipW < edge {
-			edge = clipX + clipW
-		}
-
-		if edge *= scale; edge > maxW {
-			maxW = edge
-		}
+	if edge := displayOpsContentWidthPx(display, scale); edge > maxW {
+		maxW = edge
 	}
 
 	return maxW
 }
 
-func displayContentHeightPx(d *blinklayout.Display) int {
-	if d == nil {
+func displayOpsContentWidthPx(display *blinklayout.Display, scale float64) float64 {
+	maxWidth := 0.0
+
+	for i := range display.Ops {
+		operation := &display.Ops[i]
+		if ignoredDisplayOp(operation) {
+			continue
+		}
+
+		edge := operation.X + operation.W
+		if clipX, _, clipW, _, clipped := operation.OverflowClip(); clipped && clipX+clipW < edge {
+			edge = clipX + clipW
+		}
+
+		if edge *= scale; edge > maxWidth {
+			maxWidth = edge
+		}
+	}
+
+	return maxWidth
+}
+
+func displayContentHeightPx(display *blinklayout.Display) int {
+	if display == nil {
 		return 1
 	}
 
 	maxY := 0.0
 
-	for i := range d.Boxes {
-		if bottom := d.Boxes[i].Y + d.Boxes[i].H; bottom > maxY {
+	for i := range display.Boxes {
+		if bottom := display.Boxes[i].Y + display.Boxes[i].H; bottom > maxY {
 			maxY = bottom
 		}
 	}
 
-	scale := d.PixelPerPoint
+	scale := display.PixelPerPoint
 	if scale <= 0 {
 		scale = ptToPx
 	}
 
-	for i := range d.Ops {
-		op := &d.Ops[i]
-		switch op.Kind {
-		case blinklayout.DisplayOpLinkURI, blinklayout.DisplayOpNoop, blinklayout.DisplayOpUnknown:
-			continue
-		}
-
-		if op.IsCanvasBackground() {
-			continue
-		}
-
-		bottomPt := op.Y + op.H
-		if op.Kind == blinklayout.DisplayOpText || op.Kind == blinklayout.DisplayOpBullet {
-			if desc := op.Y + op.Size*0.3; desc > bottomPt {
-				bottomPt = desc
-			}
-		}
-
-		if bottom := bottomPt * scale; bottom > maxY {
-			maxY = bottom
-		}
+	if bottom := displayOpsContentHeightPx(display, scale); bottom > maxY {
+		maxY = bottom
 	}
 
 	height := int(math.Ceil(maxY))
@@ -758,20 +787,55 @@ func displayContentHeightPx(d *blinklayout.Display) int {
 		height = 1
 	}
 
-	if d.Height > 0 && height > d.Height {
-		height = d.Height
+	if display.Height > 0 && height > display.Height {
+		height = display.Height
 	}
 
 	return height
 }
 
-func validateDisplayBudget(d *blinklayout.Display, padding int, zoom float64) error {
-	if d == nil {
+func displayOpsContentHeightPx(display *blinklayout.Display, scale float64) float64 {
+	maxHeight := 0.0
+
+	for i := range display.Ops {
+		operation := &display.Ops[i]
+		if ignoredDisplayOp(operation) {
+			continue
+		}
+
+		bottom := operation.Y + operation.H
+		if operation.Kind == blinklayout.DisplayOpText || operation.Kind == blinklayout.DisplayOpBullet {
+			if descender := operation.Y + operation.Size*textDescenderScale; descender > bottom {
+				bottom = descender
+			}
+		}
+
+		if bottom *= scale; bottom > maxHeight {
+			maxHeight = bottom
+		}
+	}
+
+	return maxHeight
+}
+
+const textDescenderScale = 0.3
+
+func ignoredDisplayOp(operation *blinklayout.DisplayOp) bool {
+	switch operation.Kind {
+	case blinklayout.DisplayOpLinkURI, blinklayout.DisplayOpNoop, blinklayout.DisplayOpUnknown:
+		return true
+	}
+
+	return operation.IsCanvasBackground()
+}
+
+func validateDisplayBudget(display *blinklayout.Display, padding int, zoom float64) error {
+	if display == nil {
 		return errRasterTooLarge
 	}
 
-	finalW := d.Width + 2*padding
-	finalH := d.Height + 2*padding
+	finalW := display.Width + rasterPaddingFactor*padding
+	finalH := display.Height + rasterPaddingFactor*padding
 
 	err := validateRasterSize(finalW, finalH)
 	if err == nil {
@@ -791,6 +855,8 @@ func validateDisplayBudget(d *blinklayout.Display, padding int, zoom float64) er
 
 	return err
 }
+
+const rasterPaddingFactor = 2
 
 func buildBlinkExtraSheets(webs ...settings.Web) []*blinkcss.Sheet {
 	opts := prepare.BuildOptions(0, 0, "", 1, webs...)

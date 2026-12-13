@@ -443,16 +443,29 @@ func rectIntersects(x0, y0, x1, y1 float64, clip clipRect) bool {
 }
 
 func clipTextOp(op *Op, clip clipRect) {
-	left := op.X
-	right := op.X
+	left, top, right, bottom := textOpBounds(op)
 
+	outside := right <= clip.x || left >= clip.x+clip.w || bottom <= clip.y || top >= clip.y+clip.h
+	if outside {
+		DeactivateOp(op)
+
+		return
+	}
+
+	// A run that straddles a left or right clip edge keeps painting, but the
+	// painter cuts it at the edge instead of letting it spill past the box.
+	if op.W > 0 && (left < clip.x || right > clip.x+clip.w) {
+		op.setTextClipX(math.Max(left, clip.x), math.Min(right, clip.x+clip.w))
+	}
+}
+
+func textOpBounds(op *Op) (float64, float64, float64, float64) {
+	left, right := op.X, op.X
 	if op.W > 0 {
 		right = op.X + op.W
 	}
 
-	bottom := op.Y
-	top := op.Y
-
+	top, bottom := op.Y, op.Y
 	if op.H > 0 {
 		top = op.Y - op.H
 	} else if op.Size > 0 {
@@ -467,16 +480,5 @@ func clipTextOp(op *Op, clip clipRect) {
 		top, bottom = bottom, top
 	}
 
-	outside := right <= clip.x || left >= clip.x+clip.w || bottom <= clip.y || top >= clip.y+clip.h
-	if outside {
-		DeactivateOp(op)
-
-		return
-	}
-
-	// A run that straddles a left or right clip edge keeps painting, but the
-	// painter cuts it at the edge instead of letting it spill past the box.
-	if op.W > 0 && (left < clip.x || right > clip.x+clip.w) {
-		op.setTextClipX(math.Max(left, clip.x), math.Min(right, clip.x+clip.w))
-	}
+	return left, top, right, bottom
 }

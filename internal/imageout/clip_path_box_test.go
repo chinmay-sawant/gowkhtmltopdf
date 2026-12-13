@@ -1,7 +1,6 @@
 package imageout
 
 import (
-	"context"
 	"image/color"
 	"testing"
 
@@ -15,7 +14,7 @@ import (
 func paintPixels(t *testing.T, page string, w, h int) func(x, y int) color.NRGBA {
 	t.Helper()
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	doc, err := blinkhtml.Parse([]byte(page))
 	if err != nil {
@@ -37,7 +36,14 @@ func paintPixels(t *testing.T, page string, w, h int) func(x, y int) color.NRGBA
 		t.Fatal(err)
 	}
 
-	return func(x, y int) color.NRGBA { return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA) }
+	return func(x, y int) color.NRGBA {
+		pixel, ok := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if !ok {
+			t.Fatalf("pixel at (%d,%d) did not convert to NRGBA", x, y)
+		}
+
+		return pixel
+	}
 }
 
 // clip-path clips a solid-color box with a border, not only a raster
@@ -79,7 +85,8 @@ func TestClipPathClipsChildren(t *testing.T) {
 	t.Parallel()
 
 	px := paintPixels(t, `<body style="margin:0;background:#fff"><div style="width:100px;height:60px;`+
-		`clip-path:circle(20px at 50% 50%)"><div style="width:100px;height:60px;background:#1f4b99"></div></div></body>`, 120, 80)
+		`clip-path:circle(20px at 50% 50%)">`+
+		`<div style="width:100px;height:60px;background:#1f4b99"></div></div></body>`, 120, 80)
 
 	if got := px(2, 2); got.R < 240 {
 		t.Errorf("child painted outside the circle: %+v", got)

@@ -2,8 +2,7 @@
 <!--
   prop-036 - separate property demo file 36 of 50 (12 properties).
   Properties 446-457 of 625: overflow-clip-margin-inline-end, overflow-clip-margin-inline-start, overflow-clip-margin-left, overflow-clip-margin-right, overflow-clip-margin-top, overflow-inline, overflow-wrap, overflow-x, overflow-y, padding, padding-block, padding-block-end.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -89,6 +88,12 @@
     /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
     /* From prop-091 */
     tr.src-prop-091 .pair > div { min-width: 0; }
+    .m89clip { height: 38px; overflow: clip; border: 1px solid #12263f; background: #dbeafe; position: relative; border-radius: 3px; }
+    .m89spillt { position: absolute; left: 8px; bottom: 26px; width: 70%; height: 24px; background: #e4572e; color: #fff; font-size: 8pt; line-height: 24px; padding: 0 6px; }
+    .m89spillr { position: absolute; left: 8px; top: 9px; width: 118%; height: 20px; background: #e4572e; color: #fff; font-size: 8pt; line-height: 20px; padding: 0 6px; }
+    .m89pad { padding: 12px 14px; }
+    .m89padt { padding: 12px 8px 2px 8px; }
+    .m89left { left: auto; right: 8px; text-align: right; }
   </style>
 </head>
 <body>
@@ -119,32 +124,32 @@
       <tr>
         <td class="idx">446</td>
         <td class="prop"><code>overflow-clip-margin-inline-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-clip-margin-inline-end: 18px</code> on a box with <code>overflow: clip</code>, the clip edge on the right moves 18px past the padding edge. In print the chip is cut flush at the right border in the left box and shows its overhang past the border in the right box.</td>
-        <td class="effect"><div class="pair" style="padding-right:30px;"><div><span class="cap">clipped at edge</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;right:-12px;top:9px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-inline-end:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;right:-12px;top:9px;">chip</div></div></div></div></td>
+        <td class="desc">The orange strip crosses the right edge. The first box clips it at the edge. With <code>overflow-clip-margin-inline-end: 12px</code>, the second box shows up to 12px more of the strip.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-inline-end:0px;"><div class="m89spillr">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-inline-end:12px;"><div class="m89spillr">Spill</div></div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">447</td>
         <td class="prop"><code>overflow-clip-margin-inline-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-clip-margin-inline-start: 18px</code> on a clipped box, the clip edge on the left moves 18px past the padding edge. In print the chip is cut flush at the left border in the left box and shows its overhang past the border in the right box.</td>
-        <td class="effect"><div class="pair" style="padding-right:30px;gap:26px;"><div><span class="cap">clipped at edge</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;left:-12px;top:9px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-inline-start:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;left:-12px;top:9px;">chip</div></div></div></div></td>
+        <td class="desc">The orange strip crosses the left edge. The first box clips it at the edge. With <code>overflow-clip-margin-inline-start: 12px</code>, the second box shows up to 12px more of the strip.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-inline-start:0px;"><div class="m89spillr m89left">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-inline-start:12px;"><div class="m89spillr m89left">Spill</div></div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">448</td>
         <td class="prop"><code>overflow-clip-margin-left</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-clip-margin-left: 18px</code> on a clipped box, the clip edge on the physical left moves 18px past the padding edge. In print the chip is cut flush at the left border in the left box and shows its overhang past the border in the right box.</td>
-        <td class="effect"><div class="pair" style="padding-right:30px;gap:26px;"><div><span class="cap">clipped at edge</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;left:-12px;top:9px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-left:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;left:-12px;top:9px;">chip</div></div></div></div></td>
+        <td class="desc">The orange strip crosses the left edge. The first box clips it at the edge. With <code>overflow-clip-margin-left: 12px</code>, the second box shows up to 12px more of the strip.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-left:0px;"><div class="m89spillr m89left">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-left:12px;"><div class="m89spillr m89left">Spill</div></div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">449</td>
         <td class="prop"><code>overflow-clip-margin-right</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-clip-margin-right: 18px</code> on a clipped box, the clip edge on the physical right moves 18px past the padding edge. In print the chip is cut flush at the right border in the left box and shows its overhang past the border in the right box.</td>
-        <td class="effect"><div class="pair" style="padding-right:30px;"><div><span class="cap">clipped at edge</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;right:-12px;top:9px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-right:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;right:-12px;top:9px;">chip</div></div></div></div></td>
+        <td class="desc">The orange strip crosses the right edge. The first box clips it at the edge. With <code>overflow-clip-margin-right: 12px</code>, the second box shows up to 12px more of the strip.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-right:0px;"><div class="m89spillr">Spill</div></div></div></div><div><span class="cap">12px</span><div class="m89pad"><div class="m89clip" style="overflow:clip;overflow-clip-margin-right:12px;"><div class="m89spillr">Spill</div></div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">450</td>
         <td class="prop"><code>overflow-clip-margin-top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-clip-margin-top: 18px</code> on a clipped box, the clip edge on the top moves 18px past the padding edge. In print the chip is cut flush at the top border in the left box and shows its overhang above the border in the right box.</td>
-        <td class="effect"><div class="pair" style="padding-right:30px;"><div><span class="cap">clipped at edge</span><div style="overflow:visible;padding-top:20px;"><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;top:-10px;left:34px;">chip</div></div></div></div><div><span class="cap">margin 18px</span><div style="overflow:visible;padding-top:20px;"><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-top:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;top:-10px;left:34px;">chip</div></div></div></div></div></td>
+        <td class="desc">The orange strip crosses the top edge. The first box clips it at the edge. With <code>overflow-clip-margin-top: 12px</code>, the second box shows up to 12px more of the strip.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div class="m89padt" style="margin-top:14px;"><div class="m89clip" style="overflow:clip;overflow-clip-margin-top:0px;"><div class="m89spillt"><span style="display:block;line-height:11px;padding-top:12px;">Spill</span></div></div></div></div><div><span class="cap">12px</span><div class="m89padt" style="margin-top:14px;"><div class="m89clip" style="overflow:clip;overflow-clip-margin-top:12px;"><div class="m89spillt"><span style="display:block;line-height:11px;padding-top:12px;">Spill</span></div></div></div></div></div></td>
       </tr>
       <tr class="src-prop-091">
         <td class="idx">451</td>

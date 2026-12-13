@@ -41,20 +41,8 @@ type Frame struct {
 // widthPx and heightPx are the viewport in CSS pixels.
 // Linked style sheets and images are not fetched.
 func Render(ctx context.Context, source []byte, widthPx, heightPx int) (*Frame, error) {
-	if ctx == nil {
-		return nil, ErrNilContext
-	}
-
-	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("screen: context: %w", err)
-	}
-
-	if strings.TrimSpace(string(source)) == "" {
-		return nil, ErrEmptyHTML
-	}
-
-	if widthPx <= 0 || heightPx <= 0 {
-		return nil, ErrBadSize
+	if err := validateRenderInputs(ctx, source, widthPx, heightPx); err != nil {
+		return nil, err
 	}
 
 	doc, err := blinkhtml.Parse(source)
@@ -71,6 +59,9 @@ func Render(ctx context.Context, source []byte, widthPx, heightPx int) (*Frame, 
 		Hover:           "",
 		Active:          "",
 		RestrictNetwork: false,
+		BaseURL:         "",
+		Fetch:           nil,
+		FontPaths:       nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("screen: css: %w", err)
@@ -82,7 +73,9 @@ func Render(ctx context.Context, source []byte, widthPx, heightPx int) (*Frame, 
 	}
 	defer display.Release()
 
-	img, err := bitmap.PaintWithOptions(ctx, display, bitmap.PaintOptions{})
+	var paintOpts bitmap.PaintOptions
+
+	img, err := bitmap.PaintWithOptions(ctx, display, paintOpts)
 	if err != nil {
 		return nil, fmt.Errorf("screen: paint: %w", err)
 	}
@@ -104,6 +97,26 @@ func Render(ctx context.Context, source []byte, widthPx, heightPx int) (*Frame, 
 		Width:  bounds.Dx(),
 		Height: bounds.Dy(),
 	}, nil
+}
+
+func validateRenderInputs(ctx context.Context, source []byte, widthPx, heightPx int) error {
+	if ctx == nil {
+		return ErrNilContext
+	}
+
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("screen: context: %w", err)
+	}
+
+	if strings.TrimSpace(string(source)) == "" {
+		return ErrEmptyHTML
+	}
+
+	if widthPx <= 0 || heightPx <= 0 {
+		return ErrBadSize
+	}
+
+	return nil
 }
 
 func boxesFrom(src []blinklayout.Box) []Box {

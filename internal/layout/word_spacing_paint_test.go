@@ -5,6 +5,8 @@ import "testing"
 // TestWordSpacingReachesTextOps checks that word-spacing is carried on the
 // text op for the painter (Tw), not only used for measuring.
 func TestWordSpacingReachesTextOps(t *testing.T) {
+	t.Parallel()
+
 	css := sheet(t, `body { margin: 0 } p { word-spacing: 12pt }`)
 	res := layoutHTML(t, `<html><body><p>one two three</p></body></html>`, css)
 
@@ -18,6 +20,8 @@ func TestWordSpacingReachesTextOps(t *testing.T) {
 }
 
 func TestExpandTabsUsesTabSize(t *testing.T) {
+	t.Parallel()
+
 	if got := expandTabs("a\tb\tc", 4); got != "a    b    c" {
 		t.Fatalf("tab-size 4: %q", got)
 	}

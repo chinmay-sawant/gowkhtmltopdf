@@ -17,7 +17,7 @@ func TestRasterDimensionBudgetErrorIsActionable(t *testing.T) {
 
 	// 22415 supersampled px is the complex-css height: CSS 11208 px against
 	// the 16384 px height limit at the default zoom.
-	_, err := rasterDimension(22415, "maxRasterHeight", rasterBudget{remedy: true})
+	err := rasterDimension(22415, "maxRasterHeight", rasterBudget{remedy: true})
 	if err == nil {
 		t.Fatal("rasterDimension accepted an over-limit height")
 	}
@@ -41,7 +41,7 @@ func TestRasterDimensionBudgetErrorIsActionable(t *testing.T) {
 
 	// The viewport-fixed width gets the CSS size and limit but no zoom hint:
 	// a smaller zoom cannot shrink it.
-	_, err = rasterDimension(20000, "maxRasterWidth", rasterBudget{})
+	err = rasterDimension(20000, "maxRasterWidth", rasterBudget{})
 	if err == nil {
 		t.Fatal("rasterDimension accepted an over-limit width")
 	}
@@ -57,7 +57,7 @@ func TestRasterDimensionBudgetErrorIsActionable(t *testing.T) {
 		t.Errorf("width error %q offers a zoom remedy it cannot honor", message)
 	}
 
-	_, err = rasterDimension(math.NaN(), "maxRasterWidth", rasterBudget{})
+	err = rasterDimension(math.NaN(), "maxRasterWidth", rasterBudget{})
 	if !errors.Is(err, errRasterTooLarge) {
 		t.Fatalf("non-finite error = %v, want errRasterTooLarge", err)
 	}

@@ -11,6 +11,8 @@ import (
 // origin, the affine must land that point exactly where the 3D projection
 // does.
 func TestFlatten3DAtMatchesDirectProjectionNearReference(t *testing.T) {
+	t.Parallel()
+
 	const (
 		refX, refY = 394.7, 421.1
 		dist       = 262.5
@@ -41,7 +43,8 @@ func TestFlatten3DAtMatchesDirectProjectionNearReference(t *testing.T) {
 	}
 
 	if math.Abs(farX-wantX) < 2 && math.Abs(farY-wantY) < 2 {
-		t.Fatalf("page-origin fit should drift here (got %.2f,%.2f, want %.2f,%.2f); the test no longer guards anything", farX, farY, wantX, wantY)
+		t.Fatalf("page-origin fit should drift here (got %.2f,%.2f, want %.2f,%.2f); "+
+			"the test no longer guards anything", farX, farY, wantX, wantY)
 	}
 }
 
@@ -57,7 +60,8 @@ body { margin: 0 }
 .wrap { width: 150pt; height: 40pt; transform: rotateX(10deg); transform-style: `+style+` }
 .card { width: 75pt; height: 20pt; background: #cc0000; transform: translateZ(45pt) }
 `)
-	res := layoutHTML(t, `<html><body><div class="stage"><div class="wrap"><div class="card"></div></div></div></body></html>`, css)
+	res := layoutHTML(t,
+		`<html><body><div class="stage"><div class="wrap"><div class="card"></div></div></div></body></html>`, css)
 
 	for _, op := range res.Ops {
 		if op.Kind != OpFillRect || op.R < 0.7 || op.G > 0.2 || !op.XformSet {
@@ -78,6 +82,8 @@ body { margin: 0 }
 // a grandchild only through a preserve-3d chain. A flat wrapper keeps the
 // card at its natural width; preserve-3d lets translateZ enlarge it.
 func TestPerspectiveStopsAtFlatParent(t *testing.T) {
+	t.Parallel()
+
 	flat := cardWidthUnderStage(t, "flat")
 	preserved := cardWidthUnderStage(t, "preserve-3d")
 

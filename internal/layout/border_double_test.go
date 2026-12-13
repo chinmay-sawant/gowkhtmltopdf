@@ -5,6 +5,8 @@ import "testing"
 // TestDoubleBorderPaintsTwoLinesPerEdge checks border-style: double, which was
 // rejected by the shorthand validator and so painted nothing.
 func TestDoubleBorderPaintsTwoLinesPerEdge(t *testing.T) {
+	t.Parallel()
+
 	count := func(decl string) int {
 		res := layoutHTML(t, `<html><body><div style="`+decl+`;width:90pt;height:40pt">x</div></body></html>`,
 			sheet(t, `body{margin:0}`))

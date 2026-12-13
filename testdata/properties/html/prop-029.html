@@ -2,8 +2,7 @@
 <!--
   prop-029 - separate property demo file 29 of 50 (12 properties).
   Properties 362-373 of 625: line-height-step, line-padding, line-snap, link-parameters, list-style, list-style-image, list-style-position, list-style-type, margin, margin-block, margin-block-end, margin-block-start.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -118,25 +117,25 @@
     <tbody>
       <tr>
         <td class="idx">362</td>
-        <td class="prop"><code>line-height-step</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="prop"><code>line-height-step</code><div class="meta">Line spacing differs in PNG and PDF</div></td>
         <td class="desc"><code>line-height-step: 30px</code> rounds each line box up to a multiple of 30px, so lines land on a regular rhythm. Left box uses a plain 14px line height, right box adds the step and its lines are spaced 30px apart.</td>
         <td class="effect"><div class="pair"><div><span class="cap">line-height: 14px</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:14px;">Line one<br>Line two<br>Line three</div></div><div><span class="cap">step 30px</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:14px;line-height-step:30px;">Line one<br>Line two<br>Line three</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">363</td>
-        <td class="prop"><code>line-padding</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="prop"><code>line-padding</code><div class="meta">Inset visible in PNG and PDF</div></td>
         <td class="desc"><code>line-padding: 4px</code> adds extra padding at the start and end of each line, inside the line box. Compare the plain <code>0px</code> box (left) with <code>4px</code> (right): the yellow highlight and text shift 4px further in from the left edge.</td>
         <td class="effect"><div class="pair"><div><span class="cap">0px</span><div style="font-size:9pt;background:#f8fafc;border:1px solid #94a3b8;padding:6px 7px;line-padding:0px;"><span style="background:#fde68a;">Padded line</span></div></div><div><span class="cap">4px</span><div style="font-size:9pt;background:#f8fafc;border:1px solid #94a3b8;padding:6px 7px;line-padding:4px;"><span style="background:#fde68a;">Padded line</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">364</td>
-        <td class="prop"><code>line-snap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>line-snap: baseline</code> would snap line baselines to a grid. Print note: the PDF catalog lists this property as unsupported, and with no page grid here the two lines look the same.</td>
-        <td class="effect"><div style="font-size:9pt;line-height:1.4;background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;line-snap:baseline;">Baseline snap one<br>Baseline snap two</div></td>
+        <td class="prop"><code>line-snap</code><div class="meta">Baseline shifts in PDF only</div></td>
+        <td class="desc">Each parent has a 32px line height. Both parents create a line grid. Only the right child requests <code>line-snap: baseline</code>.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="height:50px;line-height:32px;line-grid:create;font-size:10pt;border:1px solid #94a3b8;background:linear-gradient(to bottom,#e8eef8 20px,#e4572e 20px,#e4572e 21px,#e8eef8 21px);"><div style="line-height:15px;line-snap:none;text-align:center;">Baseline</div></div></div><div><span class="cap">baseline</span><div style="height:50px;line-height:32px;line-grid:create;font-size:10pt;border:1px solid #94a3b8;background:linear-gradient(to bottom,#e8eef8 20px,#e4572e 20px,#e4572e 21px,#e8eef8 21px);"><div style="line-height:15px;line-snap:baseline;text-align:center;">Baseline</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">365</td>
-        <td class="prop"><code>link-parameters</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="prop"><code>link-parameters</code><div class="meta">Link metadata has no visual effect</div></td>
         <td class="desc"><code>link-parameters: payment</code> adds extra data to a link, not a visible style. Print note: the link looks the same either way.</td>
         <td class="effect"><div style="height:38px;background:#f8fafc;border:1px solid #94a3b8;text-align:center;padding-top:10px;"><a href="#" style="color:#1f4b99;link-parameters:payment;">Link with parameters</a></div></td>
       </tr>

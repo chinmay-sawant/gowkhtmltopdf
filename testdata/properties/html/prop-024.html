@@ -2,8 +2,7 @@
 <!--
   prop-024 - separate property demo file 24 of 50 (13 properties).
   Properties 300-312 of 625: font-variant-emoji, font-variant-ligatures, font-variant-numeric, font-variant-position, font-variation-settings, font-weight, font-width, footnote-display, footnote-policy, frame-sizing, gap, glyph-orientation-vertical, grid.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -190,21 +189,21 @@
       </tr>
       <tr>
         <td class="idx">307</td>
-        <td class="prop"><code>footnote-display</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="prop"><code>footnote-display</code><div class="meta">Needs a page footnote area</div></td>
         <td class="desc"><code>footnote-display: block</code> lays a footnote out as its own block at the foot of the page. Print note: this cell is not a page footnote area, so the line below is a plain line of text that carries the declaration.</td>
-        <td class="effect"><div style="height:46px;"><div style="font-size:8.5pt;">Body text with a footnote marker here.</div><div style="footnote-display: block;border-top:1px solid #8899aa;padding-top:2px;margin-top:4px;font-size:7.5pt;">1 Footnote shown as a block below the text.</div></div></td>
+        <td class="effect"><div style="height:46px;"><div style="font-size:8.5pt;">Body text with a footnote marker here.</div><div style="footnote-display: block;border-top:1px solid #8899aa;padding-top:2px;margin-top:4px;font-size:7.5pt;">1 Sample note in the table cell.</div></div></td>
       </tr>
       <tr>
         <td class="idx">308</td>
-        <td class="prop"><code>footnote-policy</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="prop"><code>footnote-policy</code><div class="meta">Needs a footnote at a page break</div></td>
         <td class="desc"><code>footnote-policy: line</code> sets where a footnote that does not fit goes in paged output. Print note: this cell is not a page footnote area, so the line below is a plain line of text that carries the declaration.</td>
-        <td class="effect"><div style="height:46px;"><div style="font-size:8.5pt;">Body text with a footnote marker here.</div><div style="footnote-policy: line;border-top:1px solid #8899aa;padding-top:2px;margin-top:4px;font-size:7.5pt;">1 Footnote placed by the line policy.</div></div></td>
+        <td class="effect"><div style="height:46px;"><div style="font-size:8.5pt;">Body text with a footnote marker here.</div><div style="footnote-policy: line;border-top:1px solid #8899aa;padding-top:2px;margin-top:4px;font-size:7.5pt;">1 Sample note in the table cell.</div></div></td>
       </tr>
       <tr>
         <td class="idx">309</td>
-        <td class="prop"><code>frame-sizing</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>frame-sizing</code> is a draft property for frames. Both samples are <code>iframe</code> elements with the same width, padding and border, and the right one adds <code>frame-sizing: content-box</code>. The PDF catalog lists the property as unsupported. This engine draws no frame content, so both frames have the same outer size and look the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">plain</span><iframe srcdoc="&lt;p style=&quot;margin:0;background:#dbeafe&quot;&gt;inside&lt;/p&gt;" style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;"></iframe></div><div><span class="cap">content-box</span><iframe srcdoc="&lt;p style=&quot;margin:0;background:#dbeafe&quot;&gt;inside&lt;/p&gt;" style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;frame-sizing:content-box;"></iframe></div></div></td>
+        <td class="prop"><code>frame-sizing</code><div class="meta">Embedded content unavailable</div></td>
+        <td class="desc">The second frame requests <code>frame-sizing: content-width</code>. Neither embedded document loads here, so the samples cannot show how its content affects the frame width.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><iframe srcdoc="&lt;meta name=&quot;responsive-embedded-sizing&quot;&gt;&lt;p style=&quot;margin:0;background:#dbeafe&quot;&gt;inside&lt;/p&gt;" style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;"></iframe></div><div><span class="cap">content-width</span><iframe srcdoc="&lt;meta name=&quot;responsive-embedded-sizing&quot;&gt;&lt;p style=&quot;margin:0;background:#dbeafe&quot;&gt;inside&lt;/p&gt;" style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;frame-sizing:content-width;"></iframe></div></div></td>
       </tr>
       <tr>
         <td class="idx">310</td>
@@ -219,12 +218,12 @@
       </tr>
       <tr>
         <td class="idx">311</td>
-        <td class="prop"><code>glyph-orientation-vertical</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>writing-mode="tb"</code> on SVG text the letters stack top to bottom. <code>glyph-orientation-vertical="auto"</code> turns the Latin letters onto their side, so "Ag12" reads downward. <code>glyph-orientation-vertical="0"</code> keeps each letter upright, one under the other. Compare the two columns.</td>
+        <td class="prop"><code>glyph-orientation-vertical</code><div class="meta">Rotation visible in PNG only</div></td>
+        <td class="desc">In the PNG, <code>auto</code> turns “Ag12” sideways. With <code>glyph-orientation-vertical="0"</code> each letter stays upright. The PDF draws both samples horizontally.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">auto</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="8" writing-mode="tb" glyph-orientation-vertical="auto" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
-            <div><span class="cap">0deg upright</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="8" writing-mode="tb" glyph-orientation-vertical="0" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
+            <div><span class="cap">auto</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="13" writing-mode="tb" glyph-orientation-vertical="auto" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
+            <div><span class="cap">0deg upright</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="13" writing-mode="tb" glyph-orientation-vertical="0" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
           </div>
         </td>
       </tr>

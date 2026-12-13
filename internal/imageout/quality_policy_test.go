@@ -10,6 +10,7 @@ import (
 
 func nrgbaAt(img image.Image, x, y int) color.NRGBA {
 	c, _ := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+
 	return c
 }
 
@@ -36,8 +37,11 @@ func TestThinBordersPaintContinuousEdge(t *testing.T) {
 	}
 
 	inkedCols := 0
-	for x := 12; x <= 108; x++ {
+
+	for index := range 97 {
+		x := index + 12
 		c := nrgbaAt(img, x, 10)
+
 		if c.R < 200 && c.G < 200 && c.B < 200 {
 			inkedCols++
 		}
@@ -52,7 +56,8 @@ func TestRoundedBorderArcPaintsAndOutsideCornerStaysClear(t *testing.T) {
 	t.Parallel()
 
 	src := `<html><body style="margin:0;background:#ffffff">` +
-		`<div style="margin:10px;width:100px;height:60px;border:2px solid #0000ff;border-radius:16px;box-sizing:border-box"></div>` +
+		`<div style="margin:10px;width:100px;height:60px;border:2px solid #0000ff;` +
+		`border-radius:16px;box-sizing:border-box"></div>` +
 		`</body></html>`
 
 	img, err := RenderHTML(t.Context(), []byte(src), RenderOptions{

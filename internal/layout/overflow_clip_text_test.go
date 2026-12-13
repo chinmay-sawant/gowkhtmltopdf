@@ -6,6 +6,8 @@ import "testing"
 // clip edge keeps painting but is bounded to the edge, while a run fully
 // inside stays untouched and a run fully outside is dropped.
 func TestClipTextOpCutsStraddlingRun(t *testing.T) {
+	t.Parallel()
+
 	clip := clipRect{x: 10, y: 0, w: 100, h: 40}
 
 	straddle := Op{Kind: OpText, X: 20, Y: 20, W: 200, H: 10, Size: 10}

@@ -2,6 +2,8 @@ package layout
 
 import "strings"
 
+const svgVectorEffectProperty = "vector-effect"
+
 // SVG geometry property handlers (101.1). Values store canonical
 // forms from the same validators the inline-style scan in
 // layout_svg.go uses, so stylesheet declarations and inline styles
@@ -48,7 +50,7 @@ func applySVGGeometryProps(
 		if v, ok := svgGeomPathLengthValue(value); ok {
 			style.SVGPathLength = v
 		}
-	case "vector-effect":
+	case svgVectorEffectProperty:
 		if v, ok := svgGeomVectorEffectValue(value); ok {
 			style.SVGVectorEffect = v
 		}
@@ -101,7 +103,7 @@ func validSVGGeometryCascadeValue(prop, value string) bool {
 		_, ok := svgGeomPathLengthValue(value)
 
 		return ok
-	case "vector-effect":
+	case svgVectorEffectProperty:
 		_, ok := svgGeomVectorEffectValue(value)
 
 		return ok

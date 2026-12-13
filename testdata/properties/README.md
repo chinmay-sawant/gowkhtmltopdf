@@ -14,9 +14,8 @@ page. 625 properties, 50 files.
 Style follows the implemented-properties audit fixtures (`testdata/golden/fixture-60`
 to `fixture-64`): masthead, blue needle pill, then an audit table with `#`,
 `Property`, `What it should do`, `Effect (live)`. Each row names one property,
-shows its PDF catalog and Blinkless status from the eligible matrix, explains the
-effect in plain words naming the exact declaration used, and applies that
-declaration live in the Effect cell.
+explains the declaration and applies it in the Effect cell. The line below the
+property name gives either catalog data or an observation about the sample.
 
 This folder is separate from `testdata/golden/` on purpose. The golden corpus
 auto-discovers every HTML file in its folder and requires a page-bound entry per
@@ -24,14 +23,33 @@ fixture, so these demo files live here instead and do not change golden results.
 
 ## Honest limits
 
-The meta line per row is factual, taken from the PDF catalog and Blinkless
-columns of the eligible matrix for these 625 properties. The count for this
-data is 625 properties in 50 files. The Blinkless matrix count of 777
-implemented is a different catalog scope and is not used here.
-Descriptions state the expected effect of the declaration, the same approach the
-audit fixtures use. Where the current engine paints a property flat or not at
-all, the screenshot shows that plainly. The validation pass records those cases
-instead of hiding them.
+The [eligible matrix](../../documentation/eligible-matrix.md) records engine
+status. A catalog entry covers a property across the engine. A sample can
+exercise a narrower path, such as a gradient inside an SVG. When a badge
+would misdescribe the pictured result, the row reports what the PNG and PDF
+show or names the setting needed to test it.
+
+### Reading the comparisons
+
+Row 331 uses an 86px box. At 82px the whole word could not fit on the next
+line with the audit font. The wider box leaves room for “determination” but
+too little for “A determination” (see `html/prop-026.html:162`).
+
+| Rows | What to check |
+|---|---|
+| 261, 262, 276, 277, 383 to 385 | Compare the SVG cutout, tile size, flood color, opacity and arrowheads in both formats. |
+| 269, 273, 280 | Look for C on the first row, F in the last column and B moving below A in the masonry grid. |
+| 278, 279, 485 | Follow the source text into its target. In 485, compare a split paragraph with one moved intact. |
+| 307, 308, 375 | A single table cell cannot establish footnote placement or margin handling across pages. |
+| 309 | Neither renderer lays out the embedded document in this example. |
+| 311, 336, 603 | The PNG shows glyph rotation, image smoothing and reversed letters. The PDF preview lacks those contrasts. |
+| 357, 362, 363 | Compare the first word split, the distance between lines and the inset of the highlighted text. |
+| 360, 364 | The PDF aligns the second baseline to the guide. The PNG shows matching baselines. |
+| 365, 483, 484 | Inspect link metadata or tab through the focusable items in the HTML. |
+| 406 | Compare the top of the 2 with the fixed red guide. |
+| 440 to 450 | Compare the orange strip at 0px and 12px on the specified edge. |
+| 479, 480, 587 | Scroll the anchor out of view, vary print settings or check font shaping. The static samples show no difference. |
+| 617, 619 | The 42px exclusion reserves 8px beyond the 34px blue box. Only the `none` sample deliberately overlaps it. |
 
 ## Regenerate PDFs and screenshots
 
@@ -67,8 +85,8 @@ A page taller than one screenshot is not expected: each file is one image
 ## Check one file by hand
 
 Open the HTML and its PNG side by side. Confirm: 13 rows in files 1 to 25 (12
-rows in files 26 to 50), global numbers consecutive, property names and statuses
-match `documentation/eligible-matrix.md`, the declaration quoted in "What it
+rows in files 26 to 50), global numbers consecutive, property names and any catalog badges
+match `documentation/eligible-matrix.md`, demo notes match the rendered output, the declaration quoted in "What it
 should do" is the one applied in the Effect cell, and nothing in the Effect cell
 is clipped or overflowing its row.
 

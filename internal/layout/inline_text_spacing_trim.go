@@ -9,6 +9,12 @@ package layout
 
 // spacingTrimHalfEm is the blank half of a fullwidth punctuation cell.
 const spacingTrimHalfEm = 0.5
+const faceRunInitialCapacity = 2
+
+const (
+	spacingTrimSpaceFirst = "space-first"
+	spacingTrimAuto       = "trim-auto"
+)
 
 // spacingTrimAdjacent reports whether the style asks for adjacent-pair trim.
 func spacingTrimAdjacent(style *ResolvedStyle) bool {
@@ -17,8 +23,8 @@ func spacingTrimAdjacent(style *ResolvedStyle) bool {
 	}
 
 	switch style.TextSpacingTrim {
-	case contentNormal, "space-first", textBoxTrimStartKeyword, textBoxTrimBothKeyword,
-		spaceOrTrimKeyword, trimAllKeyword, "trim-auto":
+	case contentNormal, spacingTrimSpaceFirst, textBoxTrimStartKeyword, textBoxTrimBothKeyword,
+		spaceOrTrimKeyword, trimAllKeyword, spacingTrimAuto:
 		return true
 	default:
 		return false
@@ -43,16 +49,19 @@ func spacingTrimGap(style *ResolvedStyle, prev, cur rune, emSize float64) float6
 		return 0
 	}
 
-	nextPunct := isFullwidthOpenPunct(cur) || isFullwidthClosePunct(cur) || isFullwidthStopPunct(cur)
-
-	switch {
-	case (isFullwidthClosePunct(prev) || isFullwidthStopPunct(prev)) && nextPunct:
+	if trimsFullwidthPair(prev, cur) {
 		return -emSize * spacingTrimHalfEm
-	case isFullwidthOpenPunct(prev) && isFullwidthOpenPunct(cur):
-		return -emSize * spacingTrimHalfEm
-	default:
-		return 0
 	}
+
+	return 0
+}
+
+func trimsFullwidthPair(prev, cur rune) bool {
+	nextPunct := isFullwidthOpenPunct(cur) || isFullwidthClosePunct(cur) || isFullwidthStopPunct(cur)
+	trimPrevious := (isFullwidthClosePunct(prev) || isFullwidthStopPunct(prev)) && nextPunct
+	trimOpenPair := isFullwidthOpenPunct(prev) && isFullwidthOpenPunct(cur)
+
+	return trimPrevious || trimOpenPair
 }
 
 // splitTextRuns is splitTextByFace plus the cuts needed to paint
@@ -77,7 +86,7 @@ func (e *engine) splitRunAtTrim(run faceRun, sty *ResolvedStyle) []faceRun {
 	}
 
 	size := sty.FontSize * e.scale
-	pieces := make([]faceRun, 0, 2)
+	pieces := make([]faceRun, 0, faceRunInitialCapacity)
 	start := 0
 	acc := 0.0
 

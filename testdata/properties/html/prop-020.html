@@ -114,11 +114,6 @@
       border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
       text-align: center; line-height: 26px;
     }
-    .p052-dots {
-      height: 40px; border: 3px dashed #12263f; padding: 6px; background-color: #dbeafe;
-      background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
-      background-repeat: repeat; background-size: 18px 18px; font-size: 8pt;
-    }
     .p052-blob {
       height: 40px; border: 1px solid #12263f; border-radius: 3px; background-color: #dbeafe;
       background-image: radial-gradient(circle at 30% 50%, #e4572e 10px, transparent 11px);
@@ -267,11 +262,21 @@
       <tr>
         <td class="idx">258</td>
         <td class="prop"><code>fill-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-origin: border-box</code> on a box, the fill pattern should be placed from the outer border edge. With <code>fill-origin: padding-box</code> it should be placed from inside the border. In print both boxes show the blue dot pattern and the start point visibly shifts between border-box and padding-box (driven by <code>background-origin</code> alongside <code>fill-origin</code>).</td>
+        <td class="desc">Both SVG rectangles use the same dots and a 10px stroke. With <code>fill-origin: stroke-box</code>, the pattern starts at the outer edge of the stroke. With <code>fill-origin: fill-box</code>, it starts 5px farther right and down.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">border-box</span><div class="p052-dots" style="fill-origin:border-box;background-origin:border-box;"><span class="p052-lbl">Origin</span></div></div>
-            <div><span class="cap">padding-box</span><div class="p052-dots" style="fill-origin:padding-box;background-origin:padding-box;"><span class="p052-lbl">Origin</span></div></div>
+            <div><span class="cap">stroke-box</span>
+              <svg width="100" height="56" viewBox="0 0 100 56">
+                <defs><radialGradient id="dots-stroke"><stop offset="0.35" stop-color="#1f4b99"/><stop offset="0.45" stop-color="#dbeafe"/></radialGradient></defs>
+                <rect x="5" y="5" width="90" height="46" stroke="#12263f" stroke-width="10" fill="url(#dots-stroke)" fill-size="18px 18px" fill-repeat="repeat" fill-origin="stroke-box"/>
+              </svg>
+            </div>
+            <div><span class="cap">fill-box</span>
+              <svg width="100" height="56" viewBox="0 0 100 56">
+                <defs><radialGradient id="dots-fill"><stop offset="0.35" stop-color="#1f4b99"/><stop offset="0.45" stop-color="#dbeafe"/></radialGradient></defs>
+                <rect x="5" y="5" width="90" height="46" stroke="#12263f" stroke-width="10" fill="url(#dots-fill)" fill-size="18px 18px" fill-repeat="repeat" fill-origin="fill-box"/>
+              </svg>
+            </div>
           </div>
         </td>
       </tr>

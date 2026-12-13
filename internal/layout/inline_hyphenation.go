@@ -228,32 +228,15 @@ func (e *engine) blockEllipsisLineLimit(boxNode *box) int {
 	}
 
 	style := boxNode.style
-	be := style.CustomProps[blockEllipsisCustomKey]
-	if be == "" || be == noEllipsisKeyword {
+	if !hasExplicitBlockEllipsis(style) || !blockEllipsisOverflowClips(style) {
 		return 0
 	}
 
-	ov := style.Overflow
-	ovY := style.OverflowY
-	if ov != "hidden" && ov != "clip" && ovY != "hidden" && ovY != "clip" {
+	limit, ok := fixedBlockEllipsisHeight(style)
+	if !ok {
 		return 0
 	}
 
-	limit := -1.0
-	if style.Height >= 0 && style.HeightPercent < 0 {
-		limit = style.Height
-	}
-	if style.MaxHeight >= 0 && style.MaxHeightPercent < 0 && (limit < 0 || style.MaxHeight < limit) {
-		limit = style.MaxHeight
-	}
-	if limit < 0 {
-		return 0
-	}
-
-	if style.BoxSizing == "border-box" {
-		limit -= style.PaddingTop + style.PaddingBottom +
-			style.BorderTop.Width + style.BorderBottom.Width
-	}
 	if limit <= 0 {
 		return 1
 	}
@@ -269,6 +252,40 @@ func (e *engine) blockEllipsisLineLimit(boxNode *box) int {
 	}
 
 	return n
+}
+
+func hasExplicitBlockEllipsis(style *ResolvedStyle) bool {
+	be := style.CustomProps[blockEllipsisCustomKey]
+
+	return be != "" && be != noEllipsisKeyword
+}
+
+func blockEllipsisOverflowClips(style *ResolvedStyle) bool {
+	return style.Overflow == overflowHidden || style.Overflow == overflowClip ||
+		style.OverflowY == overflowHidden || style.OverflowY == overflowClip
+}
+
+func fixedBlockEllipsisHeight(style *ResolvedStyle) (float64, bool) {
+	limit := -1.0
+
+	if style.Height >= 0 && style.HeightPercent < 0 {
+		limit = style.Height
+	}
+
+	if style.MaxHeight >= 0 && style.MaxHeightPercent < 0 && (limit < 0 || style.MaxHeight < limit) {
+		limit = style.MaxHeight
+	}
+
+	if limit < 0 {
+		return 0, false
+	}
+
+	if style.BoxSizing == "border-box" {
+		limit -= style.PaddingTop + style.PaddingBottom +
+			style.BorderTop.Width + style.BorderBottom.Width
+	}
+
+	return limit, true
 }
 
 // lineEndsWithHyphen reports that the packed line finished with a hyphenation
@@ -517,11 +534,9 @@ func isHangingOpenPunct(r rune) bool {
 	}
 }
 
-// hyphenateLimitLastBlocks reports that hyphenation should be suppressed on
-// this line because hyphenate-limit-last says so (lite: always blocks the
-// last line of the inline formatting context).
-func hyphenateLimitLastBlocks(style *ResolvedStyle, lastLine bool) bool {
-	if style == nil || !lastLine {
+// The PDF engine treats column, page and spread boundaries as paragraph ends.
+func hyphenateLimitLastBlocks(style *ResolvedStyle) bool {
+	if style == nil {
 		return false
 	}
 

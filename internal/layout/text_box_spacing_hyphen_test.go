@@ -218,3 +218,40 @@ func textOpsContain(res *Result, needle string) bool {
 
 	return false
 }
+
+func TestHyphenateLimitLastBlocksPenultimateBreak(t *testing.T) {
+	t.Parallel()
+
+	doc := func(limit, hyphens, text string) *Result {
+		return layoutHTML(t, `<html><body style="margin:0">`+
+			`<div style="width:86px;padding:4px 6px;border:1px solid #94a3b8;box-sizing:border-box;`+
+			`font-size:8.5pt;line-height:1.25;hyphens:`+hyphens+`;hyphenate-limit-last:`+limit+`;">`+
+			text+`</div></body></html>`)
+	}
+
+	allow := doc("none", "manual", "A deter\u00ADmination")
+	block := doc("always", "manual", "A deter\u00ADmination")
+
+	if !textOpsContain(allow, "-") {
+		t.Fatal("hyphenate-limit-last:none should break at soft hyphen")
+	}
+
+	if textOpsContain(block, "-") {
+		t.Fatal("hyphenate-limit-last:always should suppress hyphenation before last line")
+	}
+
+	if !textOpsContain(block, "determination") {
+		t.Fatal("hyphenate-limit-last:always should keep whole word on last line")
+	}
+
+	autoAllow := doc("none", "auto", "A determination")
+	autoBlock := doc("always", "auto", "A determination")
+
+	if !textOpsContain(autoAllow, "-") {
+		t.Fatal("hyphens:auto with hyphenate-limit-last:none should hyphenate")
+	}
+
+	if textOpsContain(autoBlock, "-") {
+		t.Fatal("hyphens:auto with hyphenate-limit-last:always should suppress penultimate hyphenation")
+	}
+}

@@ -68,53 +68,9 @@ func LayOptions(ctx context.Context, doc *css.Document, options Options) (*Resul
 		return nil, ErrNilDocument
 	}
 
-	blinkDoc, err := blinkhtml.Parse(styled.Source)
+	img, err := paintStyled(ctx, styled, options)
 	if err != nil {
-		return nil, fmt.Errorf("layout: parse: %w", err)
-	}
-
-	var extraSheets []*blinkcss.Sheet
-	if len(styled.ExtraCSS) > 0 {
-		extraSheets = make([]*blinkcss.Sheet, 0, len(styled.ExtraCSS))
-		for _, sheetSrc := range styled.ExtraCSS {
-			parsedSheet, parseErr := blinkcss.Parse(sheetSrc)
-			if parseErr != nil {
-				return nil, fmt.Errorf("layout: css parse: %w", parseErr)
-			}
-
-			extraSheets = append(extraSheets, parsedSheet)
-		}
-	}
-
-	blinkStyled, err := blinkcss.Apply(ctx, blinkDoc, blinkcss.Options{
-		WidthPx:         styled.WidthPx,
-		HeightPx:        styled.HeightPx,
-		Media:           styled.Media,
-		Extra:           extraSheets,
-		Focus:           styled.State.Focus,
-		Hover:           styled.State.Hover,
-		Active:          styled.State.Active,
-		RestrictNetwork: false,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("layout: css: %w", err)
-	}
-
-	display, err := blinklayout.DisplayListOptions(ctx, blinkStyled, blinklayout.Options{
-		Images: options.Images,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("layout: place: %w", err)
-	}
-	defer display.Release()
-
-	img, err := bitmap.PaintWithOptions(ctx, display, bitmap.PaintOptions{})
-	if err != nil {
-		return nil, fmt.Errorf("layout: paint: %w", err)
-	}
-
-	if img == nil {
-		return nil, errNoImage
+		return nil, err
 	}
 
 	//nolint:exhaustruct // fixed viewport, backgrounds on, no crop, no smart width
@@ -140,6 +96,79 @@ func LayOptions(ctx context.Context, doc *css.Document, options Options) (*Resul
 		width:  bounds.Dx(),
 		height: bounds.Dy(),
 	}, nil
+}
+
+func paintStyled(ctx context.Context, styled pubstate.Styled, options Options) (image.Image, error) {
+	blinkDoc, err := blinkhtml.Parse(styled.Source)
+	if err != nil {
+		return nil, fmt.Errorf("layout: parse: %w", err)
+	}
+
+	extraSheets, err := parseExtraSheets(styled.ExtraCSS)
+	if err != nil {
+		return nil, err
+	}
+
+	blinkStyled, err := blinkcss.Apply(ctx, blinkDoc, blinkcss.Options{
+		WidthPx:         styled.WidthPx,
+		HeightPx:        styled.HeightPx,
+		Media:           styled.Media,
+		Extra:           extraSheets,
+		Focus:           styled.State.Focus,
+		Hover:           styled.State.Hover,
+		Active:          styled.State.Active,
+		RestrictNetwork: false,
+		BaseURL:         "",
+		Fetch:           nil,
+		FontPaths:       nil,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("layout: css: %w", err)
+	}
+
+	display, err := blinklayout.DisplayListOptions(ctx, blinkStyled, blinklayout.Options{
+		Images:       options.Images,
+		RetainState:  false,
+		CullWindow:   nil,
+		Zoom:         0,
+		NoBackground: false,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("layout: place: %w", err)
+	}
+	defer display.Release()
+
+	var paintOpts bitmap.PaintOptions
+
+	img, err := bitmap.PaintWithOptions(ctx, display, paintOpts)
+	if err != nil {
+		return nil, fmt.Errorf("layout: paint: %w", err)
+	}
+
+	if img == nil {
+		return nil, errNoImage
+	}
+
+	return img, nil
+}
+
+func parseExtraSheets(sources []string) ([]*blinkcss.Sheet, error) {
+	if len(sources) == 0 {
+		return nil, nil
+	}
+
+	sheets := make([]*blinkcss.Sheet, 0, len(sources))
+
+	for _, source := range sources {
+		parsed, err := blinkcss.Parse(source)
+		if err != nil {
+			return nil, fmt.Errorf("layout: css parse: %w", err)
+		}
+
+		sheets = append(sheets, parsed)
+	}
+
+	return sheets, nil
 }
 
 // Image returns the painted picture.

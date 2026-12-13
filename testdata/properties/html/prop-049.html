@@ -2,8 +2,7 @@
 <!--
   prop-049 - separate property demo file 49 of 50 (12 properties).
   Properties 602-613 of 625: translate, unicode-bidi, vector-effect, vertical-align, visibility, white-space, white-space-collapse, white-space-trim, widows, width, word-break, word-space-transform.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -121,9 +120,9 @@
       </tr>
       <tr>
         <td class="idx">603</td>
-        <td class="prop"><code>unicode-bidi</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes hold the same left-to-right line with an inner span set to <code>direction: rtl</code>. The left span sets <code>unicode-bidi: bidi-override</code>, which forces the inner items into right-to-left order (<code>C B A</code>). The right span sets <code>normal</code>, so <code>direction: rtl</code> does not override the inline order and the items stay <code>A B C</code>.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">bidi-override</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9pt;white-space:nowrap;">a&#160;<span style="direction:rtl;unicode-bidi:bidi-override;">A B C</span> b</div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9pt;white-space:nowrap;">a&#160;<span style="direction:rtl;unicode-bidi:normal;">A B C</span> b</div></div></div></td>
+        <td class="prop"><code>unicode-bidi</code><div class="meta">Compare the middle letters in the PNG</div></td>
+        <td class="desc">The digits 1 and 9 sit outside the right-to-left span. In the PNG, <code>bidi-override</code> reverses only the three letters to <code>C B A</code>. With <code>normal</code> they stay <code>A B C</code>. The PDF keeps both runs in source order.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">bidi-override</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9pt;white-space:nowrap;">1&#160;<span style="direction:rtl;unicode-bidi:bidi-override;">A B C</span> 9</div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9pt;white-space:nowrap;">1&#160;<span style="direction:rtl;unicode-bidi:normal;">A B C</span> 9</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">604</td>

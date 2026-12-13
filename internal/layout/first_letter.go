@@ -87,13 +87,13 @@ func firstLetterEnd(text string) int {
 	pos := 0
 
 	for pos < len(text) {
-		r, size := utf8.DecodeRuneInString(text[pos:])
+		decodedRune, size := utf8.DecodeRuneInString(text[pos:])
 		pos += size
 
 		switch {
-		case unicode.IsLetter(r) || unicode.IsDigit(r):
+		case unicode.IsLetter(decodedRune) || unicode.IsDigit(decodedRune):
 			return pos
-		case unicode.IsPunct(r):
+		case unicode.IsPunct(decodedRune):
 			continue
 		default:
 			return 0
