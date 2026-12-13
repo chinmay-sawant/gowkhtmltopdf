@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	"github.com/chinmay-sawant/skialess/masking"
 )
 
 func paintBlended(
@@ -55,7 +56,10 @@ func blendPixel(dst, source *image.NRGBA, x, y int, mode string) {
 		float64(source.Pix[srcOffset+1]) / channelMax,
 		float64(source.Pix[srcOffset+2]) / channelMax,
 	}
-	blended := layout.BlendColor(mode, backdrop, sourceColor)
+	blended := sourceColor
+	if !masking.BlendNormal(mode) {
+		blended = layout.BlendColor(mode, backdrop, sourceColor)
+	}
 	outAlpha := sourceAlpha + destAlpha*(1-sourceAlpha)
 	if outAlpha <= 0 {
 		dst.Pix[dstOffset+0] = 0

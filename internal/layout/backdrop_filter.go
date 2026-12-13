@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/chinmay-sawant/skialess/backdrop"
 )
 
 // backdrop-filter storage, validation and paint emulation.
@@ -40,6 +42,10 @@ const (
 	backdropRasterPxPerPt   = 4.0
 	backdropRasterMaxPx     = 1024.0
 	backdropBlurMaxRasterPx = 18.0
+
+	backdropSkialessMaxBlurPx       = 64.0
+	backdropSkialessMaxSaturation   = 3.0
+	backdropSkialessMaxRefractionPx = 16.0
 
 	backdropFilterFontSize    = 16
 	backdropBlurInflateFactor = 2
@@ -79,16 +85,33 @@ func setBackdropFilterValue(style *ResolvedStyle, value string) {
 
 // backdropFilterValueAccepted reports whether value is none or a list of
 // blur/saturate/refract functions with non-negative arguments, in order.
-// Mirrors upstream backdropFilterValueAccepted (backdrop_filter.go:32).
+// Mirrors upstream backdropFilterValueAccepted (backdrop_filter.go:32) and
+// delegates standard px/number/percent lists to skialess/backdrop.Parse.
 func backdropFilterValueAccepted(value string) bool {
-	_, accepted := parseBackdropFilterFuncs(value, backdropFilterFontSize)
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return false
+	}
+
+	if strings.EqualFold(trimmed, cssDisplayNone) {
+		return true
+	}
+
+	if _, ok := backdrop.Parse(trimmed); ok {
+		return true
+	}
+
+	_, accepted := parseBackdropFilterFuncs(trimmed, backdropFilterFontSize)
 
 	return accepted
 }
 
 // parseBackdropFilterFuncs parses a backdrop-filter value into its
-// function list. ok is false for empty input and for any token outside
-// the blur/saturate/refract vocabulary or with a bad argument.
+// function list. Standard px/number/percent single-instance lists are
+// decoded via skialess/backdrop.Parse; non-px CSS lengths, repeated
+// functions, or unclamped values fall back to the local CSS length parser.
+// ok is false for empty input and for any token outside the
+// blur/saturate/refract vocabulary or with a bad argument.
 func parseBackdropFilterFuncs(value string, fsize float64) ([]backdropFunc, bool) {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
@@ -97,6 +120,26 @@ func parseBackdropFilterFuncs(value string, fsize float64) ([]backdropFunc, bool
 
 	if strings.EqualFold(trimmed, cssDisplayNone) {
 		return nil, true
+	}
+
+	if parsed, ok := backdrop.Parse(trimmed); ok &&
+		parsed.BlurPx < backdropSkialessMaxBlurPx &&
+		parsed.Saturation < backdropSkialessMaxSaturation &&
+		parsed.RefractionPx < backdropSkialessMaxRefractionPx {
+		var funcs []backdropFunc
+		if parsed.BlurPx > 0 {
+			funcs = append(funcs, backdropFunc{name: backdropFuncBlur, val: pxToPt(parsed.BlurPx)})
+		}
+
+		if parsed.Saturation != 1 {
+			funcs = append(funcs, backdropFunc{name: backdropFuncSaturate, val: parsed.Saturation})
+		}
+
+		if parsed.RefractionPx > 0 {
+			funcs = append(funcs, backdropFunc{name: backdropFuncRefract, val: pxToPt(parsed.RefractionPx)})
+		}
+
+		return funcs, len(funcs) > 0
 	}
 
 	var funcs []backdropFunc

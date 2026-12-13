@@ -33,6 +33,7 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/svg"
+	"github.com/chinmay-sawant/skialess/masking"
 )
 
 // maskStyleValues carries the resolved mask longhands. Field names and
@@ -1482,19 +1483,7 @@ func clampMaskAlpha(alpha float64) float64 {
 // only the overlap; exclude is the symmetric difference. Unknown
 // operators (the unmapped Porter-Duff spellings) fall back to add.
 func composeMaskAlpha(composite string, acc, next float64) float64 {
-	acc = clampMaskAlpha(acc)
-	next = clampMaskAlpha(next)
-
-	switch strings.ToLower(strings.TrimSpace(composite)) {
-	case maskCompositeSubtract:
-		return clampMaskAlpha(acc * (1 - next))
-	case maskCompositeIntersect:
-		return clampMaskAlpha(acc * next)
-	case maskCompositeExclude:
-		return clampMaskAlpha(acc + next - 2*acc*next)
-	default:
-		return clampMaskAlpha(acc + next - acc*next)
-	}
+	return masking.CombineAlpha(acc, next, composite)
 }
 
 // composeMaskAlphas folds sampled per-layer alphas at one point into

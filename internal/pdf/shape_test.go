@@ -226,7 +226,9 @@ func TestDirectModuleAllowlist(t *testing.T) {
 	}
 
 	allowed := map[string]bool{
+		"github.com/andybalholm/brotli":       true, // WOFF2 decompression in internal/fonts
 		"github.com/chinmay-sawant/blinkless": true, // CSS compatibility tests
+		"github.com/chinmay-sawant/skialess":  true, // shared pure-Go masking, backdrop, bitmap
 		"github.com/go-text/typesetting":      true,
 		"github.com/tdewolff/canvas":          true,
 	}

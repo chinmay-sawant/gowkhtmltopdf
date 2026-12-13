@@ -3,16 +3,17 @@ package layout
 import (
 	"bytes"
 	"image"
-	"math"
+	"strconv"
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/skialess/masking"
 )
 
 const (
-	maskAlphaByteMax      = 255
-	maskHalfPixel         = 0.5
-	maskGradientPairCount = 2
+	maskAlphaByteMax     = 255
+	maskHalfPixel        = 0.5
+	maskPositionFontSize = 12
 )
 
 // Mask placement (phase 101.5.1, 101.5.2, 101.5.6, 101.5.7, 101.5.8,
@@ -323,8 +324,8 @@ func maskComposites(spec *maskPlacementSpec) []string {
 type maskLayerPlacement struct {
 	mode  string
 	clip  clipRect
-	axisX bgTileAxis
-	axisY bgTileAxis
+	axisX masking.TileAxis
+	axisY masking.TileAxis
 	img   image.Image
 	imgW  int
 	imgH  int
@@ -379,16 +380,7 @@ func (e *engine) placedMask(spec *maskPlacementSpec, border clipRect) (*pdf.Soft
 // maskCanvasPx converts a canvas side in points to raster pixels:
 // 1 pixel per point, at least 1, capped at maskCanvasMaxPx.
 func maskCanvasPx(side float64) int {
-	pixelCount := int(math.Ceil(side))
-	if pixelCount < 1 {
-		pixelCount = 1
-	}
-
-	if pixelCount > maskCanvasMaxPx {
-		pixelCount = maskCanvasMaxPx
-	}
-
-	return pixelCount
+	return masking.CanvasPixels(side, maskCanvasMaxPx)
 }
 
 // placeMaskLayer resolves one layer's origin, clip, tile size,
@@ -407,13 +399,13 @@ func (e *engine) placeMaskLayer(spec *maskPlacementSpec, layer *maskPlaceLayer, 
 
 	tileW, tileH := e.maskTileSize(spec, layer, origin)
 	anchorX, anchorY := maskPositionAnchor(layer.position, origin, tileW, tileH)
-	repeatX, repeatY := parseBackgroundRepeatShorthand(layer.repeat)
+	repeatX, repeatY := masking.ParseRepeatShorthand(layer.repeat)
 
 	placement := maskLayerPlacement{ //nolint:exhaustruct // source fields filled below
 		mode:  layer.mode,
 		clip:  clip,
-		axisX: backgroundTileAxis(repeatX, anchorX, origin.x, origin.w, clip.x, clip.w, tileW),
-		axisY: backgroundTileAxis(repeatY, anchorY, origin.y, origin.h, clip.y, clip.h, tileH),
+		axisX: masking.ResolveTileAxis(repeatX, anchorX, origin.x, origin.w, clip.x, clip.w, tileW),
+		axisY: masking.ResolveTileAxis(repeatY, anchorY, origin.y, origin.h, clip.y, clip.h, tileH),
 	}
 
 	switch {
@@ -466,15 +458,15 @@ func (placement *maskLayerPlacement) sample(ptX, ptY float64) float64 {
 		return 0
 	}
 
-	localX, okX := maskTileLocal(ptX, placement.axisX)
-	localY, okY := maskTileLocal(ptY, placement.axisY)
+	localX, okX := masking.TileLocal(ptX, placement.axisX)
+	localY, okY := masking.TileLocal(ptY, placement.axisY)
 
 	if !okX || !okY {
 		return 0
 	}
 
-	srcX := min(placement.imgW-1, int(localX/placement.axisX.size*float64(placement.imgW)))
-	srcY := min(placement.imgH-1, int(localY/placement.axisY.size*float64(placement.imgH)))
+	srcX := min(placement.imgW-1, int(localX/placement.axisX.Size*float64(placement.imgW)))
+	srcY := min(placement.imgH-1, int(localY/placement.axisY.Size*float64(placement.imgH)))
 
 	return maskLayerSample(placement.img, placement.mode, srcX, srcY, placement.imgW, placement.imgH)
 }
@@ -482,26 +474,12 @@ func (placement *maskLayerPlacement) sample(ptX, ptY float64) float64 {
 // maskTileLocal returns the offset inside the tile covering pt, or
 // false when pt falls in a gap (space mode) or past the last tile.
 func maskTileLocal(pt float64, axis bgTileAxis) (float64, bool) {
-	if axis.size <= 0 || axis.step <= 0 || axis.count < 1 {
-		return 0, false
-	}
-
-	rel := pt - axis.first
-	if rel < 0 {
-		return 0, false
-	}
-
-	index := math.Floor(rel / axis.step)
-	if index >= float64(axis.count) {
-		return 0, false
-	}
-
-	local := rel - index*axis.step
-	if local < 0 || local >= axis.size {
-		return 0, false
-	}
-
-	return local, true
+	return masking.TileLocal(pt, masking.TileAxis{
+		First: axis.first,
+		Step:  axis.step,
+		Size:  axis.size,
+		Count: axis.count,
+	})
 }
 
 // maskTileSize resolves one layer's tile size in points. Gradient
@@ -519,90 +497,57 @@ func (e *engine) maskTileSize(spec *maskPlacementSpec, layer *maskPlaceLayer, or
 	return resolveBackgroundSize(layer.size, origin.w, origin.h, layer.intrW, layer.intrH)
 }
 
-// maskGradientTileSize mirrors upstream maskGradientLayerSize
-// (mask_paint.go:200-215 there): one keyword token (auto, cover or
-// contain) means the origin box, one length sets the width and
-// keeps the origin height, two lengths set width then height.
+// maskGradientTileSize delegates gradient mask-size resolution to
+// skialess/masking.GradientTileSize with the local CSS length parser.
 func maskGradientTileSize(size string, originW, originH, fontSize float64) (float64, float64) {
-	parts := strings.Fields(strings.ToLower(strings.TrimSpace(size)))
-
-	switch len(parts) {
-	case 1:
-		if maskGradientSizeKeyword(parts[0]) {
-			return originW, originH
-		}
-
-		return maskGradientLength(parts[0], originW, fontSize), originH
-	case maskGradientPairCount:
-		return maskGradientLength(parts[0], originW, fontSize),
-			maskGradientLength(parts[1], originH, fontSize)
-	default:
-		return originW, originH
-	}
-}
-
-func maskGradientSizeKeyword(token string) bool {
-	switch strings.ToLower(strings.TrimSpace(token)) {
-	case overflowAuto, "cover", "contain":
-		return true
-	default:
-		return false
-	}
-}
-
-// maskGradientLength resolves one gradient size length against its
-// origin dimension; auto and unparseable values mean the full
-// origin dimension (upstream maskGradientLength).
-func maskGradientLength(token string, originDim, fontSize float64) float64 {
-	length, ok := lengthBox(token, fontSize, originDim, overflowAuto)
-	if !ok || length <= 0 {
-		return originDim
-	}
-
-	return length
+	return masking.GradientTileSize(size, originW, originH, func(token string, originDim float64) (float64, bool) {
+		return lengthBox(token, fontSize, originDim, overflowAuto)
+	})
 }
 
 // maskPositionAnchor resolves a mask-position value to the tile
-// anchor point (canvas coordinates) inside the origin box, through
-// the same parser the background path uses.
+// anchor point (canvas coordinates) inside the origin box via
+// skialess/masking.PositionAnchor.
 func maskPositionAnchor(position string, origin clipRect, tileW, tileH float64) (float64, float64) {
-	specX, specY, ok := ParseBackgroundPosition(position)
-	if !ok {
-		specX, specY = "0%", "0%"
+	return masking.PositionAnchor(
+		position,
+		masking.RectF{X: origin.x, Y: origin.y, W: origin.w, H: origin.h},
+		tileW, tileH,
+		parseMaskPositionLength,
+	)
+}
+
+func parseMaskPositionLength(token string) (float64, bool, bool) {
+	trimmed := strings.TrimSpace(token)
+	if before, ok := strings.CutSuffix(trimmed, "%"); ok {
+		pct, err := strconv.ParseFloat(strings.TrimSpace(before), 64)
+		if err != nil {
+			return 0, false, false
+		}
+
+		return pct / oneHundred, true, true
 	}
 
-	return resolveBackgroundPosition(specX, specY, origin.x, origin.y, origin.w, origin.h, tileW, tileH)
+	length, ok := plainLength(trimmed, maskPositionFontSize, 0)
+
+	return length, false, ok
 }
 
 // maskBoxRectForToken returns the border, padding or content box
-// for one origin/clip token. no-clip, fill-box, stroke-box and
-// view-box (valid mask tokens with no local geometry) fall back to
-// the border box, as does empty or unknown input.
+// for one origin/clip token via skialess/masking.BoxRectForToken.
 func maskBoxRectForToken(border clipRect, chrome maskPlaceChrome, token string) clipRect {
-	inset := func(left, top, right, bottom float64) clipRect {
-		boxW := border.w - left - right
-		boxH := border.h - top - bottom
+	rect := masking.BoxRectForToken(
+		masking.RectF{X: border.x, Y: border.y, W: border.w, H: border.h},
+		masking.BoxChrome{
+			BorderL: chrome.borderL, BorderR: chrome.borderR,
+			BorderT: chrome.borderT, BorderB: chrome.borderB,
+			PadL: chrome.padL, PadR: chrome.padR,
+			PadT: chrome.padT, PadB: chrome.padB,
+		},
+		token,
+	)
 
-		if boxW < 0 {
-			boxW = 0
-		}
-
-		if boxH < 0 {
-			boxH = 0
-		}
-
-		return clipRect{x: border.x + left, y: border.y + top, w: boxW, h: boxH}
-	}
-
-	switch strings.ToLower(strings.TrimSpace(token)) {
-	case "padding-box":
-		return inset(chrome.borderL, chrome.borderT, chrome.borderR, chrome.borderB)
-	case "content-box":
-		return inset(chrome.borderL+chrome.padL, chrome.borderT+chrome.padT,
-			chrome.borderR+chrome.padR, chrome.borderB+chrome.padB)
-	default:
-		return border
-	}
+	return clipRect{x: rect.X, y: rect.Y, w: rect.W, h: rect.H}
 }
 
 // placeMaskOnBox runs at popZ, when the masked element's used
