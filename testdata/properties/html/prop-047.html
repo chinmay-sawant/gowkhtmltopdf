@@ -117,7 +117,7 @@
         <td class="idx">578</td>
         <td class="prop"><code>text-emphasis-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>text-emphasis-position: under</code> the dots sit below the letters instead of above them. Compare with the dots on top on the right.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">under</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:13pt;"><span style="text-emphasis-style: filled circle; text-emphasis-position: under;">Under dots</span></div></div><div><span class="cap">over</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;font-size:13pt;"><span style="text-emphasis-style: filled circle; text-emphasis-position: over;">Over dots</span></div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">under</span><div style="min-height:48px;line-height:30px;padding:6px 0 10px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:12pt;"><span style="text-emphasis-style: filled circle; text-emphasis-position: under;">Under dots</span></div></div><div><span class="cap">over</span><div style="min-height:48px;line-height:30px;padding:6px 0 10px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:12pt;"><span style="text-emphasis-style: filled circle; text-emphasis-position: over;">Over dots</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">579</td>
@@ -141,7 +141,7 @@
         <td class="idx">582</td>
         <td class="prop"><code>text-group-align</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc"><code>text-group-align: center</code> centers a whole block of lines as a group inside its box, the way <code>text-align</code> would for every line. The left box is the default, the right box sets the property on the block and its three lines move to the middle. This property comes from a draft text spec, so other renderers may differ.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:13px;">Short<br>A much longer second line<br>Mid</div></div><div><span class="cap">text-group-align: center</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:13px;text-group-align:center;">Short<br>A much longer second line<br>Mid</div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:13px;">Short<br>A wider middle<br>Mid</div></div><div><span class="cap">center</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:13px;text-group-align:center;">Short<br>A wider middle<br>Mid</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">583</td>
@@ -153,12 +153,12 @@
         <td class="idx">584</td>
         <td class="prop"><code>text-justify</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>text-justify: inter-character</code> the extra space on each full line is spread between letters instead of between words. In print the inter-character box shows visibly wider letter gaps than the inter-word box.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">inter-word</span><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.25;padding:4px 6px;text-align:justify;text-justify: inter-word;">Justified text spreads the spare space between the words on each full line.</div></div><div><span class="cap">inter-character</span><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.25;padding:4px 6px;text-align:justify;text-justify: inter-character;">Justified text spreads the spare space between the words on each full line.</div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">inter-word</span><div style="min-height:60px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.25;padding:4px 6px 8px;text-align:justify;text-justify: inter-word;">Justified text spreads the spare space between the words on each full line.</div></div><div><span class="cap">inter-character</span><div style="min-height:60px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.25;padding:4px 6px 8px;text-align:justify;text-justify: inter-character;">Justified text spreads the spare space between the words on each full line.</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">585</td>
         <td class="prop"><code>text-orientation</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-orientation: sideways</code> the Latin letters turn sideways and read along the vertical line. In print the sideways box turns SIDE on its side, and the upright box stacks U over P upright, with the two letters cramped and touching.</td>
+        <td class="desc">With <code>text-orientation: sideways</code> the Latin letters turn sideways and read along the vertical line. In print the sideways box turns SIDE on its side, and the upright box stacks U over P upright.</td>
         <td class="effect"><div class="pair"><div><span class="cap">sideways</span><div style="height:44px;width:34px;margin:0 auto;border:1px solid #b8c0cc;background:#fff;font-size:9pt;text-align:center;line-height:1.1;"><span style="writing-mode: vertical-rl; text-orientation: sideways;">SIDE</span></div></div><div><span class="cap">upright</span><div style="height:44px;width:34px;margin:0 auto;border:1px solid #b8c0cc;background:#fff;font-size:8pt;text-align:center;line-height:1.1;"><span style="writing-mode: vertical-rl; text-orientation: upright;">UP</span></div></div></div></td>
       </tr>
       <tr>
@@ -170,7 +170,7 @@
       <tr>
         <td class="idx">587</td>
         <td class="prop"><code>text-rendering</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-rendering: optimizeLegibility</code> a supporting renderer may enable kerning and ligatures, so pairs like ffi can join. Compare with optimizeSpeed on the right. In print both boxes look identical.</td>
+        <td class="desc">With <code>text-rendering: optimizeLegibility</code> a supporting renderer may enable kerning and ligatures, so pairs like ffi can join. Compare with optimizeSpeed on the right. In this screenshot both boxes look identical, so the property shows no visible change here.</td>
         <td class="effect"><div class="pair"><div><span class="cap">optimizeLegibility</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-rendering: optimizeLegibility;">ffi office</span></div></div><div><span class="cap">optimizeSpeed</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-rendering: optimizeSpeed;">ffi office</span></div></div></div></td>
       </tr>
       <tr>

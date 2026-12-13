@@ -130,11 +130,11 @@
       <tr>
         <td class="idx">542</td>
         <td class="prop"><code>stroke-dashcorner</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-dashcorner: none</code> the dashes on the outline should not get special corner treatment, so a dash runs through each corner in the ordinary way. In print here both dashed outlines look identical, with no corner treatment difference visible.</td>
+        <td class="desc">With <code>stroke-dashcorner: 6px</code> a dash that ends within 6px of a corner is stretched over it. The dash pattern here is 9 on, 7 off, which leaves the top left corner bare by default. In this screenshot the left outline has a dash round that corner and the default on the right leaves it open.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">none</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashcorner:none;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
-            <div><span class="cap">default</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">6px</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dashcorner:6px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:9 7;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:9 7;fill:none;"/></svg></div></div>
           </div>
         </td>
       </tr>
@@ -152,7 +152,7 @@
       <tr>
         <td class="idx">544</td>
         <td class="prop"><code>stroke-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-image: linear-gradient(90deg, #1f4b99, #e4572e)</code> the outline of the shape should be painted with a blue to orange gradient instead of one flat colour. In print here the left shape shows only pale fill with a hairline edge and no outline at all, while the flat shape on the right shows a solid blue outline.</td>
+        <td class="desc">With <code>stroke-image: linear-gradient(90deg, #1f4b99, #e4572e)</code> the outline of the shape is painted with a blue to orange gradient instead of one flat colour. In this screenshot the left shape has a blue to orange outline, while the flat shape on the right has a solid blue one.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">gradient</span><div class="p109-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p109g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f4b99"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><rect x="10" y="7" width="100" height="24" style="stroke-image:linear-gradient(90deg,#1f4b99,#e4572e);stroke:url(#p109g);stroke-width:6;fill:#dbeafe;"/></svg></div></div>
@@ -213,17 +213,17 @@
       <tr>
         <td class="idx">550</td>
         <td class="prop"><code>stroke-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both rectangles use a gradient from <code>stroke-image: url(#g)</code>. With <code>stroke-position: inside</code> the image starts at the inner edge, and with <code>center</code> it starts at the middle of the stroke. In print the gradient lines up differently.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">inside</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg550" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2b705"/><stop offset="100%" stop-color="#1f4b99"/></linearGradient></defs><rect x="14" y="9" width="92" height="20" style="stroke-width:6;fill:#dbeafe;stroke-image:url(#sg550);stroke-position:inside;"/></svg></div></div><div><span class="cap">center</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg550" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2b705"/><stop offset="100%" stop-color="#1f4b99"/></linearGradient></defs><rect x="14" y="9" width="92" height="20" style="stroke-width:6;fill:#dbeafe;stroke-image:url(#sg550);stroke-position:center;"/></svg></div></div></div></td>
+        <td class="desc">Both rectangles use a 24px by 16px non-repeating gradient tile from <code>stroke-image: url(#g)</code>. With <code>stroke-position: left top</code> the gradient tile sits at the top-left corner of the stroke, and with <code>right bottom</code> it sits at the bottom-right corner.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">left top</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg550" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2b705"/><stop offset="100%" stop-color="#1f4b99"/></linearGradient></defs><rect x="14" y="9" width="92" height="20" style="stroke-width:6;fill:#dbeafe;stroke-image:url(#sg550);stroke-size:24px 16px;stroke-repeat:no-repeat;stroke-position:left top;"/></svg></div></div><div><span class="cap">right bottom</span><div class="p110-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg550" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2b705"/><stop offset="100%" stop-color="#1f4b99"/></linearGradient></defs><rect x="14" y="9" width="92" height="20" style="stroke-width:6;fill:#dbeafe;stroke-image:url(#sg550);stroke-size:24px 16px;stroke-repeat:no-repeat;stroke-position:right bottom;"/></svg></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">551</td>
         <td class="prop"><code>stroke-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-repeat: repeat</code> the stroke image tile repeats along the outline. The left shape uses a gradient stroke, which this engine does not paint, so it shows only the pale fill and a hairline edge. The flat shape on the right shows a solid blue outline.</td>
+        <td class="desc">Both rectangles use a 24px by 18px gradient tile from <code>stroke-image: url(#g)</code>. With <code>stroke-repeat: repeat</code> the tile repeats all around the stroke. With <code>no-repeat</code> only a single tile paints at the start of the stroke.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">repeat</span><div class="p111-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p111g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f4b99"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><rect x="10" y="7" width="100" height="24" style="stroke-repeat:repeat;stroke:url(#p111g);stroke-width:6;fill:#dbeafe;"/></svg></div></div>
-            <div><span class="cap">flat</span><div class="p111-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:6;fill:#dbeafe;"/></svg></div></div>
+            <div><span class="cap">repeat</span><div class="p111-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p111g" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#1f4b99"/><stop offset="100%" stop-color="#e4572e"/></linearGradient></defs><rect x="10" y="7" width="100" height="24" style="stroke-image:url(#p111g);stroke-size:24px 18px;stroke-repeat:repeat;stroke-width:6;fill:#dbeafe;"/></svg></div></div>
+            <div><span class="cap">no-repeat</span><div class="p111-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p111g" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#1f4b99"/><stop offset="100%" stop-color="#e4572e"/></linearGradient></defs><rect x="10" y="7" width="100" height="24" style="stroke-image:url(#p111g);stroke-size:24px 18px;stroke-repeat:no-repeat;stroke-width:6;fill:#dbeafe;"/></svg></div></div>
           </div>
         </td>
       </tr>

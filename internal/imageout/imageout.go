@@ -667,7 +667,16 @@ func displayContentWidthPx(d *blinklayout.Display) float64 {
 	maxW := float64(d.Width)
 
 	for i := range d.Boxes {
-		if edge := d.Boxes[i].X + d.Boxes[i].W; edge > maxW {
+		edge := d.Boxes[i].X + d.Boxes[i].W
+		// A box inside an overflow clip paints no ink past the clip's right
+		// edge, so a clipped nowrap row must not widen the canvas.
+		if d.Boxes[i].HasOverflowClip {
+			if clipEdge := d.Boxes[i].OverflowClip[0] + d.Boxes[i].OverflowClip[2]; clipEdge < edge {
+				edge = clipEdge
+			}
+		}
+
+		if edge > maxW {
 			maxW = edge
 		}
 	}
@@ -688,7 +697,14 @@ func displayContentWidthPx(d *blinklayout.Display) float64 {
 			continue
 		}
 
-		if edge := (op.X + op.W) * scale; edge > maxW {
+		edge := op.X + op.W
+		// Text or ink that straddles an overflow clip carries the clip, and
+		// nothing paints past its right edge.
+		if clipX, _, clipW, _, clipped := op.OverflowClip(); clipped && clipX+clipW < edge {
+			edge = clipX + clipW
+		}
+
+		if edge *= scale; edge > maxW {
 			maxW = edge
 		}
 	}

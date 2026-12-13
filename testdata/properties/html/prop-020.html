@@ -100,7 +100,8 @@
     /* From prop-051 */
     .p051-table { border-collapse: separate; border-spacing: 2px; font-size: 8pt; }
     .p051-table td { border: 1px solid #667; padding: 3px 8px; background: #fff; }
-    .p051-input { height: 22px; font-size: 7pt; padding: 1px 3px; }
+    .p052-lbl { display: inline-block; background: #fff; padding: 1px 4px; border-radius: 2px; }
+    .p051-input { height: 22px; font-size: 7pt; padding: 1px 3px; border: 1px solid #667085; border-radius: 3px; }
     .p051-box {
       height: 40px; background: #dbeafe; color: #1a1f24; border: 2px solid #1f4b99;
       border-radius: 3px; padding: 6px; font-size: 8pt; font-weight: bold;
@@ -121,7 +122,7 @@
     .p052-blob {
       height: 40px; border: 1px solid #12263f; border-radius: 3px; background-color: #dbeafe;
       background-image: radial-gradient(circle at 30% 50%, #e4572e 10px, transparent 11px);
-      background-size: 24px 24px; background-repeat: no-repeat; font-size: 8pt; padding: 6px; text-align: right;
+      background-size: 24px 24px; background-repeat: no-repeat; font-size: 8pt; padding: 6px; text-align: center;
     }
     .p052-svg { background: #e8eef8; border: 1px solid #b8c0cc; border-radius: 3px; }
   </style>
@@ -178,7 +179,7 @@
       <tr>
         <td class="idx">250</td>
         <td class="prop"><code>dominant-baseline</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>dominant-baseline: central</code> the text centres on its anchor line instead of resting its baseline on it. In print the left text sits on the red line and the right text is centred across it.</td>
+        <td class="desc">With <code>dominant-baseline: central</code> the text centers on its anchor line instead of resting its baseline on it. In print the left text sits on the red line and the right text is centered across it.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">plain baseline</span><svg class="p050-svg" width="100%" height="40" viewBox="0 0 100 40" aria-label="Text on plain baseline"><line x1="0" y1="20" x2="100" y2="20" stroke="#e4572e" stroke-width="1"/><text x="6" y="20" font-size="11" fill="#1a1f24">Baseline</text></svg></div>
@@ -204,7 +205,7 @@
         <td class="effect">
           <div class="pair">
             <div><span class="cap">fixed</span><input class="p051-input" style="width:60px;" value="Grows with text"></div>
-            <div><span class="cap">field-sizing: content</span><input class="p051-input" style="field-sizing:content;" value="Grows with text"></div>
+            <div><span class="cap">content</span><input class="p051-input" style="field-sizing:content;" value="Grows with text"></div>
           </div>
         </td>
       </tr>
@@ -222,7 +223,7 @@
       <tr>
         <td class="idx">254</td>
         <td class="prop"><code>fill-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>fill-break: clone</code> would repeat the background on every page fragment when the box breaks over a page. Print note: this cell does not break, so the box is plain. The engine lists this property as unsupported.</td>
+        <td class="desc"><code>fill-break: clone</code> would repeat the background on every page fragment when the box breaks over a page. Print note: this cell does not break, so the box is plain. The PDF catalog lists this property as unsupported.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">fill-break: clone</span><div class="p051-box" style="fill-break:clone;">Fill cloned at break</div></div>
@@ -244,7 +245,7 @@
       <tr>
         <td class="idx">256</td>
         <td class="prop"><code>fill-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">The left word "fill" has <code>fill-image</code> set to a yellow to red gradient. A browser that supports it paints the glyphs with the gradient. This engine does not paint a gradient into text, so both words render in the same dark color and the two samples look alike.</td>
+        <td class="desc">The left word "fill" has <code>fill-image</code> set to a yellow to red gradient. A browser that supports it paints the glyphs with the gradient. Blinkless, which draws these screenshots, does the same, so the left word shows yellow to red and the right word stays dark. The PDF catalog lists this property as unsupported.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">fill-image gradient</span><div class="p052-box">Text with <span style="font-size:20px;font-weight:bold;fill-image:linear-gradient(90deg,#f2b705,#e4572e);">fill</span></div></div>
@@ -269,8 +270,8 @@
         <td class="desc">With <code>fill-origin: border-box</code> on a box, the fill pattern should be placed from the outer border edge. With <code>fill-origin: padding-box</code> it should be placed from inside the border. In print both boxes show the blue dot pattern and the start point visibly shifts between border-box and padding-box (driven by <code>background-origin</code> alongside <code>fill-origin</code>).</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">border-box</span><div class="p052-dots" style="fill-origin:border-box;background-origin:border-box;">Origin</div></div>
-            <div><span class="cap">padding-box</span><div class="p052-dots" style="fill-origin:padding-box;background-origin:padding-box;">Origin</div></div>
+            <div><span class="cap">border-box</span><div class="p052-dots" style="fill-origin:border-box;background-origin:border-box;"><span class="p052-lbl">Origin</span></div></div>
+            <div><span class="cap">padding-box</span><div class="p052-dots" style="fill-origin:padding-box;background-origin:padding-box;"><span class="p052-lbl">Origin</span></div></div>
           </div>
         </td>
       </tr>
@@ -280,8 +281,8 @@
         <td class="desc">With <code>fill-position: right center</code> on a box, the fill picture should be placed at the right side instead of the left. In print the orange circle sits at the left edge of the left box and at the right edge of the right box, so the position shows.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">left center</span><div class="p052-blob" style="fill-position:left center;background-position:left center;">Dot</div></div>
-            <div><span class="cap">right center</span><div class="p052-blob" style="fill-position:right center;background-position:right center;">Dot</div></div>
+            <div><span class="cap">left center</span><div class="p052-blob" style="fill-position:left center;background-position:left center;"><span class="p052-lbl">Dot</span></div></div>
+            <div><span class="cap">right center</span><div class="p052-blob" style="fill-position:right center;background-position:right center;"><span class="p052-lbl">Dot</span></div></div>
           </div>
         </td>
       </tr>
@@ -291,8 +292,8 @@
         <td class="desc">With <code>fill-repeat: no-repeat</code> on a box, the fill picture should be drawn once and should not tile across the box. With <code>fill-repeat: repeat</code> it should tile everywhere. In print the no-repeat box shows one orange circle and the repeat box tiles a grid of orange circles across the box.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">no-repeat</span><div class="p052-blob" style="fill-repeat:no-repeat;background-repeat:no-repeat;">Once</div></div>
-            <div><span class="cap">repeat</span><div class="p052-blob" style="fill-repeat:repeat;background-repeat:repeat;">Tiled</div></div>
+            <div><span class="cap">no-repeat</span><div class="p052-blob" style="fill-repeat:no-repeat;background-repeat:no-repeat;"><span class="p052-lbl">Once</span></div></div>
+            <div><span class="cap">repeat</span><div class="p052-blob" style="fill-repeat:repeat;background-repeat:repeat;"><span class="p052-lbl">Tiled</span></div></div>
           </div>
         </td>
       </tr>

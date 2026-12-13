@@ -164,14 +164,14 @@
       <tr>
         <td class="idx">382</td>
         <td class="prop"><code>margin-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>margin-trim: block</code> on a container cuts the block-axis margins of its first and last child where they touch the container edge, so the child sits flush instead of leaving a gap. Left box trims the 12px margins, right box keeps them. In a browser the full effect is on a box that breaks across pages (the trimmed margin is the one at the break); this cell shows the in-box case.</td>
+        <td class="desc"><code>margin-trim: block</code> on a container trims the block-axis margins of its first and last child where they touch the container edges, so the child sits flush instead of leaving a gap. The left box trims the 12px top and bottom margins; the right box keeps them.</td>
         <td class="effect"><div class="pair"><div><span class="cap">margin-trim: block</span><div style="background:#e5e7eb;border:1px solid #94a3b8;margin-trim:block;"><p style="margin:12px 0;background:#dbeafe;font-size:9pt;">Child with 12px margins</p></div></div><div><span class="cap">no margin-trim</span><div style="background:#e5e7eb;border:1px solid #94a3b8;"><p style="margin:12px 0;background:#dbeafe;font-size:9pt;">Child with 12px margins</p></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">383</td>
         <td class="prop"><code>marker</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc">With <code>marker: url(#p77arrow)</code> on an SVG shape, the shape gets the named arrow marker. The small SVG line below carries the declaration; the expected PDF effect is the arrow marker on the SVG line.</td>
-        <td class="effect"><svg width="100%" height="40" viewBox="0 0 160 40" style="background:#f8fafc;border:1px solid #94a3b8;"><defs><marker id="p77arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f4b99"/></marker></defs><line x1="14" y1="20" x2="120" y2="20" stroke="#1f4b99" stroke-width="3" style="marker:url(#p77arrow);"/><text x="126" y="24" font-size="8" fill="#334155">marker</text></svg></td>
+        <td class="effect"><svg width="100%" height="40" viewBox="0 0 160 40" style="background:#f8fafc;border:1px solid #94a3b8;"><defs><marker id="p77arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f4b99"/></marker></defs><line x1="28" y1="20" x2="116" y2="20" stroke="#1f4b99" stroke-width="3" style="marker:url(#p77arrow);"/><text x="122" y="24" font-size="8" fill="#334155">marker</text></svg></td>
       </tr>
       <tr>
         <td class="idx">384</td>

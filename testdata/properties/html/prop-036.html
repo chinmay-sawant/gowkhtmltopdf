@@ -144,7 +144,7 @@
         <td class="idx">450</td>
         <td class="prop"><code>overflow-clip-margin-top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>overflow-clip-margin-top: 18px</code> on a clipped box, the clip edge on the top moves 18px past the padding edge. In print the chip is cut flush at the top border in the left box and shows its overhang above the border in the right box.</td>
-        <td class="effect"><div class="pair" style="padding-right:30px;"><div><span class="cap">clipped at edge</span><div style="position:relative;margin-top:12px;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;top:-10px;left:34px;">chip</div></div></div><div><span class="cap">margin 18px</span><div style="position:relative;margin-top:12px;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-top:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;top:-10px;left:34px;">chip</div></div></div></div></td>
+        <td class="effect"><div class="pair" style="padding-right:30px;"><div><span class="cap">clipped at edge</span><div style="overflow:visible;padding-top:20px;"><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;top:-10px;left:34px;">chip</div></div></div></div><div><span class="cap">margin 18px</span><div style="overflow:visible;padding-top:20px;"><div style="position:relative;height:40px;border:2px solid #1f4b99;background:#e8eef8;overflow:clip;overflow-clip-margin-top:18px;"><div style="position:absolute;width:46px;height:22px;background:#e4572e;color:#fff;font-size:7.5pt;text-align:center;line-height:22px;top:-10px;left:34px;">chip</div></div></div></div></div></td>
       </tr>
       <tr class="src-prop-091">
         <td class="idx">451</td>
@@ -155,8 +155,8 @@
       <tr class="src-prop-091">
         <td class="idx">452</td>
         <td class="prop"><code>overflow-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-wrap: anywhere</code>, a long word with no spaces would break at any point needed to fit the box. In PDF print both words break onto a second line after the same letters, with only the final c dropping down, so the pair looks the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:40px;border:1px solid #8899aa;background:#e8eef8;padding:4px 6px;font-size:8.5pt;word-break:normal;">supercalifragilistic</div></div><div><span class="cap">anywhere</span><div style="height:40px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:4px 6px;font-size:8.5pt;overflow-wrap:anywhere;">supercalifragilistic</div></div></div></td>
+        <td class="desc">Both boxes are 84px wide, too narrow for the word. With <code>overflow-wrap: normal</code> the word is never split, so it runs out past the right edge of the left box. With <code>overflow-wrap: anywhere</code> the word breaks at any letter to fit, so it wraps onto a second line inside the right box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:40px;width:84px;border:1px solid #8899aa;background:#e8eef8;padding:4px 6px;font-size:8.5pt;word-break:normal;">supercalifragilistic</div></div><div><span class="cap">anywhere</span><div style="height:40px;width:84px;border:1px solid #8899aa;background:#e4572e;color:#fff;padding:4px 6px;font-size:8.5pt;overflow-wrap:anywhere;">supercalifragilistic</div></div></div></td>
       </tr>
       <tr class="src-prop-091">
         <td class="idx">453</td>
@@ -167,7 +167,7 @@
       <tr class="src-prop-091">
         <td class="idx">454</td>
         <td class="prop"><code>overflow-y</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>overflow-y: hidden</code> on a short box, lines past the bottom edge would be cut off instead of spilling below. In PDF print the short box grows to fit both lines, so it is as tall as the plain box and nothing is cut.</td>
+        <td class="desc">With <code>overflow-y: hidden</code> on a short box, lines past the bottom edge are cut off instead of spilling below. The tall plain box shows both lines. The short box is 22px high, so only the first line shows and the second line is clipped at the bottom edge.</td>
         <td class="effect"><div class="pair"><div><span class="cap">tall plain</span><div style="height:44px;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;font-size:8pt;line-height:15px;">Line one<br>Line two</div></div><div><span class="cap">short + hidden</span><div style="height:22px;border:1px solid #8899aa;background:#e8eef8;padding:4px 7px;font-size:8pt;line-height:15px;overflow-y:hidden;">Line one<br>Line two</div></div></div></td>
       </tr>
       <tr class="src-prop-091">

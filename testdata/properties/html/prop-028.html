@@ -162,8 +162,8 @@
       <tr>
         <td class="idx">356</td>
         <td class="prop"><code>lighting-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>lighting-color: #f2b705</code> sets the colour of the light in an SVG lighting filter. Print note: it only acts inside an SVG filter (<code>feDiffuseLighting</code> and friends), so the box here looks the same with or without it.</td>
-        <td class="effect"><svg width="100%" height="40" viewBox="0 0 160 40" style="background:#1e293b;border:1px solid #94a3b8;"><circle cx="50" cy="20" r="14" fill="#94a3b8" style="lighting-color:#f2b705;"/><text x="72" y="24" fill="#1f4b99" font-size="9">lighting #f2b705</text></svg></td>
+        <td class="desc"><code>lighting-color</code> sets the colour of the light inside an SVG <code>feDiffuseLighting</code> filter. Both panels apply the same distant light to a white rectangle; the left uses warm gold (<code>#f2b705</code>) and the right uses cool sky blue (<code>#38bdf8</code>).</td>
+        <td class="effect"><div class="pair"><div><span class="cap">#f2b705</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#1e293b"/><defs><filter id="p28lightGold" x="0" y="0" width="100%" height="100%"><feDiffuseLighting surfaceScale="2" diffuseConstant="1" lighting-color="#f2b705" style="lighting-color: #f2b705"><feDistantLight azimuth="45" elevation="55"/></feDiffuseLighting></filter></defs><rect x="8" y="4" width="104" height="28" fill="#ffffff" filter="url(#p28lightGold)"/></svg></div><div><span class="cap">#38bdf8</span><svg width="100%" height="38" viewBox="0 0 120 36"><rect x="0" y="0" width="120" height="36" fill="#1e293b"/><defs><filter id="p28lightBlue" x="0" y="0" width="100%" height="100%"><feDiffuseLighting surfaceScale="2" diffuseConstant="1" lighting-color="#38bdf8" style="lighting-color: #38bdf8"><feDistantLight azimuth="45" elevation="55"/></feDiffuseLighting></filter></defs><rect x="8" y="4" width="104" height="28" fill="#ffffff" filter="url(#p28lightBlue)"/></svg></div></div></td>
       </tr>
       <tr>
         <td class="idx">357</td>
@@ -180,14 +180,14 @@
       <tr>
         <td class="idx">359</td>
         <td class="prop"><code>line-fit-edge</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>line-fit-edge: trim-start</code> is a draft property for which edge of a line box is used when fitting it. Print note: the lines look the same here with or without it.</td>
-        <td class="effect"><div style="font-size:9pt;line-height:1.35;background:#f8fafc;border:1px solid #94a3b8;padding:5px 7px;line-fit-edge:trim-start;">Line fit edge label</div></td>
+        <td class="desc"><code>line-fit-edge</code> (CSS Inline Layout 3) chooses which font metric edges are used when fitting inline boxes into a line box, such as <code>leading</code> (default, includes the inline span's vertical padding and border in line height) or <code>text</code> (fits to text metrics so inline chrome does not expand the line box). Compare <code>leading</code> (taller outer box) and <code>text</code> (shorter outer box).</td>
+        <td class="effect"><div class="pair"><div><span class="cap">leading</span><div style="font-size:9pt;line-height:1.1;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;">Line <span style="background:#dbeafe;border:1px solid #1f4b99;padding:6px 4px;line-fit-edge:leading;">fit</span> edge</div></div><div><span class="cap">text</span><div style="font-size:9pt;line-height:1.1;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;">Line <span style="background:#dbeafe;border:1px solid #1f4b99;padding:6px 4px;line-fit-edge:text;">fit</span> edge</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">360</td>
         <td class="prop"><code>line-grid</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>line-grid: all</code> would align the baselines of text to a shared grid across columns. Print note: the engine lists this property as unsupported, so the two lines look the same.</td>
-        <td class="effect"><div style="font-size:9pt;line-height:18px;background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;line-grid:all;">First grid line<br>Second grid line</div></td>
+        <td class="desc"><code>line-grid</code> (CSS Line Grid 1) takes <code>match-parent</code> (inherit the parent's line grid) or <code>create</code> (start a new baseline grid for descendants). Print note: the PDF catalog lists this property as unsupported, so both single-column boxes render identically here.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">match-parent</span><div style="font-size:9pt;line-height:18px;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;line-grid:match-parent;">First grid line<br>Second grid line</div></div><div><span class="cap">create</span><div style="font-size:9pt;line-height:18px;background:#f8fafc;border:1px solid #94a3b8;padding:4px 6px;line-grid:create;">First grid line<br>Second grid line</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">361</td>

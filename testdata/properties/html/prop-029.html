@@ -120,18 +120,18 @@
         <td class="idx">362</td>
         <td class="prop"><code>line-height-step</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc"><code>line-height-step: 30px</code> rounds each line box up to a multiple of 30px, so lines land on a regular rhythm. Left box uses a plain 14px line height, right box adds the step and its lines are spaced 30px apart.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">line-height: 14px</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:14px;">Line one<br>Line two<br>Line three</div></div><div><span class="cap">line-height-step: 30px</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:14px;line-height-step:30px;">Line one<br>Line two<br>Line three</div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">line-height: 14px</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:14px;">Line one<br>Line two<br>Line three</div></div><div><span class="cap">step 30px</span><div style="background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;font-size:9pt;line-height:14px;line-height-step:30px;">Line one<br>Line two<br>Line three</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">363</td>
         <td class="prop"><code>line-padding</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>line-padding: 4px</code> adds extra padding at the start and end of each line, inside the line box. The yellow highlight stays tight to the text here, so this render looks the same with or without it.</td>
-        <td class="effect"><div style="font-size:10pt;background:#f8fafc;border:1px solid #94a3b8;padding:6px 7px;line-padding:4px;"><span style="background:#fde68a;">Padded line text</span></div></td>
+        <td class="desc"><code>line-padding: 4px</code> adds extra padding at the start and end of each line, inside the line box. Compare the plain <code>0px</code> box (left) with <code>4px</code> (right): the yellow highlight and text shift 4px further in from the left edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><div style="font-size:9pt;background:#f8fafc;border:1px solid #94a3b8;padding:6px 7px;line-padding:0px;"><span style="background:#fde68a;">Padded line</span></div></div><div><span class="cap">4px</span><div style="font-size:9pt;background:#f8fafc;border:1px solid #94a3b8;padding:6px 7px;line-padding:4px;"><span style="background:#fde68a;">Padded line</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">364</td>
         <td class="prop"><code>line-snap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>line-snap: baseline</code> would snap line baselines to a grid. Print note: the engine lists this property as unsupported, so the two lines look the same.</td>
+        <td class="desc"><code>line-snap: baseline</code> would snap line baselines to a grid. Print note: the PDF catalog lists this property as unsupported, and with no page grid here the two lines look the same.</td>
         <td class="effect"><div style="font-size:9pt;line-height:1.4;background:#f8fafc;border:1px solid #94a3b8;padding:4px 7px;line-snap:baseline;">Baseline snap one<br>Baseline snap two</div></td>
       </tr>
       <tr>
@@ -149,14 +149,14 @@
       <tr>
         <td class="idx">367</td>
         <td class="prop"><code>list-style-image</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>list-style-image: linear-gradient(#1f4b99,#f2b705)</code> each marker is meant to be that gradient image instead of a disc. Print note: in print the engine does not paint a gradient marker image, so the list falls back to plain dots.</td>
+        <td class="desc">With <code>list-style-image: linear-gradient(#1f4b99,#f2b705)</code> each marker is meant to be that gradient image instead of a disc. In print each marker is a small square filled with that gradient.</td>
         <td class="effect"><ul class="p74-host" style="list-style-image:linear-gradient(#1f4b99,#f2b705);margin:0;padding-left:22px;"><li>Gradient marker one</li><li>Gradient marker two</li></ul></td>
       </tr>
       <tr>
         <td class="idx">368</td>
         <td class="prop"><code>list-style-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">Both items show a dot before the text. The left item sets <code>list-style-position: inside</code>, so its dot is part of the text line. The right list sets <code>outside</code> and its dot hangs in the left padding. The padding was chosen so both dots land in the same place, so the two boxes look alike.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">inside</span><ul class="p74-host" style="margin:0;padding-left:6px;"><li style="list-style-position:inside;margin:0;padding:0;">Inside item</li></ul></div><div><span class="cap">outside</span><ul class="p74-host" style="list-style-position:outside;margin:0;padding-left:20px;"><li>Outside item</li></ul></div></div></td>
+        <td class="desc">Both boxes use the same left padding and wrapped list item text. With <code>list-style-position: inside</code> (left) the bullet sits inside the text flow, so wrapped lines start back under the bullet. With <code>outside</code> (right) the bullet hangs in the padding and wrapped lines align with the first word.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">inside</span><ul class="p74-host" style="list-style-position:inside;margin:0;padding-left:18px;"><li>Wrapped list item text aligns under the bullet.</li></ul></div><div><span class="cap">outside</span><ul class="p74-host" style="list-style-position:outside;margin:0;padding-left:18px;"><li>Wrapped list item text aligns with the first word.</li></ul></div></div></td>
       </tr>
       <tr>
         <td class="idx">369</td>

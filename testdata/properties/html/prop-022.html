@@ -116,19 +116,19 @@
       <tr>
         <td class="idx">274</td>
         <td class="prop"><code>float-offset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>float-offset: 16px 4px</code> the floated box would be shifted along its float path by 16 pixels. In print here no 16px shift is visible and the offset box sits in the same place as the plain float on the left, so the pair looks the same.</td>
+        <td class="desc">With <code>float-offset: 14px</code> the floated box is nudged down 14 pixels from where a plain float would sit (a second length can also shift it along the cross axis). The text beside it does not move. Compare the orange box with the blue one.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">plain float</span><div style="height:44px;overflow:hidden;"><div style="float:left;width:44px;height:32px;background:#1f4b99;color:#fff;text-align:center;line-height:32px;font-size:8pt;margin-right:4px;">Box</div><span style="font-size:7.5pt;">Wrap text here beside the plain floated box.</span></div></div>
-            <div><span class="cap">offset float</span><div style="height:44px;overflow:hidden;"><div style="float:left;float-offset: 16px 4px;width:44px;height:32px;background:#e4572e;color:#fff;text-align:center;line-height:32px;font-size:8pt;margin-right:4px;">Box</div><span style="font-size:7.5pt;">Wrap text here beside the shifted floated box.</span></div></div>
+            <div><span class="cap">plain float</span><div style="height:68px;overflow:hidden;line-height:1.4;"><div style="float:left;width:44px;height:32px;background:#1f4b99;color:#fff;text-align:center;line-height:32px;font-size:8pt;margin:0 4px 4px 0;">Box</div><span style="font-size:7.5pt;">Wrap text here beside the plain floated box.</span></div></div>
+            <div><span class="cap">offset float</span><div style="height:68px;overflow:hidden;line-height:1.4;"><div style="float:left;float-offset: 14px;width:44px;height:32px;background:#e4572e;color:#fff;text-align:center;line-height:32px;font-size:8pt;margin:0 4px 4px 0;">Box</div><span style="font-size:7.5pt;">Wrap text here beside the shifted floated box.</span></div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">275</td>
         <td class="prop"><code>float-reference</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>float-reference: column</code> would place a float relative to its column instead of the page. Print note: this cell has no multi-column or paged context, so the float sits where it normally does.</td>
-        <td class="effect"><div style="height:44px;"><div style="float: left;float-reference: column;width:66px;height:36px;background:#3a7d44;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Column</div><span style="font-size:8.5pt;">Text wraps beside the box that is referenced to this column for the demo.</span></div></td>
+        <td class="desc">With <code>float-reference: column</code> inside a two-column container, the green float is anchored to its column instead of the whole page, and the column text wraps beside it.</td>
+        <td class="effect"><div style="column-count:2;column-gap:8px;font-size:8pt;line-height:1.3;"><div style="float: left;float-reference: column;width:44px;height:28px;background:#3a7d44;color:#fff;text-align:center;line-height:28px;margin:0 5px 3px 0;font-size:7.5pt;">Col</div>Text wraps beside the floated box in column one and continues into column two.</div></td>
       </tr>
       <tr>
         <td class="idx">276</td>
@@ -194,11 +194,11 @@
       <tr>
         <td class="idx">283</td>
         <td class="prop"><code>font-feature-settings</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>font-feature-settings: "liga" 0, "kern" 0</code> ligatures and kerning would be turned off, so the fi in official would stay as two separate letters and AV pairs would keep even spacing. In print here with Liberation Sans both boxes look identical, with no difference in the fi pair or the AV spacing, so the pair looks the same.</td>
+        <td class="desc">With <code>font-feature-settings: "liga" 0, "kern" 0</code> ligatures and kerning are turned off. The word "official" is set in the Gowk Features test font, which fuses f and i into one glyph with no dot when <code>liga</code> is on; with it off the fi stays two letters. "AV To" is set in Liberation Sans, whose kerning pairs tuck A under V when <code>kern</code> is on; with it off the gaps open up. Compare the two boxes.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">official AV</div></div>
-            <div><span class="cap">features off</span><div style='height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-feature-settings: "liga" 0, "kern" 0;'>official AV</div></div>
+            <div><span class="cap">features on</span><div style='background:#eef2f8;text-align:center;line-height:30px;font-size:13pt;font-feature-settings: "liga" 1, "kern" 1;'><div style="font-family:'Gowk Features';">official</div><div>AV To</div></div></div>
+            <div><span class="cap">features off</span><div style='background:#eef2f8;text-align:center;line-height:30px;font-size:13pt;font-feature-settings: "liga" 0, "kern" 0;'><div style="font-family:'Gowk Features';">official</div><div>AV To</div></div></div>
           </div>
         </td>
       </tr>

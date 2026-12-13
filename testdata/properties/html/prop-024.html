@@ -116,7 +116,7 @@
       <tr>
         <td class="idx">300</td>
         <td class="prop"><code>font-variant-emoji</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes hold three symbols that browsers may draw as color emoji: umbrella with rain, high voltage and sun. The right box sets <code>font-variant-emoji: text</code> to force the plain monochrome forms. The test fonts have no emoji glyphs, so both boxes draw the same fallback shapes and look the same.</td>
+        <td class="desc">Both boxes hold three symbols that can render as color emoji or plain text glyphs: umbrella with rain, high voltage and sun. The left box uses default presentation and draws colored emoji (umbrella and lightning bolt), while the right box sets <code>font-variant-emoji: text</code> to force plain monochrome black glyphs.</td>
         <td class="effect"><div class="pair">
             <div><span class="cap">default</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;">&#9748; &#9889; &#9728;</div></div>
             <div><span class="cap">text</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:14pt;font-variant-emoji:text;">&#9748; &#9889; &#9728;</div></div>
@@ -203,7 +203,7 @@
       <tr>
         <td class="idx">309</td>
         <td class="prop"><code>frame-sizing</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>frame-sizing</code> is a draft property for frames. Both samples are <code>iframe</code> elements with the same width, padding and border, and the right one adds <code>frame-sizing: content-box</code>. This engine ignores the property and draws no frame content, so both frames have the same outer size and look the same.</td>
+        <td class="desc"><code>frame-sizing</code> is a draft property for frames. Both samples are <code>iframe</code> elements with the same width, padding and border, and the right one adds <code>frame-sizing: content-box</code>. The PDF catalog lists the property as unsupported. This engine draws no frame content, so both frames have the same outer size and look the same.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><iframe srcdoc="&lt;p style=&quot;margin:0;background:#dbeafe&quot;&gt;inside&lt;/p&gt;" style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;"></iframe></div><div><span class="cap">content-box</span><iframe srcdoc="&lt;p style=&quot;margin:0;background:#dbeafe&quot;&gt;inside&lt;/p&gt;" style="width:80px;height:36px;padding:8px;border:2px solid #1f4b99;frame-sizing:content-box;"></iframe></div></div></td>
       </tr>
       <tr>
@@ -220,11 +220,11 @@
       <tr>
         <td class="idx">311</td>
         <td class="prop"><code>glyph-orientation-vertical</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">In a browser, <code>glyph-orientation-vertical</code> on SVG text with <code>writing-mode="tb"</code> decides whether Latin letters stay upright (<code>0</code>) or lie on their side (<code>auto</code>). This engine does not lay SVG text out vertically and ignores the property, so both samples draw "Ag12" horizontally and look the same.</td>
+        <td class="desc">With <code>writing-mode="tb"</code> on SVG text the letters stack top to bottom. <code>glyph-orientation-vertical="auto"</code> turns the Latin letters onto their side, so "Ag12" reads downward. <code>glyph-orientation-vertical="0"</code> keeps each letter upright, one under the other. Compare the two columns.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">auto</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="30" writing-mode="tb" glyph-orientation-vertical="auto" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
-            <div><span class="cap">0deg upright</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="30" writing-mode="tb" glyph-orientation-vertical="0" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
+            <div><span class="cap">auto</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="8" writing-mode="tb" glyph-orientation-vertical="auto" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
+            <div><span class="cap">0deg upright</span><svg width="100%" height="70" viewBox="0 0 120 70"><rect width="120" height="70" fill="#eef2f8"/><text x="60" y="8" writing-mode="tb" glyph-orientation-vertical="0" font-size="14" fill="#1a1f24">Ag12</text></svg></div>
           </div>
         </td>
       </tr>

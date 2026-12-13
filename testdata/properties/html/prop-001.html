@@ -135,6 +135,10 @@
       -webkit-mask-image: linear-gradient(90deg, #000, #000); mask-image: linear-gradient(90deg, #000, #000);
       -webkit-mask-size: 45% 60%; -webkit-mask-repeat: no-repeat;
     }
+    .lbl {
+      display: inline-block; background: #fff; color: #1a1f24;
+      padding: 1px 4px; border-radius: 2px; line-height: 1.2;
+    }
   </style>
 </head>
 <body>
@@ -185,8 +189,8 @@
         <td class="desc">With <code>-webkit-background-origin: border-box</code> the blue dot pattern starts from the outer dashed border edge, while <code>padding-box</code> starts it inside the border. In print the dot grid start offset visibly shifts between the two boxes.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">border-box</span><div class="dots" style="-webkit-background-origin:border-box;background-origin:border-box;"><span style="background:#fff;padding:0 3px;">Origin</span></div></div>
-            <div><span class="cap">padding-box</span><div class="dots" style="-webkit-background-origin:padding-box;background-origin:padding-box;"><span style="background:#fff;padding:0 3px;">Origin</span></div></div>
+            <div><span class="cap">border-box</span><div class="dots" style="-webkit-background-origin:border-box;background-origin:border-box;"><span class="lbl">Origin</span></div></div>
+            <div><span class="cap">padding-box</span><div class="dots" style="-webkit-background-origin:padding-box;background-origin:padding-box;"><span class="lbl">Origin</span></div></div>
           </div>
         </td>
       </tr>
@@ -216,7 +220,7 @@
         <td class="idx">6</td>
         <td class="prop"><code>-webkit-mask-box-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc">Left is plain; right adds a fading <code>-webkit-mask-box-image</code> gradient. The gradient's alpha masks the whole box, so the box (border, background and text) fades out toward the right edge.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div class="p2-maskbox" style="-webkit-mask-box-image:none;">MASK</div></div><div><span class="cap">fade mask</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;">MASK</div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div class="p2-maskbox" style="-webkit-mask-box-image:none;"><span class="lbl">MASK</span></div></div><div><span class="cap">fade mask</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;"><span class="lbl">MASK</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">7</td>
@@ -224,8 +228,8 @@
         <td class="desc">Left uses <code>-webkit-mask-box-image-outset: 0</code>; right uses <code>6px</code>, pushing the fading mask frame 6px past the border box on every side.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">outset 0</span><div class="p2-maskbox" style="margin:6px 4px 0 0;-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:0;">MASK</div></div>
-            <div><span class="cap">outset 6px</span><div class="p2-maskbox" style="margin:6px 0 0 6px;-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:6px;">MASK</div></div>
+            <div><span class="cap">outset 0</span><div class="p2-maskbox" style="margin:6px 4px 0 0;-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:0;"><span class="lbl">MASK</span></div></div>
+            <div><span class="cap">outset 6px</span><div class="p2-maskbox" style="margin:6px 0 0 6px;-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-outset:6px;"><span class="lbl">MASK</span></div></div>
           </div>
         </td>
       </tr>
@@ -233,28 +237,28 @@
         <td class="idx">8</td>
         <td class="prop"><code>-webkit-mask-box-image-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc">Same 20%-sliced mask with <code>repeat</code> (left) vs <code>stretch</code> (right), changing how edge tiles repeat vs stretch across the frame.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image:repeating-linear-gradient(90deg,#000 0,#000 5px,rgba(0,0,0,0.1) 5px,rgba(0,0,0,0.1) 10px) 20% fill;-webkit-mask-box-image-repeat:repeat;">MASK</div></div><div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image:repeating-linear-gradient(90deg,#000 0,#000 5px,rgba(0,0,0,0.1) 5px,rgba(0,0,0,0.1) 10px) 20% fill;-webkit-mask-box-image-repeat:stretch;">MASK</div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">repeat</span><div class="p2-maskbox" style="-webkit-mask-box-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAAYElEQVR4nGNkYGD4z4AfiELp12TysQImApbSDIxaPPwtZmQgnKppAgbUxyI45PDmQxKAKDbB0TimGxiNY7qB0TimGxiNY2QwGsdUBYO66SPKgBpPpPLJtpgmYNTi4W8xAKBuDyU+uT8DAAAAAElFTkSuQmCC) 20% fill;-webkit-mask-box-image-repeat:repeat;"><span class="lbl">MASK</span></div></div><div><span class="cap">stretch</span><div class="p2-maskbox" style="-webkit-mask-box-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAAYElEQVR4nGNkYGD4z4AfiELp12TysQImApbSDIxaPPwtZmQgnKppAgbUxyI45PDmQxKAKDbB0TimGxiNY7qB0TimGxiNY2QwGsdUBYO66SPKgBpPpPLJtpgmYNTi4W8xAKBuDyU+uT8DAAAAAElFTkSuQmCC) 20% fill;-webkit-mask-box-image-repeat:stretch;"><span class="lbl">MASK</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">9</td>
         <td class="prop"><code>-webkit-mask-box-image-slice</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc">Same fading mask with <code>10% fill</code> (left) vs <code>40% fill</code> (right), shifting how the nine-slice cuts fade across the middle.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">slice 10%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:10% fill;">MASK</div></div><div><span class="cap">slice 40%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:40% fill;">MASK</div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">slice 10%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:10% fill;"><span class="lbl">MASK</span></div></div><div><span class="cap">slice 40%</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 10% fill;-webkit-mask-box-image-slice:40% fill;"><span class="lbl">MASK</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">10</td>
         <td class="prop"><code>-webkit-mask-box-image-source</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
         <td class="desc">Left has <code>-webkit-mask-box-image-source: none</code>; right sets a fading gradient source, painting a fading frame across the box.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">no source</span><div class="p2-maskbox" style="-webkit-mask-box-image:none;-webkit-mask-box-image-source:none;">MASK</div></div><div><span class="cap">source gradient</span><div class="p2-maskbox" style="-webkit-mask-box-image-source:linear-gradient(90deg,#000,rgba(0,0,0,0.1));-webkit-mask-box-image-slice:1 fill;">MASK</div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">no source</span><div class="p2-maskbox" style="-webkit-mask-box-image:none;-webkit-mask-box-image-source:none;"><span class="lbl">MASK</span></div></div><div><span class="cap">source gradient</span><div class="p2-maskbox" style="-webkit-mask-box-image-source:linear-gradient(90deg,#000,rgba(0,0,0,0.1));-webkit-mask-box-image-slice:1 fill;"><span class="lbl">MASK</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">11</td>
         <td class="prop"><code>-webkit-mask-box-image-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-width: 14px</code> and the right box sets <code>3px</code>. The frame thickness decides how much of the box edge is cut from the source, so the 14px frame fades over a wider band than the 3px one.</td>
+        <td class="desc">Both boxes use the same solid mask frame without <code>fill</code>. The left box sets <code>-webkit-mask-box-image-width: 14px</code> and the right box sets <code>3px</code>, so the left box shows a thick 14px striped frame while the right box shows a thin 3px frame.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">width 14px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-width:14px;">MASK</div></div>
-            <div><span class="cap">width 3px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-width:3px;">MASK</div></div>
+            <div><span class="cap">width 14px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.35)) 10;-webkit-mask-box-image-width:14px;"><span class="lbl">MASK</span></div></div>
+            <div><span class="cap">width 3px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.35)) 10;-webkit-mask-box-image-width:3px;"><span class="lbl">MASK</span></div></div>
           </div>
         </td>
       </tr>
@@ -264,8 +268,8 @@
         <td class="desc">With <code>-webkit-mask-clip: border-box</code> the mask also covers the border, so the border fades with the fill. With <code>padding-box</code> the border lies outside the mask and is not painted. In print the border-box bar keeps its dark border and fades on the right, and the padding-box bar shows no border.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">border-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:border-box;mask-clip:border-box;">Clip</div></div>
-            <div><span class="cap">padding-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:padding-box;mask-clip:padding-box;">Clip</div></div>
+            <div><span class="cap">border-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:border-box;mask-clip:border-box;"><span class="lbl">Clip</span></div></div>
+            <div><span class="cap">padding-box</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);mask-image:linear-gradient(90deg,#000 60%,transparent 100%);-webkit-mask-clip:padding-box;mask-clip:padding-box;"><span class="lbl">Clip</span></div></div>
           </div>
         </td>
       </tr>
@@ -275,8 +279,8 @@
         <td class="desc">With <code>-webkit-mask-composite: add</code> two mask layers combine into their union, so the box shows wherever either layer is opaque. With <code>subtract</code> the second layer is cut out of the first. In print the add box keeps an L-shaped area and the subtract box keeps only a small block at its top left.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">add</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);-webkit-mask-composite:add;mask-composite:add;">Join</div></div>
-            <div><span class="cap">subtract</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 60%,transparent 60%);-webkit-mask-composite:subtract;mask-composite:subtract;">Join</div></div>
+            <div><span class="cap">add</span><div class="p3-stripes" style="padding:3px 4px;-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 35%,transparent 35%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 35%,transparent 35%);-webkit-mask-composite:add;mask-composite:add;"><span class="lbl" style="font-size:7pt;line-height:normal;padding:1px 4px;">Join</span></div></div>
+            <div><span class="cap">subtract</span><div class="p3-stripes" style="padding:3px 4px;-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 35%,transparent 35%);mask-image:linear-gradient(90deg,#000 60%,transparent 60%),linear-gradient(0deg,#000 35%,transparent 35%);-webkit-mask-composite:subtract;mask-composite:subtract;"><span class="lbl" style="font-size:7pt;line-height:normal;padding:1px 4px;">Join</span></div></div>
           </div>
         </td>
       </tr>

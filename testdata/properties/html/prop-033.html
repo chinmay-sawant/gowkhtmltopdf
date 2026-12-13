@@ -138,7 +138,7 @@
       <tr>
         <td class="idx">411</td>
         <td class="prop"><code>max-lines</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>max-lines: 2</code> and hidden overflow, the paragraph is cut after two lines instead of showing all four. Compare the full paragraph with the two line version.</td>
+        <td class="desc">With <code>max-lines: 2</code> and hidden overflow, the paragraph is cut after two lines instead of showing all three. Compare the full paragraph with the two line version.</td>
         <td class="effect"><div class="pair"><div><span class="cap">all lines</span><div class="m83box">One two three four five six seven eight nine ten.</div></div><div><span class="cap">2 lines</span><div class="m83box" style="max-lines:2;overflow:hidden;">One two three four five six seven eight nine ten.</div></div></div></td>
       </tr>
       <tr>
@@ -174,8 +174,8 @@
       <tr>
         <td class="idx">417</td>
         <td class="prop"><code>min-intrinsic-sizing</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>min-intrinsic-sizing: fit-content</code> the minimum intrinsic size of the box follows its fit content size instead of its longest word. The labelled box carries the declaration. In print this property is unsupported in the PDF catalog, so the box may not shrink to fit its text and the pair may look identical. The difference is a sizing rule, so it shows weakly in a static cell.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">auto</span><span class="m84short">A longer label</span></div><div><span class="cap">fit-content</span><span class="m84short" style="min-intrinsic-sizing:fit-content;">A longer label</span></div></div></td>
+        <td class="desc">Both scroll boxes use <code>width: min-content</code> and <code>overflow: auto</code>. With <code>min-intrinsic-sizing: legacy</code> the box stays wide enough for its word. With <code>zero-if-scroll</code> its min-content content width collapses to zero, leaving only padding and border.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">legacy</span><div style="width:min-content;overflow:auto;padding:4px 6px;border:1px solid #1f4b99;background:#dbeafe;font-size:8.5pt;min-intrinsic-sizing:legacy;">Longlabel</div></div><div><span class="cap">zero-if-scroll</span><div style="width:min-content;overflow:auto;padding:4px 6px;border:1px solid #1f4b99;background:#dbeafe;font-size:8.5pt;min-intrinsic-sizing:zero-if-scroll;">Longlabel</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">418</td>
@@ -198,8 +198,8 @@
       <tr>
         <td class="idx">421</td>
         <td class="prop"><code>object-fit</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>object-fit: cover</code> the picture is scaled to fill the 60 by 40 frame and is cropped at the sides. With <code>contain</code> it is scaled to fit inside the frame, so the frame colour shows beside it. In print the cover frame is filled by the middle of the picture, and the contain frame shows the whole picture, smaller, with empty space on one side.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">cover</span><div class="m85frame" style="width:60px;"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAyCAYAAACqNX6+AAAA+ElEQVR42u3asQ3CQAxA0XBCdLAJzMEGtAyVYdiEBbIBHQ1UkSigibicnbxfRjkl8j9bydmb4XJ6dUE4XO9Nnnvs+ygh6EqHUBBCCAghBIQQAkIIASGEIBLbzC+/Pz+/Xn/cdoS0lvDrnmxyytJk/GONDKkc1HF9hmwpS5eRLVt8ZRHSdkdHz5KyJhkZpChZhCCdkDlKStSyJUMIASGEgBBC6jHHIWDUg0YZQghSCqlZUiL3RUJnSI3ARW9SKVmEtNvRGVq4KXrqYyCnHghmmjxJVbKmBDbbGFC6uazPABuUW+EfvZLlKwuEgBBCQAghIIQQEEIIwvAGjh06I/pZITwAAAAASUVORK5CYII=" style="width:60px;height:40px;object-fit:cover;" alt=""></div></div><div><span class="cap">contain</span><div class="m85frame" style="width:60px;"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAyCAYAAACqNX6+AAAA+ElEQVR42u3asQ3CQAxA0XBCdLAJzMEGtAyVYdiEBbIBHQ1UkSigibicnbxfRjkl8j9bydmb4XJ6dUE4XO9Nnnvs+ygh6EqHUBBCCAghBIQQAkIIASGEIBLbzC+/Pz+/Xn/cdoS0lvDrnmxyytJk/GONDKkc1HF9hmwpS5eRLVt8ZRHSdkdHz5KyJhkZpChZhCCdkDlKStSyJUMIASGEgBBC6jHHIWDUg0YZQghSCqlZUiL3RUJnSI3ARW9SKVmEtNvRGVq4KXrqYyCnHghmmjxJVbKmBDbbGFC6uazPABuUW+EfvZLlKwuEgBBCQAghIIQQEEIIwvAGjh06I/pZITwAAAAASUVORK5CYII=" style="width:60px;height:40px;object-fit:contain;" alt=""></div></div></div></td>
+        <td class="desc">With <code>object-fit: cover</code> the 40 by 40 picture is scaled to fill the 84 by 40 frame and is cropped at the top and bottom, leaving only its middle band. With <code>contain</code> it is scaled to fit inside the frame at 40 by 40 and centered horizontally, so the whole picture shows with empty frame space on both sides.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">cover</span><div class="m85frame" style="width:84px;"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAAa0lEQVR42u3UQQ2AMBSD4V3QgYMZQQDaUDJDKMBAUQD0kS2M5W967ndr2tf8SRMwMDDw+LAu0hCWkfqw7LjwUabHKhhns2NYrwIMDNwTPNxzzcvm1FfNQRc2bX8tAN/z0Z0wXKvAwMDA/4NPYgn8FPY19eEAAAAASUVORK5CYII=" style="width:84px;height:40px;object-fit:cover;" alt=""></div></div><div><span class="cap">contain</span><div class="m85frame" style="width:84px;"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAAa0lEQVR42u3UQQ2AMBSD4V3QgYMZQQDaUDJDKMBAUQD0kS2M5W967ndr2tf8SRMwMDDw+LAu0hCWkfqw7LjwUabHKhhns2NYrwIMDNwTPNxzzcvm1FfNQRc2bX8tAN/z0Z0wXKvAwMDA/4NPYgn8FPY19eEAAAAASUVORK5CYII=" style="width:84px;height:40px;object-fit:contain;" alt=""></div></div></div></td>
       </tr>
     </tbody>
   </table>

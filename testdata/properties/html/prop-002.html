@@ -134,12 +134,22 @@
       font-size: 16pt; font-weight: bold; text-align: center; line-height: 40px; color: #1f4b99;
     }
     .p5-stage {
-      height: 38px; border: 1px solid #b8c0cc; background: #e8eef8; overflow: hidden;
-      display: flex; align-items: center; justify-content: center; perspective: 350px;
+      height: 46px; border: 1px solid #b8c0cc; background: #e8eef8; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; perspective: 200px;
+    }
+    .p5-plane {
+      width: 72%; padding: 4px 6px;
+      background: rgba(31, 75, 153, 0.16); border: 1.5px dashed #1f4b99;
+      display: flex; align-items: center; justify-content: center;
+      transform: rotateY(40deg);
     }
     .p5-card {
       height: 22px; width: 56%; background: #e4572e; color: #fff; text-align: center;
       line-height: 22px; font-weight: bold; font-size: 8pt; transform: translateZ(8px);
+    }
+    .lbl {
+      display: inline-block; background: #fff; color: #1a1f24;
+      padding: 1px 4px; border-radius: 2px; line-height: 1.2;
     }
     .p5-flex {
       height: 38px; border: 1px solid #b8c0cc; background: #e8eef8; overflow: hidden;
@@ -200,8 +210,8 @@
         <td class="desc">With <code>-webkit-mask-image: linear-gradient(0deg, #000 35%, transparent 95%)</code> the box is solid at the bottom and fades out toward the top. In print the masked box fades at the top, so its "Fade" label is faint, and the plain box beside it stays solid.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">no mask</span><div class="p3-stripes">Fade</div></div>
-            <div><span class="cap">mask-image</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(0deg,#000 35%,transparent 95%);mask-image:linear-gradient(0deg,#000 35%,transparent 95%);">Fade</div></div>
+            <div><span class="cap">no mask</span><div class="p3-stripes"><span class="lbl">Fade</span></div></div>
+            <div><span class="cap">mask-image</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(0deg,#000 35%,transparent 95%);mask-image:linear-gradient(0deg,#000 35%,transparent 95%);"><span class="lbl">Fade</span></div></div>
           </div>
         </td>
       </tr>
@@ -211,8 +221,8 @@
         <td class="desc">With <code>-webkit-mask-origin</code> the mask window starts at the border edge (border-box) or at the padding edge (padding-box). In print the border-box box shows part of its dark border and the padding-box box shows only the orange fill, with its window shifted inward by the border width.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">border-box</span><div class="p3-tile" style="-webkit-mask-origin:border-box;mask-origin:border-box;">Origin</div></div>
-            <div><span class="cap">padding-box</span><div class="p3-tile" style="-webkit-mask-origin:padding-box;mask-origin:padding-box;">Origin</div></div>
+            <div><span class="cap">border-box</span><div class="p3-tile" style="-webkit-mask-origin:border-box;mask-origin:border-box;"></div></div>
+            <div><span class="cap">padding-box</span><div class="p3-tile" style="-webkit-mask-origin:padding-box;mask-origin:padding-box;"></div></div>
           </div>
         </td>
       </tr>
@@ -266,8 +276,8 @@
         <td class="desc">With <code>-webkit-perspective-origin: left center</code> the vanishing point moves to the left edge of the stage, so the turned card is foreshortened from that side and its trapezoid leans differently than with <code>center center</code>.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">left center</span><div class="p4-stage" style="-webkit-perspective:140px;perspective:140px;-webkit-perspective-origin:left center;perspective-origin:left center;"><div class="p4-card">3D</div></div></div>
-            <div><span class="cap">center center</span><div class="p4-stage" style="-webkit-perspective:140px;perspective:140px;-webkit-perspective-origin:center center;perspective-origin:center center;"><div class="p4-card">3D</div></div></div>
+            <div><span class="cap">left center</span><div class="p4-stage" style="-webkit-perspective:140px;perspective:140px;-webkit-perspective-origin:left center;perspective-origin:left center;"><div class="p4-card" style="width:64%;transform:rotateY(35deg);">3D</div></div></div>
+            <div><span class="cap">center center</span><div class="p4-stage" style="-webkit-perspective:140px;perspective:140px;-webkit-perspective-origin:center center;perspective-origin:center center;"><div class="p4-card" style="width:64%;transform:rotateY(35deg);">3D</div></div></div>
           </div>
         </td>
       </tr>
@@ -310,8 +320,8 @@
         <td class="desc">The wrapper is turned 40 degrees about the y axis and the orange card inside it is lifted 30px toward the viewer with <code>translateZ</code>. With <code>-webkit-transform-style: preserve-3d</code> the card keeps that lift in the same 3D space as its wrapper, so it sits in front of the wrapper plane. With <code>flat</code> the card is flattened into the wrapper plane and the lift does nothing.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">preserve-3d</span><div class="p5-stage"><div style="width:72%;transform:rotateY(40deg);-webkit-transform-style:preserve-3d;transform-style:preserve-3d;"><div class="p5-card" style="transform:translateZ(30px);">3D</div></div></div></div>
-            <div><span class="cap">flat</span><div class="p5-stage"><div style="width:72%;transform:rotateY(40deg);-webkit-transform-style:flat;transform-style:flat;"><div class="p5-card" style="transform:translateZ(30px);">3D</div></div></div></div>
+            <div><span class="cap">preserve-3d</span><div class="p5-stage"><div class="p5-plane" style="-webkit-transform-style:preserve-3d;transform-style:preserve-3d;"><div class="p5-card" style="transform:translateZ(30px);">3D</div></div></div></div>
+            <div><span class="cap">flat</span><div class="p5-stage"><div class="p5-plane" style="-webkit-transform-style:flat;transform-style:flat;"><div class="p5-card" style="transform:translateZ(30px);">3D</div></div></div></div>
           </div>
         </td>
       </tr>

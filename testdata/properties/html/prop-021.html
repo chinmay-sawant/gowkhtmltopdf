@@ -127,7 +127,7 @@
       <tr>
         <td class="idx">262</td>
         <td class="prop"><code>fill-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-size: 22px 22px</code> on the filled shape, the dot tile would be large, and with <code>fill-size: 11px 11px</code> the same pattern would be packed into smaller tiles. In print here both rectangles show as solid black blocks with no dot pattern visible, so the two sizes look the same.</td>
+        <td class="desc">With <code>fill-size: 22px 22px</code> on the filled shape, the dot tile is large, and with <code>fill-size: 11px 11px</code> the same pattern is packed into smaller tiles. The right box shows twice as many rows and columns of dots as the left.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">22px tile</span><svg width="100%" height="38" viewBox="0 0 120 36" preserveAspectRatio="none"><defs><pattern id="p53big" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#dbeafe"/><circle cx="11" cy="11" r="5" fill="#1f4b99"/></pattern></defs><rect x="0" y="0" width="120" height="36" fill="url(#p53big)" style="fill-size: 22px 22px"/></svg></div>
@@ -172,11 +172,11 @@
       <tr>
         <td class="idx">267</td>
         <td class="prop"><code>flex-flow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>flex-flow: row wrap</code> items that do not fit move to a second row inside the box. With <code>flex-flow: row nowrap</code> they stay on one line and overflow the box instead.</td>
+        <td class="desc">With <code>flex-flow: row wrap</code> items that do not fit move to a second row inside the dashed box. With <code>flex-flow: row nowrap</code> they stay on one line and visibly overflow past the right edge of the dashed box instead.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">row wrap</span><div style="display:flex;flex-flow: row wrap;gap:3px;height:44px;overflow:hidden;align-content:flex-start;"><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 46%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Four</div></div></div>
-            <div><span class="cap">row nowrap</span><div style="display:flex;flex-flow: row nowrap;gap:3px;height:20px;overflow:hidden;"><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 46%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div></div></div>
+            <div><span class="cap">row wrap</span><div style="display:flex;flex-flow: row wrap;gap:3px;width:74px;min-height:44px;padding:2px;border:1px dashed #64748b;align-content:flex-start;"><div style="flex:0 0 32px;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:7pt;line-height:18px;">One</div><div style="flex:0 0 32px;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Two</div><div style="flex:0 0 32px;height:18px;background:#f2b705;text-align:center;font-size:7pt;line-height:18px;">Three</div></div></div>
+            <div><span class="cap">row nowrap</span><div style="display:flex;flex-flow: row nowrap;gap:3px;width:74px;height:24px;padding:2px;border:1px dashed #64748b;"><div style="flex:0 0 32px;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:7pt;line-height:18px;">One</div><div style="flex:0 0 32px;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Two</div><div style="flex:0 0 32px;height:18px;background:#f2b705;text-align:center;font-size:7pt;line-height:18px;">Three</div></div></div>
           </div>
         </td>
       </tr>
@@ -201,11 +201,11 @@
       <tr>
         <td class="idx">271</td>
         <td class="prop"><code>flex-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>flex-wrap: wrap</code> items move to a second row when the box is full. With <code>flex-wrap: nowrap</code> they stay on one line and overflow instead. Compare the two rows of boxes.</td>
+        <td class="desc">With <code>flex-wrap: wrap</code> items move to a second row inside the dashed box when full. With <code>flex-wrap: nowrap</code> they stay on one line and visibly overflow past the right edge instead. Compare the two boxes.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">wrap</span><div style="display:flex;flex-wrap: wrap;gap:3px;height:44px;overflow:hidden;align-content:flex-start;"><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Alpha</div><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Beta</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Gamma</div></div></div>
-            <div><span class="cap">nowrap</span><div style="display:flex;flex-wrap: nowrap;gap:3px;height:20px;overflow:hidden;"><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Alpha</div><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Beta</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Gamma</div></div></div>
+            <div><span class="cap">wrap</span><div style="display:flex;flex-wrap: wrap;gap:3px;width:74px;min-height:44px;padding:2px;border:1px dashed #64748b;align-content:flex-start;"><div style="flex:0 0 32px;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Alpha</div><div style="flex:0 0 32px;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Beta</div><div style="flex:0 0 32px;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Gamma</div></div></div>
+            <div><span class="cap">nowrap</span><div style="display:flex;flex-wrap: nowrap;gap:3px;width:74px;height:24px;padding:2px;border:1px dashed #64748b;"><div style="flex:0 0 32px;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Alpha</div><div style="flex:0 0 32px;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Beta</div><div style="flex:0 0 32px;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Gamma</div></div></div>
           </div>
         </td>
       </tr>
@@ -218,7 +218,7 @@
       <tr>
         <td class="idx">273</td>
         <td class="prop"><code>float-defer</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>float-defer: defer</code> would move a float that does not fit to a later fragment. Print note: this cell does not run out of room, so the float sits at its normal place. The engine lists this property as unsupported.</td>
+        <td class="desc"><code>float-defer: defer</code> would move a float that does not fit to a later fragment. Print note: this cell does not run out of room, so the float sits at its normal place. The PDF catalog lists this property as unsupported.</td>
         <td class="effect"><div style="height:44px;"><div style="float: left;float-defer: defer;width:66px;height:36px;background:#e4572e;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Deferred?</div><span style="font-size:8.5pt;">Body text beside the box that carries the defer declaration for this demo cell.</span></div></td>
       </tr>
     </tbody>

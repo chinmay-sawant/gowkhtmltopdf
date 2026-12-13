@@ -122,13 +122,13 @@
       <tr>
         <td class="idx">314</td>
         <td class="prop"><code>grid-auto-columns</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>grid-auto-columns: 30px</code> columns created implicitly beyond the explicit template would be 30 pixels wide. In print here the items stack vertically in a single column instead of creating new 30px columns to the right of the 40px first column, and the container height grows to fit the stack with no overflow.</td>
+        <td class="desc">With <code>grid-auto-columns: 30px</code> columns created implicitly beyond the explicit template are 30 pixels wide. The template defines one 40px column, and <code>grid-auto-flow: column</code> places the next two items in new columns to its right. The first box is 40px wide and the two boxes after it are 30px wide, side by side.</td>
         <td class="effect"><div style="display:grid;grid-template-columns:40px;grid-auto-columns: 30px;grid-auto-flow:column;gap:3px;"><div style="background:#1f4b99;color:#fff;text-align:center;line-height:18px;font-size:8pt;">40</div><div style="background:#e4572e;color:#fff;text-align:center;line-height:18px;font-size:8pt;">30</div><div style="background:#f2b705;text-align:center;line-height:18px;font-size:8pt;">30</div></div></td>
       </tr>
       <tr>
         <td class="idx">315</td>
         <td class="prop"><code>grid-auto-flow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>grid-auto-flow: dense</code> later small items are packed back into gaps left by larger items instead of leaving holes. The last small box fills the top right gap that the two wide boxes skip over.</td>
+        <td class="desc">With <code>grid-auto-flow: dense</code> later small items are packed back into gaps left by larger items instead of leaving holes. The yellow <code>Fills gap</code> box backfills the top-right cell skipped by the two wide boxes, and <code>Last</code> sits in the bottom-right cell.</td>
         <td class="effect"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:20px;gap:3px;height:44px;grid-auto-flow: dense;"><div style="grid-column:span 2;background:#1f4b99;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Wide A</div><div style="grid-column:span 2;background:#e4572e;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Wide B</div><div style="background:#f2b705;text-align:center;line-height:20px;font-size:8pt;">Fills gap</div><div style="background:#3a7d44;color:#fff;text-align:center;line-height:20px;font-size:8pt;">Last</div></div></td>
       </tr>
       <tr>

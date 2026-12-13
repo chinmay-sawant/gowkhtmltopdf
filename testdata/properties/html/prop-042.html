@@ -100,8 +100,8 @@
       font-weight: bold; font-size: 9pt; border-radius: 3px;
     }
     .p105-wrap {
-      height: 46px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
-      font-size: 8pt; border-radius: 3px; overflow: hidden;
+      min-height: 76px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
+      font-size: 8pt; border-radius: 3px;
     }
     .p105-float {
       float: left; width: 42px; height: 42px; margin-right: 6px; border-radius: 50%;
@@ -109,13 +109,13 @@
       shape-outside: circle(50%);
     }
     .p105-inside {
-      height: 46px; background: #dbeafe; border: 1px solid #b8c0cc; border-radius: 3px;
-      font-size: 8.5pt; text-align: center; padding: 12px 18px;
+      height: 70px; background: #dbeafe; border: 1px solid #b8c0cc; border-radius: 3px;
+      font-size: 8.5pt; text-align: center; padding: 6px 18px;
     }
     /* From prop-106 */
     .p106-wrap {
-      height: 46px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
-      font-size: 8pt; border-radius: 3px; overflow: hidden;
+      min-height: 76px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
+      font-size: 8pt; border-radius: 3px;
     }
     .p106-float {
       float: left; width: 42px; height: 42px; margin-right: 6px; background: #1f4b99;
@@ -205,13 +205,13 @@
       <tr>
         <td class="idx">523</td>
         <td class="prop"><code>shape-image-threshold</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both floats take their wrap shape from a gradient that fades from opaque to clear. A browser cuts the shape where the alpha passes <code>shape-image-threshold</code>, so at 0.1 the text hugs most of the float and at 0.9 it slips in close to the left. Print note: the engine ignores the gradient shape and threshold here, falling back to the float's circle shape so both wraps look the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">threshold 0.1</span><div class="p105-wrap"><div class="p105-float" style="shape-outside:linear-gradient(90deg,#000 0,transparent 100%);shape-image-threshold:0.1;"></div>Text wraps around the shape beside it here.</div></div><div><span class="cap">threshold 0.9</span><div class="p105-wrap"><div class="p105-float" style="shape-outside:linear-gradient(90deg,#000 0,transparent 100%);shape-image-threshold:0.9;"></div>Text wraps around the shape beside it here.</div></div></div></td>
+        <td class="desc">Both floats take their wrap shape from a radial gradient that is solid in its inner half and fades to transparent at the outer edge. The engine cuts the wrap shape where alpha passes <code>shape-image-threshold</code>, so at <code>0.1</code> text wraps wide around the outer halo and at <code>0.9</code> it hugs the solid inner core without crossing it.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">threshold 0.1</span><div class="p105-wrap"><div class="p105-float" style="background:radial-gradient(circle,#1f4b99 0%,#1f4b99 50%,rgba(31,75,153,0) 100%);shape-outside:radial-gradient(circle,#1f4b99 0%,#1f4b99 50%,rgba(31,75,153,0) 100%);shape-image-threshold:0.1;"></div>Text wraps around the shape beside it here.</div></div><div><span class="cap">threshold 0.9</span><div class="p105-wrap"><div class="p105-float" style="background:radial-gradient(circle,#1f4b99 0%,#1f4b99 50%,rgba(31,75,153,0) 100%);shape-outside:radial-gradient(circle,#1f4b99 0%,#1f4b99 50%,rgba(31,75,153,0) 100%);shape-image-threshold:0.9;"></div>Text wraps around the shape beside it here.</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">524</td>
         <td class="prop"><code>shape-inside</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>shape-inside: circle(30px at 50% 50%)</code> the text inside the box should be laid out only within the central circle, so lines shorten near the top and bottom. In print here no circle confinement is visible: the words sit as plain centred text in the rectangular box, with no lines shortened by a circle.</td>
+        <td class="desc">With <code>shape-inside: circle(30px at 50% 50%)</code> the text inside the box is laid out only within the central circle, so lines shorten near the top and bottom. In this screenshot the three lines are centred and the first and last are shorter than the middle one, so the text follows the circle instead of the full rectangular width.</td>
         <td class="effect"><div class="p105-inside" style="shape-inside:circle(30px at 50% 50%);">Words inside the shape</div></td>
       </tr>
       <tr>
@@ -239,11 +239,11 @@
       <tr>
         <td class="idx">527</td>
         <td class="prop"><code>shape-padding</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>shape-padding: 6px</code> is meant to shrink the usable space inside a <code>shape-outside</code> shape by 6px, so text sits further from the curve. Print note: the text follows the circle in both boxes and the engine does not apply shape-padding here, so the 6px and 0px boxes look the same. The demo is valid and shows what the engine does today.</td>
+        <td class="desc"><code>shape-padding: 8px</code> shrinks the usable space inside a <code>shape-inside</code> shape by 8px, so text sits further from the curve. (It applies to <code>shape-inside</code>, not to <code>shape-outside</code>.) In this screenshot the left box, with 8px of padding, wraps into more and narrower lines than the right box with 0px.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">6px</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);shape-padding:6px;"></div>Text wraps around the round shape beside it here.</div></div>
-            <div><span class="cap">0px</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);shape-padding:0px;"></div>Text wraps around the round shape beside it here.</div></div>
+            <div><span class="cap">8px</span><div class="p105-inside" style="shape-inside:circle(44px at 50% 50%);shape-padding:8px;height:112px;">Words laid out inside the round shape</div></div>
+            <div><span class="cap">0px</span><div class="p105-inside" style="shape-inside:circle(44px at 50% 50%);shape-padding:0px;height:112px;">Words laid out inside the round shape</div></div>
           </div>
         </td>
       </tr>

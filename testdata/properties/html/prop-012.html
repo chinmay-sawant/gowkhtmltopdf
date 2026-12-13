@@ -165,44 +165,44 @@
       <tr>
         <td class="idx">150</td>
         <td class="prop"><code>box-shadow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>box-shadow: 5px 5px 8px #64748b</code> a soft grey shadow falls below and right of the card. The plain card casts no shadow.</td>
+        <td class="desc">With <code>box-shadow: 5px 5px 8px #64748b</code> a soft gray shadow falls below and right of the card. The plain card casts no shadow.</td>
         <td class="effect"><div class="pair"><div><span class="cap">shadow</span><div class="p30-box" style="background: #ffffff; border: 1px solid #b8c0cc; box-shadow: 5px 5px 8px #64748b; margin: 0 6px 6px 0;">Shadow card</div></div><div><span class="cap">no shadow</span><div class="p30-box" style="background: #ffffff; border: 1px solid #b8c0cc;">Plain card</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">151</td>
         <td class="prop"><code>box-shadow-blur</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>box-shadow-blur: 12px</code> after a base shadow, the shadow is expected to spread out soft instead of ending in a hard line. In print both shadows look the same with hard edges, so the blur difference does not show here.</td>
+        <td class="desc">With <code>box-shadow-blur: 12px</code> after a base shadow, the shadow edge fades out over a wider band than the 1px box beside it, instead of ending in a hard line.</td>
         <td class="effect"><div class="pair"><div><span class="cap">blur 1px</span><div class="p31-card" style="box-shadow: 5px 5px 1px #64748b; box-shadow-blur: 1px;">Soft shadow</div></div><div><span class="cap">blur 12px</span><div class="p31-card" style="box-shadow: 5px 5px 1px #64748b; box-shadow-blur: 12px;">Soft shadow</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">152</td>
         <td class="prop"><code>box-shadow-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>box-shadow-color: #e4572e</code> after a base shadow, the shadow itself is expected to turn orange while the card stays white. In print both shadows are grey blue and look the same, so the orange shadow color does not show here.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">orange</span><div class="p31-card" style="box-shadow: 5px 5px 7px #64748b; box-shadow-color: #e4572e;">Coloured shadow</div></div><div><span class="cap">blue</span><div class="p31-card" style="box-shadow: 5px 5px 7px #64748b; box-shadow-color: #1f4b99;">Coloured shadow</div></div></div></td>
+        <td class="desc">With <code>box-shadow-color: #e4572e</code> after a base shadow, the shadow turns orange while the card stays white. The right card sets blue.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">orange</span><div class="p31-card" style="box-shadow: 5px 5px 7px #64748b; box-shadow-color: #e4572e;">Colored shadow</div></div><div><span class="cap">blue</span><div class="p31-card" style="box-shadow: 5px 5px 7px #64748b; box-shadow-color: #1f4b99;">Colored shadow</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">153</td>
         <td class="prop"><code>box-shadow-inset</code><div class="meta">PDF catalog: implemented (extension) · Blinkless: implemented</div></td>
-        <td class="desc"><code>box-shadow-inset</code> is not a real CSS property: no browser knows it, and this engine ignores it (the draft longhand never overrides the <code>box-shadow</code> shorthand). The real way to get a shadow inside the box edge is the <code>inset</code> keyword inside <code>box-shadow</code>. The pair tests that real form: left sets <code>inset</code> and right sets an outer shadow. Print note: the engine paints the outer blue glow on the right box, while the inset shadow on the left box does not paint in print so the left box stays plain.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">inset 0 0 10px</span><div style="width:86px;height:32px;margin-top:6px;background:#fff;border:1px solid #94a3b8;text-align:center;line-height:32px;font-size:9pt;box-shadow:inset 0 0 10px #1f4b99;">inset</div></div><div><span class="cap">outer 0 0 10px</span><div style="width:86px;height:32px;margin-top:6px;background:#fff;border:1px solid #94a3b8;text-align:center;line-height:32px;font-size:9pt;box-shadow:0 0 10px #1f4b99;">default</div></div></div></td>
+        <td class="desc"><code>box-shadow-inset</code> is not a real CSS property and no browser knows it. This engine reads it as an alias of <code>box-shadow-position</code>, so <code>box-shadow-inset: inset</code> after a base shadow moves that shadow inside the box edge. The left box sets it and the right box keeps the outer shadow.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">inset 0 0 10px</span><div style="width:86px;height:32px;margin-top:6px;background:#fff;border:1px solid #94a3b8;text-align:center;line-height:32px;font-size:9pt;box-shadow:0 0 10px #1f4b99;box-shadow-inset:inset;">inset</div></div><div><span class="cap">outer 0 0 10px</span><div style="width:86px;height:32px;margin-top:6px;background:#fff;border:1px solid #94a3b8;text-align:center;line-height:32px;font-size:9pt;box-shadow:0 0 10px #1f4b99;">default</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">154</td>
         <td class="prop"><code>box-shadow-offset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>box-shadow-offset: 10px 8px</code> after a base shadow, the shadow is expected to be pushed 10px right and 8px down from the card. In print both shadows sit at the same offset and look the same, so the offset change does not show here.</td>
+        <td class="desc">With <code>box-shadow-offset: 10px 8px</code> after a base shadow, the shadow is pushed 10px right and 8px down from the card. The left card keeps a 2px offset.</td>
         <td class="effect"><div class="pair"><div><span class="cap">2px 2px</span><div class="p31-card" style="box-shadow: 2px 2px 6px #64748b; box-shadow-offset: 2px 2px;">Near shadow</div></div><div><span class="cap">10px 8px</span><div class="p31-card" style="box-shadow: 2px 2px 6px #64748b; box-shadow-offset: 10px 8px;">Far shadow</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">155</td>
         <td class="prop"><code>box-shadow-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>box-shadow-position: inset</code> after a base shadow, the shadow is expected to fall inside the box edge instead of outside it. In print both boxes show the same outside shadow, so the inset position does not show here.</td>
+        <td class="desc">With <code>box-shadow-position: inset</code> after a base shadow, the shadow falls inside the box edge instead of outside it. The left card keeps the outset position.</td>
         <td class="effect"><div class="pair"><div><span class="cap">outset</span><div class="p31-card" style="box-shadow: 6px 6px 6px #64748b; box-shadow-position: outset;">Outset shadow</div></div><div><span class="cap">inset</span><div class="p31-card" style="box-shadow: 6px 6px 6px #64748b; box-shadow-position: inset;">Inset shadow</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">156</td>
         <td class="prop"><code>box-shadow-spread</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>box-shadow-spread: 8px</code> after a base shadow, the shadow is expected to grow 8px larger on every side before its blur is applied. In print both shadows look the same, so the spread difference does not show here.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">spread 0px</span><div class="p32-card" style="box-shadow: 4px 4px 6px #64748b; box-shadow-spread: 0px;">Spread</div></div><div><span class="cap">spread 8px</span><div class="p32-card" style="box-shadow: 4px 4px 6px #64748b; box-shadow-spread: 8px;">Spread</div></div></div></td>
+        <td class="desc">With <code>box-shadow-spread: 8px</code> after a base shadow, the shadow grows 8px larger on every side before its blur is applied. The left card keeps 0px.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">spread 0px</span><div class="p32-card" style="height: 32px; padding-top: 7px; margin: 12px 10px 18px 0; box-shadow: 4px 4px 6px #64748b; box-shadow-spread: 0px;">Spread</div></div><div><span class="cap">spread 8px</span><div class="p32-card" style="height: 32px; padding-top: 7px; margin: 12px 18px 18px 10px; box-shadow: 4px 4px 6px #64748b; box-shadow-spread: 8px;">Spread</div></div></div></td>
       </tr>
     </tbody>
   </table>
