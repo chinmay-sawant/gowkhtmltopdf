@@ -5,10 +5,14 @@ import (
 	"fmt"
 	"image"
 
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
 	ilayout "github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pubstate"
+	"github.com/chinmay-sawant/skialess/bitmap"
 )
 
 // ptToPx converts a layout point to one CSS pixel at zoom 1.
@@ -64,8 +68,57 @@ func LayOptions(ctx context.Context, doc *css.Document, options Options) (*Resul
 		return nil, ErrNilDocument
 	}
 
+	blinkDoc, err := blinkhtml.Parse(styled.Source)
+	if err != nil {
+		return nil, fmt.Errorf("layout: parse: %w", err)
+	}
+
+	var extraSheets []*blinkcss.Sheet
+	if len(styled.ExtraCSS) > 0 {
+		extraSheets = make([]*blinkcss.Sheet, 0, len(styled.ExtraCSS))
+		for _, sheetSrc := range styled.ExtraCSS {
+			parsedSheet, parseErr := blinkcss.Parse(sheetSrc)
+			if parseErr != nil {
+				return nil, fmt.Errorf("layout: css parse: %w", parseErr)
+			}
+
+			extraSheets = append(extraSheets, parsedSheet)
+		}
+	}
+
+	blinkStyled, err := blinkcss.Apply(ctx, blinkDoc, blinkcss.Options{
+		WidthPx:         styled.WidthPx,
+		HeightPx:        styled.HeightPx,
+		Media:           styled.Media,
+		Extra:           extraSheets,
+		Focus:           styled.State.Focus,
+		Hover:           styled.State.Hover,
+		Active:          styled.State.Active,
+		RestrictNetwork: false,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("layout: css: %w", err)
+	}
+
+	display, err := blinklayout.DisplayListOptions(ctx, blinkStyled, blinklayout.Options{
+		Images: options.Images,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("layout: place: %w", err)
+	}
+	defer display.Release()
+
+	img, err := bitmap.PaintWithOptions(ctx, display, bitmap.PaintOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("layout: paint: %w", err)
+	}
+
+	if img == nil {
+		return nil, errNoImage
+	}
+
 	//nolint:exhaustruct // fixed viewport, backgrounds on, no crop, no smart width
-	opts := imageout.RenderOptions{
+	res, err := imageout.LayoutResult(ctx, styled.Root, imageout.RenderOptions{
 		Width:      styled.WidthPx,
 		Height:     styled.HeightPx,
 		Sheets:     styled.Sheets,
@@ -74,15 +127,9 @@ func LayOptions(ctx context.Context, doc *css.Document, options Options) (*Resul
 		Registry:   styled.Registry,
 		State:      styled.State,
 		Images:     options.Images,
-	}
-
-	img, res, err := imageout.RenderLayout(ctx, styled.Root, opts)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("layout: place: %w", err)
-	}
-
-	if img == nil {
-		return nil, errNoImage
 	}
 
 	bounds := img.Bounds()

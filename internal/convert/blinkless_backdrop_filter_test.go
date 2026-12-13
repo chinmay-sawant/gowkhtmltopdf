@@ -4,9 +4,6 @@ import (
 	"image"
 	"image/color"
 	"testing"
-
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
 )
 
 // backdropPixelSource mirrors the compositing fixture in imageout
@@ -28,20 +25,7 @@ func backdropPixelSource(shapeDecl string) string {
 func backdropPixelRender(t *testing.T, shapeDecl string) image.Image {
 	t.Helper()
 
-	root, err := html.Parse(backdropPixelSource(shapeDecl))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	img, err := imageout.Render(root, imageout.RenderOptions{
-		Width: 200, Background: true, Images: clipDataURIImages,
-	})
-
-	if err != nil {
-		t.Fatalf("render: %v", err)
-	}
-
-	return img
+	return clipRenderImage(t, backdropPixelSource(shapeDecl))
 }
 
 func backdropPixelAt(img image.Image, x, y int) color.NRGBA {

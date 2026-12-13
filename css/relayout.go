@@ -63,14 +63,16 @@ func Relayout(
 	}
 
 	return &Document{
-		root:     doc.root,
-		sheets:   sheets,
-		registry: registry,
-		media:    kind,
-		widthPx:  width,
-		heightPx: height,
-		state:    icss.MatchState{Focus: focus, Hover: hover, Active: active},
-		extra:    doc.extra,
-		cache:    doc.cache,
+		root:       doc.root,
+		sheets:     sheets,
+		registry:   registry,
+		media:      kind,
+		widthPx:    width,
+		heightPx:   height,
+		state:      icss.MatchState{Focus: focus, Hover: hover, Active: active},
+		htmlSource: doc.htmlSource,
+		extraCSS:   doc.extraCSS,
+		extra:      doc.extra,
+		cache:      doc.cache,
 	}, nil
 }

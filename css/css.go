@@ -34,24 +34,29 @@ func registerStyled() {
 			WidthPx:  styled.widthPx,
 			HeightPx: styled.heightPx,
 			State:    styled.state,
+			Source:   styled.htmlSource,
+			ExtraCSS: styled.extraCSS,
 		}, true
 	})
 }
 
 // Sheet is one parsed stylesheet.
 type Sheet struct {
-	sheet *icss.Stylesheet
+	sheet  *icss.Stylesheet
+	source string
 }
 
 // Document is one HTML tree plus the stylesheets that apply to it.
 type Document struct {
-	root     *ihtml.Node
-	sheets   []*icss.Stylesheet
-	registry *pdf.Registry
-	media    string
-	widthPx  int
-	heightPx int
-	state    icss.MatchState
+	root       *ihtml.Node
+	sheets     []*icss.Stylesheet
+	registry   *pdf.Registry
+	media      string
+	widthPx    int
+	heightPx   int
+	state      icss.MatchState
+	htmlSource []byte
+	extraCSS   []string
 	// extra keeps the caller's sheets so Relayout can re-append them without
 	// re-parsing.
 	extra []*Sheet
@@ -87,7 +92,7 @@ func Parse(source string) (*Sheet, error) {
 		return nil, errEmptySheet
 	}
 
-	return &Sheet{sheet: sheet}, nil
+	return &Sheet{sheet: sheet, source: source}, nil
 }
 
 // Apply collects the document's style elements and the extra sheets.
@@ -129,16 +134,26 @@ func Apply(ctx context.Context, doc *html.Document, opts Options) (*Document, er
 		return nil, err
 	}
 
+	var extraCSS []string
+	if len(opts.Extra) > 0 {
+		extraCSS = make([]string, 0, len(opts.Extra))
+		for _, sheet := range opts.Extra {
+			extraCSS = append(extraCSS, sheet.source)
+		}
+	}
+
 	return &Document{
-		root:     root,
-		sheets:   sheets,
-		registry: registry,
-		media:    kind,
-		widthPx:  opts.WidthPx,
-		heightPx: opts.HeightPx,
-		state:    icss.MatchState{Focus: opts.Focus, Hover: opts.Hover, Active: opts.Active},
-		extra:    opts.Extra,
-		cache:    cache,
+		root:       root,
+		sheets:     sheets,
+		registry:   registry,
+		media:      kind,
+		widthPx:    opts.WidthPx,
+		heightPx:   opts.HeightPx,
+		state:      icss.MatchState{Focus: opts.Focus, Hover: opts.Hover, Active: opts.Active},
+		htmlSource: pubstate.Source(doc),
+		extraCSS:   extraCSS,
+		extra:      opts.Extra,
+		cache:      cache,
 	}, nil
 }
 

@@ -7,14 +7,20 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 	"math"
 	"strings"
 	"testing"
 
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/skialess/bitmap"
 )
 
 // Phase 101.4 clipping evidence (clip, clip-path, clip-rule).
@@ -151,8 +157,46 @@ func clipDataURIImages(src string) ([]byte, error) {
 	return data, nil
 }
 
-// clipRenderImage rasterizes one HTML document through imageout.
+// clipRenderImage rasterizes one HTML document through blinkless + skialess/bitmap.
 func clipRenderImage(t *testing.T, source string) image.Image {
+	t.Helper()
+
+	ctx := t.Context()
+
+	doc, err := blinkhtml.Parse([]byte(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	styled, err := blinkcss.Apply(ctx, doc, blinkcss.Options{
+		WidthPx:  200,
+		HeightPx: 200,
+		Media:    "screen",
+	})
+	if err != nil {
+		t.Fatalf("css: %v", err)
+	}
+
+	display, err := blinklayout.DisplayListOptions(ctx, styled, blinklayout.Options{
+		Images: clipDataURIImages,
+	})
+	if err != nil {
+		t.Fatalf("layout: %v", err)
+	}
+	defer display.Release()
+
+	img, err := bitmap.PaintWithOptions(ctx, display, bitmap.PaintOptions{})
+	if err != nil {
+		t.Fatalf("paint: %v", err)
+	}
+
+	return img
+}
+
+// clipLayoutOpImage extracts the masked OpImage emitted by internal/layout
+// (used by clip-path:url(#id) tests that exercise internal/layout/clip_path_url.go)
+// onto a 200x200 white canvas without invoking any local CPU rasterizer.
+func clipLayoutOpImage(t *testing.T, source string) image.Image {
 	t.Helper()
 
 	root, err := html.Parse(source)
@@ -160,15 +204,49 @@ func clipRenderImage(t *testing.T, source string) image.Image {
 		t.Fatal(err)
 	}
 
-	img, err := imageout.Render(root, imageout.RenderOptions{
+	res, err := imageout.LayoutResult(t.Context(), root, imageout.RenderOptions{
 		Width: 200, Background: true, Images: clipDataURIImages,
 	})
-
 	if err != nil {
-		t.Fatalf("render: %v", err)
+		t.Fatalf("layout: %v", err)
 	}
 
-	return img
+	canvas := image.NewNRGBA(image.Rect(0, 0, 200, 200))
+	draw.Draw(canvas, canvas.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
+
+	const ptToPx = 96.0 / 72.0
+
+	for i := range res.Ops {
+		op := &res.Ops[i]
+		if op.Kind != layout.OpImage {
+			continue
+		}
+
+		data, _, _ := op.ImageBytes()
+		decoded, err := png.Decode(bytes.NewReader(data))
+		if err != nil {
+			t.Fatalf("decode OpImage PNG: %v", err)
+		}
+
+		dstX := int(math.Round(op.X * ptToPx))
+		dstY := int(math.Round(op.Y * ptToPx))
+		dstW := int(math.Round(op.W * ptToPx))
+		dstH := int(math.Round(op.H * ptToPx))
+		srcB := decoded.Bounds()
+
+		for y := range dstH {
+			sy := srcB.Min.Y + y*srcB.Dy()/dstH
+			for x := range dstW {
+				sx := srcB.Min.X + x*srcB.Dx()/dstW
+				c, ok := color.NRGBAModel.Convert(decoded.At(sx, sy)).(color.NRGBA)
+				if ok && c.A > 0 {
+					canvas.SetNRGBA(dstX+x, dstY+y, c)
+				}
+			}
+		}
+	}
+
+	return canvas
 }
 
 func clipPixel(t *testing.T, img image.Image, x, y int) color.NRGBA {
@@ -191,7 +269,7 @@ func clipImgStarRed(t *testing.T, style string) bool {
 	source := `<html><head><style>body{margin:0}</style></head><body style="margin:0">` +
 		`<img src="` + src + `" style="display:block;width:40px;height:40px;` + style + `"></body></html>`
 
-	img := clipRenderImage(t, source)
+	img := clipLayoutOpImage(t, source)
 
 	return clipPixel(t, img, 20, 20) == clipRedPx()
 }
@@ -350,7 +428,7 @@ func TestPrintClipPathURLReference(t *testing.T) {
 		`<svg width="0" height="0"><defs><clipPath id="star">` +
 		`<polygon points="20,4 29.4,33 4.8,15 35.2,15 10.6,33"/></clipPath></defs></svg></body></html>`
 
-	img := clipRenderImage(t, source)
+	img := clipLayoutOpImage(t, source)
 
 	if got := clipPixel(t, img, 20, 20); got != clipRedPx() {
 		t.Errorf("url(#star) star center = %v, want red (nonzero default keeps the double-wound centre)", got)
