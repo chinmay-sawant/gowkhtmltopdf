@@ -44,7 +44,7 @@ Fixes engine bugs and demo problems found while validating the 625-property demo
 
 - [x] `go test ./internal/layout ./internal/pdf` passes
 - [x] `make golden` passes
-- [ ] `make test`: one existing failure, `TestOutputFixture56ArchitectureDiagram`. It fails the same way on an untouched copy of `master`'s parent state before these changes (stroke and fill counts have drifted), so it is not caused here.
+- [ ] `make test`: one existing failure, `TestOutputFixture56ArchitectureDiagram`. It fails the same way on this branch's head before the changes in this PR (stroke and fill counts have drifted), so it is not caused here.
 - [ ] `make lint`: could not run on the author machine. The installed golangci-lint is v2.15 and the repo pins v1.64.8.
 
 ## Not changed on purpose
@@ -65,16 +65,4 @@ Fixes engine bugs and demo problems found while validating the 625-property demo
 
 ## Diff stat by extension
 
-| Extension | Files | Insertions | Deletions |
-| --- | ---: | ---: | ---: |
-| `.go` | 70 | 2822 | 155 |
-| `.html` | 50 | 11808 | 0 |
-| `.md` | 2 | 199 | 0 |
-| `.pdf` | 55 | Binary | Binary |
-| `.png` | 50 | Binary | Binary |
-| `.py` | 1 | 205 | 0 |
-| `.pyc` | 1 | Binary | Binary |
-| `.ttf` | 1 | Binary | Binary |
-| `.txt` | 1 | 1 | 1 |
-| No extension | 1 | 5 | 0 |
-| **Total** | **232** | **15040** | **156** |
+@@TABLE@@
