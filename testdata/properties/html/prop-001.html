@@ -176,7 +176,7 @@
       <tr>
         <td class="idx">2</td>
         <td class="prop"><code>-webkit-background-clip</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-background-clip: text</code> and transparent text color set beside it, the gradient paints as a rectangle behind the black text in this printed screenshot. The gradient does not clip into the letters, so the clipping effect does not show.</td>
+        <td class="desc">With <code>-webkit-background-clip: text</code> and a transparent text color, the gradient is clipped to the letters: the blue, orange and yellow stops show only inside the glyphs and the box behind them stays empty.</td>
         <td class="effect"><div style="font-size:19pt;font-weight:bold;line-height:1.2;text-align:center;background:linear-gradient(90deg,#1f4b99,#e4572e,#f2b705);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;">Gradient text</div></td>
       </tr>
       <tr>
@@ -215,7 +215,7 @@
       <tr>
         <td class="idx">6</td>
         <td class="prop"><code>-webkit-mask-box-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Left is plain; right adds a fading <code>-webkit-mask-box-image</code> gradient. The engine paints the border color through the source alpha as a fading frame.</td>
+        <td class="desc">Left is plain; right adds a fading <code>-webkit-mask-box-image</code> gradient. The gradient's alpha masks the whole box, so the box (border, background and text) fades out toward the right edge.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div class="p2-maskbox" style="-webkit-mask-box-image:none;">MASK</div></div><div><span class="cap">fade mask</span><div class="p2-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;">MASK</div></div></div></td>
       </tr>
       <tr>
@@ -250,7 +250,7 @@
       <tr>
         <td class="idx">11</td>
         <td class="prop"><code>-webkit-mask-box-image-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-width: 14px</code> and the right box sets <code>3px</code>. In print the 14px frame is a wider band than the 3px one. This engine paints the box's own border color through the source's transparency as a frame; it does not mask the whole element.</td>
+        <td class="desc">Both boxes use the same fading mask source. The left box sets <code>-webkit-mask-box-image-width: 14px</code> and the right box sets <code>3px</code>. The frame thickness decides how much of the box edge is cut from the source, so the 14px frame fades over a wider band than the 3px one.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">width 14px</span><div class="p3-maskbox" style="-webkit-mask-box-image:linear-gradient(90deg,#000,rgba(0,0,0,0.1)) 1 fill;-webkit-mask-box-image-width:14px;">MASK</div></div>

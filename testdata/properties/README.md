@@ -9,7 +9,7 @@ page. 625 properties, 50 files.
   properties each (rows 1 to 325); files 26 to 50 hold 12 properties each (rows
   326 to 625).
 - PDFs: `pdf/prop-NNN.pdf`, one per HTML file.
-- Screenshots: `img/prop-NNN.png`, one per PDF page (one page per file by design).
+- Screenshots: `img/prop-NNN.png`, one per file, rendered by `gowkhtmltoimage` (see below).
 
 Style follows the implemented-properties audit fixtures (`testdata/golden/fixture-60`
 to `fixture-64`): masthead, blue needle pill, then an audit table with `#`,
@@ -35,26 +35,34 @@ instead of hiding them.
 
 ## Regenerate PDFs and screenshots
 
-Build the CLI once, render every file, then rasterize with the project
-screenshot tool:
+The screenshots in `img/` come from the image CLI, which renders through
+Blinkless and skialess. Build once, then render every file:
 
 ```sh
-go build -o /tmp/gowkhtmltopdf ./cmd/gowkhtmltopdf
+make build
 for f in testdata/properties/html/prop-*.html; do
   n=$(basename "$f" .html)
-  /tmp/gowkhtmltopdf --allow-local-files \
+  bin/gowkhtmltoimage --allow-local-files \
+    --font-path testdata/fonts/implemented-audit --width 794 \
+    -o "testdata/properties/img/$n.png" "$f" || exit 1
+done
+```
+
+The PDFs in `pdf/` come from the PDF CLI, which uses a separate layout engine
+and does not show every effect the PNGs show (for example gradient text under
+`background-clip: text`, 3D perspective and `mask-box-image`):
+
+```sh
+for f in testdata/properties/html/prop-*.html; do
+  n=$(basename "$f" .html)
+  bin/gowkhtmltopdf --allow-local-files \
     --font-path testdata/fonts/implemented-audit \
     -o "testdata/properties/pdf/$n.pdf" "$f" || exit 1
 done
-python3 scripts/screenshot_showcase.py \
-  --pdf testdata/properties/pdf/prop-001.pdf \
-  --out testdata/properties/img --dpi 110
 ```
 
-Repeat the screenshot command per PDF, or pass several `--pdf` flags. The
-script also writes WebP thumbs under `img/thumbs/`; delete that folder if you
-only want the PNGs. A file rendering to more than one page shows up as extra
-PNGs (`prop-NNN-2.png`) and should be treated as a defect to fix in the demo.
+A page taller than one screenshot is not expected: each file is one image
+`prop-NNN.png`.
 
 ## Check one file by hand
 

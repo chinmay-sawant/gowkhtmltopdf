@@ -119,7 +119,7 @@ func applyHyphenateLimitChars(style *ResolvedStyle, val string) {
 
 const maxHyphenateLimitValues = 3
 
-// applyBlockEllipsis accepts no-ellipsis, ellipsis, or one quoted string
+// applyBlockEllipsis accepts no-ellipsis, ellipsis, auto, or one quoted string
 // (upstream normalizeBlockEllipsis). Any other value leaves the earlier
 // valid marker untouched.
 func applyBlockEllipsis(style *ResolvedStyle, text string) {
@@ -130,6 +130,10 @@ func applyBlockEllipsis(style *ResolvedStyle, text string) {
 	switch {
 	case low == noEllipsisKeyword || low == textOverflowEllipsis:
 		normalized = low
+	case low == "auto":
+		// CSS Overflow 4 spells the default marker "auto"; it is the
+		// same single U+2026 as the legacy "ellipsis" keyword.
+		normalized = textOverflowEllipsis
 	case isBlockEllipsisString(text):
 		normalized = text
 	default:

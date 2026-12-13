@@ -252,7 +252,7 @@
       <tr>
         <td class="idx">19</td>
         <td class="prop"><code>-webkit-perspective</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-perspective: 350px</code> on the stage, both cards paint flat and identical in this printed screenshot. The perspective turn does not show, so the pair looks the same.</td>
+        <td class="desc">With <code>-webkit-perspective: 350px</code> on the stage, the card turned 38 degrees about the y axis gets foreshortened: its near edge is taller than its far edge, so it paints as a trapezoid. Without perspective the same turn only narrows the card to a plain rectangle.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">350px</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;"><div class="p4-card">3D</div></div></div>
@@ -263,7 +263,7 @@
       <tr>
         <td class="idx">20</td>
         <td class="prop"><code>-webkit-perspective-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-perspective-origin: left center</code> set beside it, a card turned in 3D would slant toward the left. In print both cards are flat with no slant, but the left center card is drawn narrower than the center center card, so the pair differs in width, not in perspective.</td>
+        <td class="desc">With <code>-webkit-perspective-origin: left center</code> the vanishing point moves to the left edge of the stage, so the turned card is foreshortened from that side and its trapezoid leans differently than with <code>center center</code>.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">left center</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;-webkit-perspective-origin:left center;perspective-origin:left center;"><div class="p4-card">3D</div></div></div>
@@ -307,11 +307,11 @@
       <tr>
         <td class="idx">24</td>
         <td class="prop"><code>-webkit-transform-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>-webkit-transform-style: preserve-3d</code> on the wrapper beside it, the inner orange card is expected to keep its own 3D lift. In print both boxes show the orange card. The card is the same size in both, and it sits a little higher in the preserve-3d box because it keeps its own lift.</td>
+        <td class="desc">The wrapper is turned 40 degrees about the y axis and the orange card inside it is lifted 30px toward the viewer with <code>translateZ</code>. With <code>-webkit-transform-style: preserve-3d</code> the card keeps that lift in the same 3D space as its wrapper, so it sits in front of the wrapper plane. With <code>flat</code> the card is flattened into the wrapper plane and the lift does nothing.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">preserve-3d</span><div class="p5-stage"><div style="width:72%;transform:rotateX(16deg);-webkit-transform-style:preserve-3d;transform-style:preserve-3d;"><div class="p5-card">3D</div></div></div></div>
-            <div><span class="cap">flat</span><div class="p5-stage"><div style="width:72%;transform:rotateX(16deg);-webkit-transform-style:flat;transform-style:flat;"><div class="p5-card">3D</div></div></div></div>
+            <div><span class="cap">preserve-3d</span><div class="p5-stage"><div style="width:72%;transform:rotateY(40deg);-webkit-transform-style:preserve-3d;transform-style:preserve-3d;"><div class="p5-card" style="transform:translateZ(30px);">3D</div></div></div></div>
+            <div><span class="cap">flat</span><div class="p5-stage"><div style="width:72%;transform:rotateY(40deg);-webkit-transform-style:flat;transform-style:flat;"><div class="p5-card" style="transform:translateZ(30px);">3D</div></div></div></div>
           </div>
         </td>
       </tr>
