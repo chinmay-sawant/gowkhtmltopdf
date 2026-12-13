@@ -17,6 +17,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
 	renderpipeline "github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/render"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
@@ -27,6 +30,7 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
+	"github.com/chinmay-sawant/skialess/bitmap"
 	"github.com/chinmay-sawant/skialess/masking"
 )
 
@@ -1763,34 +1767,33 @@ func newImagePipeline(req *Request, log io.Writer) (*imagePipeline, error) {
 	}
 
 	loader.SetLog(log)
-
-	font, err := pdf.DefaultFont()
-	if err != nil {
-		return nil, fmt.Errorf("default font: %w", err)
-	}
-
-	registry := pdf.RegistryFromGlobal(req.Global)
 	pdf.LogFontRegistryScan(req.Global, log)
 
-	return &imagePipeline{ //nolint:exhaustruct // pending is populated during RenderObjects
-		req:      req,
-		obj:      obj,
-		loader:   loader,
-		font:     font,
-		registry: registry,
-		log:      log,
+	return &imagePipeline{ //nolint:exhaustruct // display is populated during RenderObjects
+		req:    req,
+		obj:    obj,
+		loader: loader,
+		log:    log,
 	}, nil
 }
 
 // imagePipeline adapts image-specific state to the shared render lifecycle.
 // Rendering and encoding stay private to imageout; render owns sequencing and
 // cancellation checks shared with the PDF pipeline.
-// pendingImageRaster is the laid-out display list Finalize rasterizes. Large
-// PNG output paints horizontal strips straight into the encoder; everything
-// else still builds a full canvas and goes through writeEncodedOutput.
+// pendingImageRaster is retained for the legacy tile_raster strip encoder tests.
 type pendingImageRaster struct {
 	res         *layout.Result
 	height      float64
+	transparent bool
+	padding     int
+	zoom        float64
+	crop        image.Rectangle
+}
+
+// pendingDisplayRaster is the blinkless display list Finalize paints via
+// skialess/bitmap and encodes through writeEncodedOutput.
+type pendingDisplayRaster struct {
+	display     *blinklayout.Display
 	transparent bool
 	padding     int
 	zoom        float64
@@ -1806,6 +1809,7 @@ type imagePipeline struct {
 	log      io.Writer
 	img      image.Image
 	pending  pendingImageRaster
+	display  pendingDisplayRaster
 }
 
 // Compile-time check: imagePipeline satisfies the shared render lifecycle seam.
@@ -1814,56 +1818,75 @@ var _ renderpipeline.Pipeline = (*imagePipeline)(nil)
 func (p *imagePipeline) RenderObjects(ctx context.Context) error {
 	imgSet := &p.req.Image
 
-	prep, media, err := prepareImageDocument(ctx, p.loader, p.obj, p.req.Global, imgSet, p.registry, p.log)
+	res, err := p.loader.Load(ctx, p.obj.Page, p.obj.Load)
 	if err != nil {
-		return err
+		return fmt.Errorf("imageout: load %q: %w", p.obj.Page, err)
 	}
 
-	root := prep.Root
-	sheets := prep.Sheets
-	p.registry = prep.Registry
+	if res.Skip {
+		return fmt.Errorf("load %q: %w", p.obj.Page, errNothingToRender)
+	}
+
+	doc, err := blinkhtml.Parse(res.Body)
+	if err != nil {
+		return fmt.Errorf("imageout: parse html: %w", err)
+	}
+
+	resources := prepare.NewResourceContext(p.loader, res.Base, p.obj.Load)
+	loaderFetch := func(fetchCtx context.Context, rawURL string) ([]byte, error) {
+		sub, fetchErr := resources.Fetch(fetchCtx, rawURL)
+		if fetchErr != nil {
+			if isFontResourceURL(rawURL) {
+				line.Emit(p.log, line.Warn, "@font-face src %q: %v", rawURL, fetchErr)
+			} else {
+				line.Emit(p.log, line.Warn, "subresource %q: %v", rawURL, fetchErr)
+			}
+
+			return nil, fetchErr
+		}
+
+		return sub.Body, nil
+	}
 
 	viewport := resolveImageViewport(imgSet.Width, imgSet.Height)
+	media := mediaFor(p.req.Global, *imgSet, p.obj)
 	imagesEnabled := settings.ResolveImages(p.req.Global.Web, imgSet, p.obj)
 
 	cache := map[string][]byte{}
-	imagesFn := makeImageFetcher(ctx, imagesEnabled, prep, cache)
-	printLinkUnderline := imgSet.Web.PrintLinkUnderline ||
-		p.req.Global.Web.PrintLinkUnderline ||
-		p.obj.Web.PrintLinkUnderline
+	imagesFn := makeResourceImageFetcher(ctx, imagesEnabled, resources, cache)
 
-	// Policy A: Quiet is Global.Quiet; body paint background is Global.Background
-	// only (single field for PDF + image; CLI --background / library Set).
-	opts := RenderOptions{
-		Width:              int(viewport.WidthPx),
-		Height:             int(viewport.HeightPx),
-		Font:               p.font,
-		Registry:           p.registry,
-		Sheets:             sheets,
-		Media:              media,
-		State:              css.MatchState{Focus: "", Hover: "", Active: ""},
-		Images:             imagesFn,
-		Background:         p.req.Global.Background,
-		Transparent:        imgSet.Transparent,
-		Crop:               cropRect(imgSet.Crop),
-		SmartWidth:         imgSet.SmartWidth,
-		Padding:            imgSet.Padding,
-		PrintLinkUnderline: printLinkUnderline,
-		Zoom:               p.obj.Load.ZoomFactor,
+	widthPx := int(viewport.WidthPx)
+	heightPx := int(viewport.HeightPx)
+	if heightPx <= 0 {
+		heightPx = widthPx
 	}
 
-	res, err := layoutResult(ctx, root, opts, p.font)
+	cssOpts := blinkcss.Options{ //nolint:exhaustruct // Focus/Hover/Active/RestrictNetwork stay zero
+		WidthPx:   widthPx,
+		HeightPx:  heightPx,
+		Media:     media,
+		BaseURL:   res.Base,
+		Fetch:     loaderFetch,
+		FontPaths: p.req.Global.FontPaths,
+		Extra:     buildBlinkExtraSheets(p.req.Global.Web, imgSet.Web, p.obj.Web),
+	}
+	layoutOpts := blinklayout.Options{ //nolint:exhaustruct // RetainState/CullWindow stay zero
+		Zoom:         p.obj.Load.ZoomFactor,
+		NoBackground: !p.req.Global.Background,
+		Images:       imagesFn,
+	}
+
+	display, err := layoutBlinkDisplay(ctx, doc, cssOpts, layoutOpts, imgSet.SmartWidth, imgSet.Height)
 	if err != nil {
 		return err
 	}
 
-	p.pending = pendingImageRaster{
-		res:         res,
-		height:      maxHeight(res, opts),
-		transparent: opts.Transparent,
-		padding:     opts.Padding,
-		zoom:        opts.Zoom,
-		crop:        opts.Crop,
+	p.display = pendingDisplayRaster{
+		display:     display,
+		transparent: imgSet.Transparent,
+		padding:     imgSet.Padding,
+		zoom:        p.obj.Load.ZoomFactor,
+		crop:        cropRect(imgSet.Crop),
 	}
 
 	return nil
@@ -1874,11 +1897,303 @@ func (p *imagePipeline) Assemble(context.Context) error {
 }
 
 func (p *imagePipeline) Finalize(ctx context.Context) error {
+	if p.display.display != nil && p.img == nil {
+		return p.encodePendingDisplay(ctx)
+	}
+
 	if p.pending.res != nil && p.img == nil {
 		return p.encodePending(ctx)
 	}
 
 	return writeEncodedOutput(ctx, p.req, p.img, p.log)
+}
+
+func (p *imagePipeline) encodePendingDisplay(ctx context.Context) error {
+	if ctx == nil {
+		return errNilContext
+	}
+
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("imageout: context: %w", err)
+	}
+
+	display := p.display.display
+	defer func() {
+		display.Release()
+		p.display.display = nil
+	}()
+
+	if err := validateDisplayBudget(display, p.display.padding, p.display.zoom); err != nil {
+		return err
+	}
+
+	img, err := bitmap.PaintWithOptions(ctx, display, bitmap.PaintOptions{
+		Transparent: p.display.transparent,
+		Padding:     p.display.padding,
+		Crop:        p.display.crop,
+		MaxPixels:   maxRasterPixels,
+	})
+	if err != nil {
+		if errors.Is(err, bitmap.ErrCropNoIntersect) {
+			return errCropNoIntersect
+		}
+
+		return fmt.Errorf("imageout: paint: %w", err)
+	}
+
+	p.img = img
+
+	return writeEncodedOutput(ctx, p.req, p.img, p.log)
+}
+
+func layoutBlinkDisplay(
+	ctx context.Context,
+	doc *blinkhtml.Document,
+	cssOpts blinkcss.Options,
+	layoutOpts blinklayout.Options,
+	smartWidth bool,
+	reqHeightPx int,
+) (*blinklayout.Display, error) {
+	styled, err := blinkcss.Apply(ctx, doc, cssOpts)
+	if err != nil {
+		return nil, fmt.Errorf("imageout: css: %w", err)
+	}
+
+	viewport := float64(cssOpts.WidthPx)
+	passes := 1
+	if smartWidth {
+		passes = maxSmartWidthLayouts
+	}
+
+	var display *blinklayout.Display
+
+	for pass := range passes {
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("imageout: context: %w", err)
+		}
+
+		if pass > 0 {
+			nextW := int(math.Round(viewport))
+			nextH := cssOpts.HeightPx
+			if reqHeightPx <= 0 {
+				nextH = nextW
+			}
+
+			styled, err = blinkcss.Relayout(ctx, styled, nextW, nextH, "", "", "")
+			if err != nil {
+				return nil, fmt.Errorf("imageout: css relayout: %w", err)
+			}
+		}
+
+		display, err = blinklayout.DisplayListOptions(ctx, styled, layoutOpts)
+		if err != nil {
+			return nil, fmt.Errorf("imageout: layout: %w", err)
+		}
+
+		if !smartWidth || viewport >= maxSmartViewport || displayContentWidthPx(display) <= viewport+0.5 {
+			break
+		}
+
+		if pass == passes-1 {
+			break
+		}
+
+		display.Release()
+
+		viewport *= 1.5
+		if viewport > maxSmartViewport {
+			viewport = maxSmartViewport
+		}
+	}
+
+	if reqHeightPx <= 0 && display != nil {
+		display.Height = displayContentHeightPx(display)
+	}
+
+	return display, nil
+}
+
+func displayContentWidthPx(d *blinklayout.Display) float64 {
+	if d == nil {
+		return 0
+	}
+
+	maxW := float64(d.Width)
+
+	for i := range d.Boxes {
+		if edge := d.Boxes[i].X + d.Boxes[i].W; edge > maxW {
+			maxW = edge
+		}
+	}
+
+	scale := d.PixelPerPoint
+	if scale <= 0 {
+		scale = ptToPx
+	}
+
+	for i := range d.Ops {
+		op := &d.Ops[i]
+		switch op.Kind {
+		case blinklayout.DisplayOpLinkURI, blinklayout.DisplayOpNoop, blinklayout.DisplayOpUnknown:
+			continue
+		}
+
+		if op.IsCanvasBackground() {
+			continue
+		}
+
+		if edge := (op.X + op.W) * scale; edge > maxW {
+			maxW = edge
+		}
+	}
+
+	return maxW
+}
+
+func displayContentHeightPx(d *blinklayout.Display) int {
+	if d == nil {
+		return 1
+	}
+
+	maxY := 0.0
+
+	for i := range d.Boxes {
+		if bottom := d.Boxes[i].Y + d.Boxes[i].H; bottom > maxY {
+			maxY = bottom
+		}
+	}
+
+	scale := d.PixelPerPoint
+	if scale <= 0 {
+		scale = ptToPx
+	}
+
+	for i := range d.Ops {
+		op := &d.Ops[i]
+		switch op.Kind {
+		case blinklayout.DisplayOpLinkURI, blinklayout.DisplayOpNoop, blinklayout.DisplayOpUnknown:
+			continue
+		}
+
+		if op.IsCanvasBackground() {
+			continue
+		}
+
+		bottomPt := op.Y + op.H
+		if op.Kind == blinklayout.DisplayOpText || op.Kind == blinklayout.DisplayOpBullet {
+			if desc := op.Y + op.Size*0.3; desc > bottomPt {
+				bottomPt = desc
+			}
+		}
+
+		if bottom := bottomPt * scale; bottom > maxY {
+			maxY = bottom
+		}
+	}
+
+	height := int(math.Ceil(maxY))
+	if height < 1 {
+		height = 1
+	}
+
+	if d.Height > 0 && height > d.Height {
+		height = d.Height
+	}
+
+	return height
+}
+
+func validateDisplayBudget(d *blinklayout.Display, padding int, zoom float64) error {
+	if d == nil {
+		return errRasterTooLarge
+	}
+
+	finalW := d.Width + 2*padding
+	finalH := d.Height + 2*padding
+
+	err := validateRasterSize(finalW, finalH)
+	if err == nil {
+		return nil
+	}
+
+	budget := rasterBudget{zoom: zoom, remedy: true}
+	if finalH > maxRasterHeight {
+		if fit, ok := budget.fitZoom(float64(finalH), float64(maxRasterHeight)); ok {
+			return fmt.Errorf("%w; try --zoom <= %.2f", err, fit)
+		}
+	} else if pixels := int64(finalW) * int64(finalH); pixels > maxRasterPixels {
+		if fit, ok := budget.fitZoom(float64(pixels), float64(maxRasterPixels)); ok {
+			return fmt.Errorf("%w; try --zoom <= %.2f", err, fit)
+		}
+	}
+
+	return err
+}
+
+func buildBlinkExtraSheets(webs ...settings.Web) []*blinkcss.Sheet {
+	opts := prepare.BuildOptions(0, 0, "", 1, webs...)
+	if !opts.SimplifyDOM {
+		return nil
+	}
+
+	var sheets []*blinkcss.Sheet
+
+	if sheet, err := blinkcss.Parse(prepare.SimplifyChromeCSS); err == nil && sheet != nil {
+		sheets = append(sheets, sheet)
+	}
+
+	if strings.EqualFold(strings.TrimSpace(opts.SimplifyProfile), "mediawiki") {
+		if sheet, err := blinkcss.Parse(prepare.SimplifyMediaWikiCSS); err == nil && sheet != nil {
+			sheets = append(sheets, sheet)
+		}
+	}
+
+	return sheets
+}
+
+func isFontResourceURL(rawURL string) bool {
+	trimmed := rawURL
+	if idx := strings.IndexAny(trimmed, "?#"); idx >= 0 {
+		trimmed = trimmed[:idx]
+	}
+
+	switch strings.ToLower(filepath.Ext(trimmed)) {
+	case ".ttf", ".otf", ".woff", ".woff2", ".eot":
+		return true
+	default:
+		return false
+	}
+}
+
+func makeResourceImageFetcher(
+	ctx context.Context,
+	imagesEnabled bool,
+	resources prepare.ResourceContext,
+	cache map[string][]byte,
+) func(string) ([]byte, error) {
+	var cacheBytes int
+
+	return func(src string) ([]byte, error) {
+		if !imagesEnabled {
+			return nil, errImagesDisabled
+		}
+
+		if b, ok := cache[src]; ok {
+			return b, nil
+		}
+
+		res, err := resources.Fetch(ctx, src)
+		if err != nil {
+			return nil, fmt.Errorf("fetch %q: %w", src, err)
+		}
+
+		if len(cache) < maxImageFetches && cacheBytes <= maxImageFetchBytes-len(res.Body) {
+			cache[src] = res.Body
+			cacheBytes += len(res.Body)
+		}
+
+		return res.Body, nil
+	}
 }
 
 func (p *imagePipeline) encodePending(ctx context.Context) error {
