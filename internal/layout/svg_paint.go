@@ -193,6 +193,9 @@ func applySVGPaintColorAlias(style *ResolvedStyle, value string, fill bool, pare
 
 		if fill {
 			style.Fill, style.FillSet = color, true
+			// fill-color also paints HTML text (CSS Fill and Stroke 3), so it
+			// drives the glyph color the same way -webkit-text-fill-color does.
+			style.Color = color
 		} else {
 			style.Stroke, style.StrokeSet = color, true
 		}

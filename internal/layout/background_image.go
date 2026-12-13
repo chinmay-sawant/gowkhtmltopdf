@@ -448,9 +448,9 @@ func backgroundAxisOffset(spec string, originDim, destDim float64, horizontal bo
 	switch fields[0] {
 	case "center", "50%":
 		return free / 2.0
-	case backgroundEndKeyword(horizontal), "100%":
+	case backgroundEndKeyword(horizontal), "100%", "end":
 		return free
-	case backgroundStartKeyword(horizontal), "0%", "":
+	case backgroundStartKeyword(horizontal), "0%", "", "start":
 		return 0
 	default:
 		if strings.HasSuffix(fields[0], "%") {

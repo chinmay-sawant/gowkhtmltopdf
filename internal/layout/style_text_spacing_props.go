@@ -44,11 +44,35 @@ func applyTextAutospaceProps(
 
 func applyTextSpacingShorthand(style *ResolvedStyle, val string) {
 	style.TextSpacing = val
-	// Mirror trim keywords onto text-spacing-trim when present.
+
+	// text-spacing: none = space-all + no-autospace; normal = normal normal.
+	switch val {
+	case cssDisplayNone:
+		style.TextSpacingTrim = spaceAllKeyword
+		style.TextAutospace = textAutospaceNone
+
+		return
+	case contentNormal:
+		style.TextSpacingTrim = contentNormal
+		style.TextAutospace = contentNormal
+
+		return
+	}
+
+	// Mirror trim keywords onto text-spacing-trim and autospace keywords onto
+	// text-autospace when present.
+	var autospace []string
+
 	for _, tok := range strings.Fields(val) {
 		if isTextSpacingTrimValue(tok) {
 			style.TextSpacingTrim = tok
+		} else if isTextAutospaceValue(tok) {
+			autospace = append(autospace, tok)
 		}
+	}
+
+	if len(autospace) > 0 {
+		style.TextAutospace = strings.Join(autospace, " ")
 	}
 }
 

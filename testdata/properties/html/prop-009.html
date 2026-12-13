@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<!--
+  prop-009 - separate property demo file 9 of 50 (13 properties).
+  Properties 105-117 of 625: border-inline-color, border-inline-end, border-inline-end-clip, border-inline-end-color, border-inline-end-radius, border-inline-end-style, border-inline-end-width, border-inline-start, border-inline-start-clip, border-inline-start-color, border-inline-start-radius, border-inline-start-style, border-inline-start-width.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 105-117: border-inline-color to border-inline-start-width</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 105 to 117 of 625</h1>
+      <p>Separate property data · file 9 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-009</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">105</td>
+        <td class="prop"><code>border-inline-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-color: #e4572e</code> on a box with solid borders all round, only the left and right edges turn orange in horizontal writing.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-inline-color: #e4572e;">Side edges orange</div></td>
+      </tr>
+      <tr>
+        <td class="idx">106</td>
+        <td class="prop"><code>border-inline-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-end: 4px solid #1f4b99</code> only the right edge gets a thick blue border in left-to-right horizontal writing, because the inline end is the right side there.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-inline-end: 4px solid #1f4b99;">Right edge only</div></td>
+      </tr>
+      <tr>
+        <td class="idx">107</td>
+        <td class="prop"><code>border-inline-end-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-end-clip: 14pt 6pt</code> a 6pt gap is cut into the right border, starting 14pt from the top end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the right edge in print.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-end-clip: 14pt 6pt;">Edge</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">108</td>
+        <td class="prop"><code>border-inline-end-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-end-color: #e4572e</code> on a box with solid borders all round, only the right edge turns orange in left-to-right horizontal writing.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-inline-end-color: #e4572e;">Right edge orange</div></td>
+      </tr>
+      <tr>
+        <td class="idx">109</td>
+        <td class="prop"><code>border-inline-end-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-end-radius: 14px</code> the two right corners of the bordered box curve away in left-to-right horizontal writing, while the left corners stay square.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-inline-end-radius: 14px;">Right corners curve</div></td>
+      </tr>
+      <tr>
+        <td class="idx">110</td>
+        <td class="prop"><code>border-inline-end-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-end-style: dashed</code> only the right edge becomes a row of dashes in left-to-right horizontal writing, while the other edges stay solid.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-end-style: dashed;">Right edge dashed</div></td>
+      </tr>
+      <tr>
+        <td class="idx">111</td>
+        <td class="prop"><code>border-inline-end-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-end-width: 5px</code> only the right edge becomes thick in left-to-right horizontal writing, while the other edges stay thin.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-inline-end-width: 5px;">Right edge thick</div></td>
+      </tr>
+      <tr>
+        <td class="idx">112</td>
+        <td class="prop"><code>border-inline-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-start: 4px solid #1f4b99</code> only the left edge gets a thick blue border in left-to-right horizontal writing, because the inline start is the left side there.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-inline-start: 4px solid #1f4b99;">Left edge only</div></td>
+      </tr>
+      <tr>
+        <td class="idx">113</td>
+        <td class="prop"><code>border-inline-start-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-start-clip: 14pt 6pt</code> a 6pt gap is cut into the left border, starting 14pt from the top end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the left edge in print.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-start-clip: 14pt 6pt;">Edge</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">114</td>
+        <td class="prop"><code>border-inline-start-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-start-color: #e4572e</code> on a box with solid borders all round, only the left edge turns orange in left-to-right horizontal writing.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-inline-start-color: #e4572e;">Left edge orange</div></td>
+      </tr>
+      <tr>
+        <td class="idx">115</td>
+        <td class="prop"><code>border-inline-start-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-start-radius: 14px</code> the two left corners of the bordered box curve away in left-to-right horizontal writing, while the right corners stay square.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-inline-start-radius: 14px;">Left corners curve</div></td>
+      </tr>
+      <tr>
+        <td class="idx">116</td>
+        <td class="prop"><code>border-inline-start-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-start-style: dashed</code> only the left edge becomes a row of dashes in left-to-right horizontal writing, while the other edges stay solid.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-start-style: dashed;">Left edge dashed</div></td>
+      </tr>
+      <tr>
+        <td class="idx">117</td>
+        <td class="prop"><code>border-inline-start-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-inline-start-width: 5px</code> only the left edge becomes thick in left-to-right horizontal writing, while the other edges stay thin.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-inline-start-width: 5px;">Left edge thick</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 9 of 50 in testdata/properties. Properties 105-117 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-009.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

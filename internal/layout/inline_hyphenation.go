@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"math"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -216,6 +217,58 @@ func blockEllipsisString(text string) string {
 	}
 
 	return out.String()
+}
+
+// blockEllipsisLineLimit returns the line count that fits inside a fixed-height
+// clipping box when block-ellipsis is explicitly set (ellipsis or a string)
+// without line-clamp or max-lines. Returns 0 when not applicable.
+func (e *engine) blockEllipsisLineLimit(boxNode *box) int {
+	if boxNode == nil || boxNode.style == nil || boxNode.style.CustomProps == nil {
+		return 0
+	}
+
+	style := boxNode.style
+	be := style.CustomProps[blockEllipsisCustomKey]
+	if be == "" || be == noEllipsisKeyword {
+		return 0
+	}
+
+	ov := style.Overflow
+	ovY := style.OverflowY
+	if ov != "hidden" && ov != "clip" && ovY != "hidden" && ovY != "clip" {
+		return 0
+	}
+
+	limit := -1.0
+	if style.Height >= 0 && style.HeightPercent < 0 {
+		limit = style.Height
+	}
+	if style.MaxHeight >= 0 && style.MaxHeightPercent < 0 && (limit < 0 || style.MaxHeight < limit) {
+		limit = style.MaxHeight
+	}
+	if limit < 0 {
+		return 0
+	}
+
+	if style.BoxSizing == "border-box" {
+		limit -= style.PaddingTop + style.PaddingBottom +
+			style.BorderTop.Width + style.BorderBottom.Width
+	}
+	if limit <= 0 {
+		return 1
+	}
+
+	lineH := lineHeightOf(style)
+	if lineH <= 0 {
+		return 0
+	}
+
+	n := int(math.Floor(limit/lineH + continueLimitEpsilon))
+	if n < 1 {
+		n = 1
+	}
+
+	return n
 }
 
 // lineEndsWithHyphen reports that the packed line finished with a hyphenation

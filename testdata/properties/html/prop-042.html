@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<!--
+  prop-042 - separate property demo file 42 of 50 (12 properties).
+  Properties 518-529 of 625: rule-visibility-items, rule-width, rx, ry, scale, shape-image-threshold, shape-inside, shape-margin, shape-outside, shape-padding, shape-rendering, size.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 518-529: rule-visibility-items to size</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-104 */
+    .p104-col {
+      height: 54px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 8px;
+      font-size: 8pt; line-height: 1.15; columns: 2; column-gap: 14px; border-radius: 3px; overflow: hidden;
+    }
+    .p104-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    /* From prop-105 */
+    .p105-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    .p105-box {
+      height: 34px; background: #1f4b99; color: #fff; text-align: center; line-height: 34px;
+      font-weight: bold; font-size: 9pt; border-radius: 3px;
+    }
+    .p105-wrap {
+      height: 46px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
+      font-size: 8pt; border-radius: 3px; overflow: hidden;
+    }
+    .p105-float {
+      float: left; width: 42px; height: 42px; margin-right: 6px; border-radius: 50%;
+      background: radial-gradient(circle, #1f4b99 55%, #9db8e8 72%, transparent 73%);
+      shape-outside: circle(50%);
+    }
+    .p105-inside {
+      height: 46px; background: #dbeafe; border: 1px solid #b8c0cc; border-radius: 3px;
+      font-size: 8.5pt; text-align: center; padding: 12px 18px;
+    }
+    /* From prop-106 */
+    .p106-wrap {
+      height: 46px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
+      font-size: 8pt; border-radius: 3px; overflow: hidden;
+    }
+    .p106-float {
+      float: left; width: 42px; height: 42px; margin-right: 6px; background: #1f4b99;
+    }
+    .p106-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    .p106-page {
+      height: 40px; border: 2px solid #1f4b99; background: #eef3fb; border-radius: 3px;
+      text-align: center; padding-top: 10px; font-size: 8.5pt;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 518 to 529 of 625</h1>
+      <p>Separate property data · file 42 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-042</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">518</td>
+        <td class="prop"><code>rule-visibility-items</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-visibility-items: around</code> row lines are drawn at the outer top and bottom edges as well as between the rows. With <code>between</code> there are only lines between the cells. In print the around grid shows extra orange lines along its top and bottom, and the between grid shows only the cross.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">between</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-visibility-items:between;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">around</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-visibility-items:around;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">519</td>
+        <td class="prop"><code>rule-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-width: 4px</code> the line between the columns should be 4px thick, noticeably fatter than a hairline. In the PDF a thick vertical line between the columns is the expected result. The pair compares 4px with 1px.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">4px</span><div class="p104-col" style="rule-width:4px;column-rule:4px solid #1f4b99;">One two three four five six.</div></div>
+            <div><span class="cap">1px</span><div class="p104-col" style="rule-width:1px;column-rule:1px solid #1f4b99;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">520</td>
+        <td class="prop"><code>rx</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rx: 15px</code> on a shape, the corners round off sideways by 15px, so a rectangle ends up with pill-shaped left and right ends. With <code>rx: 2px</code> the corners stay almost square. The pair shows the same blue shape with large and small horizontal corner rounding. In the PDF the rounded shape corners are the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">rx 15px</span><div class="p104-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" style="rx:15px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Round</text></svg></div></div>
+            <div><span class="cap">rx 2px</span><div class="p104-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" style="rx:2px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Square</text></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">521</td>
+        <td class="prop"><code>ry</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>ry: 14px</code> on a shape, the corners round off vertically by 14px, so the blue shape gets a pill outline when the rounding is large. With <code>ry: 2px</code> the corners stay almost square. The pair shows the same shape with large and small vertical corner rounding. In the PDF the rounded shape corners are the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">ry 14px</span><div class="p105-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" style="ry:14px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Round</text></svg></div></div>
+            <div><span class="cap">ry 2px</span><div class="p105-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="116" height="30" style="ry:2px;fill:#1f4b99;"/><text x="60" y="23" text-anchor="middle" font-size="9" fill="#ffffff">Square</text></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">522</td>
+        <td class="prop"><code>scale</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>scale: 1.2 0.75</code> the blue box is drawn 1.2 times wider and 0.75 times as tall as the normal box beside it, and its text scales with it. In print the scaled box is wider and shorter than the normal box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">normal</span><div class="p105-box" style="width:82%;margin:0 auto;">Box</div></div>
+            <div><span class="cap">scaled</span><div class="p105-box" style="width:82%;margin:0 auto;scale:1.2 0.75;">Box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">523</td>
+        <td class="prop"><code>shape-image-threshold</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">Both floats take their wrap shape from a gradient that fades from opaque to clear. A browser cuts the shape where the alpha passes <code>shape-image-threshold</code>, so at 0.1 the text hugs most of the float and at 0.9 it slips in close to the left. Print note: the engine ignores the gradient shape and threshold here, falling back to the float's circle shape so both wraps look the same.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">threshold 0.1</span><div class="p105-wrap"><div class="p105-float" style="shape-outside:linear-gradient(90deg,#000 0,transparent 100%);shape-image-threshold:0.1;"></div>Text wraps around the shape beside it here.</div></div><div><span class="cap">threshold 0.9</span><div class="p105-wrap"><div class="p105-float" style="shape-outside:linear-gradient(90deg,#000 0,transparent 100%);shape-image-threshold:0.9;"></div>Text wraps around the shape beside it here.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">524</td>
+        <td class="prop"><code>shape-inside</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>shape-inside: circle(30px at 50% 50%)</code> the text inside the box should be laid out only within the central circle, so lines shorten near the top and bottom. In print here no circle confinement is visible: the words sit as plain centred text in the rectangular box, with no lines shortened by a circle.</td>
+        <td class="effect"><div class="p105-inside" style="shape-inside:circle(30px at 50% 50%);">Words inside the shape</div></td>
+      </tr>
+      <tr>
+        <td class="idx">525</td>
+        <td class="prop"><code>shape-margin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>shape-margin: 8px</code> the text wraps around the round float with an extra 8px gap all around the circle. With <code>shape-margin: 0px</code> the text hugs the circle closely. In print the 8px box leaves a clear gap between the circle and the first lines, while the 0px box lets the text touch the circle, so the difference shows.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">8px</span><div class="p105-wrap"><div class="p105-float" style="shape-margin:8px;"></div>Text wraps around the round shape beside it here.</div></div>
+            <div><span class="cap">0px</span><div class="p105-wrap"><div class="p105-float" style="shape-margin:0px;"></div>Text wraps around the round shape beside it here.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">526</td>
+        <td class="prop"><code>shape-outside</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>shape-outside: circle(50%)</code> on a floated blue box, the text beside it wraps around the circle inside the box instead of around the square box edge. The pair compares text wrapping a circle with text wrapping a plain square float. In the PDF the curved text edge around the circle is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">circle</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);"></div>Text wraps around the round shape beside it here.</div></div>
+            <div><span class="cap">square</span><div class="p106-wrap"><div class="p106-float"></div>Text wraps around the round shape beside it here.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">527</td>
+        <td class="prop"><code>shape-padding</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>shape-padding: 6px</code> is meant to shrink the usable space inside a <code>shape-outside</code> shape by 6px, so text sits further from the curve. Print note: the text follows the circle in both boxes and the engine does not apply shape-padding here, so the 6px and 0px boxes look the same. The demo is valid and shows what the engine does today.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">6px</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);shape-padding:6px;"></div>Text wraps around the round shape beside it here.</div></div>
+            <div><span class="cap">0px</span><div class="p106-wrap"><div class="p106-float" style="border-radius:50%;shape-outside:circle(50%);shape-padding:0px;"></div>Text wraps around the round shape beside it here.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">528</td>
+        <td class="prop"><code>shape-rendering</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>shape-rendering: crispEdges</code> the shape is drawn with hard, jagged pixel edges and no smoothing. With <code>geometricPrecision</code> the edges are smooth. In print the left triangle has stair-stepped edges and the right one is smooth.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">crispEdges</span><div class="p106-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polygon points="12,32 60,4 108,32" style="shape-rendering:crispEdges;fill:#1f4b99;"/></svg></div></div>
+            <div><span class="cap">smooth</span><div class="p106-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><polygon points="12,32 60,4 108,32" style="shape-rendering:geometricPrecision;fill:#1f4b99;"/></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">529</td>
+        <td class="prop"><code>size</code><div class="meta">PDF catalog: implemented (extension) · Blinkless: implemented</div></td>
+        <td class="desc"><code>size: A4 landscape</code> is valid only inside an <code>@page</code> rule, where it sets the sheet size. Print note: on an ordinary box it does nothing, so the labelled box is plain. Page size is set with the CLI page options or an <code>@page</code> rule, not in this cell.</td>
+        <td class="effect"><div class="p106-page" style="size:A4 landscape;">Page box · size: A4 landscape</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 42 of 50 in testdata/properties. Properties 518-529 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-042.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -453,3 +453,23 @@ func wantSingleDeferredImage(t *testing.T, eng *engine) Op {
 
 	return imageOp
 }
+
+// TestBackgroundAxisOffsetLogicalKeywords checks that the logical start and end
+// keywords used by background-position-block and -inline map to the edges.
+func TestBackgroundAxisOffsetLogicalKeywords(t *testing.T) {
+	if got := backgroundAxisOffset("end", 100, 20, false); got != 80 {
+		t.Fatalf("end: got %v want 80", got)
+	}
+
+	if got := backgroundAxisOffset("start", 100, 20, true); got != 0 {
+		t.Fatalf("start: got %v want 0", got)
+	}
+}
+
+func TestLogicalBackgroundPositionAcceptsStartEnd(t *testing.T) {
+	for _, prop := range []string{backgroundPositionBlockProp, backgroundPositionInlineProp} {
+		if !validBackgroundCascadeValue(prop, "end") {
+			t.Fatalf("%s: end rejected", prop)
+		}
+	}
+}

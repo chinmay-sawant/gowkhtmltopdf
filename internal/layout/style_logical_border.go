@@ -245,10 +245,8 @@ func validLogicalBorderShorthand(style *ResolvedStyle, value string) bool {
 			return true
 		}
 
-		if _, parsed := parseOutlineStyle(token); parsed {
-			// solid/dashed/dotted/none
-		} else if strings.EqualFold(token, overflowHidden) {
-			// hidden style keyword
+		if validLogicalBorderStyleToken(token) {
+			// any border-style keyword, hidden included
 		} else if validLogicalBorderWidthToken(token) {
 			// width token
 		} else if _, parsed := parseUsedColor(token, style.Color); !parsed {

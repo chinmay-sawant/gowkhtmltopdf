@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<!--
+  prop-049 - separate property demo file 49 of 50 (12 properties).
+  Properties 602-613 of 625: translate, unicode-bidi, vector-effect, vertical-align, visibility, white-space, white-space-collapse, white-space-trim, widows, width, word-break, word-space-transform.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 602-613: translate to word-space-transform</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 602 to 613 of 625</h1>
+      <p>Separate property data · file 49 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-049</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">602</td>
+        <td class="prop"><code>translate</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>translate: 10px 4px</code> the box shifts ten pixels right and four pixels down from its normal place. Compare with the unshifted box below it.</td>
+        <td class="effect"><div><div><span class="cap">moved</span><div style="width:86%;height:30px;line-height:30px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10pt;translate: 10px 4px;background:#1f4b99;color:#fff;font-weight:bold;">Moved</div></div><div style="margin-top:10px;"><span class="cap">still</span><div style="width:86%;height:30px;line-height:30px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10pt;background:#1f4b99;color:#fff;font-weight:bold;">Still</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">603</td>
+        <td class="prop"><code>unicode-bidi</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes hold the same mixed line: a, a Hebrew word, Latin letters and digits, then b, with the inner span set to <code>direction: rtl</code>. The left span sets <code>unicode-bidi: embed</code>, so the span is its own right-to-left level and b ends up at the right end of the line. The right span sets <code>normal</code>, so the direction is ignored for ordering and b lands at the left end instead.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">embed</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:8.5pt;white-space:nowrap;">a <span style="direction:rtl;unicode-bidi:embed;">&#1488;&#1489; ABC 12 &#1491;</span> b</div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:8.5pt;white-space:nowrap;">a <span style="direction:rtl;unicode-bidi:normal;">&#1488;&#1489; ABC 12 &#1491;</span> b</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">604</td>
+        <td class="prop"><code>vector-effect</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>vector-effect: non-scaling-stroke</code> the stroke stays at its authored width even though the group is scaled up two times. In print the left line stays thin and the right, scaled line is twice as thick.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">non-scaling</span><svg width="100%" height="32" viewBox="0 0 90 32" style="border:1px solid #b8c0cc;background:#fff;"><g transform="scale(2)"><line x1="2" y1="8" x2="42" y2="8" style="vector-effect: non-scaling-stroke; stroke: #1f4b99; stroke-width: 3;"/></g></svg></div><div><span class="cap">scaled</span><svg width="100%" height="32" viewBox="0 0 90 32" style="border:1px solid #b8c0cc;background:#fff;"><g transform="scale(2)"><line x1="2" y1="8" x2="42" y2="8" style="stroke: #1f4b99; stroke-width: 3;"/></g></svg></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">605</td>
+        <td class="prop"><code>vertical-align</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>vertical-align: middle</code> on the small blue chip, the chip centers on the middle of the line instead of sitting on the text baseline. In print the middle chip sits slightly higher than the baseline chip.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">middle</span><div style="height:40px;line-height:40px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;">line <span style="display:inline-block;height:12px;line-height:12px;font-size:7pt;background:#1f4b99;color:#fff;padding:0 7px;border-radius:3px;vertical-align: middle;">chip</span> text</div></div><div><span class="cap">baseline</span><div style="height:40px;line-height:40px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;">line <span style="display:inline-block;height:12px;line-height:12px;font-size:7pt;background:#1f4b99;color:#fff;padding:0 7px;border-radius:3px;vertical-align: baseline;">chip</span> text</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">606</td>
+        <td class="prop"><code>visibility</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>visibility: hidden</code> the middle word disappears from the print but its space stays in the line, so the words on both sides do not move together.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:11pt;text-align:center;">Before <span style="visibility: hidden;">hidden word</span> after</div></td>
+      </tr>
+      <tr>
+        <td class="idx">607</td>
+        <td class="prop"><code>white-space</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>white-space: pre-wrap</code> the line break and the extra spaces in the source print as typed. The short lines here end at source breaks only and do not reach the box edge. Compare with collapsed spaces on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">pre-wrap</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;">a  b
+c   d end</div></div><div><span class="cap">normal</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;">a  b
+c   d end</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">608</td>
+        <td class="prop"><code>white-space-collapse</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>white-space-collapse: preserve</code> runs of spaces and the line break print as typed instead of collapsing to one space. Compare with the collapsed text on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">preserve</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space-collapse: preserve;">a   b
+c  d end</div></div><div><span class="cap">collapse</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space-collapse: collapse;">a   b
+c  d end</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">609</td>
+        <td class="prop"><code>white-space-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>white-space-trim: all</code> together with preserved spaces, leading spaces at the start of each line should be trimmed away. In this print both sides keep the leading spaces and look the same, so no trim is shown here.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">trim all</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;white-space-trim: all;">   indented line
+   second line</div></div><div><span class="cap">trim none</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;white-space-trim: none;">   indented line
+   second line</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">610</td>
+        <td class="prop"><code>widows</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc"><code>widows: 3</code> says a paragraph that splits over a page edge must carry at least three lines to the next page. Print note: this cell never reaches a page edge, and the engine does not apply widows, so the box is plain text. Nothing here is a rendered result of the rule.</td>
+        <td class="effect"><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9.5pt;line-height:1.3;padding:5px 7px;widows: 3;">Widows 3 keeps at least 3 lines together at the top of the next page.</div></td>
+      </tr>
+      <tr>
+        <td class="idx">611</td>
+        <td class="prop"><code>width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>width: 72%</code> the bar fills about three quarters of the cell width. Compare with the narrower bar on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">width 72%</span><div style="height:36px;border:1px solid #b8c0cc;background:#fff;padding:4px;"><div style="height:26px;width: 72%;background:#1f4b99;"></div></div></div><div><span class="cap">width 38%</span><div style="height:36px;border:1px solid #b8c0cc;background:#fff;padding:4px;"><div style="height:26px;width: 38%;background:#e4572e;"></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">612</td>
+        <td class="prop"><code>word-break</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>word-break: break-all</code> a word may break at any letter, so the long word fills the first line right after "go". With <code>normal</code> the word moves to its own line first, and only splits if it is wider than a whole line. In print the two boxes break at different places.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">break-all</span><div style="width:92px;height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: break-all;">go antidisestablishmentarianism</div></div><div><span class="cap">normal</span><div style="width:92px;height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: normal;">go antidisestablishmentarianism</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">613</td>
+        <td class="prop"><code>word-space-transform</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>word-space-transform: full-width</code> widens the gaps between words to full-width spaces. Print note: it is a draft property and this render shows ordinary spaces, so the line looks plain.</td>
+        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="word-space-transform: full-width;">word space transform</span></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 49 of 50 in testdata/properties. Properties 602-613 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-049.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

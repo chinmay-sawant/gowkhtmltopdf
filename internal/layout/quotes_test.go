@@ -68,3 +68,15 @@ q::after { content: close-quote; }
 		}
 	})
 }
+
+// TestQDefaultQuotes checks the built-in q::before / q::after rules, which
+// browsers apply without any author CSS.
+func TestQDefaultQuotes(t *testing.T) {
+	t.Parallel()
+
+	res := layoutHTML(t, `<html><body><q>hello</q></body></html>`, sheet(t, `body { margin: 0 }`))
+
+	if got := joinedPaintText(res); got != defaultQuoteOpen+"hello"+defaultQuoteClose {
+		t.Fatalf("default q quotes: %q", got)
+	}
+}

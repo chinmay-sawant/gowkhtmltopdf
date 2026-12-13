@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/svg"
 )
 
@@ -980,18 +981,7 @@ func (e *engine) emitListMarker(node *html.Node, style ResolvedStyle, contentX, 
 	face := e.faceFor(&style)
 
 	text := markerText(node, typ)
-
-	minW := 0.0
-
-	if face != nil {
-		for _, r := range text {
-			minW += face.AdvanceInPoints(r, size)
-		}
-	}
-
-	if minW <= 0 {
-		minW = size * float64(len([]rune(text))) * markerHalfWidth
-	}
+	minW := e.listMarkerTextWidth(face, text, size)
 
 	posX := listMarkerX(style.ListStylePosition, contentX, size, minW)
 
@@ -1001,6 +991,66 @@ func (e *engine) emitListMarker(node *html.Node, style ResolvedStyle, contentX, 
 		R:          style.Color[0], G: style.Color[1], B: style.Color[2],
 	})
 }
+
+// listMarkerTextWidth is the advance width of a marker string in points.
+func (e *engine) listMarkerTextWidth(face *pdf.Font, text string, size float64) float64 {
+	width := 0.0
+
+	if face != nil {
+		for _, r := range text {
+			width += face.AdvanceInPoints(r, size)
+		}
+	}
+
+	if width <= 0 {
+		width = size * float64(len([]rune(text))) * markerHalfWidth
+	}
+
+	return width
+}
+
+// insideMarkerIndent is the first-line indent an inside list marker needs so
+// the text starts after the marker instead of under it: marker width plus the
+// same gap an outside marker keeps. Zero for outside, image or no markers.
+func (e *engine) insideMarkerIndent(node *html.Node, style ResolvedStyle) float64 {
+	if style.ListStylePosition != listPosInside || style.ListStyleImage != "" {
+		return 0
+	}
+
+	typ := style.ListStyleType
+	if typ == "" {
+		typ = listStyleDisc
+	}
+
+	if typ == cssDisplayNone {
+		return 0
+	}
+
+	size := e.scalePt(style.FontSize)
+
+	return e.listMarkerTextWidth(e.faceFor(&style), markerText(node, typ), size) + size*listMarkerGapEm
+}
+
+// flowListItemChildren flows an element's children. For an <li> with an inside
+// marker the first line starts after the marker: the indent rides on a copy of
+// the box style, as text-indent (a CSS length, so unscaled).
+func (e *engine) flowListItemChildren(
+	node *html.Node, boxNode *box, children []*html.Node, style ResolvedStyle,
+	contentW, contentX, posY, curY float64,
+) float64 {
+	if node.Name == "li" && boxNode.style != nil {
+		if indent := e.insideMarkerIndent(node, style); indent > 0 {
+			indented := *boxNode.style
+			indented.TextIndent += indent / e.scale
+			boxNode.style = &indented
+		}
+	}
+
+	return e.flowChildren(boxNode, children, style, contentW, contentX, posY, curY)
+}
+
+// listMarkerGapEm is the gap between a list marker and its text, in ems.
+const listMarkerGapEm = 0.35
 
 // emitListStyleImageMarker paints a list-style-image via resolveImage. false
 // means the type marker should be used instead (no image, or fetch failed).

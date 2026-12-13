@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<!--
+  prop-017 - separate property demo file 17 of 50 (13 properties).
+  Properties 209-221 of 625: corner-block-end, corner-block-end-shape, corner-block-start, corner-block-start-shape, corner-bottom, corner-bottom-left, corner-bottom-left-shape, corner-bottom-right, corner-bottom-right-shape, corner-bottom-shape, corner-end-end, corner-end-end-shape, corner-end-start.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 209-221: corner-block-end to corner-end-start</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-042 */
+    .p042-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8.5pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+    /* From prop-043 */
+    .p043-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+    /* From prop-044 */
+    .p044-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+    /* From prop-045 */
+    .p045-box {
+      height: 40px; background: #1f4b99; color: #fff; border: 2px solid #12263f;
+      border-radius: 3px; padding: 4px; font-size: 8pt; font-weight: bold;
+      text-align: center; line-height: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 209 to 221 of 625</h1>
+      <p>Separate property data · file 17 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-017</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">209</td>
+        <td class="prop"><code>corner-block-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-block-end: 16px scoop</code> on a box, the two bottom corners should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the two bottom corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">block-end: scoop</span><div class="p042-box" style="corner-block-end:16px scoop;">Block-end scoop</div></div>
+            <div><span class="cap">plain</span><div class="p042-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">210</td>
+        <td class="prop"><code>corner-block-end-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-block-end-shape: notch</code> on a box, the two bottom corners should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the two bottom corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">block-end-shape</span><div class="p042-box" style="border-radius:16px;corner-block-end-shape:notch;">Block-end notch</div></div>
+            <div><span class="cap">plain</span><div class="p042-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">211</td>
+        <td class="prop"><code>corner-block-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-block-start: 16px squircle</code> on a box, the two top corners should take a squircle curve. In print the target box shows 16px curved top corners and the plain box beside it keeps its 3px corners. The two differ in radius; a squircle and a round curve at 16px are hard to tell apart.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">block-start: squircle</span><div class="p043-box" style="corner-block-start:16px squircle;">Block-start squircle</div></div>
+            <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">212</td>
+        <td class="prop"><code>corner-block-start-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-block-start-shape: bevel</code> on a box, the two top corners should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the two top corners, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">block-start-shape</span><div class="p043-box" style="border-radius:16px;corner-block-start-shape:bevel;">Block-start bevel</div></div>
+            <div><span class="cap">plain</span><div class="p043-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">213</td>
+        <td class="prop"><code>corner-bottom</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-bottom: 16px round</code> on a box, the two bottom corners get a 16px round curve. In print the target box shows the 16px curve at the two bottom corners, while the plain box beside it keeps its 3px corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom: round</span><div class="p043-box" style="corner-bottom:16px round;">Bottom round</div></div>
+            <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">214</td>
+        <td class="prop"><code>corner-bottom-left</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-bottom-left: 16px scoop</code> on a box, the bottom left corner should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the bottom left corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom-left: scoop</span><div class="p043-box" style="corner-bottom-left:16px scoop;">Bottom-left scoop</div></div>
+            <div><span class="cap">plain</span><div class="p043-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">215</td>
+        <td class="prop"><code>corner-bottom-left-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-bottom-left-shape: notch</code> on a box, the bottom left corner should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the bottom left corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom-left-shape</span><div class="p043-box" style="border-radius:16px;corner-bottom-left-shape:notch;">Bottom-left notch</div></div>
+            <div><span class="cap">plain</span><div class="p043-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">216</td>
+        <td class="prop"><code>corner-bottom-right</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-bottom-right: 16px bevel</code> on a box, the bottom right corner should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the bottom right corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom-right: bevel</span><div class="p044-box" style="corner-bottom-right:16px bevel;">Bottom-right bevel</div></div>
+            <div><span class="cap">plain</span><div class="p044-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">217</td>
+        <td class="prop"><code>corner-bottom-right-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-bottom-right-shape: squircle</code> the bottom right corner takes a squircle curve, which bulges out more than a plain round corner. The demo uses a 44px radius so the shape is easy to see. In print the left box has a squarer, fuller corner and the plain box beside it has a round one.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom-right-shape</span><div class="p044-box" style="border-radius:44px;corner-bottom-right-shape:squircle;">Bottom-right squircle</div></div>
+            <div><span class="cap">plain</span><div class="p044-box" style="border-radius:44px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">218</td>
+        <td class="prop"><code>corner-bottom-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc"><code>corner-bottom-shape: round</code> sets the shape of the bottom corners. Round is the default, so it asks for what the box already does. Print note: the box looks the same as a plain one, and this row cannot show a difference.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">bottom-shape: round</span><div class="p044-box" style="border-radius:16px;corner-bottom-shape:round;">Bottom round shape</div></div>
+            <div><span class="cap">plain</span><div class="p044-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">219</td>
+        <td class="prop"><code>corner-end-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-end-end: 16px scoop</code> on a box, the bottom right corner should take a scoop shape instead of a plain rounded corner. In print the target box shows the scoop cut at the bottom right corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">end-end: scoop</span><div class="p044-box" style="corner-end-end:16px scoop;">End-end scoop</div></div>
+            <div><span class="cap">plain</span><div class="p044-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">220</td>
+        <td class="prop"><code>corner-end-end-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-end-end-shape: notch</code> on a box, the bottom right corner should take a notch shape instead of a plain rounded corner. In print the target box shows the notch cut at the bottom right corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">end-end-shape</span><div class="p044-box" style="border-radius:16px;corner-end-end-shape:notch;">End-end notch</div></div>
+            <div><span class="cap">plain</span><div class="p044-box" style="border-radius:16px;">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">221</td>
+        <td class="prop"><code>corner-end-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>corner-end-start: 16px bevel</code> on a box, the bottom left corner should take a bevel shape instead of a plain rounded corner. In print the target box shows the bevel cut at the bottom left corner, and the plain box beside it keeps its round corners.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">end-start: bevel</span><div class="p045-box" style="corner-end-start:16px bevel;">End-start bevel</div></div>
+            <div><span class="cap">plain</span><div class="p045-box">Plain box</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 17 of 50 in testdata/properties. Properties 209-221 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-017.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

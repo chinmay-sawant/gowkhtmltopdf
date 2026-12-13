@@ -477,8 +477,9 @@ func (e *engine) walkContentEnv(
 	}
 
 	pushes := env.counters.applyReset(e.counterResetSpec(ctx, node))
-	env.counters.applySet(e.counterSetSpec(ctx, node))
+	// CSS Lists 3: reset, then increment, then set.
 	env.counters.applyIncrement(e.counterIncrementSpec(ctx, node))
+	env.counters.applySet(e.counterSetSpec(ctx, node))
 
 	if node == target && pseudo == pseudoBefore {
 		return true

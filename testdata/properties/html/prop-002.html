@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<!--
+  prop-002 - separate property demo file 2 of 50 (13 properties).
+  Properties 14-26 of 625: -webkit-mask-image, -webkit-mask-origin, -webkit-mask-position, -webkit-mask-repeat, -webkit-mask-size, -webkit-perspective, -webkit-perspective-origin, -webkit-text-stroke, -webkit-text-stroke-color, -webkit-text-stroke-width, -webkit-transform-style, align-content, align-items.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 14-26: -webkit-mask-image to align-items</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-003 */
+    .p3-maskbox {
+      height: 44px; border: 6px solid #334155; text-align: center;
+      background: repeating-linear-gradient(90deg, #1f4b99 0 12px, #dbeafe 12px 24px);
+      -webkit-mask-box-image: linear-gradient(90deg, #000, #000);
+      -webkit-mask-box-image-slice: 25%; -webkit-mask-box-image-width: 8px;
+      -webkit-mask-box-image-repeat: repeat; -webkit-mask-box-image-outset: 0;
+      font-size: 8pt; line-height: 32px;
+    }
+    .p3-stripes {
+      height: 40px; border: 3px solid #12263f; padding: 4px; font-size: 8pt;
+      background: repeating-linear-gradient(90deg, #1f4b99 0 14px, #f2b705 14px 28px);
+    }
+    .p3-tile {
+      height: 40px; border: 3px solid #12263f; font-size: 8pt; text-align: center; line-height: 34px;
+      background: repeating-linear-gradient(90deg, #e4572e 0 12px, #f2b705 12px 24px);
+      -webkit-mask-image: linear-gradient(90deg, #000, #000); mask-image: linear-gradient(90deg, #000, #000);
+      -webkit-mask-size: 45% 60%; -webkit-mask-repeat: no-repeat;
+    }
+    /* From prop-004 */
+    .p4-tile {
+      height: 40px; border: 3px solid #12263f; font-size: 8pt; text-align: center; line-height: 34px;
+      background: repeating-linear-gradient(90deg, #e4572e 0 12px, #f2b705 12px 24px);
+      -webkit-mask-image: linear-gradient(90deg, #000, #000); mask-image: linear-gradient(90deg, #000, #000);
+      -webkit-mask-size: 45% 60%; -webkit-mask-repeat: no-repeat;
+    }
+    .p4-dotmask {
+      height: 40px; border: 3px solid #12263f;
+      background: repeating-linear-gradient(90deg, #1f4b99 0 12px, #f2b705 12px 24px);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 31%);
+      mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 31%);
+      -webkit-mask-repeat: no-repeat;
+    }
+    .p4-stage {
+      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .p4-card {
+      height: 32px; width: 58%; background: #1f4b99; color: #fff; text-align: center;
+      line-height: 32px; font-weight: bold; font-size: 9pt; border-radius: 3px;
+      transform: rotateY(38deg);
+    }
+    /* From prop-005 */
+    .p5-word {
+      font-size: 16pt; font-weight: bold; text-align: center; line-height: 40px; color: #1f4b99;
+    }
+    .p5-stage {
+      height: 38px; border: 1px solid #b8c0cc; background: #e8eef8; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; perspective: 350px;
+    }
+    .p5-card {
+      height: 22px; width: 56%; background: #e4572e; color: #fff; text-align: center;
+      line-height: 22px; font-weight: bold; font-size: 8pt; transform: translateZ(8px);
+    }
+    .p5-flex {
+      height: 38px; border: 1px solid #b8c0cc; background: #e8eef8; overflow: hidden;
+      display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; align-content: flex-start;
+    }
+    .p5-chip { width: 44%; height: 9px; background: #1f4b99; border-radius: 2px; }
+    /* From prop-006 */
+    .p6-row {
+      height: 46px; border: 1px solid #b8c0cc; background: #e8eef8;
+      display: flex; gap: 4px; padding: 4px;
+    }
+    .p6-item {
+      width: 32%; background: #1f4b99; color: #fff; text-align: center;
+      font-size: 8pt; padding: 4px 0;
+    }
+    .p6-baseline {
+      height: 44px; border: 1px solid #b8c0cc; background: #e8eef8;
+      font-size: 12pt; padding: 8px;
+    }
+    .p6-styled {
+      background: #1f4b99; color: #fff; font-weight: bold;
+      padding: 6px 8px; font-size: 11pt;
+    }
+    .p6-anchored {
+      display: inline-block; border: 2px dashed #1f4b99; background: #dbeafe;
+      padding: 4px 8px; font-size: 8.5pt;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 14 to 26 of 625</h1>
+      <p>Separate property data · file 2 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-002</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">14</td>
+        <td class="prop"><code>-webkit-mask-image</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-image: linear-gradient(0deg, #000 35%, transparent 95%)</code> the box is solid at the bottom and fades out toward the top. In print the masked box fades at the top, so its "Fade" label is faint, and the plain box beside it stays solid.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">no mask</span><div class="p3-stripes">Fade</div></div>
+            <div><span class="cap">mask-image</span><div class="p3-stripes" style="-webkit-mask-image:linear-gradient(0deg,#000 35%,transparent 95%);mask-image:linear-gradient(0deg,#000 35%,transparent 95%);">Fade</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">15</td>
+        <td class="prop"><code>-webkit-mask-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-origin</code> the mask window starts at the border edge (border-box) or at the padding edge (padding-box). In print the border-box box shows part of its dark border and the padding-box box shows only the orange fill, with its window shifted inward by the border width.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">border-box</span><div class="p3-tile" style="-webkit-mask-origin:border-box;mask-origin:border-box;">Origin</div></div>
+            <div><span class="cap">padding-box</span><div class="p3-tile" style="-webkit-mask-origin:padding-box;mask-origin:padding-box;">Origin</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">16</td>
+        <td class="prop"><code>-webkit-mask-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-position: 0 0</code> the mask window sits at the top left of the box, and with <code>100% 100%</code> it sits at the bottom right. In print each box shows only the part inside its window: a block at the top left in the first box and a block at the bottom right in the second.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">0 0</span><div class="p4-tile" style="-webkit-mask-position:0 0;mask-position:0 0;">Pos</div></div>
+            <div><span class="cap">100% 100%</span><div class="p4-tile" style="-webkit-mask-position:100% 100%;mask-position:100% 100%;">Pos</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">17</td>
+        <td class="prop"><code>-webkit-mask-repeat</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-repeat: repeat</code> copies of the mask window fill the whole box, so all of it shows. With <code>no-repeat</code> there is one copy, so only one block shows. In print the repeat box is filled with orange and the no-repeat box shows a single block.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">repeat</span><div class="p4-tile" style="-webkit-mask-repeat:repeat;mask-repeat:repeat;">Tile</div></div>
+            <div><span class="cap">no-repeat</span><div class="p4-tile" style="-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;">Tile</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">18</td>
+        <td class="prop"><code>-webkit-mask-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-mask-size: cover</code> the mask image is scaled to cover the whole box, and with <code>contain</code> it is scaled to fit inside the box. In print the cover box is fully visible, and the contain box is narrower with empty space at both ends, because the mask is centered.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">cover</span><div class="p4-dotmask" style="-webkit-mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);-webkit-mask-position:center;mask-position:center;-webkit-mask-size:cover;mask-size:cover;"></div></div>
+            <div><span class="cap">contain</span><div class="p4-dotmask" style="-webkit-mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAGUlEQVR42mNkYGD4z0ABYGKgEIwaMBgMAAAUYgEPzGnT+QAAAABJRU5ErkJggg==);-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;"></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">19</td>
+        <td class="prop"><code>-webkit-perspective</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-perspective: 350px</code> on the stage, both cards paint flat and identical in this printed screenshot. The perspective turn does not show, so the pair looks the same.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">350px</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;"><div class="p4-card">3D</div></div></div>
+            <div><span class="cap">none</span><div class="p4-stage"><div class="p4-card">3D</div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">20</td>
+        <td class="prop"><code>-webkit-perspective-origin</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-perspective-origin: left center</code> set beside it, a card turned in 3D would slant toward the left. In print both cards are flat with no slant, but the left center card is drawn narrower than the center center card, so the pair differs in width, not in perspective.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">left center</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;-webkit-perspective-origin:left center;perspective-origin:left center;"><div class="p4-card">3D</div></div></div>
+            <div><span class="cap">center center</span><div class="p4-stage" style="-webkit-perspective:350px;perspective:350px;-webkit-perspective-origin:center center;perspective-origin:center center;"><div class="p4-card">3D</div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">21</td>
+        <td class="prop"><code>-webkit-text-stroke</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-text-stroke: 1.5px #e4572e</code> an orange outline is drawn around each letter. The left word has no stroke and solid blue fill. The right word keeps its blue fill, and the orange outline is drawn around each letter edge.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">plain</span><div class="p5-word">Stroke</div></div>
+            <div><span class="cap">1.5px orange</span><div class="p5-word" style="-webkit-text-stroke:1.5px #e4572e;">Stroke</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">22</td>
+        <td class="prop"><code>-webkit-text-stroke-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-text-stroke-color: #e4572e</code> and a 1.5px stroke width set beside it, the letter outline turns orange. The left word uses <code>-webkit-text-stroke-color: #12263f</code> instead.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">#12263f</span><div class="p5-word" style="-webkit-text-stroke-width:1.5px;-webkit-text-stroke-color:#12263f;">Stroke</div></div>
+            <div><span class="cap">#e4572e</span><div class="p5-word" style="-webkit-text-stroke-width:1.5px;-webkit-text-stroke-color:#e4572e;">Stroke</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">23</td>
+        <td class="prop"><code>-webkit-text-stroke-width</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-text-stroke-width: 3px</code> and a blue stroke color set beside it, the letter outline is thick. With <code>-webkit-text-stroke-width: 0.5px</code> the blue outline is only a hairline.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">0.5px</span><div class="p5-word" style="-webkit-text-stroke-width:0.5px;-webkit-text-stroke-color:#1f4b99;color:#fff;font-size:24pt;line-height:46px;">Stroke</div></div>
+            <div><span class="cap">3px</span><div class="p5-word" style="-webkit-text-stroke-width:3px;-webkit-text-stroke-color:#1f4b99;color:#fff;font-size:24pt;line-height:46px;">Stroke</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">24</td>
+        <td class="prop"><code>-webkit-transform-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>-webkit-transform-style: preserve-3d</code> on the wrapper beside it, the inner orange card is expected to keep its own 3D lift. In print both boxes show the orange card. The card is the same size in both, and it sits a little higher in the preserve-3d box because it keeps its own lift.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">preserve-3d</span><div class="p5-stage"><div style="width:72%;transform:rotateX(16deg);-webkit-transform-style:preserve-3d;transform-style:preserve-3d;"><div class="p5-card">3D</div></div></div></div>
+            <div><span class="cap">flat</span><div class="p5-stage"><div style="width:72%;transform:rotateX(16deg);-webkit-transform-style:flat;transform-style:flat;"><div class="p5-card">3D</div></div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">25</td>
+        <td class="prop"><code>align-content</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>align-content: space-between</code> the two rows of chips in the wrapped flex box are pushed to the top and bottom edges. With <code>align-content: center</code> the rows sit together in the middle.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">space-between</span><div class="p5-flex" style="align-content:space-between;"><div class="p5-chip"></div><div class="p5-chip"></div><div class="p5-chip"></div><div class="p5-chip"></div></div></div>
+            <div><span class="cap">center</span><div class="p5-flex" style="align-content:center;"><div class="p5-chip"></div><div class="p5-chip"></div><div class="p5-chip"></div><div class="p5-chip"></div></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">26</td>
+        <td class="prop"><code>align-items</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>align-items: center</code> the flex items sit in the middle of the cross axis and keep their own height. With <code>align-items: stretch</code> they fill the full height of the row.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">center</span><div class="p6-row" style="align-items:center;"><div class="p6-item">A</div><div class="p6-item">B</div><div class="p6-item">C</div></div></div>
+            <div><span class="cap">stretch</span><div class="p6-row" style="align-items:stretch;"><div class="p6-item">A</div><div class="p6-item">B</div><div class="p6-item">C</div></div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 2 of 50 in testdata/properties. Properties 14-26 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-002.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

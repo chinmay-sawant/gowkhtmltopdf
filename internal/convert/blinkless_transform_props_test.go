@@ -321,11 +321,15 @@ func TestPrintPlanarTransformBox(t *testing.T) {
 
 	const rot = "transform:rotate(90deg);transform-origin:0 0"
 
-	for _, box := range []string{"border-box", "fill-box", "stroke-box", "view-box"} {
+	for _, box := range []string{"border-box", "stroke-box", "view-box"} {
 		planarCheck(t, planarBoxBase, "transform-box:"+box+";"+rot, planarRot90Origin(), false)
 	}
 
-	planarCheck(t, planarBoxBase, "transform-box:content-box;"+rot, planarRot90Inset(), false)
+	// A CSS layout box resolves content-box and fill-box to its content box.
+	for _, box := range []string{"content-box", "fill-box"} {
+		planarCheck(t, planarBoxBase, "transform-box:"+box+";"+rot, planarRot90Inset(), false)
+	}
+
 	planarCheck(t, planarBoxBase, rot, planarRot90Origin(), false)
 }
 

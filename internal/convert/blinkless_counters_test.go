@@ -245,12 +245,13 @@ func TestPrintCountersSet(t *testing.T) {
 		t.Fatalf("counter-set 10: got %q, want %q", changed, "1. A 10. B 11. C")
 	}
 
-	// On an element that also increments, set runs before increment.
+	// On an element that also increments, set runs after increment (CSSWG
+	// resolution, 2019), so the set value holds.
 	both := countersSemanticText(t, rules+`.s{counter-set:item 10;counter-increment:item}`,
 		`<div class="r"><span class="n s">A</span></div>`)
 
-	if both != "11. A" {
-		t.Fatalf("set before increment: got %q, want %q", both, "11. A")
+	if both != "10. A" {
+		t.Fatalf("set after increment: got %q, want %q", both, "10. A")
 	}
 }
 
@@ -435,14 +436,14 @@ func TestPrintCountersListStyleShorthand(t *testing.T) {
 		t.Fatalf("shorthand square marker font = %q, want the Type0 square path, runs %v", run.Font, ops.Texts)
 	}
 
-	// Inside markers sit at the content edge, at or right of the item text.
+	// Inside markers sit at the content edge and the item text starts after them.
 	textRun, textOK := countersFindRun(ops, "A")
 	if !textOK {
 		t.Fatalf("item text missing: %v", ops.Texts)
 	}
 
-	if run.X < textRun.X-0.01 {
-		t.Fatalf("inside shorthand marker X=%v left of item text X=%v", run.X, textRun.X)
+	if run.X > textRun.X-0.01 {
+		t.Fatalf("inside shorthand marker X=%v not left of item text X=%v", run.X, textRun.X)
 	}
 }
 

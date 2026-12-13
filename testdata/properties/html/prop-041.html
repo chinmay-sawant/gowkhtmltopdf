@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<!--
+  prop-041 - separate property demo file 41 of 50 (12 properties).
+  Properties 506-517 of 625: ruby-overhang, ruby-position, rule, rule-break, rule-color, rule-inset, rule-inset-cap, rule-inset-end, rule-inset-junction, rule-inset-start, rule-overlap, rule-style.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 506-517: ruby-overhang to rule-style</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-102 */
+    .p102-ruby {
+      height: 40px; border: 1px solid #b8c0cc; background: #fff; text-align: center;
+      padding-top: 8px; border-radius: 3px; font-size: 12pt;
+    }
+    .p102-col {
+      min-height: 60px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 8px;
+      font-size: 8pt; line-height: 1.15; columns: 2; column-gap: 14px; border-radius: 3px; overflow: hidden;
+    }
+    /* From prop-103 */
+    .p103-col {
+      height: 54px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 8px;
+      font-size: 8pt; line-height: 1.15; columns: 2; column-gap: 14px; column-rule: 2px solid #1f4b99;
+      border-radius: 3px; overflow: hidden;
+    }
+    /* From prop-104 */
+    .p104-col {
+      height: 54px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 8px;
+      font-size: 8pt; line-height: 1.15; columns: 2; column-gap: 14px; border-radius: 3px; overflow: hidden;
+    }
+    .p104-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 506 to 517 of 625</h1>
+      <p>Separate property data · file 41 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-041</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">506</td>
+        <td class="prop"><code>ruby-overhang</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>ruby-overhang: none</code> the long note widens its column and pushes the neighbouring words away. With <code>auto</code> the note may hang over the words beside it. In print the left sample has wider gaps around "to" than the right one.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">none</span><div class="p102-ruby">Hello <ruby style="ruby-overhang:none;">to<rt>toh-kyo-note</rt></ruby> world</div></div>
+            <div><span class="cap">auto</span><div class="p102-ruby">Hello <ruby style="ruby-overhang:auto;">to<rt>toh-kyo-note</rt></ruby> world</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">507</td>
+        <td class="prop"><code>ruby-position</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>ruby-position: under</code> the small annotation sits below the base word instead of above it. With <code>ruby-position: over</code> it sits above, which is the usual placement. The pair shows under against over.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">over</span><div class="p102-ruby"><ruby style="ruby-position:over;">Tokyo<rt>toh-kyo</rt></ruby></div></div>
+            <div><span class="cap">under</span><div class="p102-ruby"><ruby style="ruby-position:under;">Tokyo<rt>toh-kyo</rt></ruby></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">508</td>
+        <td class="prop"><code>rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule: 2px solid #e4572e</code> on a grid with two rows and two columns, orange lines are drawn in the gaps between the columns and between the rows. In print the right grid shows an orange cross between its four cells and the left grid shows none.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">rule</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">509</td>
+        <td class="prop"><code>rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-break: intersection</code> the lines stop where they cross instead of running through each other as <code>none</code> does. In print the left grid's lines cross as one plus sign, and the right grid's lines are cut into four pieces with a gap at the crossing.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-break:none;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">intersection</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-break:intersection;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">510</td>
+        <td class="prop"><code>rule-color</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-color: #e4572e</code> the lines between the cells turn orange, while without it they keep the blue from the <code>rule</code> shorthand. In print the left grid's lines are blue and the right grid's lines are orange.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">default</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #1f4b99;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">#e4572e</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #1f4b99;rule-color:#e4572e;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">511</td>
+        <td class="prop"><code>rule-inset</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-inset: 8px</code> the line between the columns should start and end 8px inside the ends of the column box, so each end of the line is pulled in from the edge. In the PDF the pulled-in line ends are the expected result. The pair compares 8px with no inset.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">8px</span><div class="p103-col" style="rule-inset:8px;">One two three four five six.</div></div>
+            <div><span class="cap">0px</span><div class="p103-col" style="rule-inset:0px;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">512</td>
+        <td class="prop"><code>rule-inset-cap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-inset-cap: 8px</code> the ends of the line between the columns should be pulled in by 8px at the caps of the rule, the short ends where the rule stops. In the PDF those shorter line ends are the expected result. The pair compares 8px with no cap inset.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">8px</span><div class="p103-col" style="rule-inset-cap:8px;">One two three four five six.</div></div>
+            <div><span class="cap">0px</span><div class="p103-col" style="rule-inset-cap:0px;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">513</td>
+        <td class="prop"><code>rule-inset-end</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-inset-end: 8px</code> the far end of the line between the columns should stop 8px short of the bottom edge, while the near end stays in place. In print the line on the left stops short at its far end and is shorter than the full height line on the right.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">8px end</span><div class="p103-col" style="rule-inset-end:8px;">One two three four five six.</div></div>
+            <div><span class="cap">0px end</span><div class="p103-col" style="rule-inset-end:0px;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">514</td>
+        <td class="prop"><code>rule-inset-junction</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">The grid uses <code>rule-break: intersection</code>. With <code>rule-inset-junction: 10px</code> every rule stops 10px short of each crossing. In print the right grid has short gaps around the centre where the left one meets.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-break:intersection;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">junction 10px</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;rule:2px solid #e4572e;rule-break:intersection;rule-inset-junction:10px;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">515</td>
+        <td class="prop"><code>rule-inset-start</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-inset-start: 8px</code> the near end of the line between the columns should start 8px below the top edge, while the far end stays in place. In the PDF the line starting lower at the top is the expected result. The pair compares 8px at the start with no start inset.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">8px start</span><div class="p103-col" style="rule-inset-start:8px;">One two three four five six.</div></div>
+            <div><span class="cap">0px start</span><div class="p103-col" style="rule-inset-start:0px;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">516</td>
+        <td class="prop"><code>rule-overlap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-overlap: column-over-row</code> the vertical line is drawn on top of the horizontal line where they cross, and with <code>row-over-column</code> the horizontal line is on top. In print the left grid shows the orange row line over the blue column line, and the right grid shows the blue column line over the orange row line.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">row-over-column</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:5px solid #e4572e;column-rule:5px solid #1f4b99;rule-overlap:row-over-column;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div><div><span class="cap">column-over-row</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #8899aa;background:#f7f9fc;color:#334155;font-size:8pt;padding:4px 6px;row-rule:5px solid #e4572e;column-rule:5px solid #1f4b99;rule-overlap:column-over-row;"><div>one</div><div>two</div><div>three</div><div>four</div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">517</td>
+        <td class="prop"><code>rule-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>rule-style: dashed</code> the line between the columns should be drawn as short dashes with gaps, instead of one solid line. In the PDF a dashed vertical line between the columns is the expected result. The pair compares dashed with solid.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">dashed</span><div class="p104-col" style="rule-style:dashed;column-rule:2px dashed #e4572e;">One two three four five six.</div></div>
+            <div><span class="cap">solid</span><div class="p104-col" style="rule-style:solid;column-rule:2px solid #e4572e;">One two three four five six.</div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 41 of 50 in testdata/properties. Properties 506-517 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-041.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

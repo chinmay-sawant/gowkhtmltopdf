@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<!--
+  prop-045 - separate property demo file 45 of 50 (12 properties).
+  Properties 554-565 of 625: tab-size, table-layout, text-align, text-align-all, text-align-last, text-anchor, text-autospace, text-box, text-box-edge, text-box-trim, text-combine-upright, text-decoration.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 554-565: tab-size to text-decoration</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    /* Demo helpers for this file only (same pattern as fixture-60 .bi-* rules). */
+    /* From prop-111 */
+    .p111-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    .p111-pre {
+      height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px;
+      font-family: "Liberation Mono", monospace; font-size: 8.5pt; margin: 0; padding: 6px;
+      white-space: pre; overflow: hidden;
+    }
+    .p111-table { width: 100%; border-collapse: collapse; font-size: 7.5pt; }
+    .p111-table td { border: 1px solid #b8c0cc; padding: 4px; background: #fff; }
+    /* From prop-112 */
+    .p112-box {
+      height: 42px; border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px;
+      font-size: 8.5pt; border-radius: 3px; overflow: hidden;
+    }
+    .p112-svg { height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px; }
+    .p112-auto {
+      height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px;
+      text-align: center; padding-top: 10px; font-size: 11pt;
+    }
+    /* From prop-113 */
+    .p113-trimbox {
+      height: 42px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px;
+      text-align: center; padding-top: 8px; overflow: hidden;
+    }
+    .p113-trim {
+      display: inline-block; background: #bfdbfe; font-size: 13pt; line-height: 1.4; padding: 0 6px;
+    }
+    .p113-vert {
+      height: 42px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px;
+      text-align: center; padding-top: 2px; font-size: 11pt;
+    }
+    .p113-deco {
+      height: 40px; border: 1px solid #b8c0cc; background: #fff; border-radius: 3px;
+      text-align: center; padding-top: 10px; font-size: 11pt;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 554 to 565 of 625</h1>
+      <p>Separate property data · file 45 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-045</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">554</td>
+        <td class="prop"><code>tab-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes hold the same text: A, a tab, then B. With <code>tab-size: 2</code> on the left the tab is two spaces wide, so B sits right after A. With <code>tab-size: 8</code> on the right the tab is eight spaces wide, so B lands much further right.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">2</span><pre class="p111-pre" style="tab-size:2;">A&#9;B</pre></div>
+            <div><span class="cap">8</span><pre class="p111-pre" style="tab-size:8;">A&#9;B</pre></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">555</td>
+        <td class="prop"><code>table-layout</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>table-layout: fixed</code> the three columns share the table width equally, so the long first cell text is squeezed into its equal third instead of stretching that column. With automatic layout the long cell wins more width. The pair compares equal columns with content-sized columns. In the PDF the equal thirds are the expected result.</td>
+        <td class="effect">
+          <div class="pair stack">
+            <div><span class="cap">fixed</span><table class="p111-table" style="table-layout:fixed;"><tr><td>Longcelltext</td><td>Two</td><td>Three</td></tr></table></div>
+            <div><span class="cap">auto</span><table class="p111-table" style="table-layout:auto;"><tr><td>Longcelltext</td><td>Two</td><td>Three</td></tr></table></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">556</td>
+        <td class="prop"><code>text-align</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-align: center</code> the line of text sits in the middle of its box with equal space on both sides. With <code>text-align: left</code> it hugs the left edge. The pair compares centred text with left-aligned text in the same box.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">center</span><div class="p112-box" style="text-align:center;">Centred line of text here</div></div>
+            <div><span class="cap">left</span><div class="p112-box" style="text-align:left;">Left line of text here</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">557</td>
+        <td class="prop"><code>text-align-all</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-align-all: center</code> every line of the block, including the last short line, is centred in the box. With start alignment the lines hug the left edge instead. The pair compares all lines centred with all lines at the start. In the PDF the centred last line is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">center</span><div class="p112-box" style="text-align-all:center;">Every line of this block is centred including the last short one.</div></div>
+            <div><span class="cap">start</span><div class="p112-box" style="text-align-all:start;">Every line of this block starts at the left including the last.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">558</td>
+        <td class="prop"><code>text-align-last</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-align-last: center</code> on justified text, the full lines stretch edge to edge and the last short line sits in the centre instead of at the left. In print the left box centres its last line, "edge, ends.", and the right box keeps that line at the left.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">center last</span><div class="p112-box" style="text-align:justify;text-align-last:center;">Justified text fills each full line edge to edge, ends.</div></div>
+            <div><span class="cap">left last</span><div class="p112-box" style="text-align:justify;text-align-last:left;">Justified text fills each full line edge to edge, ends.</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">559</td>
+        <td class="prop"><code>text-anchor</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-anchor: middle</code> on shape text, the text is centred on its anchor point, so its middle sits at the given x position. With <code>text-anchor: start</code> the text begins at that point and runs to the right. The pair shows the same word centred on the mark on the left and starting at the mark on the right. In the PDF the centred shape text is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">middle</span><div class="p112-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><line x1="60" y1="4" x2="60" y2="34" stroke="#e4572e" stroke-width="1"/><text x="60" y="24" style="text-anchor:middle;" font-size="11" fill="#1a1f24">Anchor</text></svg></div></div>
+            <div><span class="cap">start</span><div class="p112-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><line x1="60" y1="4" x2="60" y2="34" stroke="#e4572e" stroke-width="1"/><text x="60" y="24" style="text-anchor:start;" font-size="11" fill="#1a1f24">Anchor</text></svg></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">560</td>
+        <td class="prop"><code>text-autospace</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes use the Gowk Features test font, where the hollow squares stand in for Chinese characters. The left box sets <code>text-autospace: normal</code>, so a small gap opens between the squares and the Latin letters and digits. The right box sets <code>no-autospace</code>, so the squares touch the letters.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:8pt;white-space:nowrap;text-autospace:normal;">&#20013;&#25991;ABC123&#20013;&#25991;</div></div><div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:8pt;white-space:nowrap;text-autospace:no-autospace;">&#20013;&#25991;ABC123&#20013;&#25991;</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">561</td>
+        <td class="prop"><code>text-box</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-box: trim-both cap alphabetic</code> spare space above the capitals and below the baseline should be trimmed from the highlighted span. In print the left highlight is a short strip that ends mid-glyph, with the text sticking out below it, while the right highlight covers the full line height. The two differ, but the left one does not hug the cap top and the baseline.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">trim-both</span><div class="p113-trimbox"><span class="p113-trim" style="text-box:trim-both cap alphabetic;">Trimmed</span></div></div>
+            <div><span class="cap">normal</span><div class="p113-trimbox"><span class="p113-trim">Trimmed</span></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">562</td>
+        <td class="prop"><code>text-box-edge</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-box-edge: cap alphabetic</code> and <code>text-box-trim: trim-both</code> the text box is cut to the capital height and the baseline instead of the font ascent and descent. In print the cap alphabetic highlight is a thinner band than the default highlight beside it.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">cap alphabetic</span><div class="p113-trimbox"><span class="p113-trim" style="text-box-trim:trim-both;text-box-edge:cap alphabetic;">Edge</span></div></div>
+            <div><span class="cap">default</span><div class="p113-trimbox"><span class="p113-trim" style="text-box-trim:trim-both;">Edge</span></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">563</td>
+        <td class="prop"><code>text-box-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-box-trim: trim-both</code> the spare space at the top and bottom of the highlighted span should be cut away. In print the left highlight is visibly shorter than the right one, so something is trimmed.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">trim-both</span><div class="p113-trimbox"><span class="p113-trim" style="text-box-trim:trim-both;">Trimmed</span></div></div>
+            <div><span class="cap">none</span><div class="p113-trimbox"><span class="p113-trim" style="text-box-trim:none;">Trimmed</span></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">564</td>
+        <td class="prop"><code>text-combine-upright</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-combine-upright: all</code> the vertical digits should squeeze into one upright block instead of running down rotated, as on the right.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">all</span><div class="p113-vert"><span style="writing-mode:vertical-rl;text-combine-upright:all;">2026</span></div></div>
+            <div><span class="cap">none</span><div class="p113-vert"><span style="writing-mode:vertical-rl;">2026</span></div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">565</td>
+        <td class="prop"><code>text-decoration</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-decoration: underline wavy #e4572e</code> a wavy orange line is drawn under the words. With <code>text-decoration: none</code> the words have no line under them. The pair compares the wavy underlined words with the plain words. In the PDF the wavy orange underline is the expected result.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">underline</span><div class="p113-deco"><span style="text-decoration:underline wavy #e4572e;">Wavy words</span></div></div>
+            <div><span class="cap">none</span><div class="p113-deco"><span style="text-decoration:none;">Plain words</span></div></div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 45 of 50 in testdata/properties. Properties 554-565 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-045.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

@@ -30,7 +30,15 @@ const (
 // textAutospaceGap returns the extra advance inserted between prev and cur
 // when text-autospace requests ideograph/alpha spacing.
 func textAutospaceGap(style *ResolvedStyle, prev, cur rune, emSize float64) float64 {
-	if style == nil || !autospaceIdeographAlpha(style.TextAutospace) {
+	if style == nil {
+		return 0
+	}
+
+	if trim := spacingTrimGap(style, prev, cur, emSize); trim != 0 {
+		return trim
+	}
+
+	if !autospaceIdeographAlpha(style.TextAutospace) {
 		return 0
 	}
 

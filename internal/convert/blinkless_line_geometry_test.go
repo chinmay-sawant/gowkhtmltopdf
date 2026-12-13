@@ -194,8 +194,10 @@ func TestPrintLineGeometryInitialLetterWrap(t *testing.T) {
 	}
 
 	none := measure("none")
-	if none.firstExcluded || none.laterExcl {
-		t.Errorf("wrap none must not exclude: %+v", none)
+	// none is the ordinary rectangular drop cap: the whole sunk band sits
+	// beside the letter. Only the wrap keyword "first" shortens it.
+	if !none.firstExcluded || !none.laterExcl {
+		t.Errorf("wrap none keeps the rectangular drop cap band: %+v", none)
 	}
 
 	first := measure("first")
@@ -210,9 +212,9 @@ func TestPrintLineGeometryInitialLetterWrap(t *testing.T) {
 		}
 	}
 
-	// Clear space after the initial on line one is the letter advance:
-	// wrap-all body X minus wrap-none body X, well over 15pt at this size.
-	clearSpace := measure("all").firstX - none.firstX
+	// Clear space after the initial on line one is the letter advance: the
+	// body X minus the letter X, well over 15pt at this size.
+	clearSpace := measure("all").firstX - measure("all").letterX
 	if clearSpace < 15 {
 		t.Errorf("clear space after initial = %.2fpt, want > 15pt", clearSpace)
 	}

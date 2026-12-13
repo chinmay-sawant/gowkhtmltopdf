@@ -75,3 +75,33 @@ func TestSerializeInlineSVGBakesFill(t *testing.T) {
 		t.Fatalf("missing fill in %s", out)
 	}
 }
+
+func TestSerializeInlineSVGPassesBaselineAndVectorEffect(t *testing.T) {
+	t.Parallel()
+
+	root := mustParse(t, `<html><body>
+<svg width="10" height="10"><g><line x2="5" style="vector-effect:non-scaling-stroke"/><text style="dominant-baseline:central">x</text></g></svg>
+</body></html>`)
+	styles := resolveStyles(root, []*css.Stylesheet{sheet(t, `body{margin:0}`)}, "print", 500, 800)
+	eng := &engine{styles: styles, scale: 1}
+
+	var svgNode *html.Node
+
+	root.Walk(func(node *html.Node) {
+		if svgNode == nil && node.Type == html.ElementNode && node.Name == "svg" {
+			svgNode = node
+		}
+	})
+
+	if svgNode == nil {
+		t.Fatal("svg missing")
+	}
+
+	out := string(eng.serializeInlineSVG(svgNode))
+
+	for _, want := range []string{`vector-effect="non-scaling-stroke"`, `dominant-baseline="central"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s in %s", want, out)
+		}
+	}
+}

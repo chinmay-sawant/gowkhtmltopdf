@@ -18,6 +18,7 @@ type gradientStop struct {
 	a       float64
 	pos     float64 // 0..1
 	hasPos  bool
+	isLen   bool // pos is a length in points (radial gradients rescale it by the radius)
 }
 
 type linearGradientSpec struct {
@@ -31,6 +32,13 @@ type radialGradientSpec struct {
 	rx, ry    float64
 	stops     []gradientStop
 	repeating bool
+	// shape and size come from the prelude: circle or ellipse, then either a
+	// size keyword or explicit radii in points (see radialRadii).
+	circle   bool
+	sizeKey  string
+	radiusX  float64
+	radiusY  float64
+	radiusAt bool // explicit radii were given
 }
 
 type conicGradientSpec struct {
@@ -57,7 +65,7 @@ func parseGradientStops(parts []string, current [3]float64) []gradientStop {
 		if part == "" {
 			continue
 		}
-		tokens := strings.Fields(part)
+		tokens := splitOffsetTokens(part)
 		if len(tokens) == 0 {
 			continue
 		}
@@ -68,6 +76,7 @@ func parseGradientStops(parts []string, current [3]float64) []gradientStop {
 			colA             = 1.0
 			pos              = 0.0
 			hasPos           = false
+			isLen            = false
 			colorFound       = false
 		)
 
@@ -90,6 +99,9 @@ func parseGradientStops(parts []string, current [3]float64) []gradientStop {
 			}
 
 			// Try percentage or length
+			if hasPos {
+				continue // a second position is read by secondStopPosition
+			}
 			if strings.HasSuffix(tok, "%") {
 				if v, err := strconv.ParseFloat(strings.TrimSuffix(tok, "%"), 64); err == nil {
 					pos = v / 100.0
@@ -100,15 +112,23 @@ func parseGradientStops(parts []string, current [3]float64) []gradientStop {
 			if v, ok := plainLength(tok, 12, 0); ok {
 				pos = v // length in points
 				hasPos = true
+				isLen = true
 				continue
 			}
 		}
 
 		if colorFound || hasPos {
-			rawStops = append(rawStops, gradientStop{
+			first := gradientStop{
 				r: colR, g: colG, b: colB, a: colA,
-				pos: pos, hasPos: hasPos,
-			})
+				pos: pos, hasPos: hasPos, isLen: isLen,
+			}
+			rawStops = append(rawStops, first)
+
+			// A color with two positions ("red 10% 40%") is two stops.
+			if second, ok := secondStopPosition(tokens); ok && hasPos {
+				first.pos, first.isLen = second.pos, second.isLen
+				rawStops = append(rawStops, first)
+			}
 		}
 	}
 
@@ -248,8 +268,11 @@ func parseRadialGradient(raw string, current [3]float64) (*radialGradientSpec, b
 
 	firstPart := strings.TrimSpace(parts[0])
 	firstLow := strings.ToLower(firstPart)
-	if strings.Contains(firstLow, listStyleCircle) || strings.Contains(firstLow, shapeEllipseKeyword) ||
-		strings.Contains(firstLow, "at ") {
+	rad := &radialGradientSpec{}
+
+	if isRadialPrelude(firstLow) {
+		parseRadialShapeSize(rad, firstLow)
+
 		stopParts = parts[1:]
 		if atIdx := strings.Index(firstLow, "at "); atIdx >= 0 {
 			posStr := strings.TrimSpace(firstLow[atIdx+3:])
@@ -268,10 +291,10 @@ func parseRadialGradient(raw string, current [3]float64) (*radialGradientSpec, b
 		return nil, false
 	}
 
-	return &radialGradientSpec{
-		cx: cx, cy: cy, rx: rx, ry: ry,
-		stops: stops, repeating: repeating,
-	}, true
+	rad.cx, rad.cy, rad.rx, rad.ry = cx, cy, rx, ry
+	rad.stops, rad.repeating = stops, repeating
+
+	return rad, true
 }
 
 func parseConicGradient(raw string, current [3]float64) (*conicGradientSpec, bool) {
@@ -411,8 +434,11 @@ func renderGradientPNG(raw string, width, height float64, current [3]float64) ([
 		imgH = 1
 	}
 
+	scaleX := float64(imgW) / width
+
 	if imgW > maxGradDim {
 		imgW = maxGradDim
+		scaleX = float64(imgW) / width
 	}
 
 	if imgH > maxGradDim {
@@ -420,11 +446,11 @@ func renderGradientPNG(raw string, width, height float64, current [3]float64) ([
 	}
 
 	if lin, ok := parseLinearGradient(raw, current); ok {
-		return rasterizeLinearGradient(lin, imgW, imgH)
+		return rasterizeLinearGradient(lin, imgW, imgH, scaleX)
 	}
 
 	if rad, ok := parseRadialGradient(raw, current); ok {
-		return rasterizeRadialGradient(rad, imgW, imgH)
+		return rasterizeRadialGradient(rad, imgW, imgH, scaleX)
 	}
 
 	if con, ok := parseConicGradient(raw, current); ok {
@@ -440,7 +466,7 @@ const (
 	maxRGBFloat    = 255.0
 )
 
-func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int) ([]byte, int, int, bool) {
+func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int, scale float64) ([]byte, int, int, bool) {
 	img := image.NewNRGBA(image.Rect(0, 0, imgW, imgH))
 	rad := lin.angleDeg * math.Pi / degToRadFactor
 	sinA := math.Sin(rad)
@@ -456,8 +482,9 @@ func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int) ([]byte, i
 		length = 1
 	}
 
-	firstPos := lin.stops[0].pos
-	lastPos := lin.stops[len(lin.stops)-1].pos
+	stops := rescaleLengthStops(lin.stops, length, scale)
+	firstPos := stops[0].pos
+	lastPos := stops[len(stops)-1].pos
 	period := lastPos - firstPos
 
 	if period <= 0 {
@@ -481,7 +508,7 @@ func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int) ([]byte, i
 				t += firstPos
 			}
 
-			cr, cg, cb, ca := sampleStops(lin.stops, t)
+			cr, cg, cb, ca := sampleStops(stops, t)
 			img.SetNRGBA(x, y, color.NRGBA{
 				R: uint8(math.Round(clamp01(cr) * maxRGBFloat)),
 				G: uint8(math.Round(clamp01(cg) * maxRGBFloat)),
@@ -499,25 +526,17 @@ func rasterizeLinearGradient(lin *linearGradientSpec, imgW, imgH int) ([]byte, i
 	return buf.Bytes(), imgW, imgH, true
 }
 
-func rasterizeRadialGradient(rad *radialGradientSpec, imgW, imgH int) ([]byte, int, int, bool) {
+func rasterizeRadialGradient(rad *radialGradientSpec, imgW, imgH int, scale float64) ([]byte, int, int, bool) {
 	img := image.NewNRGBA(image.Rect(0, 0, imgW, imgH))
 	wF := float64(imgW)
 	hF := float64(imgH)
 	centerX := wF * rad.cx
 	centerY := hF * rad.cy
-	radiusX := wF * rad.rx
-	radiusY := hF * rad.ry
+	radiusX, radiusY := radialRadii(rad, wF, hF, scale)
 
-	if radiusX <= 0 {
-		radiusX = 1
-	}
-
-	if radiusY <= 0 {
-		radiusY = 1
-	}
-
-	firstPos := rad.stops[0].pos
-	lastPos := rad.stops[len(rad.stops)-1].pos
+	stops := rescaleLengthStops(rad.stops, radiusX, scale)
+	firstPos := stops[0].pos
+	lastPos := stops[len(stops)-1].pos
 	period := lastPos - firstPos
 
 	if period <= 0 {
@@ -541,7 +560,7 @@ func rasterizeRadialGradient(rad *radialGradientSpec, imgW, imgH int) ([]byte, i
 				t += firstPos
 			}
 
-			cr, cg, cb, ca := sampleStops(rad.stops, t)
+			cr, cg, cb, ca := sampleStops(stops, t)
 			img.SetNRGBA(x, y, color.NRGBA{
 				R: uint8(math.Round(clamp01(cr) * maxRGBFloat)),
 				G: uint8(math.Round(clamp01(cg) * maxRGBFloat)),

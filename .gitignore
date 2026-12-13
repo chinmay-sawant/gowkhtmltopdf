@@ -87,3 +87,8 @@ plans/0.2.6/perf-time/profiles/raw/*
 
 # Agent batch proof notes (local only; not committed)
 plans/**/phases/_proof-*.md
+
+# python bytecode written when scripts/ helpers run (screenshot_showcase.py
+# calls generate_showcase_thumbs.py); regenerated on every run, not source
+__pycache__/
+*.pyc

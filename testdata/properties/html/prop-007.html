@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<!--
+  prop-007 - separate property demo file 7 of 50 (13 properties).
+  Properties 79-91 of 625: border-block-start-style, border-block-start-width, border-block-style, border-block-width, border-bottom, border-bottom-clip, border-bottom-color, border-bottom-left-radius, border-bottom-radius, border-bottom-right-radius, border-bottom-style, border-bottom-width, border-boundary.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 79-91: border-block-start-style to border-boundary</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 79 to 91 of 625</h1>
+      <p>Separate property data · file 7 of 50 · 13 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-007</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">79</td>
+        <td class="prop"><code>border-block-start-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-block-start-style: dashed</code> only the top edge becomes a row of dashes, while the other three edges stay solid.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-block-start-style: dashed;">Top edge dashed</div></td>
+      </tr>
+      <tr>
+        <td class="idx">80</td>
+        <td class="prop"><code>border-block-start-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-block-start-width: 5px</code> only the top edge becomes thick, while the other three edges stay thin.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-block-start-width: 5px;">Top edge thick</div></td>
+      </tr>
+      <tr>
+        <td class="idx">81</td>
+        <td class="prop"><code>border-block-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-block-style: dashed</code> the top and bottom borders become rows of dashes, while the left and right edges stay solid.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-block-style: dashed;">Top and bottom dashed</div></td>
+      </tr>
+      <tr>
+        <td class="idx">82</td>
+        <td class="prop"><code>border-block-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-block-width: 5px</code> the top and bottom borders become thick, while the left and right edges stay thin.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-block-width: 5px;">Top and bottom thick</div></td>
+      </tr>
+      <tr>
+        <td class="idx">83</td>
+        <td class="prop"><code>border-bottom</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-bottom: 4px solid #1f4b99</code> only the bottom edge gets a thick blue border, like a rule under the content of the box.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 1px solid #b8c0cc; border-bottom: 4px solid #1f4b99;">Bottom rule</div></td>
+      </tr>
+      <tr>
+        <td class="idx">84</td>
+        <td class="prop"><code>border-bottom-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-bottom-clip: 14pt 6pt</code> a 6pt gap is cut into the bottom border, starting 14pt from the left end. Compared with the whole edge box on the left, the with-clip box shows a gap cut into the bottom edge in print.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-bottom-clip: 14pt 6pt;">Edge</div></div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="idx">85</td>
+        <td class="prop"><code>border-bottom-color</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-bottom-color: #e4572e</code> on a box with solid borders all round, only the bottom edge turns orange.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #999999; border-bottom-color: #e4572e;">Bottom edge orange</div></td>
+      </tr>
+      <tr>
+        <td class="idx">86</td>
+        <td class="prop"><code>border-bottom-left-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-bottom-left-radius: 16px</code> only the bottom left corner of the bordered box curves away. The other three corners stay square.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-bottom-left-radius: 16px;">Bottom left curves</div></td>
+      </tr>
+      <tr>
+        <td class="idx">87</td>
+        <td class="prop"><code>border-bottom-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-bottom-radius: 14px</code> the two bottom corners of the bordered box curve away, while the top corners stay square.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-bottom-radius: 14px;">Bottom corners curve</div></td>
+      </tr>
+      <tr>
+        <td class="idx">88</td>
+        <td class="prop"><code>border-bottom-right-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-bottom-right-radius: 16px</code> only the bottom right corner of the bordered box curves away. The other three corners stay square.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-bottom-right-radius: 16px;">Bottom right curves</div></td>
+      </tr>
+      <tr>
+        <td class="idx">89</td>
+        <td class="prop"><code>border-bottom-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-bottom-style: dashed</code> only the bottom edge becomes a row of dashes, while the other three edges stay solid.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-bottom-style: dashed;">Bottom edge dashed</div></td>
+      </tr>
+      <tr>
+        <td class="idx">90</td>
+        <td class="prop"><code>border-bottom-width</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-bottom-width: 5px</code> only the bottom edge becomes thick, while the other three edges stay thin.</td>
+        <td class="effect"><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 2px solid #1f4b99; border-bottom-width: 5px;">Bottom edge thick</div></td>
+      </tr>
+      <tr>
+        <td class="idx">91</td>
+        <td class="prop"><code>border-boundary</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">With <code>border-boundary: parent</code> the border of the inner box should follow the rounded outline of its parent box instead of staying a plain rectangle. In print the inner border curves to follow the rounded parent outline.</td>
+        <td class="effect"><div style="border: 2px dashed #667085; border-radius: 16px; padding: 0;"><div style="height: 34px; background: #dbeafe; border: 3px solid #1f4b99; text-align: center; line-height: 28px; font-size: 8.5pt; border-boundary: parent;">Inner box</div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 7 of 50 in testdata/properties. Properties 79-91 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-007.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

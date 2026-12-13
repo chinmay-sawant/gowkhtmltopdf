@@ -288,7 +288,7 @@ func parsePseudoElement(sel string, part SelectorPart, idx int) (SelectorPart, i
 	}
 
 	peVal := strings.ToLower(sel[idx+doubleColonOffset : jdx])
-	if peVal != pseudoElemBefore && peVal != pseudoElemAfter {
+	if peVal != pseudoElemBefore && peVal != pseudoElemAfter && peVal != pseudoElemFirstLetter {
 		return part, idx, false
 	}
 
@@ -425,10 +425,10 @@ func appendSimplePseudo(part SelectorPart, name, arg string) (SelectorPart, bool
 		// Keeping them on the compound prevents li:target from
 		// degrading to bare `li` (wiki reflist highlight blue).
 		part.Pseudos = append(part.Pseudos, pseudoClass(name, "", nil, nil))
-	case pseudoElemBefore, pseudoElemAfter:
+	case pseudoElemBefore, pseudoElemAfter, pseudoElemFirstLetter:
 		// CSS2 single-colon pseudo-elements.
 		part.PseudoElement = name
-	case "first-line", "first-letter":
+	case "first-line":
 		return part, false
 	default:
 		// Keep unknown pseudos so they do not degrade to the host

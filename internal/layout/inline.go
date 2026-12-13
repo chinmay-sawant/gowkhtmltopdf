@@ -308,6 +308,7 @@ func (e *engine) layoutInlineFloats(
 	defer e.releaseInlineItems(items)
 
 	items = e.injectBlockPseudos(boxNode, items)
+	items = e.applyFirstLetter(boxNode, items)
 
 	if len(items) == 0 {
 		return 0
@@ -322,6 +323,8 @@ func (e *engine) layoutInlineFloats(
 			clampLimit = boxNode.style.LineClamp
 		} else if boxNode.style.MaxLines > 0 {
 			clampLimit = boxNode.style.MaxLines
+		} else if limit := e.blockEllipsisLineLimit(boxNode); limit > 0 {
+			clampLimit = limit
 		}
 	}
 
@@ -343,7 +346,7 @@ func (e *engine) layoutInlineFloats(
 		}
 
 		parentLH := surroundingLineHeight(blockStyle, letter[0].style) * e.scale
-		e.placeInitialLetter(boxNode, letter, contentX, leftY, parentLH, floats)
+		e.placeInitialLetter(boxNode, letter, contentX, leftY, parentLH, bodyFontPoints(blockStyle, e.scale), floats)
 		items = rest
 		if len(items) == 0 {
 			sink := initialLetterSinkLines(letter[0].style)
@@ -464,7 +467,14 @@ func (e *engine) layoutInlineFloats(
 
 		if explicitClamp > 0 && lineCount >= clampLimit && idx < len(items) {
 			if end > start && items[end-1].text != "" {
-				items[end-1].text += "…"
+				// The marker attaches to the last word, not to the space after it.
+				last := &items[end-1]
+				if trimmed := strings.TrimRight(last.text, " "); trimmed != "" && trimmed != last.text {
+					last.w -= float64(len(last.text)-len(trimmed)) * e.measureRuneFace(' ', last.style)
+					last.text = trimmed
+				}
+
+				last.text += "…"
 			}
 		}
 
@@ -1186,6 +1196,13 @@ func (e *engine) emitLine(
 		return 0
 	}
 
+	// A wrapped line must not begin with the collapsible space that
+	// separated it from the previous word (CSS Text 3 white-space
+	// processing: spaces at the start of a line are removed).
+	if !firstLine {
+		e.trimLeadingSpace(line)
+	}
+
 	// trim trailing whitespace of the last run
 	e.trimTrailingSpace(line)
 
@@ -1437,6 +1454,26 @@ func (e *engine) trimTrailingSpace(line []inlineItem) {
 		spaceCount := len(last.text) - len(trimmed)
 		last.text = trimmed
 		last.w -= float64(spaceCount) * e.measureRuneFace(' ', last.style)
+	}
+}
+
+// trimLeadingSpace drops collapsible leading spaces from the first run of a
+// wrapped line. Runs under white-space: pre or pre-wrap keep their spaces.
+func (e *engine) trimLeadingSpace(line []inlineItem) {
+	if len(line) == 0 || line[0].img || line[0].blockBox != nil || line[0].style == nil {
+		return
+	}
+
+	first := &line[0]
+	if ws := first.style.WhiteSpace; ws == "pre" || ws == "pre-wrap" || ws == "break-spaces" {
+		return
+	}
+
+	trimmed := strings.TrimLeft(first.text, " ")
+	if trimmed != first.text {
+		spaceCount := len(first.text) - len(trimmed)
+		first.text = trimmed
+		first.w -= float64(spaceCount) * e.measureRuneFace(' ', first.style)
 	}
 }
 
@@ -1773,4 +1810,14 @@ func (e *engine) justifyMaxGap(line []inlineItem) float64 {
 	}
 
 	return maxGap
+}
+
+// bodyFontPoints is the block's font size in device points, for estimating its
+// first baseline.
+func bodyFontPoints(blockStyle *ResolvedStyle, scale float64) float64 {
+	if blockStyle == nil {
+		return 12 * scale
+	}
+
+	return blockStyle.FontSize * scale
 }

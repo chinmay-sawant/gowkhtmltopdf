@@ -549,6 +549,12 @@ func (c *Content) SetCharSpacing(spacing float64) {
 	c.writePDFNums(" Tc\n", 1, spacing, 0, 0, 0, 0, 0)
 }
 
+// SetWordSpacing sets the word spacing (Tw) for the active text object. PDF
+// applies it to single-byte code 32 only, so composite fonts ignore it.
+func (c *Content) SetWordSpacing(spacing float64) {
+	c.writePDFNums(" Tw\n", 1, spacing, 0, 0, 0, 0, 0)
+}
+
 // SetHorizontalScaling sets the horizontal scaling percent for the active
 // text object (Tz). 100 is the PDF default; callers that scale one run
 // must restore 100 after it, since Tz is text state and persists.
@@ -1355,9 +1361,9 @@ func (c *Content) extGState() string {
 		sep = " "
 		out = append(out, '/')
 		out = append(out, resourceName...)
-		out = append(out, " << /S /Alpha /G "...)
+		out = append(out, " << /Type /ExtGState /SMask << /Type /Mask /S /Alpha /G "...)
 		out = append(out, c.softMasks[resourceName].String()...)
-		out = append(out, " >>"...)
+		out = append(out, " >> >>"...)
 	}
 
 	out = append(out, " >>"...)

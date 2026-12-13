@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<!--
+  prop-048 - separate property demo file 48 of 50 (12 properties).
+  Properties 590-601 of 625: text-spacing-trim, text-transform, text-underline-offset, text-underline-position, text-wrap, text-wrap-mode, text-wrap-style, top, transform, transform-box, transform-origin, transform-style.
+  Source list: documentation/eligible-matrix.md. Meta line per row shows the
+  PDF catalog and Blinkless status from that list.
+  Style follows the implemented-props audit fixtures (fixture-60 to 64):
+  masthead, needle pill, audit table with a live Effect cell per property.
+  Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 590-601: text-spacing-trim to transform-style</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 590 to 601 of 625</h1>
+      <p>Separate property data · file 48 of 50 · 12 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-048</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    Each row names one property, explains the expected effect in plain words, and applies
+    that property in the Effect cell so the result can be checked by eye in the screenshot.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">590</td>
+        <td class="prop"><code>text-spacing-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-spacing-trim: normal</code> the engine trims half an em between adjacent fullwidth brackets. With <code>space-all</code> they keep full width. In print the left bracket run is tighter than the right one. There is no extra gap before Latin letters after a bracket, because a bracket is not an ideograph.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing-trim:normal;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;&#12290;</div></div><div><span class="cap">space-all</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing-trim:space-all;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;&#12290;</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">591</td>
+        <td class="prop"><code>text-transform</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-transform: uppercase</code> the lower case words print as capitals even though the source text is lower case. Compare with the unchanged words on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">uppercase</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-transform: uppercase;">invoice total</span></div></div><div><span class="cap">none</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;">invoice total</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">592</td>
+        <td class="prop"><code>text-underline-offset</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-underline-offset: 4px</code> the underline drops four pixels below its usual place, leaving a clear gap under the letters. Compare with the line close under the text on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">offset 4px</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-underline-offset: 4px;">Dropped line</span></div></div><div><span class="cap">offset 0px</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-underline-offset: 0px;">Dropped line</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">593</td>
+        <td class="prop"><code>text-underline-position</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-underline-position: under</code> the line sits below the alphabetic baseline, so it clears the tails of g and y instead of crossing them. Compare with the automatic position on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">under</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-underline-position: under;">gypsy</span></div></div><div><span class="cap">auto</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="text-decoration-line: underline; text-underline-position: auto;">gypsy</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">594</td>
+        <td class="prop"><code>text-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-wrap: balance</code> the heading is split into four lines of similar length. The <code>wrap</code> box fills each line as far as it can, so its last line is the single word "today".</td>
+        <td class="effect"><div class="pair"><div><span class="cap">balance</span><div style="width:108px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.2;padding:4px 6px;text-wrap: balance;">Balanced heading wraps evenly across lines here today</div></div><div><span class="cap">wrap</span><div style="width:108px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.2;padding:4px 6px;text-wrap: wrap;">Balanced heading wraps evenly across lines here today</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">595</td>
+        <td class="prop"><code>text-wrap-mode</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>text-wrap-mode: nowrap</code> the text stays on one line even when it is wider than its box, while <code>wrap</code> breaks it at the box edge onto a second line. In print the wrap box shows two lines and the nowrap box shows one line that runs past its right edge.</td>
+        <td class="effect"><div class="pair" style="padding-right:26px;"><div><span class="cap">wrap</span><div style="width:72px;min-height:46px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.3;padding:4px 6px;overflow:hidden;text-wrap-mode: wrap;">Long line wraps here</div></div><div><span class="cap">nowrap</span><div style="width:72px;min-height:46px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.3;padding:4px 6px;text-wrap-mode: nowrap;">Long line wraps here</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">596</td>
+        <td class="prop"><code>text-wrap-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes hold the same sentence at the same width. The left box sets <code>text-wrap-style: wrap</code>, the normal greedy wrapping, which leaves the single word "word." alone on the last line. The right box sets <code>pretty</code>, which moves "one" down so the last line holds two words.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wrap</span><div style="width:96px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:5px 7px;text-wrap-style:wrap;">Pretty wrapping keeps the last line from stranding one word.</div></div><div><span class="cap">pretty</span><div style="width:96px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:5px 7px;text-wrap-style:pretty;">Pretty wrapping keeps the last line from stranding one word.</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">597</td>
+        <td class="prop"><code>top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>top: 6px</code> on a relatively positioned box, the box paints six pixels lower than its normal place while its old space stays empty. Compare with the unshifted box on the right.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">top: 6px</span><div style="height:52px;line-height:52px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="display:inline-block;background:#1f4b99;color:#fff;padding:2px 8px;border-radius:3px;position:relative;top: 6px;">Shifted</span></div></div><div><span class="cap">no shift</span><div style="height:52px;line-height:52px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="display:inline-block;background:#1f4b99;color:#fff;padding:2px 8px;border-radius:3px;">Shifted</span></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">598</td>
+        <td class="prop"><code>transform</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>transform: rotate(-6deg)</code> the box tilts six degrees counter-clockwise instead of sitting square. Compare with the square box on the right.</td>
+        <td class="effect"><div class="pair" style="padding:6px 4px;"><div><span class="cap">rotate -6deg</span><div style="width:84%;margin:4px auto 0;height:32px;line-height:32px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10pt;transform: rotate(-6deg);background:#1f4b99;color:#fff;font-weight:bold;">Tilted</div></div><div><span class="cap">square</span><div style="width:84%;margin:4px auto 0;height:32px;line-height:32px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10pt;background:#1f4b99;color:#fff;font-weight:bold;">Square</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">599</td>
+        <td class="prop"><code>transform-box</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">Both boxes have 46px of left padding, a 2px border, <code>transform-origin: 0 50%</code> and the same <code>rotate(-25deg)</code>. With <code>transform-box: fill-box</code> the pivot is the left edge of the content box, 48px in from the border edge. With <code>view-box</code> it is the outer border edge. The shapes are identical, but the fill-box sample tilts about a different point and lands lower than the view-box sample.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">fill-box</span><div style="height:60px;position:relative;"><div style="position:absolute;left:30px;top:26px;width:40px;height:12px;padding:5px 4px 5px 46px;border:2px solid #1f4b99;background:#cbd5e1;transform-box:fill-box;transform-origin:0 50%;transform:rotate(-25deg);"></div></div></div><div><span class="cap">view-box</span><div style="height:60px;position:relative;"><div style="position:absolute;left:30px;top:26px;width:40px;height:12px;padding:5px 4px 5px 46px;border:2px solid #1f4b99;background:#cbd5e1;transform-box:view-box;transform-origin:0 50%;transform:rotate(-25deg);"></div></div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">600</td>
+        <td class="prop"><code>transform-origin</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
+        <td class="desc">With <code>transform-origin: left center</code> and a rotation, the box pivots around its left edge instead of its middle, so the right end swings up. Compare with the center pivot on the right.</td>
+        <td class="effect"><div class="pair" style="padding-top:10px;"><div><span class="cap">left center</span><div style="width:84%;margin:10px auto 0;height:26px;line-height:26px;text-align:center;background:#1f4b99;color:#fff;font-weight:bold;font-size:9pt;transform-origin: left center;transform: rotate(-6deg);border-radius:3px;">Pivot left</div></div><div><span class="cap">center</span><div style="width:84%;margin:10px auto 0;height:26px;line-height:26px;text-align:center;background:#1f4b99;color:#fff;font-weight:bold;font-size:9pt;transform-origin: center;transform: rotate(-6deg);border-radius:3px;">Pivot center</div></div></div></td>
+      </tr>
+      <tr>
+        <td class="idx">601</td>
+        <td class="prop"><code>transform-style</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="desc">Both stages tilt a wrapper with <code>rotateX(16deg)</code> and lift the card inside it with <code>translateZ(40px)</code>. The left wrapper sets <code>transform-style: preserve-3d</code>, so the card keeps its lift and is drawn larger and higher, closer to the viewer. The right wrapper is <code>flat</code>, so the lift is flattened away and the card stays at its natural size.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">preserve-3d</span><div style="height:70px;border:1px solid #b8c0cc;background:#e8eef8;perspective:260px;display:flex;align-items:center;justify-content:center;"><div style="width:72%;transform:rotateX(16deg);transform-style:preserve-3d;"><div style="height:22px;line-height:22px;text-align:center;background:#1f4b99;color:#fff;font-weight:bold;font-size:9pt;transform:translateZ(40px);">3D card</div></div></div></div><div><span class="cap">flat</span><div style="height:70px;border:1px solid #b8c0cc;background:#e8eef8;perspective:260px;display:flex;align-items:center;justify-content:center;"><div style="width:72%;transform:rotateX(16deg);transform-style:flat;"><div style="height:22px;line-height:22px;text-align:center;background:#1f4b99;color:#fff;font-weight:bold;font-size:9pt;transform:translateZ(40px);">3D card</div></div></div></div></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 48 of 50 in testdata/properties. Properties 590-601 of the 625 in documentation/eligible-matrix.md.
+    Screenshot: testdata/properties/img/prop-048.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>

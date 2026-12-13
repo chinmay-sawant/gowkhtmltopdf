@@ -1,0 +1,191 @@
+# Separate CSS property demo data
+
+One demo per CSS property, grouped 12 to 13 properties per HTML file on a tall
+single-column page (210mm by 580mm) so each file screenshots cleanly on a single
+page. 625 properties, 50 files.
+
+- Source list: `documentation/eligible-matrix.md` (625 eligible properties, in order).
+- HTML data: `html/prop-001.html` to `html/prop-050.html`. Files 1 to 25 hold 13
+  properties each (rows 1 to 325); files 26 to 50 hold 12 properties each (rows
+  326 to 625).
+- PDFs: `pdf/prop-NNN.pdf`, one per HTML file.
+- Screenshots: `img/prop-NNN.png`, one per PDF page (one page per file by design).
+
+Style follows the implemented-properties audit fixtures (`testdata/golden/fixture-60`
+to `fixture-64`): masthead, blue needle pill, then an audit table with `#`,
+`Property`, `What it should do`, `Effect (live)`. Each row names one property,
+shows its PDF catalog and Blinkless status from the eligible matrix, explains the
+effect in plain words naming the exact declaration used, and applies that
+declaration live in the Effect cell.
+
+This folder is separate from `testdata/golden/` on purpose. The golden corpus
+auto-discovers every HTML file in its folder and requires a page-bound entry per
+fixture, so these demo files live here instead and do not change golden results.
+
+## Honest limits
+
+The meta line per row is factual, taken from the PDF catalog and Blinkless
+columns of the eligible matrix for these 625 properties. The count for this
+data is 625 properties in 50 files. The Blinkless matrix count of 777
+implemented is a different catalog scope and is not used here.
+Descriptions state the expected effect of the declaration, the same approach the
+audit fixtures use. Where the current engine paints a property flat or not at
+all, the screenshot shows that plainly. The validation pass records those cases
+instead of hiding them.
+
+## Regenerate PDFs and screenshots
+
+Build the CLI once, render every file, then rasterize with the project
+screenshot tool:
+
+```sh
+go build -o /tmp/gowkhtmltopdf ./cmd/gowkhtmltopdf
+for f in testdata/properties/html/prop-*.html; do
+  n=$(basename "$f" .html)
+  /tmp/gowkhtmltopdf --allow-local-files \
+    --font-path testdata/fonts/implemented-audit \
+    -o "testdata/properties/pdf/$n.pdf" "$f" || exit 1
+done
+python3 scripts/screenshot_showcase.py \
+  --pdf testdata/properties/pdf/prop-001.pdf \
+  --out testdata/properties/img --dpi 110
+```
+
+Repeat the screenshot command per PDF, or pass several `--pdf` flags. The
+script also writes WebP thumbs under `img/thumbs/`; delete that folder if you
+only want the PNGs. A file rendering to more than one page shows up as extra
+PNGs (`prop-NNN-2.png`) and should be treated as a defect to fix in the demo.
+
+## Check one file by hand
+
+Open the HTML and its PNG side by side. Confirm: 13 rows in files 1 to 25 (12
+rows in files 26 to 50), global numbers consecutive, property names and statuses
+match `documentation/eligible-matrix.md`, the declaration quoted in "What it
+should do" is the one applied in the Effect cell, and nothing in the Effect cell
+is clipped or overflowing its row.
+
+## Validation record
+
+Two review passes cover all 625 rows.
+
+Pass 1 (structure, scripted): names, order and statuses match
+`documentation/eligible-matrix.md`; every file renders to one page.
+
+Pass 2 (visual, three reviewers, one per file range 1-42, 43-84, 85-125): each
+row's Effect cell was compared with its description and with what real CSS
+paints. Result before fixes: 279 rows fine, 26 description wrong, 221 weak or
+broken demo, 93 engine gap, 6 unsure.
+
+Fixed in the HTML after that pass: descriptions that contradicted the PNG,
+invalid declarations (container shorthand, border-right-radius, border-top-clip,
+box-shadow-position, bookmark levels), demos that could not differ in real CSS
+(background size for position rows, narrow caps, overflow-clip-margin chips,
+text-justify, text-rendering), clipped column boxes, and the corner-shape rows,
+which now use a 16px radius so the bevel, scoop and notch shapes show.
+
+Second review pass (same three reviewers, one per file range, all 125 PNGs
+re-read after the first round of fixes). Result for all 625 rows: 347 OK, 125
+demo still weak, 111 engine gap, 36 label only, 4 description wrong, 2 unsure.
+The first pass had 279 OK. This pass then fixed rows 24, 54, 59, 98, 173,
+180-186, 211, 224, 241, 252, 278, 289, 329-334, 340, 450, 451, 453, 508-510,
+522, 528, 547, 549-552, 558 and 595. Those fixes were checked by rendering
+them, not by a third review.
+
+Engine fix found by this review: the PDF writer wrote each soft-mask
+ExtGState as `<< /S /Alpha /G n 0 R >>` instead of nesting it under `/SMask`
+(`internal/pdf/content.go`), so no viewer applied any CSS mask. Fixed, with a
+test in `internal/pdf/content_blend_test.go`. `mask`, `mask-image`, `mask-clip`,
+`mask-composite`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`,
+`mask-size` and the `-webkit-mask-*` rows now fade or clip their boxes. Masks
+from hard-stop gradients still paint flat, so the demos use soft gradients or
+small PNG tiles. `mask-border` and `-webkit-mask-box-image` are parsed but not
+painted by the engine (see the comment above `maskBorderShorthandProperty` in
+`internal/layout/border_image.go`), and `mask-type` on SVG masks is not applied.
+
+Third round of demo fixes after that: the `row-rule` and `rule` families
+(rows 489-503, 508-510, 514, 516, 518) now use a two-row grid, which the engine
+paints; the font rows 286, 287, 291, 294, 295, 304 and 306 use the test fonts
+Gowk Var and Palette Demo; rows 4, 18, 421 and 422 use PNG pictures with a
+real aspect ratio; rows 350, 412, 562 and others now show their effect.
+
+Known cause of weak demos that are left: the font rows need a font with the
+right tables (`testdata/fonts` has `GowkVar-VF.ttf` and `PaletteDemo-Regular.ttf`
+for the font-optical-sizing, font-palette, font-variation-settings and
+font-width rows), the mask rows need sources with transparent parts, the
+position-try, row-rule, wrap-flow and ruby rows need a layout this table cell
+cannot hold, and several rows need CJK or bidi text.
+
+Still open, by design:
+- Label-only rows that need a page break, a region flow or a print driver to
+  show anything (for example margin-break, float-defer, widows, page,
+  print-color-adjust, the row-rule family).
+- Font rows that need a font with the right tables; Liberation Sans has no
+  ligatures, small caps or alternates. `testdata/fonts` has a variable font
+  that could replace it.
+- Engine gaps: hard-stop gradients paint flat, mask-border paints nothing, a double border side is dropped, preserve-3d drops its child, the
+  logical padding properties and word-spacing are not applied, counter-set runs
+  before the increment, and several overflow clips are not applied.
+
+### Fourth round: weak demos
+
+Engine fixes made while repairing demos:
+
+- preserve-3d projection is fitted at the box transform origin, so a 3D card inside a table row no longer drifts off its stage (rows 23 and 24).
+- Perspective reaches a grandchild only through a preserve-3d chain, so a flat wrapper keeps its card at natural size (row 601).
+- `fill-color` colors HTML text (row 255).
+- `transform-box: fill-box` uses the content box for CSS layout boxes (row 599).
+- `overflow: hidden` cuts text that straddles the box edge instead of letting it spill (rows 586 and others).
+- `list-style-position: inside` starts the first line after the marker instead of under it (row 366).
+
+Test font: `Gowk Features` (`scripts/build_gowk_features_font.py`) adds `liga`, `salt`, `zero`, `fwid`, a Turkish-only `locl` rule, and hollow squares and full-width brackets standing in for CJK. It makes rows 285, 297, 299, 301, 302 and 560 show a real difference.
+
+Reworked so the pair can differ: 6, 8, 9, 10, 23, 24, 28, 57, 58, 60, 61, 166, 255, 256, 269, 276, 277, 285, 292, 297, 299, 300, 301, 302, 309, 311, 327, 335, 337, 366, 387, 405, 428, 523, 543, 549, 550, 552, 560, 571, 572, 586, 589, 590, 596, 599, 601 and 603.
+
+Valid demos the engine still cannot paint, with descriptions that say so: the mask-border rows 6, 8, 9, 10; 28, 256, 269, 300, 309, 311, 405, 504 to 506, 523, 527, 549 to 552, 571, 572, 589, 590, 596 and 386 (`marker-side` is not a real property). 
+
+### Fourth review pass
+
+Three read-only reviewers viewed all 625 rows against the regenerated PNGs. Combined result: OK 423, ENGINE_GAP 131, LABEL_ONLY 57, DEMO_BAD 7, DESC_WRONG 6, UNSURE 1 (third pass: 403, 125, 52, 44, 0, 1). After the pass, descriptions for rows 166, 339, 368, 451, 453 and 596 were corrected, rows 7, 11 and 406 got valid demos. Still open: DEMO_BAD rows 153 (`box-shadow-inset` is not a real property), 168 (`color-adjust` only matters to a printer), 504 and 527; the LABEL_ONLY rows, which need a page break, a PDF outline or an SVG-only context to show anything; and the ENGINE_GAP rows, which need new engine features.
+
+### Engine gap check
+
+After the fourth review, a probe of the ENGINE_GAP rows found four that were engine bugs rather than missing features, and fixed them:
+
+- `word-spacing` was measured but never painted; it is now emitted as the PDF `Tw` operator (row 614).
+- Tabs in preformatted text were measured but painted as zero-width glyphs, so text overlapped; they now expand to `tab-size` spaces (row 554).
+- `<q>` had no default quote marks; it now gets generated open and close quotes, honouring `quotes` (row 481).
+- A grid with a definite height left its auto row at content height, so `align-items`, `place-items` and `place-self` could not center vertically; auto rows now stretch and `align-content` moves the row group (rows 470 to 472).
+
+Left alone on purpose: a fixed `height` only grows a box, never shrinks it, so `overflow` rows 438, 439 and 454 cannot show a clip. Print output keeps content from spilling over the next block. Still gaps: horizontal `justify-content` on grids, `box-shadow-*` draft longhands, mask-border, stroke-image, ruby, and the others listed above.
+
+Second engine pass: grid `justify-content` now moves or spaces columns that do not fill the container (row 470 uses a 50px column so it has free space). Checked and left alone: the draft `box-shadow-*` longhands (rows 151 to 156) are ignored after a shorthand on purpose, because Chrome ignores them and `TestBoxShadowPositionLonghandDoesNotOverrideShorthandRaw` pins that. `perspective` (rows 19, 20, 468, 469) works but PDF transforms are affine, so it narrows a turned box without the trapezoid a browser draws.
+
+### Engine pass three
+
+Fixed in the engine, with tests: radial gradients (circle vs ellipse, size keywords, pixel stops, two-position stops), `border-style: double` (and the 3D styles draw solid instead of vanishing), `counter-set` now runs after `counter-increment`, `background-position-block/inline: start|end`, and the modern `image-rendering` keywords. Demo fixes: motion-path rows used `path('M 6px ...')`, which is invalid SVG path data, so they now use unitless coordinates; the `direction` demo uses a fixed width so right alignment shows.
+
+Known limit, left alone: the engine does not track declaration order between a physical and a logical property, so `padding: 5px; padding-block: 12px` on one element keeps the physical sides. Fixing it moves fixtures 56 to 58, so the six padding-logical demos set only the physical sides the logical property leaves alone.
+
+### Demo pass four
+
+Demos rebuilt so the pair differs in print:
+
+- Row 153: `box-shadow-inset` is not a real property, so the pair now shows the real `box-shadow: inset` keyword against a normal shadow.
+- Row 168: `color-adjust` (old name of `print-color-adjust`) now compares `exact` with `economy`; both print the same fill.
+- Row 189: pair of default against `column-rule-visibility-items: all`; the engine adds rules on the outer edges.
+- Row 504: `ruby-align: start` against `center`, with a larger font; the note moves.
+- Row 362: `line-height-step: 30px` against a plain 14px line height.
+- Row 382: `margin-trim: block` against no trim, on a bordered box; the child margins are cut.
+- Row 582: `text-group-align: center` against the default.
+
+Descriptions rewritten with a "Print note:" sentence (the demo cannot show a difference in a PDF, or the engine does not apply the property): rows 30, 31, 62 to 64, 134, 158 to 161, 169, 170, 175, 177, 193, 206, 207, 218, 254, 273, 275, 280, 307, 308, 356, 357, 359, 360, 363, 364, 365, 375, 432, 479, 480, 483 to 485, 529, 532, 610, 613, 615 to 619, 625 and 527. Rows 183 and 187 were mislabelled: the inset rule really is shorter, and the text now says so.
+
+Rows 159 to 161, 375, 432 and 610 need a real page edge. The engine did not break boxes inside multi-column boxes in a probe (`break-inside`, `break-before: column` made oversized or unchanged columns), so no in-cell demo was possible. Orphans and widows are parsed but not applied.
+
+### 50-page visual validation pass
+
+All 50 repackaged PNGs (all 625 rows) were inspected side by side against their property names and descriptions, and 34 discrepancies across 19 files were fixed:
+
+- Updated stale descriptions from before radial-gradient and `border-boundary` engine fixes (rows 3, 33, 36, 38, 42, 45 to 52, 91, 99, 258 to 260, 395, 523, 527).
+- Fixed swapped `flow-into` / `flow-from` wording (row 279) and added print notes where print differs from browser output (rows 153, 367).
+- Fixed visual overlap, clipping, and framing defects: `block-ellipsis` right padding (row 55), `bookmark-label` / `font-variant-numeric` / `ruby-merge` description wrapping (rows 62, 302, 505), `box-shadow-inset` caption clearance (row 153), `column-rule-visibility-items` stacked layout and padding (row 189), `mask-border-outset` top clearance (row 391), `object-fit` frame width (row 421), `offset-position` horizontal padding (row 428), `tab-size` sample length (row 554), and `text-wrap-mode` overflow visibility (row 595).

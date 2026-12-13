@@ -1491,8 +1491,9 @@ func validMaskBorderSourceValue(value string) bool {
 		return true
 	}
 
+	// A gradient is a valid mask-border-source image, as in Chrome.
 	if isGradientFunc(trimmed) {
-		return false
+		return true
 	}
 
 	lower := strings.ToLower(trimmed)
@@ -1978,13 +1979,7 @@ func (e *engine) appendMaskBorderFrame(
 	frame.BorderImageOutset = strings.TrimSpace(outset)
 	frame.BorderImageRepeat = strings.TrimSpace(repeat)
 
-	if strings.EqualFold(strings.TrimSpace(sty.MaskBorderMode), maskBorderModeLuminance) {
-		if ref := e.maskBorderLuminanceRef(source); ref != nil {
-			return e.appendBorderImageWithRef(dst, frame, posX, posY, w, h, ref)
-		}
-	}
-
-	return e.appendBorderImage(dst, frame, posX, posY, w, h)
+	return e.appendMaskBorderRef(dst, frame, source, posX, posY, w, h)
 }
 
 // maskBorderLuminanceRef resolves the mask-border source and returns a

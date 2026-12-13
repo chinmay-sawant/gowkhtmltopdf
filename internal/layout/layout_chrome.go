@@ -42,6 +42,10 @@ func appendBorderLineSegments(
 		return dst
 	}
 
+	if style == borderStyleDouble {
+		return appendDoubleBorderSegments(dst, posX, posY, boxW, boxH, width, red, green, blue)
+	}
+
 	if style != borderStyleDashed && style != borderStyleDotted {
 		return append(dst, GridSeg{X: posX, Y: posY, W: boxW, H: boxH, Width: width, R: red, G: green, B: blue})
 	}
@@ -100,6 +104,10 @@ func dashedSegmentMetrics(length, width float64, dotted bool) (drawLen, gap floa
 // append: one line for solid styles, the dashed segment bound otherwise.
 // length is an upper bound on the painted edge length of that side.
 func borderSideOpCount(length, width float64, style string) int {
+	if style == borderStyleDouble {
+		return 2
+	}
+
 	if style != borderStyleDashed && style != borderStyleDotted {
 		return 1
 	}
@@ -539,6 +547,8 @@ func (e *engine) prependChrome(insertAt int, boxNode *box, sty ResolvedStyle, po
 			chrome = append(chrome, e.roundedBorderOps(sty, posX, posY, width, height, radii)...)
 		case hasRoundedRadii(radii) && roundedAccentBorder(sty):
 			chrome = append(chrome, e.roundedAccentBorderOps(sty, posX, posY, width, height, radii)...)
+		case hasRoundedRadii(radii) && uniformRoundedDashedBorder(sty):
+			chrome = append(chrome, e.roundedDashedBorderOps(sty, posX, posY, width, height, radii)...)
 		default:
 			chrome = append(chrome, e.collapsedOrFullBorderOps(boxNode, sty, posX, posY, width, height)...)
 		}
@@ -1233,3 +1243,43 @@ func expandFixedOps(boxNode *box, ops []Op) {
 
 // contentBox returns the content-box origin and width for a border box.
 // Single home for "content = border-box − scaled padding − scaled border".
+
+// borderStyleDouble is the border-style value drawn as two thin parallel lines.
+const borderStyleDouble = "double"
+
+// paintedBorderStyle reports the border styles the engine draws. The 3D styles
+// (groove, ridge, inset, outset) fall back to a solid line.
+func paintedBorderStyle(style string) bool {
+	switch style {
+	case solidKeyword, borderStyleDashed, borderStyleDotted, borderStyleDouble,
+		"groove", "ridge", "inset", outsetKeyword:
+		return true
+	default:
+		return false
+	}
+}
+
+// appendDoubleBorderSegments draws a double border edge as two lines, each a
+// third of the width, with a gap of a third between them. Edges narrower than
+// three device units cannot show a gap, so they stay one solid line.
+func appendDoubleBorderSegments(
+	dst []GridSeg, posX, posY, boxW, boxH, width float64, red, green, blue float64,
+) []GridSeg {
+	const minDoubleWidth = 3.0
+
+	if width < minDoubleWidth*0.5 {
+		return append(dst, GridSeg{X: posX, Y: posY, W: boxW, H: boxH, Width: width, R: red, G: green, B: blue})
+	}
+
+	third := width / minDoubleWidth
+
+	if boxW > 0 && boxH == 0 { // horizontal edge: offset the lines in y
+		return append(dst,
+			GridSeg{X: posX, Y: posY - third, W: boxW, H: boxH, Width: third, R: red, G: green, B: blue},
+			GridSeg{X: posX, Y: posY + third, W: boxW, H: boxH, Width: third, R: red, G: green, B: blue})
+	}
+
+	return append(dst, // vertical edge: offset the lines in x
+		GridSeg{X: posX - third, Y: posY, W: boxW, H: boxH, Width: third, R: red, G: green, B: blue},
+		GridSeg{X: posX + third, Y: posY, W: boxW, H: boxH, Width: third, R: red, G: green, B: blue})
+}

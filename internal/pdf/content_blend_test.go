@@ -261,3 +261,33 @@ func resourceFontRefs(dict string) map[string]int {
 
 	return fonts
 }
+
+// TestSoftMaskExtGStateNestsUnderSMask pins the soft-mask resource shape.
+// A page-level ExtGState entry must carry the mask dictionary under its own
+// /SMask key; a bare "<< /S /Alpha /G n 0 R >>" is not a soft mask, so
+// viewers (mupdf, Ghostscript) paint the masked group unmasked.
+func TestSoftMaskExtGStateNestsUnderSMask(t *testing.T) {
+	t.Parallel()
+
+	doc := NewDocument()
+	doc.SetCompression(false)
+	content := doc.AddPage(200, 200).Content()
+	group := content.BeginTransparencyGroup()
+	group.SetFillColor(1, 0, 0)
+	group.Rect(10, 10, 40, 20)
+	group.Fill()
+
+	mask := &SoftMask{Gray: []byte{255, 0, 255, 0}, Width: 2, Height: 2}
+	if err := content.EndTransparencyGroupWithSoftMask(group, "", [4]float64{10, 10, 50, 30}, mask); err != nil {
+		t.Fatal(err)
+	}
+
+	got := content.extGState()
+	want := "/sm0 << /Type /ExtGState /SMask << /Type /Mask /S /Alpha /G "
+	if !strings.Contains(got, want) {
+		t.Fatalf("ExtGState = %q, want it to contain %q", got, want)
+	}
+	if !strings.HasSuffix(got, " >> >> >>") {
+		t.Fatalf("ExtGState = %q, want the /SMask and entry dictionaries closed", got)
+	}
+}
