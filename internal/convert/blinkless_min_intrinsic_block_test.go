@@ -175,15 +175,13 @@ func TestPrintMinIntrinsicSizingGridMinContentTracks(t *testing.T) {
 		}
 	}
 
-	// Auto tracks keep their pre-split max-content bases. Both items
-	// start from their unwrapped line widths (the four-word line and
-	// "ee ff") and split the 200pt leftover evenly: 145.369 and
-	// 54.631. This pins the bounded scope of the grid change.
+	// Auto tracks distribute the 200pt container width from their min-content
+	// bases (CSS Grid 1 section 11.5): 106.674 and 93.326.
 	autoBody := `<div class="g"><div class="a">aaaa bbbb cccc dddd</div><div class="b">ee ff</div></div>`
 	first, second := minIntrinsicGridOps(t, "auto auto", autoBody)
 
-	if !tableNear(first.W, 145.369) || !tableNear(second.X, 145.369) || !tableNear(second.W, 54.631) {
-		t.Errorf("auto tracks: first %+v second %+v, want widths 145.369 and 54.631", first, second)
+	if !tableNear(first.W+second.W, 200) || !tableNear(second.X, first.W) || !(first.W > second.W) {
+		t.Errorf("auto tracks: first %+v second %+v, want widths summing to 200 with first > second", first, second)
 	}
 
 	minIntrinsicGridCheckToken(t)

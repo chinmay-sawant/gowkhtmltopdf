@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"strings"
+	"sync"
 
 	blinkcss "github.com/chinmay-sawant/blinkless/css"
 	blinkhtml "github.com/chinmay-sawant/blinkless/html"
@@ -18,17 +19,51 @@ import (
 
 const blinkPtToPx = 96.0 / 72.0
 
+type blinklessFetchCache struct {
+	mu    sync.Mutex
+	items map[string][]byte
+}
+
+func (c *blinklessFetchCache) get(rawURL string) ([]byte, bool) {
+	if c == nil {
+		return nil, false
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	b, ok := c.items[rawURL]
+
+	return b, ok
+}
+
+func (c *blinklessFetchCache) put(rawURL string, body []byte) {
+	if c == nil {
+		return
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.items == nil {
+		c.items = make(map[string][]byte)
+	}
+
+	c.items[rawURL] = body
+}
+
 // blinklessBodyInput bundles the prepared document inputs needed to lay out a
 // PDF body through Blinkless as the single HTML + CSS + layout engine.
 type blinklessBodyInput struct {
-	rawHTML   []byte
-	baseURL   string
-	resources prepare.ResourceContext
-	fontPaths []string
-	media     string
-	globalWeb settings.Web
-	objWeb    settings.Web
-	log       io.Writer
+	rawHTML    []byte
+	baseURL    string
+	resources  prepare.ResourceContext
+	fetchCache *blinklessFetchCache
+	fontPaths  []string
+	media      string
+	globalWeb  settings.Web
+	objWeb     settings.Web
+	log        io.Writer
 }
 
 // layoutBodyViaBlinkless parses, cascades, and lays out rawHTML through
@@ -54,12 +89,18 @@ func layoutBodyViaBlinkless(
 	}
 
 	loaderFetch := func(fetchCtx context.Context, rawURL string) ([]byte, error) {
+		if cached, ok := input.fetchCache.get(rawURL); ok {
+			return cached, nil
+		}
+
 		sub, fetchErr := input.resources.Fetch(fetchCtx, rawURL)
 		if fetchErr != nil {
 			line.Emit(input.log, line.Warn, "blinkless subresource %q: %v", rawURL, fetchErr)
 
 			return nil, fmt.Errorf("fetch subresource %q: %w", rawURL, fetchErr)
 		}
+
+		input.fetchCache.put(rawURL, sub.Body)
 
 		return sub.Body, nil
 	}

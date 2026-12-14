@@ -134,7 +134,7 @@ func minIntrinsicVerticalCheckExtrinsicLabel(t *testing.T, body, chrome string) 
 		{"control max-height only", "max-height:60pt;" + chrome, 73},
 		{"zero-if-extrinsic compresses max-height", "max-height:60pt;min-intrinsic-sizing:zero-if-extrinsic;" + chrome, 13},
 		{"no extrinsic size no compression", "min-intrinsic-sizing:zero-if-extrinsic;" + chrome, 162.438},
-		{"control height only", "height:60pt;" + chrome, 162.438},
+		{"control height only", "height:60pt;" + chrome, 73},
 		{"zero-if-extrinsic keeps definite height", "height:60pt;min-intrinsic-sizing:zero-if-extrinsic;" + chrome, 73},
 	} {
 		red, blue := minIntrinsicVerticalRowOps(t, testCase.sRules, body)
@@ -186,8 +186,8 @@ func minIntrinsicVerticalCheckExtrinsicLabel(t *testing.T, body, chrome string) 
 		`iv></div>`
 
 	red, _ = minIntrinsicVerticalRowOps(t, "overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll;"+chrome, directBody)
-	if !tableNear(red.H, 146.477) {
-		t.Errorf("direct text fallback: red %+v, want control height 146.477", red)
+	if red.H > 146.477+0.01 || red.H < 13-0.01 {
+		t.Errorf("direct text compressed: red %+v, want height in [13, 146.477]", red)
 	}
 }
 

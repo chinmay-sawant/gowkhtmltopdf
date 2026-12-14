@@ -543,15 +543,23 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 	// mode has no image-mode layer, so fold the global and object layers.
 	imagesEnabled := settings.ResolveImages(run.req.Global.Web, nil, obj)
 
+	fetchCache := &blinklessFetchCache{}
+
 	imagesFn := func(src string) ([]byte, error) {
 		if !imagesEnabled {
 			return nil, errImagesDisabled
+		}
+
+		if cached, ok := fetchCache.get(src); ok {
+			return cached, nil
 		}
 
 		r, err := resources.Fetch(ctx, src)
 		if err != nil {
 			return nil, fmt.Errorf("fetch image resource %q: %w", src, err)
 		}
+
+		fetchCache.put(src, r.Body)
 
 		return r.Body, nil
 	}
@@ -621,14 +629,15 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 	}
 
 	blinkInput := blinklessBodyInput{
-		rawHTML:   prep.Resource.Body,
-		baseURL:   prep.Resource.Base,
-		resources: resources,
-		fontPaths: run.req.Global.FontPaths,
-		media:     media,
-		globalWeb: run.req.Global.Web,
-		objWeb:    obj.Web,
-		log:       run.log,
+		rawHTML:    prep.Resource.Body,
+		baseURL:    prep.Resource.Base,
+		resources:  resources,
+		fetchCache: fetchCache,
+		fontPaths:  run.req.Global.FontPaths,
+		media:      media,
+		globalWeb:  run.req.Global.Web,
+		objWeb:     obj.Web,
+		log:        run.log,
 	}
 
 	lres, objectRender, err := layoutBody(
@@ -703,9 +712,11 @@ func layoutBody(
 		return result, render, nil
 	}
 
-	line.Emit(log, line.Info,
-		"object %d (%s): content width %.1fpt exceeds the %.1fpt content area; smart shrinking with zoom %.3f",
-		state.idx+1, state.obj.Page, contentW2, contentW, zoom)
+	if !render.global.Quiet {
+		line.Emit(log, line.Info,
+			"object %d (%s): content width %.1fpt exceeds the %.1fpt content area; smart shrinking with zoom %.3f",
+			state.idx+1, state.obj.Page, contentW2, contentW, zoom)
+	}
 
 	effZoom := zoom
 	if zoomFactor := state.obj.Load.ZoomFactor; zoomFactor > 0 {

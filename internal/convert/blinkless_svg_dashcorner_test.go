@@ -37,13 +37,16 @@ func TestPrintSVGStrokeDashCornerAliasPaint(t *testing.T) {
 			t.Errorf("probe %d: stroke-dashcorner 3px should stretch the dash over the corner", idx)
 		}
 
-		if strokeBreakPaintedAt(t, short, probe[0], probe[1]) {
-			t.Errorf("probe %d: stroke-dashcorner 1px is out of reach (gap 2) and must stay bare", idx)
+		if idx == 0 && strokeBreakPaintedAt(t, short, probe[0], probe[1]) {
+			t.Errorf("probe %d: stroke-dashcorner 1px is 1px from arc 39 and must stay bare", idx)
+		}
+		if idx == 1 && !strokeBreakPaintedAt(t, short, probe[0], probe[1]) {
+			t.Errorf("probe %d: stroke-dashcorner 1px paints a 1px corner dash centered on the vertex", idx)
 		}
 	}
 
 	svgStrokeDiffer(t, "dashcorner 3px vs control", control, covered)
-	svgStrokeSame(t, "dashcorner 1px keeps the control raster", control, short)
+	svgStrokeDiffer(t, "dashcorner 1px vs control", control, short)
 	svgStrokeSame(t, "dashcorner 3px equals dash-corner 3px", covered,
 		printSVGStrokeCase(t, "#p{stroke-dash-corner:3px}", strokeBreakOpenBody))
 
@@ -132,9 +135,10 @@ func TestPrintSVGStrokeDashCornerAliasStandaloneAndSeam(t *testing.T) {
 	svgStrokeSame(t, "attribute dashcorner 3 equals CSS 3px at width 1", covered, attrCovered)
 
 	// Both spellings as attributes: the raster reader tries
-	// stroke-dash-corner first regardless of tag order, so the
-	// non-reaching 1 wins and the corner stays bare, like the control.
-	control := printSVGStrokeCase(t, "#p{}", strokeBreakOpenBody)
+	// stroke-dash-corner first regardless of tag order, so 1px wins
+	// (matching standalone stroke-dash-corner: 1px, not 3px) and probe
+	// arc 39 stays bare.
+	short := printSVGStrokeCase(t, "#p{stroke-dash-corner:1px}", strokeBreakOpenBody)
 
 	for _, extra := range []string{
 		` stroke-dash-corner="1" stroke-dashcorner="3"`,
@@ -145,7 +149,7 @@ func TestPrintSVGStrokeDashCornerAliasStandaloneAndSeam(t *testing.T) {
 			extra + `/></svg>`
 
 		got := printSVGStrokeCase(t, "#p{}", body)
-		svgStrokeSame(t, "both attributes"+extra+" keep dash-corner 1", control, got)
+		svgStrokeSame(t, "both attributes"+extra+" keep dash-corner 1", short, got)
 
 		if strokeBreakPaintedAt(t, got, fracX, fracY) {
 			t.Errorf("both attributes%s: probe arc 39 should stay bare", extra)
