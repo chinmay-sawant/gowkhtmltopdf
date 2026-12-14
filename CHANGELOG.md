@@ -6,24 +6,27 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
+## 0.3.0 (2026-12-15)
+
 ### Added
 
-- **Display-list export:** `layout.DisplayList` returns the retained display
-  list of vector operations for a document instead of a flattened bitmap, so a
-  caller can replay the placement on its own canvas and keep text as glyphs
-  rather than pixels. Additive and backward compatible: `layout.Lay` is
-  unchanged and stays the way to get a picture. The new public surface is
-  `Display`, `DisplayOp`, `DisplayGroup`, `DisplayKind`, `DisplayOrder`,
-  `DisplayFakeBold`, `DisplayTransformText`, the `DisplayOp*` kind constants
-  including `DisplayOpNoop`, and the nil-safe accessors on an operation
-  (`LinkURI`, `ImageBytes`, `ImageAlt`, `Transform`, `BlendModeName`,
-  `Opacity`, `Outline`, `TextTransformValue`, and `NoFakeBoldValue`).
-  `op.Font.Bytes()` hands the raw SFNT face to an independent shaper. Both
-  entries share one placement, so boxes and geometry agree. The canvas height is
-  converted from points rather than read off a picture, so it can sit one pixel
-  under the height `Lay` reports. `DisplayList` also skips the raster budget, so
-  a canvas too large to rasterize still returns a display list. `screen.Render`
-  still goes through `Lay`.
+- **Blinkless layout unification and Skialess rasterization ([#92](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/92), [#93](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/93), [#94](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/94), [#95](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/95), [#96](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/96)):** unified PDF body, header/footer, TOC, `@page`, outline, `screen.Render`, `imageout.RunRequest`, and `layout.Lay` onto `github.com/chinmay-sawant/blinkless v0.2.0` and `github.com/chinmay-sawant/skialess v0.1.0`. Replaced the local `internal/html`, `internal/css`, and `internal/layout` packages (~151k lines removed) with `internal/pdfpaint` and `internal/pdfdom`.
+- **625-property static-PDF CSS coverage ([#76](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/76), [#90](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/90), [#91](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/91), [#96](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/96)):** completed control-versus-changed PDF proof for all 625 eligible CSS properties (including the next-72 batch and Chrome Flexbox interaction cases 1-40), covering cascade/box shorthands, container queries, `all`/`revert-layer`, shaped glyph advances (`TJ`), `text-spacing-trim`, `hanging-punctuation`, named pages, `string-set`, footnote areas, `reading-order`, `border-image` tiling, `object-fit` cropping, `backdrop-filter`, `clip-path: url(#id)`, SVG `<mask>`, `border-shape`, `@position-try`, and named flows/exclusions, backed by 50 regenerated property demo PDFs and PNGs under `testdata/properties/`.
+- **Modern CSS, math, at-rules, fonts, and relayout ([#74](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/74), [#83](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/83), [#87](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/87)):** added modern color functions, CSS math/units, `@supports`/`@layer`/`@property`, font loading, conic gradients, `clip-path`, native control UA faces, host state selectors (`:focus`, `:hover`, `:active`, `:checked`), incremental relayout, viewport root percentage heights, and `text-decoration: none` on links.
+- **Public `html`, `css`, and `layout` packages ([#81](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/81)):** exposed top-level `html`, `css`, and `layout` packages so Go callers can parse, cascade, and lay out HTML without writing a PDF.
+- **Display-list export ([#84](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/84)):** `layout.DisplayList` returns the retained display list of vector operations for a document instead of a flattened bitmap, so a caller can replay the placement on its own canvas and keep text as glyphs rather than pixels. Additive and backward compatible: `layout.Lay` is unchanged and stays the way to get a picture. The new public surface is `Display`, `DisplayOp`, `DisplayGroup`, `DisplayKind`, `DisplayOrder`, `DisplayFakeBold`, `DisplayTransformText`, the `DisplayOp*` kind constants including `DisplayOpNoop`, and the nil-safe accessors on an operation (`LinkURI`, `ImageBytes`, `ImageAlt`, `Transform`, `BlendModeName`, `Opacity`, `Outline`, `TextTransformValue`, and `NoFakeBoldValue`). `op.Font.Bytes()` hands the raw SFNT face to an independent shaper. Both entries share one placement, so boxes and geometry agree. `DisplayList` skips the raster budget; `screen.Render` still goes through `Lay`.
+- **Structural and pixel fixture regression suite ([#79](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/79)):** added `internal/pdf/page_ops.go`, `internal/convert/fixturetests/`, deterministic `Font.reverseCmap()` tie-breaking, and an opt-in 65-PDF pixel regression suite (`GOWKHTMLTOPDF_VISUAL_GS`) pinned to Ghostscript 10.08.0 under `output/validated/`.
+
+### Fixed
+
+- **Windows local file access ([#88](https://github.com/chinmay-sawant/gowkhtmltopdf/issues/88), [#89](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/89)):** `internal/load/file_url.go` now encodes Windows drive paths as `file:///C:/...` with an empty host and strips the leading slash on open, fixing `blocked file access` with `--allow-local-files`.
+- **Typography and property demo fixes ([#91](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/91), [#96](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/96)):** wrapped lines drop leading collapsible spaces (preserving `pre`/`pre-wrap`/`break-spaces`), `winAnsiFold` preserves U+2026 ellipsis on the Type0 path, and clipped backgrounds, mask-border paint, grid/column rules, and final-line hyphenation are fixed.
+
+### Changed
+
+- Bumped `VERSION`, `internal/cli.Version`, `bindings/c/include/gowkhtmltopdf.h`, and `bindings/python` (`pyproject.toml`, `__init__.py`, tests) to `0.3.0`.
+- `go.mod` now directly requires `github.com/chinmay-sawant/blinkless v0.2.0`, `github.com/chinmay-sawant/skialess v0.1.0`, and `github.com/andybalholm/brotli v1.3.0` alongside `github.com/go-text/typesetting` and `github.com/tdewolff/canvas`; default builds remain pure Go (`CGO_ENABLED=0`).
+- Updated site showcase, guides, and CI (`RACE_PKGS` on `internal/pdfpaint`, `fonts-droid-fallback` for kana line-break tests).
 
 ## 0.2.6 (2026-09-13)
 
