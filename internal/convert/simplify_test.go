@@ -7,10 +7,7 @@ import (
 	"testing"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -104,23 +101,8 @@ func TestSimplifyDOMMediaWikiProfile(t *testing.T) {
 func TestSimplifyChromeCSSParsesAndMatches(t *testing.T) {
 	t.Parallel()
 
-	sheet, err := css.Parse(prepare.SimplifyChromeCSS)
-	if err != nil || sheet == nil {
-		t.Fatalf("parse SimplifyChromeCSS: %v", err)
-	}
-
-	root, err := html.Parse(chromeHTML)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	font, err := pdf.DefaultFont()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	off := layoutMust(t, root, nil, font)
-	on := layoutMust(t, root, []*css.Stylesheet{sheet}, font)
+	off := layoutMust(t, false)
+	on := layoutMust(t, true)
 	offText := layoutText(off)
 	onText := layoutText(on)
 
@@ -141,20 +123,24 @@ func TestSimplifyChromeCSSParsesAndMatches(t *testing.T) {
 	}
 }
 
-func TestAppendSimplifySheetNoopWhenOff(t *testing.T) {
+func TestBuildConvertBlinkExtraSheets(t *testing.T) {
 	t.Parallel()
 
-	got := prepare.AppendSimplifySheet(nil, false, "")
-	if got != nil {
-		t.Fatalf("want nil, got %d sheets", len(got))
+	got := buildConvertBlinkExtraSheets(blinklessBodyInput{})
+	if len(got) != 0 {
+		t.Fatalf("want 0 sheets, got %d", len(got))
 	}
 
-	got = prepare.AppendSimplifySheet(nil, true, "")
+	got = buildConvertBlinkExtraSheets(blinklessBodyInput{
+		globalWeb: settings.Web{SimplifyDOM: true},
+	})
 	if len(got) != 1 {
 		t.Fatalf("want 1 sheet, got %d", len(got))
 	}
 
-	got = prepare.AppendSimplifySheet(nil, true, mediawikiProfile)
+	got = buildConvertBlinkExtraSheets(blinklessBodyInput{
+		globalWeb: settings.Web{SimplifyDOM: true, SimplifyDOMProfile: mediawikiProfile},
+	})
 	if len(got) != 2 {
 		t.Fatalf("want 2 sheets (landmarks+mw), got %d", len(got))
 	}
@@ -197,17 +183,18 @@ func TestBuildOptionsSimplifyProfile(t *testing.T) {
 	}
 }
 
-func layoutMust(t *testing.T, root *html.Node, sheets []*css.Stylesheet, font *pdf.Font) *layout.Result {
+func layoutMust(t *testing.T, simplify bool) *layout.Result {
 	t.Helper()
 
-	res, err := layout.Layout(root, layout.Options{
+	res, err := layoutBodyViaBlinkless(t.Context(), blinklessBodyInput{
+		rawHTML:   []byte(chromeHTML),
+		media:     mediaPrint,
+		globalWeb: settings.Web{SimplifyDOM: simplify},
+	}, layout.Options{
 		Width:  500,
 		Height: 700,
-		Font:   font,
-		Sheets: sheets,
 		Media:  mediaPrint,
 	})
-
 	if err != nil {
 		t.Fatal(err)
 	}

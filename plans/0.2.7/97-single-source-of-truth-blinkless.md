@@ -58,6 +58,7 @@ One HTML + CSS + layout engine (`blinkless`), two thin output backends:
 
 ### Phase 5: Delete duplicated packages from `gowkhtmltopdf`
 
-- [ ] Remove duplicated `internal/html/`, `internal/css/`, and the layout half of `internal/layout/` from `gowkhtmltopdf`.
+- [x] Remove dead local HTML/CSS collection, caching, and `@font-face` merge code from `internal/convert/prepare/` (`styles.go`, `sheet_cache.go`, `sheet_cache_notes.go`, `prepare.Document`, `CollectSheets`, `CollectTreeSheets`, `MergeFontFaces`, `AppendSimplifySheet`), switch `layout/displaylist.go` directly onto `blinkless/layout.DisplayOp`, and migrate remaining `internal/imageout` and `internal/convert` tests off `layout.Layout`.
+- [ ] Extract the PDF paginator + vector painter (`paint*.go`, `blinkless_*.go`, masks/clip-paths/stacking order) into `internal/pdfpaint` and delete the remaining legacy `internal/html/`, `internal/css/`, and layout-engine half of `internal/layout/` (plus migrate/retire the 116 `internal/layout/*_test.go` tests that still invoke local `Layout()`).
 - [x] Remove local `replace` directives once `blinkless` and `skialess` are pushed and pinned cleanly in `go.mod` (and remove the temporary `gomoddirectives` exclusion in `.golangci.yml`).
 - [x] Run full verification gates (`make test`, `make golden`, `make claim-scan`, `make lint`).

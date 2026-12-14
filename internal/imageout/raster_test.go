@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
@@ -31,33 +31,36 @@ func TestFixture56UsesRoundedTopOverlayGeometry(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	root, err := html.Parse(string(htmlData))
+	doc, err := blinkhtml.Parse(htmlData)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	sheet, err := css.Parse(string(cssData))
+	sheet, err := blinkcss.Parse(string(cssData))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	font, err := pdf.DefaultFont()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	res, err := layout.Layout(root, layout.Options{
-		Width: 1024 * cssPxToPt, Height: 1024 * cssPxToPt,
-		Font: font, Sheets: []*css.Stylesheet{sheet}, Media: "screen", Background: true,
+	styled, err := blinkcss.Apply(t.Context(), doc, blinkcss.Options{
+		WidthPx:  1024,
+		HeightPx: 1024,
+		Media:    "screen",
+		Extra:    []*blinkcss.Sheet{sheet},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	disp, err := blinklayout.DisplayListOptions(t.Context(), styled, blinklayout.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer disp.Release()
+
 	overlays := 0
 
-	for _, op := range res.Ops {
-		if op.Kind == layout.OpStrokeRect && op.StrokeMask == layout.StrokeMaskTop && op.Radius > 0 {
+	for _, op := range disp.Ops {
+		if op.Kind == blinklayout.DisplayOpStrokeRect && op.StrokeMask == 1 && op.Radius > 0 {
 			overlays++
 		}
 	}

@@ -3,7 +3,6 @@ package prepare
 import (
 	"strings"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -34,7 +33,7 @@ func normalizeSimplifyProfile(raw string) string {
 }
 
 // BuildOptions constructs shared prepare Options from viewport/media and Web
-// layers. Layers are ordered lowest→highest SimplifyDOMProfile priority
+// layers. Layers are ordered lowest->highest SimplifyDOMProfile priority
 // (typically global, optional image web, then object). SimplifyDOM is true
 // when any layer enables it.
 func BuildOptions(viewportW, viewportH float64, media string, objectIndex int, webs ...settings.Web) Options {
@@ -60,24 +59,4 @@ func BuildOptions(viewportW, viewportH float64, media string, objectIndex int, w
 	}
 
 	return opts
-}
-
-//nolint:wsl,nlreturn // stylesheet append flow
-func AppendSimplifySheet(sheets []*css.Stylesheet, enabled bool, profile string) []*css.Stylesheet {
-	if !enabled {
-		return sheets
-	}
-
-	sheet, err := css.Parse(SimplifyChromeCSS)
-	if err != nil || sheet == nil {
-		return sheets
-	}
-	sheets = append(sheets, sheet)
-	if strings.EqualFold(strings.TrimSpace(profile), profileMediaWiki) {
-		mw, err := css.Parse(SimplifyMediaWikiCSS)
-		if err == nil && mw != nil {
-			sheets = append(sheets, mw)
-		}
-	}
-	return sheets
 }

@@ -603,18 +603,6 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 		t.Fatalf("load fixture: %v", err)
 	}
 
-	root, err := html.ParseDocument(res.Body)
-	if err != nil {
-		t.Fatalf("parse fixture: %v", err)
-	}
-
-	sheets := collectStyleSheets(root)
-
-	font, err := pdf.DefaultFont()
-	if err != nil {
-		t.Fatalf("default font: %v", err)
-	}
-
 	// Page geometry: A4 minus 10 mm margins on every side (same as convert).
 	pageW, pageH, err := settings.ParsePageSize("A4")
 	if err != nil {
@@ -629,11 +617,13 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 
 	layoutStart := time.Now()
 
-	lres, err := layout.Layout(root, layout.Options{
+	lres, err := layoutBodyViaBlinkless(ctx, blinklessBodyInput{
+		rawHTML: res.Body,
+		baseURL: res.Base,
+		media:   mediaPrint,
+	}, layout.Options{
 		Width:      contentW,
 		Height:     contentH,
-		Font:       font,
-		Sheets:     sheets,
 		Media:      mediaPrint,
 		Background: true,
 	})

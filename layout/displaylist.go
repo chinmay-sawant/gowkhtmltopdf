@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/css"
-	ilayout "github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pubstate"
 )
 
@@ -42,48 +42,48 @@ import (
 // variable of that type. It does not need to: the face exposes Ascent,
 // UnitsPerEm, and Bytes, and a face cache can be keyed on the op.Font value
 // itself. Bytes hands the raw SFNT face to an independent shaper.
-type DisplayOp = ilayout.Op
+type DisplayOp = blinklayout.DisplayOp
 
 // DisplayGroup is the CSS element group an operation belongs to, used by
 // mix-blend-mode and isolation: isolate. Nil for every op outside a group.
-type DisplayGroup = ilayout.BlendGroup
+type DisplayGroup = blinklayout.DisplayGroup
 
 // DisplayKind is the operation kind. It is a distinct type, so a consumer
 // working with kinds declares values of this type rather than plain integers.
-type DisplayKind = ilayout.OpKind
+type DisplayKind = blinklayout.DisplayKind
 
-// Display operation kinds. These mirror the internal OpKind values; an alias
-// does not inherit the constants, so they are restated here.
+// Display operation kinds. These mirror the Blinkless DisplayKind values; an
+// alias does not inherit the constants, so they are restated here.
 const (
 	// DisplayOpNoop is a deactivated operation. The clipper writes it when
 	// overflow removes an operation from the page, and it paints nothing.
 	// Skip it. It is 255, outside the sequence below.
-	DisplayOpNoop = ilayout.OpKindNoop
+	DisplayOpNoop = blinklayout.DisplayOpNoop
 	// DisplayOpUnknown is the zero kind. Layout emits it only as the boundary
 	// marker that opens or closes a blend or isolation group, which carries no
 	// paint; test GroupBoundary to tell a marker from an unset kind. No painter
 	// matches it, so treat it as inert rather than as a fill.
-	DisplayOpUnknown = ilayout.OpUnknown
+	DisplayOpUnknown = blinklayout.DisplayOpUnknown
 	// DisplayOpFillRect is a filled rectangle, with per-corner radii for a
 	// rounded or elliptical box.
-	DisplayOpFillRect = ilayout.OpFillRect
+	DisplayOpFillRect = blinklayout.DisplayOpFillRect
 	// DisplayOpStrokeRect is a stroked rectangle. StrokeMask selects sides
 	// when non-zero; zero means the complete rounded rectangle.
-	DisplayOpStrokeRect = ilayout.OpStrokeRect
+	DisplayOpStrokeRect = blinklayout.DisplayOpStrokeRect
 	// DisplayOpLine is one stroked segment. Width is in points.
-	DisplayOpLine = ilayout.OpLine
+	DisplayOpLine = blinklayout.DisplayOpLine
 	// DisplayOpText is one shaped text run. Y is the baseline.
-	DisplayOpText = ilayout.OpText
+	DisplayOpText = blinklayout.DisplayOpText
 	// DisplayOpImage is one image with its encoded payload and pixel bounds.
 	// Read the payload with ImageBytes, not the promoted fields.
-	DisplayOpImage = ilayout.OpImage
+	DisplayOpImage = blinklayout.DisplayOpImage
 	// DisplayOpLinkURI is a link target; it paints nothing itself.
-	DisplayOpLinkURI = ilayout.OpLinkURI
+	DisplayOpLinkURI = blinklayout.DisplayOpLinkURI
 	// DisplayOpBullet is a generated list marker. Y is the baseline.
-	DisplayOpBullet = ilayout.OpBullet
+	DisplayOpBullet = blinklayout.DisplayOpBullet
 	// DisplayOpGridRun is one table row's collapsed border grid, carried as
 	// ordered segments in Grid. Replay the segments in order.
-	DisplayOpGridRun = ilayout.OpGridRun
+	DisplayOpGridRun = blinklayout.DisplayOpGridRun
 )
 
 // Display is a retained display list plus the canvas it was laid out for.
@@ -151,16 +151,10 @@ func DisplayListOptions(ctx context.Context, doc *css.Document, options Options)
 	if err != nil {
 		return nil, fmt.Errorf("layout: display: %w", err)
 	}
-	defer blinkDisp.Release()
-
-	res, err := ilayout.ResultFromBlinkless(blinkDisp)
-	if err != nil {
-		return nil, fmt.Errorf("layout: display: %w", err)
-	}
 
 	return &Display{
-		Ops:            res.Ops,
-		Order:          ilayout.PaintOrder(res.Ops),
+		Ops:            blinkDisp.Ops,
+		Order:          blinkDisp.Order,
 		Boxes:          boxesFromBlink(blinkDisp.Boxes),
 		Width:          blinkDisp.Width,
 		Height:         blinkDisp.Height,
@@ -173,7 +167,7 @@ func DisplayListOptions(ctx context.Context, doc *css.Document, options Options)
 // same policy the PDF writer and the rasterizer use, so a replay matches
 // their layering.
 func DisplayOrder(ops []DisplayOp) []int {
-	return ilayout.PaintOrder(ops)
+	return blinklayout.DisplayOrder(ops)
 }
 
 // DisplayFakeBold reports whether a text op must synthesize weight by
@@ -181,12 +175,12 @@ func DisplayOrder(ops []DisplayOp) []int {
 // is CJK-aware and honors the no-fake-bold gate, so a caller should ask rather
 // than test op.Bold itself.
 func DisplayFakeBold(op *DisplayOp) bool {
-	return ilayout.FakeBoldFor(op)
+	return blinklayout.DisplayFakeBold(op)
 }
 
 // DisplayTransformText applies the CSS text-transform named by an op and
 // returns the text to draw. It returns the input unchanged for "none" and for
 // an unrecognized value.
 func DisplayTransformText(text, transform string) string {
-	return ilayout.TransformInlineText(text, transform)
+	return blinklayout.DisplayTransformText(text, transform)
 }
