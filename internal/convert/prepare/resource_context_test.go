@@ -1,7 +1,6 @@
 package prepare_test
 
 import (
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,7 +8,6 @@ import (
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -69,15 +67,5 @@ func TestResourceContextNilLoaderDegradedPath(t *testing.T) {
 		t.Fatal("Fetch on a nil-loader context must fail")
 	} else if !strings.Contains(err.Error(), "no loader") {
 		t.Fatalf("Fetch error = %v, want the no-loader diagnostic", err)
-	}
-
-	sheetOpts := prepare.SheetOptions{}
-	if sheets := resources.CollectSheets(t.Context(), nil, sheetOpts, io.Discard); sheets != nil {
-		t.Fatalf("CollectSheets = %v, want nil on a degraded context", sheets)
-	}
-
-	registry := pdf.NewRegistry()
-	if got := resources.MergeFontFaces(t.Context(), registry, nil, 1, io.Discard); got != registry {
-		t.Fatal("MergeFontFaces must return the input registry unchanged on a degraded context")
 	}
 }

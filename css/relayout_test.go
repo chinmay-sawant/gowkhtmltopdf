@@ -54,11 +54,11 @@ func TestRelayoutStoresViewportAndState(t *testing.T) {
 		t.Fatalf("viewport %dx%d, want 320x240", got.WidthPx, got.HeightPx)
 	}
 
-	if got.State.Focus != "f" || got.State.Hover != "h" || got.State.Active != "a" {
-		t.Fatalf("state %+v, want focus f, hover h, active a", got.State)
+	if got.Focus != "f" || got.Hover != "h" || got.Active != "a" {
+		t.Fatalf("state focus=%q hover=%q active=%q, want f/h/a", got.Focus, got.Hover, got.Active)
 	}
 
-	if got.Root == nil {
-		t.Fatal("relayout result has no tree")
+	if got.Doc == nil {
+		t.Fatal("relayout result has no Blinkless document")
 	}
 }

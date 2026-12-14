@@ -14,12 +14,12 @@ func TestOutputFixture52AirlineBoardingPass(t *testing.T) {
 	blue := [3]float64{11.0 / 255, 61.0 / 255, 145.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Atlas Airways",
-		28.346, 793.500, 17, "LiberationSans-Bold", blue)
+		28.346, 794.024, 17, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "BOARDING PASSES",
-		28.346, 637.630, 11, "LiberationSans-Bold", blue)
+		28.346, 640.593, 11, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1,
 		" Arrive at the gate no later than 30 minutes before departure. Photo ID required. Gate and seat assignments may",
-		102.605, 178.978, 8.5, "LiberationSans-Regular", [3]float64{58.0 / 255, 74.0 / 255, 90.0 / 255})
+		101.764, 191.712, 8.5, "LiberationSans-Regular", [3]float64{58.0 / 255, 74.0 / 255, 90.0 / 255})
 
-	assertFixtureOpsShape(t, committed, 1, 150, 356, 17, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 1, 150, 354, 17, 0, [4]float64{0, 0, 595.28, 841.89})
 }

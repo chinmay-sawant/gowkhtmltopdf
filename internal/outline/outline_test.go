@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	blinkmarkup "github.com/chinmay-sawant/blinkless/markup"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 )
 
 const (
@@ -16,49 +16,84 @@ const (
 	testFirstDocTitle = "First in document"
 )
 
+func convertMarkupNode(src *blinkmarkup.Node, parent *pdfdom.Node) *pdfdom.Node {
+	if src == nil {
+		return nil
+	}
+
+	var kind pdfdom.NodeType
+
+	switch src.Type {
+	case blinkmarkup.TypeElement:
+		kind = pdfdom.ElementNode
+	case blinkmarkup.TypeText:
+		kind = pdfdom.TextNode
+	case blinkmarkup.TypeComment:
+		kind = pdfdom.CommentNode
+	case blinkmarkup.TypeDoctype:
+		kind = pdfdom.DoctypeNode
+	}
+
+	node := &pdfdom.Node{
+		Type:   kind,
+		Name:   src.Name,
+		Attrs:  src.Attrs,
+		Text:   src.Text,
+		Parent: parent,
+	}
+
+	for _, ch := range src.Children {
+		if child := convertMarkupNode(ch, node); child != nil {
+			node.Children = append(node.Children, child)
+		}
+	}
+
+	return node
+}
+
 // treeHTML parses an HTML fragment into a document tree.
-func treeHTML(t *testing.T, src string) *html.Node {
+func treeHTML(t *testing.T, src string) *pdfdom.Node {
 	t.Helper()
 
-	root, err := html.Parse("<html><body>" + src + "</body></html>")
+	root, err := blinkmarkup.Parse([]byte("<html><body>" + src + "</body></html>"))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
 
-	return root
+	return convertMarkupNode(root, nil)
 }
 
-// parseSel parses one CSS selector via the stylesheet parser.
-func parseSel(t *testing.T, sel string) css.Selector {
+// parseSel parses one CSS selector via pdfdom.ParseSelectors.
+func parseSel(t *testing.T, sel string) pdfdom.Selector {
 	t.Helper()
 
-	sheet, err := css.Parse(sel + "{}")
-	if err != nil || sheet == nil || len(sheet.Rules) == 0 || len(sheet.Rules[0].Selectors) == 0 {
-		t.Fatalf("parse selector %q: %v", sel, err)
+	sels, ok := pdfdom.ParseSelectors(sel)
+	if !ok || len(sels) == 0 {
+		t.Fatalf("parse selector %q", sel)
 	}
 
-	return sheet.Rules[0].Selectors[0]
+	return sels[0]
 }
 
 // fakeLocations builds element locations for the given nodes, starting at
 // y=10 and stepping 40 units down the page.
-func fakeLocations(nodes []*html.Node) []layout.ElementLocation {
-	locs := make([]layout.ElementLocation, 0, len(nodes))
+func fakeLocations(nodes []*pdfdom.Node) []pdfpaint.ElementLocation {
+	locs := make([]pdfpaint.ElementLocation, 0, len(nodes))
 	for i, node := range nodes {
-		locs = append(locs, layout.ElementLocation{Node: node, Page: 0, X: 0, Y: 10 + 40*float64(i), W: 100, H: 20})
+		locs = append(locs, pdfpaint.ElementLocation{Node: node, Page: 0, X: 0, Y: 10 + 40*float64(i), W: 100, H: 20})
 	}
 
 	return locs
 }
 
 // headNodes returns the h1..h6 element nodes of a tree in document order.
-func headNodes(t *testing.T, root *html.Node) []*html.Node {
+func headNodes(t *testing.T, root *pdfdom.Node) []*pdfdom.Node {
 	t.Helper()
 
-	var nodes []*html.Node
+	var nodes []*pdfdom.Node
 
-	root.Walk(func(n *html.Node) {
-		if n.Type == html.ElementNode && n.Name >= "h1" && n.Name <= "h6" {
+	root.Walk(func(n *pdfdom.Node) {
+		if n.Type == pdfdom.ElementNode && n.Name >= "h1" && n.Name <= "h6" {
 			nodes = append(nodes, n)
 		}
 	})
@@ -126,7 +161,7 @@ func TestOutlineTreeLevelStackAcrossPages(t *testing.T) {
 	// under the h1 from page 1 (page order governs, not document order).
 	root := treeHTML(t, "<h1>Ch</h1><h2>Late</h2>")
 	nodes := headNodes(t, root)
-	locs := []layout.ElementLocation{
+	locs := []pdfpaint.ElementLocation{
 		{Node: nodes[0], Page: 0, X: 0, Y: 10, W: 100, H: 20},
 		{Node: nodes[1], Page: 1, X: 0, Y: 10, W: 100, H: 20},
 	}
@@ -163,7 +198,7 @@ func TestOutlineExclude(t *testing.T) {
 	headings := outline.Lookup(outline.CollectHeadings(root), fakeLocations(nodes))
 
 	tree := mustBuildTree(t, headings, outline.Options{
-		Exclude: []css.Selector{
+		Exclude: []pdfdom.Selector{
 			parseSel(t, ".hidden"),
 			parseSel(t, "#x"),
 		},
@@ -209,7 +244,7 @@ func TestOutlineExcludeNestedAndEmpty(t *testing.T) {
 
 // excludeTree builds an outline tree with the given exclude selectors
 // (test helper).
-func excludeTree(t *testing.T, headings []*outline.Heading, sels ...css.Selector) *outline.Node {
+func excludeTree(t *testing.T, headings []*outline.Heading, sels ...pdfdom.Selector) *outline.Node {
 	t.Helper()
 
 	return mustBuildTree(t, headings, outline.Options{
@@ -276,7 +311,7 @@ func TestSortHeadings(t *testing.T) {
 	root := treeHTML(t, "<h1>A</h1><h2>B</h2><h1>C</h1>")
 	nodes := headNodes(t, root)
 	headings := outline.CollectHeadings(root)
-	locs := []layout.ElementLocation{
+	locs := []pdfpaint.ElementLocation{
 		{Node: nodes[0], Page: 1, X: 5, Y: 30, W: 100, H: 20},
 		{Node: nodes[1], Page: 0, X: 0, Y: 10, W: 100, H: 20},
 		{Node: nodes[2], Page: 1, X: 5, Y: 10, W: 100, H: 20},
@@ -304,7 +339,7 @@ func TestSectionOf(t *testing.T) {
 	t.Parallel()
 	root := treeHTML(t, "<h1>Intro</h1><h2>Deep</h2><h1>"+testBodyTitle+"</h1>")
 	nodes := headNodes(t, root)
-	headings := outline.Lookup(outline.CollectHeadings(root), []layout.ElementLocation{
+	headings := outline.Lookup(outline.CollectHeadings(root), []pdfpaint.ElementLocation{
 		{Node: nodes[0], Page: 0, X: 0, Y: 10, W: 100, H: 20},
 		{Node: nodes[1], Page: 0, X: 0, Y: 50, W: 100, H: 20},
 		{Node: nodes[2], Page: 1, X: 0, Y: 10, W: 100, H: 20},
@@ -489,7 +524,7 @@ func TestExplicitDocumentPageOrderingDoesNotMutateLocalPage(t *testing.T) {
 	t.Parallel()
 	root := treeHTML(t, "<h1>"+testFirstDocTitle+"</h1><h1>Second in document</h1>")
 	nodes := headNodes(t, root)
-	headings := outline.Lookup(outline.CollectHeadings(root), []layout.ElementLocation{
+	headings := outline.Lookup(outline.CollectHeadings(root), []pdfpaint.ElementLocation{
 		{Node: nodes[0], Page: 3, X: 0, Y: 10, W: 100, H: 20},
 		{Node: nodes[1], Page: 0, X: 0, Y: 10, W: 100, H: 20},
 	})
@@ -535,7 +570,7 @@ func TestNilPageAccessorUsesLocalPage(t *testing.T) {
 	t.Parallel()
 	root := treeHTML(t, "<h1>Local</h1>")
 	node := headNodes(t, root)[0]
-	headings := outline.Lookup(outline.CollectHeadings(root), []layout.ElementLocation{
+	headings := outline.Lookup(outline.CollectHeadings(root), []pdfpaint.ElementLocation{
 		{Node: node, Page: 4, X: 0, Y: 0, W: 1, H: 1},
 	})
 	outline.SortHeadingsBy(headings, nil)
@@ -559,10 +594,7 @@ func TestBookmarkLevelAndLabel(t *testing.T) {
 		<h2 style="bookmark-level: none">Suppressed Heading</h2>
 	</div>`
 
-	root, err := html.Parse(htmlSrc)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
+	root := treeHTML(t, htmlSrc)
 
 	headings := outline.CollectHeadings(root)
 	if len(headings) != 2 {

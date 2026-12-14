@@ -165,17 +165,25 @@ func TestPrintLineGeometryInitialLetter(t *testing.T) {
 	}
 }
 
+type lineWrapCase struct {
+	letterX, firstX, laterX  float64
+	firstExcluded, laterExcl bool
+}
+
+func requireLineWrapExcluded(t *testing.T, label, want string, got lineWrapCase) {
+	t.Helper()
+
+	if !got.firstExcluded || !got.laterExcl {
+		t.Errorf("wrap %s: %s, got %+v", label, want, got)
+	}
+}
+
 // 98.6.8 initial-letter-wrap: all/grid exclude every sunk line (clear space
 // after the initial), first excludes only line one, none excludes nothing.
 func TestPrintLineGeometryInitialLetterWrap(t *testing.T) {
 	t.Parallel()
 
-	type wrapCase struct {
-		letterX, firstX, laterX  float64
-		firstExcluded, laterExcl bool
-	}
-
-	measure := func(wrap string) wrapCase {
+	measure := func(wrap string) lineWrapCase {
 		t.Helper()
 
 		ops := lineGeomDropOps(t, "initial-letter:3;initial-letter-wrap:"+wrap)
@@ -187,7 +195,7 @@ func TestPrintLineGeometryInitialLetterWrap(t *testing.T) {
 			t.Fatalf("wrap %s: no later body line in %v", wrap, ops.Texts)
 		}
 
-		return wrapCase{
+		return lineWrapCase{
 			letterX: letter.X, firstX: first.X, laterX: later.X,
 			firstExcluded: first.X > letter.X+2, laterExcl: later.X > letter.X+2,
 		}
@@ -196,20 +204,22 @@ func TestPrintLineGeometryInitialLetterWrap(t *testing.T) {
 	none := measure("none")
 	// none is the ordinary rectangular drop cap: the whole sunk band sits
 	// beside the letter. Only the wrap keyword "first" shortens it.
-	if !none.firstExcluded || !none.laterExcl {
-		t.Errorf("wrap none keeps the rectangular drop cap band: %+v", none)
-	}
+	requireLineWrapExcluded(t, "none", "keeps the rectangular drop cap band", none)
 
+	// CSS Inline 3 initial-letter-wrap:first wraps only the first line
+	// around the glyph contour. Later sunk lines still clear the margin
+	// box, exactly like none, so they stay excluded at the none X.
 	first := measure("first")
-	if !first.firstExcluded || first.laterExcl {
-		t.Errorf("wrap first: only line one is excluded, got %+v", first)
+	requireLineWrapExcluded(t, "first",
+		"line one hugs the contour, later lines clear the margin box", first)
+
+	if first.firstX > none.firstX+0.01 || math.Abs(first.laterX-none.laterX) > 0.01 {
+		t.Errorf("wrap first: first line X %.2f must not exceed none %.2f and later X %.2f must equal none %.2f",
+			first.firstX, none.firstX, first.laterX, none.laterX)
 	}
 
 	for _, wrap := range []string{"all", "grid"} {
-		got := measure(wrap)
-		if !got.firstExcluded || !got.laterExcl {
-			t.Errorf("wrap %s: every sunk line is excluded, got %+v", wrap, got)
-		}
+		requireLineWrapExcluded(t, wrap, "every sunk line is excluded", measure(wrap))
 	}
 
 	// Clear space after the initial on line one is the letter advance: the

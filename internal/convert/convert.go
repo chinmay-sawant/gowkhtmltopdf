@@ -7,15 +7,17 @@ import (
 	"io"
 	"time"
 
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/render"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/errs"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfprofile"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
@@ -265,7 +267,7 @@ type runContext struct {
 	headings []*outline.Heading
 	tocTotal int
 	plan     *pagePlan
-	exclude  []css.Selector
+	exclude  []pdfdom.Selector
 }
 
 // objectRenderer is the narrow contract the object-loading stage needs: one
@@ -496,48 +498,61 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 
 	media := mediaFor(run.req.Global, obj)
 
-	prepOpts := prepare.BuildOptions(
-		geom.contentW,
-		geom.contentH,
-		media,
-		idx+1,
-		run.req.Global.Web,
-		obj.Web,
-	)
-	// Inline @page rules move the content box before layout. Resolve them for
-	// the stylesheet-gating viewport so <link media> and @import media size
-	// features see the same page box the cascade uses.
-	prepOpts.PageBoxViewport = func(inline []*css.Stylesheet) (float64, float64) {
-		resolved := applyCSSPageMargins(geom, inline)
-
-		return resolved.contentW, resolved.contentH
-	}
-
-	prep, err := prepare.Document(
-		ctx,
-		run.loader,
-		obj.Page,
-		obj.Load,
-		run.registry,
-		prepOpts,
-		run.log,
-	)
-
+	res, err := run.loader.Load(ctx, obj.Page, obj.Load)
 	if err != nil {
 		return nil, fmt.Errorf("object %d (%s): %w", idx+1, obj.Page, err)
 	}
 
-	if prep.Resource.Skip {
+	if res.Skip {
 		line.Emit(run.log, line.Warn, "object %d (%s): load error policy is skip, omitting", idx+1, obj.Page)
 
 		return nil, nil //nolint:nilnil // skip is a valid (nil, nil) outcome handled by Run
 	}
 
-	root := prep.Root
-	registry := prep.Registry
-	resources := prep.Resources
-	sheets := prep.Sheets
-	geom = applyCSSPageMargins(geom, sheets)
+	blinkDoc, err := blinkhtml.Parse(res.Body)
+	if err != nil {
+		return nil, fmt.Errorf("object %d (%s): parse html: %w", idx+1, obj.Page, err)
+	}
+
+	resources := prepare.NewResourceContext(run.loader, res.Base, obj.Load)
+	fetchCache := &blinklessFetchCache{} //nolint:exhaustruct // cache starts empty and fills on demand
+
+	blinkInput := blinklessBodyInput{
+		doc:        blinkDoc,
+		rawHTML:    res.Body,
+		baseURL:    res.Base,
+		resources:  resources,
+		fetchCache: fetchCache,
+		fontPaths:  run.req.Global.FontPaths,
+		media:      media,
+		globalWeb:  run.req.Global.Web,
+		objWeb:     obj.Web,
+		log:        run.log,
+	}
+
+	initOpts := layout.Options{ //nolint:exhaustruct // viewport dimensions only for initial @page pass
+		Width:  geom.contentW,
+		Height: geom.contentH,
+	}
+	initW, initH := blinklessViewportPx(initOpts)
+	initCSSOpts := blinklessCSSOptions(
+		blinkInput,
+		initOpts,
+		initW,
+		initH,
+		buildConvertBlinkExtraSheets(blinkInput),
+	)
+	initCSSOpts.PageBoxViewport = func(inline []blinkcss.PageRule) (float64, float64) {
+		resolved := applyCSSPageRules(geom, inline)
+
+		return resolved.contentW, resolved.contentH
+	}
+
+	if styledInit, cssErr := blinkcss.Apply(ctx, blinkDoc, initCSSOpts); cssErr == nil && styledInit != nil {
+		geom = applyCSSPageRules(geom, styledInit.PageRules())
+	}
+
+	registry := run.registry
 
 	// web.images is registered on the global, image, and object layers. PDF
 	// mode has no image-mode layer, so fold the global and object layers.
@@ -548,12 +563,18 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 			return nil, errImagesDisabled
 		}
 
-		r, err := resources.Fetch(ctx, src)
+		if cached, ok := fetchCache.get(src); ok {
+			return cached, nil
+		}
+
+		fetched, err := resources.Fetch(ctx, src)
 		if err != nil {
 			return nil, fmt.Errorf("fetch image resource %q: %w", src, err)
 		}
 
-		return r.Body, nil
+		fetchCache.put(src, fetched.Body)
+
+		return fetched.Body, nil
 	}
 
 	printUL := run.req.Global.Web.PrintLinkUnderline || obj.Web.PrintLinkUnderline
@@ -564,7 +585,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 		header:        header,
 		footer:        footer,
 		repl:          mergedReplaces(obj, run.req.Global),
-		base:          prep.Resource.Base,
+		base:          res.Base,
 		lp:            obj.Load,
 		registry:      registry,
 		resources:     resources,
@@ -572,11 +593,11 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 		media:         media,
 		geom:          geom,
 		imagesFn:      imagesFn,
-		doctitle:      docTitle(root),
+		doctitle:      outline.CollapseWS(blinkDoc.Title()),
 	}
 
 	if run.doc.Policy().IsPDFUA1() || run.doc.Policy().IsPDFUA2() {
-		if l := docLang(root); l != "" {
+		if l := blinkDoc.Lang(); l != "" {
 			run.doc.SetLanguage(l)
 		}
 	}
@@ -594,30 +615,9 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 		obj:                obj,
 		font:               run.font,
 		registry:           registry,
-		sheets:             sheets,
 		zoom:               obj.Load.ZoomFactor,
 		imagesFn:           imagesFn,
 		printLinkUnderline: printUL,
-	}
-
-	layoutOpts := state.bodyLayoutOpts(objectRender)
-
-	// One cascade serves the independent-block probe, both smart-shrink body
-	// passes, and (when the probe fires) independent-block assembly. A failed
-	// resolve is swallowed here; layoutBody resolves again and reports it.
-	sharedStyles, stylesErr := layout.ResolveStyles(ctx, root, layoutOpts)
-	if stylesErr != nil {
-		sharedStyles = nil
-	}
-
-	if sharedStyles != nil {
-		if blocks, ok := layout.IndependentBlocks(root, sharedStyles, layoutOpts.Height); ok && len(blocks) > 1 {
-			if err := renderIndependentBlocks(ctx, run.doc, state, blocks, sharedStyles, objectRender); err != nil {
-				return nil, fmt.Errorf("object %d (%s): independent blocks: %w", idx+1, obj.Page, err)
-			}
-
-			return state, nil
-		}
 	}
 
 	lres, objectRender, err := layoutBody(
@@ -626,7 +626,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 		objectRender,
 		run.log,
 		func(options layout.Options) (*layout.Result, error) {
-			return layout.ContextWithStyles(ctx, root, options, sharedStyles)
+			return layoutBodyViaBlinkless(ctx, blinkInput, options)
 		},
 	)
 
@@ -647,7 +647,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 	state.geom.pageNames = layout.PageNames(lres, state.geom.contentH)
 	state.pages = run.doc.PageCount() - before
 	state.offset = before
-	state.headings = collectObjectHeadings(root, lres, *obj, sharedStyles)
+	state.headings = collectObjectHeadings(lres, *obj)
 	state.navigation = collectBodyNavigation(lres)
 
 	return state, nil
@@ -671,29 +671,9 @@ func layoutBody(
 		return nil, render, fmt.Errorf("layout: %w", err)
 	}
 
-	if !render.global.SmartShrinking {
+	effZoom, shrink := smartShrinkZoom(state, render, log, result)
+	if !shrink {
 		return result, render, nil
-	}
-
-	contentW := state.geom.contentW
-	contentW2 := measuredWidth(result)
-
-	if contentW2 <= contentW+smartShrinkMinOverflow {
-		return result, render, nil
-	}
-
-	zoom := contentW / contentW2
-	if zoom <= 0 || zoom >= 1 {
-		return result, render, nil
-	}
-
-	line.Emit(log, line.Info,
-		"object %d (%s): content width %.1fpt exceeds the %.1fpt content area; smart shrinking with zoom %.3f",
-		state.idx+1, state.obj.Page, contentW2, contentW, zoom)
-
-	effZoom := zoom
-	if zoomFactor := state.obj.Load.ZoomFactor; zoomFactor > 0 {
-		effZoom = zoom * zoomFactor
 	}
 
 	render.zoom = effZoom
@@ -707,6 +687,47 @@ func layoutBody(
 	}
 
 	return result, render, nil
+}
+
+// smartShrinkZoom reports the effective zoom for a smart-shrink relayout of
+// result, or false when the first pass already fits. The second return keeps
+// the fit checks out of layoutBody without changing its relayout decision.
+func smartShrinkZoom(
+	state *objectState,
+	render objectRenderContext,
+	log io.Writer,
+	result *layout.Result,
+) (float64, bool) {
+	if !render.global.SmartShrinking {
+		return 0, false
+	}
+
+	contentW := state.geom.contentW
+	contentW2 := measuredWidth(result)
+
+	if contentW2 <= contentW+smartShrinkMinOverflow {
+		return 0, false
+	}
+
+	zoom := contentW / contentW2
+
+	if zoom <= 0 || zoom >= 1 {
+		return 0, false
+	}
+
+	if !render.global.Quiet {
+		line.Emit(log, line.Info,
+			"object %d (%s): content width %.1fpt exceeds the %.1fpt content area; smart shrinking with zoom %.3f",
+			state.idx+1, state.obj.Page, contentW2, contentW, zoom)
+	}
+
+	effZoom := zoom
+
+	if zoomFactor := state.obj.Load.ZoomFactor; zoomFactor > 0 {
+		effZoom = zoom * zoomFactor
+	}
+
+	return effZoom, true
 }
 
 func applyBodyPolicies(
@@ -739,7 +760,6 @@ type objectRenderContext struct {
 	obj                *settings.PdfObject
 	font               *pdf.Font
 	registry           *pdf.Registry
-	sheets             []*css.Stylesheet
 	zoom               float64
 	imagesFn           func(string) ([]byte, error)
 	printLinkUnderline bool
@@ -756,7 +776,6 @@ func (st *objectState) bodyLayoutOpts(render objectRenderContext) layout.Options
 		Height:             st.geom.contentH,
 		Font:               render.font,
 		Registry:           render.registry,
-		Sheets:             render.sheets,
 		Media:              media,
 		Zoom:               render.zoom,
 		Images:             render.imagesFn,

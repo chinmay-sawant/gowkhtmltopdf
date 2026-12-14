@@ -1,38 +1,27 @@
 package html
 
 import (
-	"bytes"
 	"fmt"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pubstate"
 )
 
-func registerRoot() {
-	pubstate.RegisterRoot(func(doc any) *html.Node {
+func registerHTMLDoc() {
+	pubstate.RegisterHTMLDoc(func(doc any) *blinkhtml.Document {
 		parsed, ok := doc.(*Document)
 		if !ok || parsed == nil {
 			return nil
 		}
 
-		return parsed.root
-	})
-
-	pubstate.RegisterSource(func(doc any) []byte {
-		parsed, ok := doc.(*Document)
-		if !ok || parsed == nil {
-			return nil
-		}
-
-		return parsed.source
+		return parsed.doc
 	})
 }
 
 // Document is one parsed HTML tree.
 // The CSS package reads it. Callers do not see the engine node.
 type Document struct {
-	root   *html.Node
-	source []byte
+	doc *blinkhtml.Document
 }
 
 // Element is one element found by id.
@@ -45,37 +34,35 @@ type Element struct {
 // Parse parses UTF-8 HTML into a document the CSS package can style.
 // A nil source is an empty document.
 func Parse(source []byte) (*Document, error) {
-	registerRoot()
+	registerHTMLDoc()
 
-	root, err := html.ParseDocument(source)
+	doc, err := blinkhtml.Parse(source)
 	if err != nil {
 		return nil, fmt.Errorf("html: parse: %w", err)
 	}
 
-	if root == nil {
+	if doc == nil {
 		return nil, errEmpty
 	}
 
-	return &Document{root: root, source: bytes.Clone(source)}, nil
+	return &Document{doc: doc}, nil
 }
 
 // Find returns the element with the given id.
 // The text is the element's descendant text.
 func (d *Document) Find(elementID string) (Element, bool) {
-	if d == nil || d.root == nil || elementID == "" {
+	if d == nil || d.doc == nil || elementID == "" {
 		return Element{}, false //nolint:exhaustruct // no element was found
 	}
 
-	node := d.root.FindFirst(func(candidate *html.Node) bool {
-		return candidate.Type == html.ElementNode && candidate.Attribute("id") == elementID
-	})
-	if node == nil {
+	elem, ok := d.doc.Find(elementID)
+	if !ok {
 		return Element{}, false //nolint:exhaustruct // no element was found
 	}
 
 	return Element{
-		Tag:  node.Name,
-		ID:   elementID,
-		Text: node.TextContent(),
+		Tag:  elem.Tag,
+		ID:   elem.ID,
+		Text: elem.Text,
 	}, true
 }

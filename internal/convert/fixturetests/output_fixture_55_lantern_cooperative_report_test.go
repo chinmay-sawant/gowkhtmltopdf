@@ -17,7 +17,7 @@ func TestOutputFixture55LanternCooperativeReport(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "NORTHLINE COOPERATIVE",
 		73.107, 784.557, 11, "LiberationSans-Bold", green)
 	assertOpsTextRun(t, committed, 3, "PUBLISH THE NEXT ROUTE SHEET",
-		77.607, 469.313, 10, "LiberationSans-Bold", green)
+		77.607, 470.700, 10, "LiberationSans-Bold", green)
 	assertOpsTextRun(t, committed, 3, "03 / 03",
 		524.363, 28.349, 7.5, "LiberationSans-Regular", muted)
 

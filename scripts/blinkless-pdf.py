@@ -54,7 +54,7 @@ if counts["absent"]:
     support += f" Another {counts['absent']} names have no exact match."
 (out / "blinkless-matrix.md").write_text(f"""# Blinkless CSS compatibility matrix
 
-Copied from [Blinkless master at {rev}](https://github.com/chinmay-sawant/blinkless/blob/{rev}/documentation/compatibility-matrix.md).
+Copied from [Blinkless at {rev}](https://github.com/chinmay-sawant/blinkless/blob/{rev}/documentation/compatibility-matrix.md).
 Source paths and tests refer to Blinkless. See [PDF eligibility](blinkless-pdf.md) for this engine.
 
 ## 2.{matrix}

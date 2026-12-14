@@ -19,5 +19,5 @@ func TestOutputFixture63PageLevelDemos(t *testing.T) {
 	assertOpsTextRun(t, committed, 6, "break-inside: auto: this 450pt box splits across the boundary.",
 		41.016, 283.818, 9.5, "LiberationSans-Regular", [3]float64{232.0 / 255, 232.0 / 255, 232.0 / 255})
 
-	assertFixtureOpsShape(t, committed, 7, 35, 1495, 18, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 7, 35, 1495, 15, 0, [4]float64{0, 0, 595.28, 841.89})
 }

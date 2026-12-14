@@ -2,8 +2,7 @@
 <!--
   prop-050 - separate property demo file 50 of 50 (12 properties).
   Properties 614-625 of 625: word-spacing, wrap-after, wrap-before, wrap-flow, wrap-inside, wrap-through, writing-mode, x, y, z-index, zoom, page.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -122,32 +121,32 @@
       <tr>
         <td class="idx">615</td>
         <td class="prop"><code>wrap-after</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>wrap-after: auto</code> is a draft property that decides whether a break is allowed or forced after a box. Print note: auto is the default, so the box looks plain.</td>
-        <td class="effect"><div style="height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;display:flex;align-items:center;justify-content:center;"><span style="wrap-after: auto;">wrap-after: auto in a flex row</span></div></td>
+        <td class="desc">With <code>wrap-after: line</code> on the highlighted span, a line break is forced right after "two" so "three" starts on a new line. With <code>auto</code> on the right, all three words stay on one line.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wrap-after: line</span><div style="min-height:42px;border:1px solid #b8c0cc;background:#fff;padding:4px 6px;font-size:8.5pt;line-height:1.3;">One <span style="background:#dbeafe;padding:0 3px;wrap-after:line;">two</span> three</div></div><div><span class="cap">wrap-after: auto</span><div style="min-height:42px;border:1px solid #b8c0cc;background:#fff;padding:4px 6px;font-size:8.5pt;line-height:1.3;">One <span style="background:#dbeafe;padding:0 3px;wrap-after:auto;">two</span> three</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">616</td>
         <td class="prop"><code>wrap-before</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>wrap-before: auto</code> is a draft property that decides whether a break is allowed or forced before a box. Print note: auto is the default, so the box looks plain.</td>
-        <td class="effect"><div style="height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;display:flex;align-items:center;justify-content:center;"><span style="wrap-before: auto;">wrap-before: auto in a flex row</span></div></td>
+        <td class="desc">With <code>wrap-before: line</code> on the highlighted span, a line break is forced right before "two" so "two three" starts on a new line. With <code>auto</code> on the right, all three words stay on one line.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wrap-before: line</span><div style="min-height:42px;border:1px solid #b8c0cc;background:#fff;padding:4px 6px;font-size:8.5pt;line-height:1.3;">One <span style="background:#dbeafe;padding:0 3px;wrap-before:line;">two</span> three</div></div><div><span class="cap">wrap-before: auto</span><div style="min-height:42px;border:1px solid #b8c0cc;background:#fff;padding:4px 6px;font-size:8.5pt;line-height:1.3;">One <span style="background:#dbeafe;padding:0 3px;wrap-before:auto;">two</span> three</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">617</td>
-        <td class="prop"><code>wrap-flow</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>wrap-flow</code> is a draft property that makes text flow around an exclusion box on one or both sides. Print note: the engine does not apply it, so the text does not move.</td>
-        <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-flow: maximum;">wrap-flow: maximum</span></div></td>
+        <td class="prop"><code>wrap-flow</code><div class="meta">Text beside or below the box</div></td>
+        <td class="desc">With <code>wrap-flow: end</code> the blue box becomes an exclusion and the following text flows beside its right edge instead of starting below it. With <code>auto</code> on the right, the blue box stays in normal flow above the text.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wrap-flow: end</span><div style="min-height:46px;border:1px solid #b8c0cc;background:#fff;padding:4px;font-size:8pt;line-height:1.25;"><div style="width:48px;height:26px;wrap-flow:end;"><div style="width:32px;height:24px;background:#dbeafe;border:1px solid #1f4b99;"></div></div><div>Text flows beside the exclusion box.</div></div></div><div><span class="cap">wrap-flow: auto</span><div style="min-height:46px;border:1px solid #b8c0cc;background:#fff;padding:4px;font-size:8pt;line-height:1.25;"><div style="width:48px;height:26px;wrap-flow:auto;"><div style="width:32px;height:24px;background:#dbeafe;border:1px solid #1f4b99;"></div></div><div>Text flows beside the exclusion box.</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">618</td>
         <td class="prop"><code>wrap-inside</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>wrap-inside</code> is a draft property that controls whether a box may be broken inside. Print note: the engine does not apply it, so the box looks plain.</td>
-        <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-inside: auto;">wrap-inside: auto</span></div></td>
+        <td class="desc">With <code>wrap-inside: avoid</code> the highlighted inline span moves as one unbroken unit to the next line instead of splitting between "keep" and "together". Compare with <code>auto</code> on the right, which breaks inside the span.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wrap-inside: avoid</span><div style="width:94px;min-height:44px;border:1px solid #b8c0cc;background:#fff;padding:4px;font-size:8.5pt;line-height:1.3;">Start <span style="background:#fde68a;wrap-inside:avoid;">keep together</span> end</div></div><div><span class="cap">wrap-inside: auto</span><div style="width:94px;min-height:44px;border:1px solid #b8c0cc;background:#fff;padding:4px;font-size:8.5pt;line-height:1.3;">Start <span style="background:#fde68a;wrap-inside:auto;">keep together</span> end</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">619</td>
-        <td class="prop"><code>wrap-through</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>wrap-through: wrap</code> lets text flow through the inside of an exclusion shape. Print note: the engine does not apply it, so the box looks plain.</td>
-        <td class="effect"><div style="height:38px;line-height:38px;border:1px solid #b8c0cc;background:#fff;font-size:10pt;text-align:center;"><span style="wrap-through: wrap;">wrap-through: wrap</span></div></td>
+        <td class="prop"><code>wrap-through</code><div class="meta">Compare overlap and wrapping</div></td>
+        <td class="desc">With <code>wrap-through: none</code> the text block ignores the outer blue exclusion and paints across the left edge over it. With <code>wrap</code> on the right, the text respects the exclusion and flows beside its right edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">wrap-through: none</span><div style="min-height:46px;border:1px solid #b8c0cc;background:#fff;padding:4px;font-size:8pt;line-height:1.25;"><div style="width:48px;height:26px;wrap-flow:end;"><div style="width:32px;height:24px;background:#dbeafe;border:1px solid #1f4b99;"></div></div><div style="wrap-through:none;">Wraps beside the exclusion box.</div></div></div><div><span class="cap">wrap-through: wrap</span><div style="min-height:46px;border:1px solid #b8c0cc;background:#fff;padding:4px;font-size:8pt;line-height:1.25;"><div style="width:48px;height:26px;wrap-flow:end;"><div style="width:32px;height:24px;background:#dbeafe;border:1px solid #1f4b99;"></div></div><div style="wrap-through:wrap;">Wraps beside the exclusion box.</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">620</td>

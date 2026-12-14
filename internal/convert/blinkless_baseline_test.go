@@ -393,8 +393,9 @@ func TestPrintBaselineDominantBaseline(t *testing.T) {
 	}
 }
 
-// 98.3.1 alignment-baseline: hanging raises the run by 0.3125em above
-// alphabetic (5pt at 16pt), matching dominant-baseline metrics. Control:
+// 98.3.1 alignment-baseline: hanging aligns the run's hanging baseline
+// with the parent's, so a same-size run does not move (shift 0) and a
+// smaller run lifts by 0.8 * (parent ascent - child ascent). Control:
 // auto (alphabetic). A malformed lower-specificity declaration keeps the
 // hanging winner.
 func TestPrintBaselineAlignmentBaseline(t *testing.T) {
@@ -414,12 +415,16 @@ func TestPrintBaselineAlignmentBaseline(t *testing.T) {
 		t.Fatalf("auto control shift = %g, want 0", got)
 	}
 
-	if got := shift("hanging", ""); math.Abs(got-5) > 0.01 {
-		t.Errorf("alignment-baseline:hanging shift = %g, want 5", got)
+	if got := shift("hanging", ""); math.Abs(got) > 0.01 {
+		t.Errorf("same-size alignment-baseline:hanging shift = %g, want 0", got)
 	}
 
-	if got := shift("hanging", "span{alignment-baseline:bogus}"); math.Abs(got-5) > 0.01 {
-		t.Errorf("malformed alignment-baseline shift = %g, want 5", got)
+	if got := shift("hanging", "span{alignment-baseline:bogus}"); math.Abs(got) > 0.01 {
+		t.Errorf("malformed alignment-baseline shift = %g, want 0", got)
+	}
+
+	if got := shift("hanging", "span{font-size:8pt}"); got < 4 {
+		t.Errorf("smaller-child hanging shift = %g, want at least 4", got)
 	}
 }
 

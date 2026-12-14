@@ -8,12 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -49,12 +48,12 @@ func effectiveTOC(obj settings.PdfObject, g settings.PdfGlobal) settings.TableOf
 // base font size; px at 96 dpi; % is rejected (-1). Unparsable lengths return
 // -1 so callers can fall back.
 func lengthToPt(v string, baseSize float64) float64 {
-	found, unit, okVal := css.ParseLength(v)
+	found, unit, okVal := pdfdom.ParseLength(v)
 	if !okVal {
 		return -1
 	}
 
-	pt, okVal := css.LengthToPt(found, unit, baseSize)
+	pt, okVal := pdfdom.LengthToPt(found, unit, baseSize)
 	if !okVal {
 		return -1
 	}
@@ -167,7 +166,7 @@ func paintCount(ctx context.Context, policy pdf.WriterPolicy, res *layout.Result
 // Entry page numbers are offset by tocGuess - the assumed number of pages the
 // TOC objects will occupy at the front of the document.
 // Headings typically come from BuildTree on a DocPage view, so h.Page is body-global.
-func layoutTOC(ctx context.Context, font *pdf.Font, state *objectState, entries []*outline.Node, tocGuess int, glob settings.PdfGlobal, log io.Writer) (*html.Node, *layout.Result, error) { //nolint:lll // toc pipeline signature
+func layoutTOC(ctx context.Context, font *pdf.Font, state *objectState, entries []*outline.Node, tocGuess int, glob settings.PdfGlobal, log io.Writer) (*layout.Result, error) { //nolint:lll // toc pipeline signature
 	toc := state.toc
 	if toc.XSLStyleSheet != "" {
 		line.Emit(log, line.Warn, "object %d: --xsl-style-sheet is not supported; using the built-in TOC template", state.idx)
@@ -185,29 +184,28 @@ func layoutTOC(ctx context.Context, font *pdf.Font, state *objectState, entries 
 	}
 
 	htmlDoc := genTOCHTML(toc, entries, pageOf, font, contentW)
-	// TOC HTML is a generated string template, not loaded document bytes.
-	root, err := html.Parse(htmlDoc)
-	if err != nil {
-		return nil, nil, fmt.Errorf("object %d: toc: parse: %w", state.idx+1, err)
-	}
 
 	media := state.media
 	if media == "" {
 		media = mediaPrint
 	}
 
-	res, err := layout.LayoutContext(ctx, root, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
-		Width:  contentW,
-		Height: state.geom.contentH,
-		Font:   font,
-		Media:  media,
+	res, err := layoutBodyViaBlinkless(ctx, blinklessBodyInput{ //nolint:exhaustruct // intentional zero-value fields
+		rawHTML: []byte(htmlDoc),
+		media:   media,
+	}, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
+		Width:      contentW,
+		Height:     state.geom.contentH,
+		Font:       font,
+		Media:      media,
+		Background: true,
 	})
 
 	if err != nil {
-		return nil, nil, fmt.Errorf("object %d: toc: layout: %w", state.idx+1, err)
+		return nil, fmt.Errorf("object %d: toc: layout: %w", state.idx+1, err)
 	}
 
-	return root, res, nil
+	return res, nil
 }
 
 // renderTOCObjects runs the TOC fixed-point: iteration 1 measures each TOC
@@ -227,12 +225,12 @@ func renderTOCObjects(ctx context.Context, font *pdf.Font, doc *pdf.Document, re
 	guess := 0
 
 	for _, state := range tocs {
-		root, res, err := layoutTOC(ctx, font, state, entries, guess, glob, log)
+		res, err := layoutTOC(ctx, font, state, entries, guess, glob, log)
 		if err != nil {
 			return 0, err
 		}
 
-		state.tocRoot, state.tocRes = root, res
+		state.tocRes = res
 
 		n, err := paintCount(ctx, doc.Policy(), res, state.geom)
 		if err != nil {
@@ -246,12 +244,12 @@ func renderTOCObjects(ctx context.Context, font *pdf.Font, doc *pdf.Document, re
 	// the final layout for painting.
 	if guess > 0 {
 		for _, state := range tocs {
-			root, res, err := layoutTOC(ctx, font, state, entries, guess, glob, log)
+			res, err := layoutTOC(ctx, font, state, entries, guess, glob, log)
 			if err != nil {
 				return 0, err
 			}
 
-			state.tocRoot, state.tocRes = root, res
+			state.tocRes = res
 
 			n, err := paintCount(ctx, doc.Policy(), res, state.geom)
 			if err != nil {

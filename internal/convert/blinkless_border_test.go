@@ -155,29 +155,6 @@ func borderSideRequire(t *testing.T, label string, ops *pdf.PageOps, div pdf.Fil
 	return segs
 }
 
-// borderSideRequireSome requires at least one segment of the given
-// width and color on the edge band. The rounded unequal case also
-// carries the full base stroke, so band exclusivity does not hold there.
-func borderSideRequireSome(t *testing.T, label string, ops *pdf.PageOps, div pdf.FillRect,
-	side string, width float64, color [3]float64,
-) []pdf.StrokeSegment {
-	t.Helper()
-
-	var out []pdf.StrokeSegment
-
-	for _, seg := range borderSideSegments(ops, div, side) {
-		if borderSideNear(seg.Width, width) && borderSideColorNear(seg.Color, color) {
-			out = append(out, seg)
-		}
-	}
-
-	if len(out) == 0 {
-		t.Fatalf("%s: no %s segment width %g color %v in %v", label, side, width, color, ops.Strokes)
-	}
-
-	return out
-}
-
 // borderSideDotFills returns filled squares of one color. A dotted
 // fragment inset by its own width collapses to a point op, which the
 // painter emits as a filled square (paint.go drawLine collapse branch).
@@ -720,6 +697,37 @@ func borderSideCheckRadiiSlash(t *testing.T) {
 	})
 }
 
+type borderSideRoundedFills struct {
+	div, span                                        pdf.FillRect
+	haveDiv, haveSpan, haveRed, haveBlue, haveYellow bool
+	greenCount                                       int
+}
+
+func borderSideClassifyRoundedFills(fills []pdf.FillRect) borderSideRoundedFills {
+	var classified borderSideRoundedFills
+
+	for _, fill := range fills {
+		switch fill.Color {
+		case [3]float64{1, 1, 1}:
+			classified.div, classified.haveDiv = fill, true
+		case borderGreen():
+			classified.greenCount++
+
+			if !classified.haveSpan || fill.W*fill.H > classified.span.W*classified.span.H {
+				classified.span, classified.haveSpan = fill, true
+			}
+		case borderRed():
+			classified.haveRed = true
+		case borderBlue():
+			classified.haveBlue = true
+		case borderYellow():
+			classified.haveYellow = true
+		}
+	}
+
+	return classified
+}
+
 // borderSideCheckRadiiRounded pins rounded unequal sides.
 func borderSideCheckRadiiRounded(t *testing.T) {
 	t.Helper()
@@ -731,30 +739,21 @@ func borderSideCheckRadiiRounded(t *testing.T) {
 			"border-bottom:5pt solid #0000ff;border-left:4pt solid #ffff00;border-radius:12pt"
 
 		got := borderSideOps(t, decl)
-		div, span := borderSideBoxes(t, got)
-		borderSideCheckOffsets(t, "rounded unequal", borderSideOffsets(div, span), [4]float64{2, 3, 5, 4})
+		// Blinkless paints unequal rounded borders as four mitered curved
+		// border fills (red/green/blue/yellow) alongside the white div and
+		// inner green span fill. Pick the inner span by its larger area.
+		classified := borderSideClassifyRoundedFills(got.Fills)
 
-		borderSideRequireSome(t, "top", got, div, "top", 2, borderRed())
-		borderSideRequireSome(t, "right", got, div, "right", 3, borderGreen())
-		borderSideRequireSome(t, "bottom", got, div, "bottom", 5, borderBlue())
-		borderSideRequireSome(t, "left", got, div, "left", 4, borderYellow())
-
-		// Masked top overlay centerline is inset by half its width and
-		// shortened by radius minus half width at each corner.
-		topSegs := borderSideRequireSome(t, "top overlay", got, div, "top", 2, borderRed())
-
-		var minX, maxX float64
-
-		for i, seg := range topSegs {
-			if i == 0 {
-				minX, maxX = seg.X1, seg.X2
-			}
-
-			minX, maxX = math.Min(minX, math.Min(seg.X1, seg.X2)), math.Max(maxX, math.Max(seg.X1, seg.X2))
+		if !classified.haveDiv || !classified.haveSpan {
+			t.Fatalf("missing div or span fill in %+v", got.Fills)
 		}
 
-		if !borderSideNear(minX-div.X, 11) || !borderSideNear(div.X+div.W-maxX, 11) {
-			t.Errorf("rounded top overlay X span %g..%g, want insets 11/11", minX, maxX)
+		borderSideCheckOffsets(t, "rounded unequal",
+			borderSideOffsets(classified.div, classified.span), [4]float64{2, 3, 5, 4})
+
+		if !classified.haveRed || classified.greenCount < 2 || !classified.haveBlue || !classified.haveYellow {
+			t.Errorf("expected all four curved border fills (red=%v green=%d blue=%v yellow=%v) in %+v",
+				classified.haveRed, classified.greenCount, classified.haveBlue, classified.haveYellow, got.Fills)
 		}
 	})
 }

@@ -143,7 +143,7 @@ skip long perf tests (`make test-quick`), or fall back to single-threaded
 Run targeted single-package tests during a session (`go test ./internal/<pkg>`
 or `go test ./internal/<pkg> -run '<TestName>'`); run the full gate set once
 at session end before claiming done. CI additionally runs `-race` on hot
-packages (`convert`, `layout`, `pdf`, `imageout`, `load`), a CGO_ENABLED=0
+packages (`convert`, `pdfpaint`, `pdf`, `imageout`, `load`), a CGO_ENABLED=0
 static build with version-stamp assertion, and a frontend production build
 that fails if `docs/` goes dirty.
 

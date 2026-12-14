@@ -177,7 +177,7 @@ func TestPrintOverflowClipMarginPhysical(t *testing.T) {
 		{"clip flushes right without margin", "overflow:clip", overflowKidRightOut, 40, 0, 20, -4},
 		{"margin-right 8 keeps 8 right of edge", "overflow:clip;overflow-clip-margin-right:8pt", overflowKidRightOut, 40,
 			8, 20, -4},
-		{"margin-right -4 shrinks clip", "overflow:clip;overflow-clip-margin-right:-4pt", overflowKidRightOut, 40, -4, 20,
+		{"margin-right -4 invalid ignored", "overflow:clip;overflow-clip-margin-right:-4pt", overflowKidRightOut, 40, 0, 20,
 			-4},
 		{"margin inert under visible overflow", "overflow:visible;overflow-clip-margin-left:8pt", overflowKidLeftOut, -12,
 			-40, 20, -4},

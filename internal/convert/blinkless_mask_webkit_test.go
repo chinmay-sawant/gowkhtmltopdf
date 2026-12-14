@@ -309,12 +309,9 @@ func TestBlinklessMaskTypeRasterResolution(t *testing.T) {
 	assertMaskLayerHard(t, "mask-image:url($Red);mask-mode:luminance;", maskA, maskB, whiteHalf, control, half, half)
 }
 
-// Blocked baseline pin: the inline SVG <mask> element (attribute
-// form and style form of mask-type) is ignored by the local SVG
-// painter today - no RasterizeMask exists in internal/svg - so
-// neither spelling emits a soft mask. Flip this pin when the SVG
-// mask rasterizer lands; mask-type resolution for that path is
-// implemented in effectiveMaskSampleMode (internal/layout).
+// Baseline pin, flipped: the inline SVG <mask> element (attribute form and
+// style form of mask-type) is applied by the SVG rasterizer, so the half the
+// mask hides is transparent and the image carries an /SMask.
 func TestBlinklessSVGMaskTypeElementBaseline(t *testing.T) {
 	t.Parallel()
 
@@ -339,8 +336,11 @@ func TestBlinklessSVGMaskTypeElementBaseline(t *testing.T) {
 			t.Fatalf("%s: texts = %v, want Mask start then Mask end", maskOpen, ops.Texts)
 		}
 
-		if strings.Contains(string(raw), "/SMask") {
-			t.Errorf("%s: SVG mask-type element emits a soft mask; flip the baseline pin", maskOpen)
+		// Flipped baseline (plans/0.2.7/99-svg-test-decisions.md): the mask
+		// element is applied in the inline SVG raster, so the image has
+		// transparent pixels and the PDF writes an /SMask for it.
+		if !strings.Contains(string(raw), "/SMask") {
+			t.Errorf("%s: SVG mask element raster carries no /SMask", maskOpen)
 		}
 	}
 }

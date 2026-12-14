@@ -19,7 +19,7 @@ func TestOutputFixture35GridMinmaxIntrinsic(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "minmax() + fr floors",
 		38.346, 770.477, 10, "LiberationSans-Bold", label)
 	assertOpsTextRun(t, committed, 1, "Masonry packing",
-		38.346, 566.277, 10, "LiberationSans-Bold", label)
+		38.346, 558.291, 10, "LiberationSans-Bold", label)
 
-	assertFixtureOpsShape(t, committed, 1, 26, 60, 18, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 1, 27, 60, 18, 0, [4]float64{0, 0, 595.28, 841.89})
 }

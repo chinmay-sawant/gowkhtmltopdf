@@ -196,11 +196,11 @@
       <tr>
         <td class="idx">536</td>
         <td class="prop"><code>stroke-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-break: none</code> the dashed outline of the shape should run on through its corners without restarting the dash pattern at each corner, so the dashes stay even all the way round. In print here both dashed outlines look identical, with no corner restart difference visible between the left shape and the default on the right.</td>
+        <td class="desc">With <code>stroke-break: clone</code> a gradient stroke is painted afresh on every line fragment of broken text, so the short second line runs through the whole blue to orange gradient. The default, <code>bounding-box</code>, spreads one gradient over all the lines, so the short line only covers the left part of it. A single rectangle is one fragment, so the demo uses two-line SVG text.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">none</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-break:none;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
-            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">clone</span><div class="p108-svg" style="height:44px;"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p108sbc" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0" stop-color="#1f4b99"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><text x="6" y="16" font-size="14" font-weight="700" fill="none" stroke="url(#p108sbc)" stroke-width="1" style="stroke-break:clone;">WIDE LINE<tspan x="6" y="33">HEE</tspan></text></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg" style="height:44px;"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p108sbd" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0" stop-color="#1f4b99"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><text x="6" y="16" font-size="14" font-weight="700" fill="none" stroke="url(#p108sbd)" stroke-width="1" >WIDE LINE<tspan x="6" y="33">HEE</tspan></text></svg></div></div>
           </div>
         </td>
       </tr>
@@ -218,18 +218,18 @@
       <tr>
         <td class="idx">538</td>
         <td class="prop"><code>stroke-dash-corner</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-dash-corner: none</code> the dashes on the outline should not be specially clipped or joined at the corners, so a dash runs through each corner in the ordinary way. In print here both dashed outlines look identical, with no corner handling difference visible.</td>
+        <td class="desc">With <code>stroke-dash-corner: 6px</code> a dash that ends within 6px of a corner is stretched over it. The dash pattern here is 9 on, 7 off, which leaves the top left corner bare by default. In this screenshot the left outline has a dash running round that corner, and the default on the right leaves it open.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">none</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dash-corner:none;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
-            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>
+            <div><span class="cap">6px</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dash-corner:6px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:9 7;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:9 7;fill:none;"/></svg></div></div>
           </div>
         </td>
       </tr>
       <tr>
         <td class="idx">539</td>
         <td class="prop"><code>stroke-dash-justify</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-dash-justify: stretch</code> the dash pattern should stretch so the dashes spread evenly along the whole outline and end cleanly at the far corner. In print the two outlines differ: the left one has no dash at its top left corner and its dashes start at a different place than the right one, but the dashes are not visibly stretched to end evenly.</td>
+        <td class="desc">With <code>stroke-dash-justify: stretch</code> the dash pattern is stretched so a whole number of dashes fits the outline. In this screenshot the two outlines differ: the stretched one starts its first dash at the path start and ends with a gap at the seam, so the top left corner shows only the horizontal dash and no vertical one, while the default on the right has a dash through that corner.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">stretch</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dash-justify:stretch;stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg></div></div>

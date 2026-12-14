@@ -1,8 +1,8 @@
 package convert
 
 import (
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 )
 
 // hfGeom is the page geometry of one object, in points. contentW/contentH
@@ -21,7 +21,7 @@ type hfGeom struct {
 	right *hfPageMargins `exhaustruct:"optional"`
 	// named maps lower-case page names from @page ident { margin }.
 	named     map[string]*hfPageMargins `exhaustruct:"optional"`
-	pageBoxes css.PageMarginBoxes
+	pageBoxes blinkcss.PageMarginBoxes
 	pageNames []string `exhaustruct:"optional"`
 }
 

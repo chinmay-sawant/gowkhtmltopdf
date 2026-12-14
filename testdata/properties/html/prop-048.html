@@ -116,7 +116,7 @@
       <tr>
         <td class="idx">590</td>
         <td class="prop"><code>text-spacing-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-spacing-trim: normal</code> the engine trims half an em between adjacent fullwidth brackets. With <code>space-all</code> they keep full width. In print the left bracket run is tighter than the right one. There is no extra gap before Latin letters after a bracket, because a bracket is not an ideograph.</td>
+        <td class="desc">With <code>text-spacing-trim: normal</code> the engine trims half an em between adjacent fullwidth brackets. With <code>space-all</code> they keep full width. In print the left bracket run is tighter than the right one.</td>
         <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing-trim:normal;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;&#12290;</div></div><div><span class="cap">space-all</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:7pt;white-space:nowrap;text-spacing-trim:space-all;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;&#12290;</div></div></div></td>
       </tr>
       <tr>
@@ -152,14 +152,14 @@
       <tr>
         <td class="idx">596</td>
         <td class="prop"><code>text-wrap-style</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes hold the same sentence at the same width. The left box sets <code>text-wrap-style: wrap</code>, the normal greedy wrapping, which leaves the single word "word." alone on the last line. The right box sets <code>pretty</code>, which moves "one" down so the last line holds two words.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">wrap</span><div style="width:96px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:5px 7px;text-wrap-style:wrap;">Pretty wrapping keeps the last line from stranding one word.</div></div><div><span class="cap">pretty</span><div style="width:96px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:5px 7px;text-wrap-style:pretty;">Pretty wrapping keeps the last line from stranding one word.</div></div></div></td>
+        <td class="desc">Both boxes hold the same heading at the same width. The left box sets <code>text-wrap-style: auto</code>, the default greedy wrapping that fills each line before breaking. The right box sets <code>balance</code>, which evens out the line lengths across the block.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">auto</span><div style="width:108px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.25;padding:5px 7px;text-wrap-style:auto;">Balanced heading wraps evenly across lines here today</div></div><div><span class="cap">balance</span><div style="width:108px;border:1px solid #b8c0cc;background:#fff;font-size:8pt;line-height:1.25;padding:5px 7px;text-wrap-style:balance;">Balanced heading wraps evenly across lines here today</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">597</td>
         <td class="prop"><code>top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>top: 6px</code> on a relatively positioned box, the box paints six pixels lower than its normal place while its old space stays empty. Compare with the unshifted box on the right.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">top: 6px</span><div style="height:52px;line-height:52px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="display:inline-block;background:#1f4b99;color:#fff;padding:2px 8px;border-radius:3px;position:relative;top: 6px;">Shifted</span></div></div><div><span class="cap">no shift</span><div style="height:52px;line-height:52px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="display:inline-block;background:#1f4b99;color:#fff;padding:2px 8px;border-radius:3px;">Shifted</span></div></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">top: 6px</span><div style="height:50px;padding-top:10px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10.5pt;"><span style="display:inline-block;background:#1f4b99;color:#fff;padding:3px 8px;line-height:1.2;border-radius:3px;position:relative;top: 6px;">Shifted</span></div></div><div><span class="cap">no shift</span><div style="height:50px;padding-top:10px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:10.5pt;"><span style="display:inline-block;background:#1f4b99;color:#fff;padding:3px 8px;line-height:1.2;border-radius:3px;">Shifted</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">598</td>

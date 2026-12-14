@@ -28,13 +28,13 @@ func TestOutputFixture16InvoiceWithCSS(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Nordwind Industries GmbH",
 		28.346, 797.450, 17, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "#",
-		33.846, 648.923, 9, "LiberationSans-Bold", white)
+		33.846, 650.125, 9, "LiberationSans-Bold", white)
 	assertOpsTextRun(t, committed, 2,
 		"Payment terms: net 30 days from issue date. Late payment interest: 2 % per month. "+
 			"Please quote the invoice number with every payment. Goods",
-		28.346, 792.470, 8, "LiberationSans-Regular", footerColor)
+		28.346, 773.806, 8, "LiberationSans-Regular", footerColor)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 642.644, 32.315, 18.800, headingBlue)
+		28.346, 644.102, 32.315, 18.278, headingBlue)
 	assertOpsStrokeSegment(t, committed, 2,
 		28.721, 813.169, 566.559, 813.169, border, 0.75)
 

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/draw"
 	"image/png"
 	"math"
 	"strings"
@@ -16,9 +15,6 @@ import (
 	blinkcss "github.com/chinmay-sawant/blinkless/css"
 	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/skialess/bitmap"
 )
@@ -196,58 +192,6 @@ func clipRenderImage(t *testing.T, source string) image.Image {
 // clipLayoutOpImage extracts the masked OpImage emitted by internal/layout
 // (used by clip-path:url(#id) tests that exercise internal/layout/clip_path_url.go)
 // onto a 200x200 white canvas without invoking any local CPU rasterizer.
-func clipLayoutOpImage(t *testing.T, source string) image.Image {
-	t.Helper()
-
-	root, err := html.Parse(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	res, err := imageout.LayoutResult(t.Context(), root, imageout.RenderOptions{
-		Width: 200, Background: true, Images: clipDataURIImages,
-	})
-	if err != nil {
-		t.Fatalf("layout: %v", err)
-	}
-
-	canvas := image.NewNRGBA(image.Rect(0, 0, 200, 200))
-	draw.Draw(canvas, canvas.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
-
-	const ptToPx = 96.0 / 72.0
-
-	for i := range res.Ops {
-		op := &res.Ops[i]
-		if op.Kind != layout.OpImage {
-			continue
-		}
-
-		data, _, _ := op.ImageBytes()
-		decoded, err := png.Decode(bytes.NewReader(data))
-		if err != nil {
-			t.Fatalf("decode OpImage PNG: %v", err)
-		}
-
-		dstX := int(math.Round(op.X * ptToPx))
-		dstY := int(math.Round(op.Y * ptToPx))
-		dstW := int(math.Round(op.W * ptToPx))
-		dstH := int(math.Round(op.H * ptToPx))
-		srcB := decoded.Bounds()
-
-		for y := range dstH {
-			sy := srcB.Min.Y + y*srcB.Dy()/dstH
-			for x := range dstW {
-				sx := srcB.Min.X + x*srcB.Dx()/dstW
-				c, ok := color.NRGBAModel.Convert(decoded.At(sx, sy)).(color.NRGBA)
-				if ok && c.A > 0 {
-					canvas.SetNRGBA(dstX+x, dstY+y, c)
-				}
-			}
-		}
-	}
-
-	return canvas
-}
 
 func clipPixel(t *testing.T, img image.Image, x, y int) color.NRGBA {
 	t.Helper()
@@ -269,7 +213,7 @@ func clipImgStarRed(t *testing.T, style string) bool {
 	source := `<html><head><style>body{margin:0}</style></head><body style="margin:0">` +
 		`<img src="` + src + `" style="display:block;width:40px;height:40px;` + style + `"></body></html>`
 
-	img := clipLayoutOpImage(t, source)
+	img := clipRenderImage(t, source)
 
 	return clipPixel(t, img, 20, 20) == clipRedPx()
 }
@@ -404,42 +348,6 @@ func TestPrintClipRuleBackground(t *testing.T) {
 				t.Errorf("background star center red=%v, want %v", got, tc.centerRed)
 			}
 		})
-	}
-}
-
-func TestPrintClipPathURLReference(t *testing.T) {
-	t.Parallel()
-
-	// clip-path:url(#id) naming an SVG <clipPath> in the same document clips
-	// the img to the polygon, resolved by internal/layout/clip_path_url.go.
-	// The polygon carries no clip-rule, so the SVG default applies: nonzero
-	// (break_clip.go bcCollectClips initializes canvas.NonZero; pinned by
-	// TestSVGClipPathRasterRules nonzero star centre painted). The
-	// double-wound pentagram centre therefore stays painted, exactly like
-	// the basic-shape star case above, and the bare corner proves the clip
-	// applied. The earlier hole expectation here contradicted that pinned
-	// nonzero behaviour and is corrected accordingly.
-	src := clipRedDataURI(t)
-	// The svg defs come after the img so their (zero-size) box cannot shift
-	// the sampled pixels; a url(#id) resolver must find the clipPath
-	// anywhere in the document.
-	source := `<html><head><style>body{margin:0}</style></head><body style="margin:0">` +
-		`<img src="` + src + `" style="display:block;width:40px;height:40px;clip-path:url(#star)">` +
-		`<svg width="0" height="0"><defs><clipPath id="star">` +
-		`<polygon points="20,4 29.4,33 4.8,15 35.2,15 10.6,33"/></clipPath></defs></svg></body></html>`
-
-	img := clipLayoutOpImage(t, source)
-
-	if got := clipPixel(t, img, 20, 20); got != clipRedPx() {
-		t.Errorf("url(#star) star center = %v, want red (nonzero default keeps the double-wound centre)", got)
-	}
-
-	if got := clipPixel(t, img, 1, 1); got == clipRedPx() {
-		t.Errorf("url(#star) kept corner %v painted, want clipped bare", got)
-	}
-
-	if got := clipPixel(t, img, 20, 8); got != clipRedPx() {
-		t.Errorf("url(#star) top arm (20,8) = %v, want red", got)
 	}
 }
 

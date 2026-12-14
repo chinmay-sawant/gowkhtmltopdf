@@ -1,6 +1,6 @@
 # Blinkless CSS compatibility matrix
 
-Copied from [Blinkless master at 12057074894d](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/documentation/compatibility-matrix.md).
+Copied from [Blinkless at 6735cf57b22d](https://github.com/chinmay-sawant/blinkless/blob/6735cf57b22d/documentation/compatibility-matrix.md).
 Source paths and tests refer to Blinkless. See [PDF eligibility](blinkless-pdf.md) for this engine.
 
 ## 2. Supported CSS properties

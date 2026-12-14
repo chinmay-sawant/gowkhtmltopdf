@@ -3,66 +3,46 @@ package css
 import (
 	"context"
 	"fmt"
-	"io"
 	"strings"
 
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
-	icss "github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	ihtml "github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pubstate"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
-
-// cssPxToPt matches the screen path: 1 CSS pixel is 0.75 points at 96 dpi.
-const cssPxToPt = 0.75
 
 func registerStyled() {
 	pubstate.RegisterStyled(func(doc any) (pubstate.Styled, bool) {
 		styled, ok := doc.(*Document)
-		if !ok || styled == nil || styled.root == nil {
+		if !ok || styled == nil || styled.doc == nil {
 			return pubstate.Styled{}, false //nolint:exhaustruct // the document is not styled
 		}
 
 		return pubstate.Styled{
-			Root:     styled.root,
-			Sheets:   styled.sheets,
-			Registry: styled.registry,
+			Doc:      styled.doc,
 			Media:    styled.media,
 			WidthPx:  styled.widthPx,
 			HeightPx: styled.heightPx,
-			State:    styled.state,
-			Source:   styled.htmlSource,
-			ExtraCSS: styled.extraCSS,
+			Focus:    styled.focus,
+			Hover:    styled.hover,
+			Active:   styled.active,
 		}, true
 	})
 }
 
 // Sheet is one parsed stylesheet.
 type Sheet struct {
-	sheet  *icss.Stylesheet
-	source string
+	sheet *blinkcss.Sheet
 }
 
 // Document is one HTML tree plus the stylesheets that apply to it.
 type Document struct {
-	root       *ihtml.Node
-	sheets     []*icss.Stylesheet
-	registry   *pdf.Registry
-	media      string
-	widthPx    int
-	heightPx   int
-	state      icss.MatchState
-	htmlSource []byte
-	extraCSS   []string
-	// extra keeps the caller's sheets so Relayout can re-append them without
-	// re-parsing.
-	extra []*Sheet
-	// cache keeps the parsed <style>, <link>, and @import sheets so Relayout
-	// can skip parsing and fetching.
-	cache *prepare.SheetCache
+	doc      *blinkcss.Document
+	media    string
+	widthPx  int
+	heightPx int
+	focus    string
+	hover    string
+	active   string
 }
 
 // Options selects the viewport and any stylesheets beyond the document.
@@ -83,7 +63,7 @@ type Options struct {
 
 // Parse parses one stylesheet.
 func Parse(source string) (*Sheet, error) {
-	sheet, err := icss.Parse(source)
+	sheet, err := blinkcss.Parse(source)
 	if err != nil {
 		return nil, fmt.Errorf("css: parse: %w", err)
 	}
@@ -92,7 +72,7 @@ func Parse(source string) (*Sheet, error) {
 		return nil, errEmptySheet
 	}
 
-	return &Sheet{sheet: sheet, source: source}, nil
+	return &Sheet{sheet: sheet}, nil
 }
 
 // Apply collects the document's style elements and the extra sheets.
@@ -101,128 +81,93 @@ func Parse(source string) (*Sheet, error) {
 func Apply(ctx context.Context, doc *html.Document, opts Options) (*Document, error) {
 	registerStyled()
 
-	if ctx == nil {
-		return nil, ErrNilContext
+	if err := validateApplyInputs(ctx, doc, opts); err != nil {
+		return nil, err
 	}
 
-	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("css: context: %w", err)
-	}
-
-	if doc == nil {
-		return nil, ErrNilDocument
-	}
-
-	if opts.WidthPx <= 0 || opts.HeightPx <= 0 {
-		return nil, ErrBadSize
-	}
-
-	media, kind, err := mediaType(opts.Media)
+	kind, err := mediaKind(opts.Media)
 	if err != nil {
 		return nil, err
 	}
 
-	root := pubstate.Root(doc)
-	if root == nil {
+	blinkDoc := pubstate.HTMLDoc(doc)
+	if blinkDoc == nil {
 		return nil, errUnreadable
 	}
 
-	cache := prepare.NewSheetCache()
-
-	sheets, registry, err := collect(ctx, root, opts, kind, media, cache, nil)
+	extra, err := unpackExtraSheets(opts.Extra)
 	if err != nil {
 		return nil, err
 	}
 
-	var extraCSS []string
-	if len(opts.Extra) > 0 {
-		extraCSS = make([]string, 0, len(opts.Extra))
-		for _, sheet := range opts.Extra {
-			extraCSS = append(extraCSS, sheet.source)
-		}
+	styled, err := blinkcss.Apply(ctx, blinkDoc, blinkcss.Options{
+		WidthPx:          opts.WidthPx,
+		HeightPx:         opts.HeightPx,
+		ViewportWidthPt:  0,
+		ViewportHeightPt: 0,
+		Media:            kind,
+		Extra:            extra,
+		Focus:            opts.Focus,
+		Hover:            opts.Hover,
+		Active:           opts.Active,
+		RestrictNetwork:  false,
+		BaseURL:          "",
+		Fetch:            nil,
+		FontPaths:        nil,
+		PageBoxViewport:  nil,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("css: apply: %w", err)
 	}
 
 	return &Document{
-		root:       root,
-		sheets:     sheets,
-		registry:   registry,
-		media:      kind,
-		widthPx:    opts.WidthPx,
-		heightPx:   opts.HeightPx,
-		state:      icss.MatchState{Focus: opts.Focus, Hover: opts.Hover, Active: opts.Active},
-		htmlSource: pubstate.Source(doc),
-		extraCSS:   extraCSS,
-		extra:      opts.Extra,
-		cache:      cache,
+		doc:      styled,
+		media:    kind,
+		widthPx:  opts.WidthPx,
+		heightPx: opts.HeightPx,
+		focus:    opts.Focus,
+		hover:    opts.Hover,
+		active:   opts.Active,
 	}, nil
 }
 
-func mediaType(media string) (settings.MediaType, string, error) {
+func validateApplyInputs(ctx context.Context, doc *html.Document, opts Options) error {
+	if ctx == nil {
+		return ErrNilContext
+	}
+
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("css: context: %w", err)
+	}
+
+	if doc == nil {
+		return ErrNilDocument
+	}
+
+	if opts.WidthPx <= 0 || opts.HeightPx <= 0 {
+		return ErrBadSize
+	}
+
+	return nil
+}
+
+func mediaKind(media string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(media)) {
 	case "", "screen":
-		return settings.MediaScreen, "screen", nil
+		return "screen", nil
 	case "print":
-		return settings.MediaPrint, "print", nil
+		return "print", nil
 	default:
-		return 0, "", fmt.Errorf("%w: %q", ErrBadMedia, media)
+		return "", fmt.Errorf("%w: %q", ErrBadMedia, media)
 	}
 }
 
-func collect(
-	ctx context.Context,
-	root *ihtml.Node,
-	opts Options,
-	kind string,
-	media settings.MediaType,
-	cache *prepare.SheetCache,
-	prev *Document,
-) ([]*icss.Stylesheet, *pdf.Registry, error) {
-	global := settings.DefaultPdfGlobal()
-	global.Web.MediaType = media
-
-	loader, err := load.NewLoaderWithError(global.Load)
-	if err != nil {
-		return nil, nil, fmt.Errorf("css: loader: %w", err)
-	}
-
-	//nolint:exhaustruct // media is the only load input sheet collection uses
-	page := settings.LoadPage{MediaType: media}
-	resources := prepare.NewResourceContext(loader, "inline", page)
-	sheetOpts := prepare.SheetOptions{
-		ViewportW:       float64(opts.WidthPx) * cssPxToPt,
-		ViewportH:       float64(opts.HeightPx) * cssPxToPt,
-		MediaType:       kind,
-		ObjectIndex:     0,
-		PageBoxViewport: nil,
-		Cache:           cache,
-	}
-
-	sheets, err := prepare.CollectTreeSheets(ctx, resources, root, sheetOpts, io.Discard)
-	if err != nil {
-		return nil, nil, fmt.Errorf("css: sheets: %w", err)
-	}
-
-	sheets, err = appendExtra(sheets, opts.Extra)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if prev != nil && sameSheets(sheets, prev.sheets) {
-		return sheets, prev.registry, nil
-	}
-
-	registry := resources.MergeFontFaces(ctx, nil, sheets, 0, io.Discard)
-
-	return sheets, registry, nil
-}
-
-func appendExtra(sheets []*icss.Stylesheet, extra []*Sheet) ([]*icss.Stylesheet, error) {
+func unpackExtraSheets(extra []*Sheet) ([]*blinkcss.Sheet, error) {
 	if len(extra) == 0 {
-		return sheets, nil
+		return nil, nil
 	}
 
-	out := make([]*icss.Stylesheet, 0, len(sheets)+len(extra))
-	out = append(out, sheets...)
+	out := make([]*blinkcss.Sheet, 0, len(extra))
 
 	for _, sheet := range extra {
 		if sheet == nil || sheet.sheet == nil {

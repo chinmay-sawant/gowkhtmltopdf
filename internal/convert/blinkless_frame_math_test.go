@@ -2,7 +2,10 @@ package convert
 
 import (
 	"math"
+	"strings"
 	"testing"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
 // Rows 97.2.5 (frame-sizing) and 102.6.1-102.6.3 (math-depth,
@@ -167,8 +170,15 @@ func TestPrintFrameMathFracStacks(t *testing.T) {
 func TestPrintFrameMathDepthScalesScripts(t *testing.T) {
 	t.Parallel()
 
+	// MathML Core UA stylesheet resets math { math-depth: 0; font-size: inherit },
+	// so author math-depth scaling applies on <math> with font-size: math.
 	body := func(style string) string {
-		return `<p style="margin:0;font-size:24pt` + style + `"><math>` +
+		mathAttr := ""
+		if style != "" {
+			mathAttr = ` style="font-size:math` + style + `"`
+		}
+
+		return `<p style="margin:0;font-size:24pt"><math` + mathAttr + `>` +
 			`<msup><mi>base</mi><mi>sup</mi></msup></math></p>`
 	}
 
@@ -218,39 +228,50 @@ func TestPrintFrameMathDepthScalesScripts(t *testing.T) {
 func TestPrintFrameMathCompactVariants(t *testing.T) {
 	t.Parallel()
 
-	body := func(style string) string {
-		return `<p style="margin:0;font-size:24pt` + style + `"><math>` +
+	// MathML Core: math-style:compact causes mfrac > * (math-depth: auto-add)
+	// to increment depth and shrink to script size (~0.71x), whereas
+	// math-style:normal keeps fraction children at base size (1.0x).
+	normalFrac := rubyMathOps(t, `<p style="margin:0;font-size:24pt"><math style="math-style:normal">`+
+		`<mfrac><mi>x</mi><mi>y</mi></mfrac></math></p>`)
+	compactFrac := rubyMathOps(t, `<p style="margin:0;font-size:24pt"><math style="math-style:compact">`+
+		`<mfrac><mi>x</mi><mi>y</mi></mfrac></math></p>`)
+
+	normalNum := rubyMathRun(t, normalFrac, "x")
+	compactNum := rubyMathRun(t, compactFrac, "x")
+
+	if !frameMathNear(normalNum.Size, 24, 0.1) {
+		t.Fatalf("math-style normal fraction numerator size = %g, want 24", normalNum.Size)
+	}
+
+	if ratio := compactNum.Size / normalNum.Size; !frameMathNear(ratio, 0.71, 0.03) {
+		t.Errorf("math-style compact fraction ratio = %g, want 0.71 (size %g normal %g)",
+			ratio, compactNum.Size, normalNum.Size)
+	}
+
+	// MathML Core: math-shift:compact lowers the superscript raise to the
+	// cramped shift (under 80 percent of normal raise) without altering font size.
+	body := func(mathStyle string) string {
+		attr := ""
+		if mathStyle != "" {
+			attr = ` style="` + mathStyle + `"`
+		}
+
+		return `<p style="margin:0;font-size:24pt"><math` + attr + `>` +
 			`<mo>+</mo><msup><mi>b</mi><mi>s</mi></msup></math></p>`
 	}
 
 	control := rubyMathOps(t, body(""))
-	controlPlus := rubyMathRun(t, control, "+")
 	controlBase := rubyMathRun(t, control, "b")
 	controlScript := rubyMathRun(t, control, "s")
 	controlRaise := controlScript.Y - controlBase.Y
 
-	if !frameMathNear(controlPlus.Size, 24, 0.1) {
-		t.Fatalf("control operator size = %g, want 24", controlPlus.Size)
-	}
-
-	// math-style:compact shrinks operators by the 0.85 factor.
-	styleOps := rubyMathOps(t, body(";math-style:compact"))
-	stylePlus := rubyMathRun(t, styleOps, "+")
-
-	if ratio := stylePlus.Size / controlPlus.Size; !frameMathNear(ratio, 0.85, 0.03) {
-		t.Errorf("math-style compact operator ratio = %g, want 0.85 (size %g control %g)",
-			ratio, stylePlus.Size, controlPlus.Size)
-	}
-
-	// math-shift:compact shrinks script runs by 0.85 and pulls the
-	// raise toward the base baseline.
-	shiftOps := rubyMathOps(t, body(";math-shift:compact"))
+	shiftOps := rubyMathOps(t, body("math-shift:compact"))
 	shiftBase := rubyMathRun(t, shiftOps, "b")
 	shiftScript := rubyMathRun(t, shiftOps, "s")
 
-	if ratio := shiftScript.Size / controlScript.Size; !frameMathNear(ratio, 0.85, 0.03) {
-		t.Errorf("math-shift compact script ratio = %g, want 0.85 (size %g control %g)",
-			ratio, shiftScript.Size, controlScript.Size)
+	if !frameMathNear(shiftScript.Size, controlScript.Size, 0.1) {
+		t.Errorf("math-shift compact script size = %g, want unchanged control %g",
+			shiftScript.Size, controlScript.Size)
 	}
 
 	shiftRaise := shiftScript.Y - shiftBase.Y
@@ -259,4 +280,39 @@ func TestPrintFrameMathCompactVariants(t *testing.T) {
 		t.Errorf("math-shift compact raise = %g, want under 80 percent of control raise %g",
 			shiftRaise, controlRaise)
 	}
+}
+
+func rubyMathRun(t *testing.T, ops *pdf.PageOps, substr string) pdf.TextRun {
+	t.Helper()
+
+	for _, run := range ops.Texts {
+		if strings.Contains(run.Text, substr) {
+			return run
+		}
+	}
+
+	t.Fatalf("no text run containing %q in %v", substr, ops.Texts)
+
+	return pdf.TextRun{}
+}
+
+func rubyMathOps(t *testing.T, body string) *pdf.PageOps {
+	t.Helper()
+
+	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` +
+		`</style></head><body>` + body + `</body></html>`
+
+	req, _ := newCommand(t, source, "")
+	req.Global.SmartShrinking = false
+
+	ops, err := pdf.ParsePageOps(runPDF(t, req))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if ops.Pages != 1 {
+		t.Fatalf("pages = %d, want 1", ops.Pages)
+	}
+
+	return ops
 }

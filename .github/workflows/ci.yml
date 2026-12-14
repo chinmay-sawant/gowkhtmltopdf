@@ -11,6 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install the CJK fallback font
+        # Line-break tests lay out kana. Without a CJK face every glyph is
+        # missing and the line never wraps. The golden and Type0 tests read
+        # the same /usr/share/fonts/truetype/droid path.
+        run: sudo apt-get update && sudo apt-get install -y fonts-droid-fallback
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26'
@@ -91,6 +96,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install the CJK fallback font
+        # Line-break tests lay out kana. Without a CJK face every glyph is
+        # missing and the line never wraps. The golden and Type0 tests read
+        # the same /usr/share/fonts/truetype/droid path.
+        run: sudo apt-get update && sudo apt-get install -y fonts-droid-fallback
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26'

@@ -107,7 +107,8 @@ func TestFontFaceACLDeny(t *testing.T) {
 	}
 
 	warn := log.String()
-	if !strings.Contains(warn, "@font-face") {
+	if !strings.Contains(warn, "warning:") || !strings.Contains(warn, "Custom.ttf") ||
+		!strings.Contains(warn, "local file access denied") {
 		t.Errorf("expected @font-face ACL warning; log=%q", warn)
 	}
 	// Face must not register under Custom when FetchSub is denied.

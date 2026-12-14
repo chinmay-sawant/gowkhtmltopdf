@@ -116,11 +116,11 @@
       <tr>
         <td class="idx">92</td>
         <td class="prop"><code>border-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-clip: 14pt 6pt</code> a 6pt gap is cut into every border edge, starting 14pt from the start of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into every edge in print.</td>
+        <td class="desc">With <code>border-clip: 10pt 10pt</code> a 10pt gap is cut into every border edge, starting 10pt from the start of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into every edge in print.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-clip: 14pt 6pt;">Edge</div></div>
+            <div><span class="cap">whole edge</span><div style="height: 48px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 48px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 48px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 48px; font-size: 8.5pt; border: 3px solid #1f4b99; border-clip: 10pt 10pt;">Edge</div></div>
           </div>
         </td>
       </tr>
@@ -173,7 +173,7 @@
       <tr>
         <td class="idx">99</td>
         <td class="prop"><code>border-image-repeat</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-repeat: repeat</code> the small striped gradient tile is set to repeat along each side of the border instead of being stretched to fill the side. In print the repeat box shows visible tile steps along its border and the stretch box is smooth, so the difference shows.</td>
+        <td class="desc">With <code>border-image-repeat: repeat</code> the small striped gradient tile is set to repeat along each side of the border instead of being stretched to fill the side. In print the repeat box shows many narrow stripes along its border and the stretch box shows a few wide stripes, so the difference shows.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">stretch</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: repeating-linear-gradient(90deg, #1f4b99 0 7px, #f2b705 7px 14px); border-image-slice: 12; border-image-repeat: stretch;">Border image</div></div>
@@ -184,11 +184,11 @@
       <tr>
         <td class="idx">100</td>
         <td class="prop"><code>border-image-slice</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-image-slice: 33%</code> the gradient source is cut one third in from each edge and the middle part is thrown away, so the border pieces take color from the outer bands of the gradient. The left box slices at 10% instead.</td>
+        <td class="desc">With border-image-slice: 10% (left box) the top and bottom edges take the middle 80% of the source, so they read blue-orange-blue-yellow left to right, while the left edge stays solid blue and the right edge solid yellow. With slice: 33% (right box) the top and bottom middles take the orange-blue middle, the corners read orange on the left and yellow on the right, and the left edge is mostly orange.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">slice 10%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e, #f2b705); border-image-slice: 10%;">Border image</div></div>
-            <div><span class="cap">slice 33%</span><div style="height: 36px; border: 6px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 24px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99, #e4572e, #f2b705); border-image-slice: 33%;">Border image</div></div>
+            <div><span class="cap">slice 10%</span><div style="height: 44px; border: 10px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 32px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99 0 12%, #e4572e 12% 45%, #1f4b99 45% 70%, #f2b705 70% 100%); border-image-slice: 10%;">Border image</div></div>
+            <div><span class="cap">slice 33%</span><div style="height: 44px; border: 10px solid #1f4b99; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 32px; font-size: 8.5pt; border-image-source: linear-gradient(90deg, #1f4b99 0 12%, #e4572e 12% 45%, #1f4b99 45% 70%, #f2b705 70% 100%); border-image-slice: 33%;">Border image</div></div>
           </div>
         </td>
       </tr>
@@ -223,11 +223,11 @@
       <tr>
         <td class="idx">104</td>
         <td class="prop"><code>border-inline-clip</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-inline-clip: 14pt 6pt</code> a 6pt gap is cut into the left and right borders, starting 14pt from the top end of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into the left and right edges in print.</td>
+        <td class="desc">With <code>border-inline-clip: 12pt 10pt</code> a 10pt gap is cut into the left and right borders, starting 12pt from the top end of each edge. Compared with the whole edge box on the left, the with-clip box shows gaps cut into the left and right edges in print.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">whole edge</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
-            <div><span class="cap">with clip</span><div style="height: 36px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 36px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-clip: 14pt 6pt;">Edge</div></div>
+            <div><span class="cap">whole edge</span><div style="height: 48px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 48px; font-size: 8.5pt; border: 3px solid #1f4b99;">Edge</div></div>
+            <div><span class="cap">with clip</span><div style="height: 48px; background: #dbeafe; color: #1a1f24; text-align: center; line-height: 48px; font-size: 8.5pt; border: 3px solid #1f4b99; border-inline-clip: 12pt 10pt;">Edge</div></div>
           </div>
         </td>
       </tr>

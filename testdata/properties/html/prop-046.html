@@ -140,8 +140,8 @@
       <tr>
         <td class="idx">570</td>
         <td class="prop"><code>text-decoration-skip-box</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-decoration-skip-box: all</code> the underline is expected to skip over the padding and border of an inline box inside the underlined text. In print the underline stops under the bordered "box" in both samples, so the two look the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line:underline;text-decoration-skip-box:none;">Skip <span style="padding:0 10px;border:1px solid #1f4b99;background:#fff;">box</span> end</span></div></div><div><span class="cap">all</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line:underline;text-decoration-skip-box:all;">Skip <span style="padding:0 10px;border:1px solid #1f4b99;background:#fff;">box</span> end</span></div></div></div></td>
+        <td class="desc">With <code>text-decoration-skip-box: all</code> the underline skips the padding and border of the bordered "box" span and sits under the letters only. With <code>none</code> on the left, the underline runs across the padding and border of the box.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="min-height:48px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line:underline;text-decoration-skip-box:none;">Skip <span style="padding:0 10px;border:1px solid #1f4b99;background:#fff;">box</span></span></div></div><div><span class="cap">all</span><div style="min-height:48px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="text-decoration-line:underline;text-decoration-skip-box:all;">Skip <span style="padding:0 10px;border:1px solid #1f4b99;background:#fff;">box</span></span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">571</td>
@@ -152,8 +152,8 @@
       <tr>
         <td class="idx">572</td>
         <td class="prop"><code>text-decoration-skip-self</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-decoration-skip-self: skip-all</code> the box does not draw its own underline. In print the left box keeps its underlines and the right box draws none.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">no-skip</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="padding:2px 14px;text-decoration-line:underline;text-decoration-skip-self:no-skip;background:#fff;">Skip self</span></div></div><div><span class="cap">skip-all</span><div style="height:40px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="padding:2px 14px;text-decoration-line:underline;text-decoration-skip-self:skip-all;background:#fff;">Skip self</span></div></div></div></td>
+        <td class="desc">With <code>text-decoration-skip-self: skip-all</code> the box does not draw its own underline. In this screenshot the left box keeps its underline and the right box draws none.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no-skip</span><div style="min-height:48px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="padding:2px 6px;text-decoration-line:underline;text-decoration-skip-self:no-skip;background:#fff;">Skip self</span></div></div><div><span class="cap">skip-all</span><div style="min-height:48px;border:3px solid #1f4b99;padding:6px;background:#dbeafe;font-size:11pt;text-align:center;line-height:28px;"><span style="padding:2px 6px;text-decoration-line:underline;text-decoration-skip-self:skip-all;background:#fff;">Skip self</span></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">573</td>

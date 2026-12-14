@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 )
 
 // idMatchSlopPt is the y-band slop when matching struct-tree elements to id
@@ -155,11 +155,11 @@ func stripLinkURIs(ops []layout.Op) []layout.Op {
 
 // tocAnchorLocations indexes the element boxes of one laid-out TOC document
 // by their data-wk-target attribute (the heading anchor of the entry).
-func tocAnchorLocations(_ *html.Node, res *layout.Result) map[string]layout.ElementLocation {
+func tocAnchorLocations(res *layout.Result) map[string]layout.ElementLocation {
 	out := map[string]layout.ElementLocation{}
 
 	for _, loc := range res.Locations {
-		if loc.Node == nil || loc.Node.Type != html.ElementNode {
+		if loc.Node == nil || loc.Node.Type != pdfdom.ElementNode {
 			continue
 		}
 
@@ -243,7 +243,7 @@ func applyTOCLinks(ctx context.Context, doc *pdf.Document, tocs []*objectState, 
 			continue
 		}
 
-		entryLocs := tocAnchorLocations(trVal.tocRoot, trVal.tocRes)
+		entryLocs := tocAnchorLocations(trVal.tocRes)
 		for anchor, eloc := range entryLocs {
 			hVal := byAnchor[anchor]
 			if hVal == nil {

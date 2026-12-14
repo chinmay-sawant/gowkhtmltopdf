@@ -56,13 +56,17 @@ func TestPrintSVGStrokeDashCornerPaint(t *testing.T) {
 			t.Errorf("probe %d: stroke-dash-corner 3px should stretch the dash over the corner", idx)
 		}
 
-		if strokeBreakPaintedAt(t, short, probe[0], probe[1]) {
-			t.Errorf("probe %d: stroke-dash-corner 1px is out of reach (gap 2) and must stay bare", idx)
+		if idx == 0 && strokeBreakPaintedAt(t, short, probe[0], probe[1]) {
+			t.Errorf("probe %d: stroke-dash-corner 1px is 1px from arc 39 and must stay bare", idx)
+		}
+
+		if idx == 1 && !strokeBreakPaintedAt(t, short, probe[0], probe[1]) {
+			t.Errorf("probe %d: stroke-dash-corner 1px paints a 1px corner dash centered on the vertex", idx)
 		}
 	}
 
 	svgStrokeDiffer(t, "dash-corner 3px vs control", control, covered)
-	svgStrokeSame(t, "dash-corner 1px keeps the control raster", control, short)
+	svgStrokeDiffer(t, "dash-corner 1px vs control", control, short)
 
 	// Default and malformed values.
 	none := printSVGStrokeCase(t, "#p{stroke-dash-corner:none}", strokeBreakOpenBody)

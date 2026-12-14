@@ -4,16 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	icss "github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
 )
 
 // Relayout restyles doc for a new viewport and pointer state without
 // reparsing the HTML or the stylesheet text. It shares doc's tree, which must
 // not change between Apply and Relayout, and reuses its parsed sheets and
-// font registry. Only the viewport-dependent collection gating for <link
-// media> and @import media runs again. The cascade itself still runs in
-// layout, because @media rules, vw/vh lengths, and percentages resolve
-// against the viewport stored here.
+// font registry inside Blinkless.
 //
 // Use the result for the next layout and hit test. A source or theme change
 // needs a fresh Apply, because Relayout keeps doc's tree and extra sheets. A
@@ -38,41 +35,22 @@ func Relayout(
 		return nil, ErrBadSize
 	}
 
-	if doc.root == nil {
+	if doc.doc == nil {
 		return nil, errUnreadable
 	}
 
-	media, kind, err := mediaType(doc.media)
+	next, err := blinkcss.Relayout(ctx, doc.doc, width, height, focus, hover, active)
 	if err != nil {
-		return nil, err
-	}
-
-	opts := Options{
-		WidthPx:  width,
-		HeightPx: height,
-		Media:    kind,
-		Extra:    doc.extra,
-		Focus:    focus,
-		Hover:    hover,
-		Active:   active,
-	}
-
-	sheets, registry, err := collect(ctx, doc.root, opts, kind, media, doc.cache, doc)
-	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("css: relayout: %w", err)
 	}
 
 	return &Document{
-		root:       doc.root,
-		sheets:     sheets,
-		registry:   registry,
-		media:      kind,
-		widthPx:    width,
-		heightPx:   height,
-		state:      icss.MatchState{Focus: focus, Hover: hover, Active: active},
-		htmlSource: doc.htmlSource,
-		extraCSS:   doc.extraCSS,
-		extra:      doc.extra,
-		cache:      doc.cache,
+		doc:      next,
+		media:    doc.media,
+		widthPx:  width,
+		heightPx: height,
+		focus:    focus,
+		hover:    hover,
+		active:   active,
 	}, nil
 }

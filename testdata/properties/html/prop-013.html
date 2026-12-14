@@ -131,8 +131,8 @@
       <tr>
         <td class="idx">158</td>
         <td class="prop"><code>box-snap</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>box-snap: block-start</code> makes a scroll container snap the top of this box to its edge when the user scrolls. Print note: nothing scrolls in a PDF, so the box looks the same with or without it.</td>
-        <td class="effect"><div style="position: relative; height: 44px; border: 2px solid #1f4b99; background: #f7f9fc;"><div style="position: absolute; top: 8px; left: 8px; background: #f2b705; font-size: 8pt; padding: 3px 7px; border-radius: 3px; box-snap: block-start;">box-snap label</div></div></td>
+        <td class="desc">In CSS Line Grid Level 1, <code>box-snap: block-start</code> snaps the top of a block box down to the next line of its parent line grid. Left box has no snap. Right box sits inside a parent with <code>line-grid: create</code> at 20pt line-height, so its top shifts down onto a grid line and the ruled background makes the shift readable.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">no snap</span><div style="line-grid:create;font-size:12pt;line-height:20pt;border:2px solid #1f4b99;background:repeating-linear-gradient(to bottom,#dbeafe 0 1px,transparent 1px 20pt);"><div style="font-size:18pt;line-height:24pt;background:#f2b705;padding:3px 7px;">snap target</div></div></div><div><span class="cap">box-snap: block-start</span><div style="line-grid:create;font-size:12pt;line-height:20pt;border:2px solid #1f4b99;background:repeating-linear-gradient(to bottom,#dbeafe 0 1px,transparent 1px 20pt);"><div style="font-size:18pt;line-height:24pt;background:#f2b705;padding:3px 7px;box-snap:block-start;">snap target</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">159</td>
@@ -200,7 +200,7 @@
       <tr>
         <td class="idx">169</td>
         <td class="prop"><code>color-interpolation</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>color-interpolation: linearRGB</code> is an SVG property: it changes which colour space SVG gradients and painting mix in. Print note: it has no effect on an HTML box, so the gradient box here is identical with or without it.</td>
+        <td class="desc"><code>color-interpolation: linearRGB</code> is an SVG property: it changes which color space SVG gradients and painting mix in. Print note: it has no effect on an HTML box, so the gradient box here is identical with or without it.</td>
         <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #1f4b99, #f2b705); color: #ffffff; color-interpolation: linearRGB;">color-interpolation label</div></td>
       </tr>
     </tbody>

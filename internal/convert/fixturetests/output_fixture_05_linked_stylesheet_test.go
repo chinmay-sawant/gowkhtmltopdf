@@ -34,13 +34,13 @@ func TestOutputFixture05LinkedStylesheet(t *testing.T) {
 		"Important: this release changes the on-disk format of configuration files. Backup existing configurations before",
 		36.846, 741.677, 10, "LiberationSans-Regular", bodyColor)
 	assertOpsTextRun(t, committed, 1, "New features",
-		28.346, 694.083, 12, "LiberationSans-Bold", blue)
+		28.346, 694.730, 12, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1,
 		"All styling for this document comes from the linked stylesheet style-05.css - there is no inline style block.",
-		28.346, 506.070, 8, "LiberationSans-Regular", muted)
+		28.346, 509.195, 8, "LiberationSans-Regular", muted)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 717.144, 538.587, 42.000, noticeFill)
-	assertOpsFillRect(t, committed, 1, 28.346, 663.244, 129.506, 20.600, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.346, 711.761, 538.587, 47.449, noticeFill)
+	assertOpsFillRect(t, committed, 1, 28.346, 664.427, 129.506, 20.075, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
 		28.346, 759.144, 566.934, 759.144, boxBorder, 0.75)
 

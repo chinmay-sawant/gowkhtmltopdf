@@ -36,7 +36,7 @@ func TestOutputFixture08ForcedPageBreaks(t *testing.T) {
 	assertOpsTextRun(t, committed, 5, "4. Documentation & forms",
 		28.346, 802.183, 12, "LiberationSans-Bold", headingBlue)
 
-	assertOpsFillRect(t, committed, 2, 28.346, 726.644, 538.587, 34.000, keepFill)
+	assertOpsFillRect(t, committed, 2, 28.346, 721.250, 538.587, 39.459, keepFill)
 	assertOpsStrokeSegment(t, committed, 2,
 		28.346, 760.644, 566.934, 760.644, border, 0.75)
 

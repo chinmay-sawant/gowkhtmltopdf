@@ -143,19 +143,19 @@
       <tr>
         <td class="idx">134</td>
         <td class="prop"><code>border-shape</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>border-shape</code> would draw the border along a custom shape instead of the plain box edge. Print note: the engine does not draw custom border shapes, so the labelled box keeps its normal rectangle edge. The declaration is valid and ignored.</td>
-        <td class="effect"><div class="p27-box" style="border: 3px solid #1f4b99; border-shape: rect(0 0 100% 100% round 6px);">border-shape label</div></td>
+        <td class="desc">With <code>border-shape: rect(0 100% 100% 0 round 12px)</code> the border and the fill follow a rectangle with 12px rounded corners instead of the plain box edge. The PDF catalog lists this property as unsupported, so the PDF keeps the sharp rectangle. Blinkless, which draws these screenshots, traces the rounded shape.</td>
+        <td class="effect"><div class="p27-box" style="border: 3px solid #1f4b99; border-shape: rect(0 100% 100% 0 round 12px);">border-shape label</div></td>
       </tr>
       <tr>
         <td class="idx">135</td>
         <td class="prop"><code>border-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>border-spacing: 8px 4px</code> the table cells are pushed apart with an 8px gap sideways and a 4px gap up and down. The zero-spacing table packs its cells edge to edge.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">0px</span><table class="p27-tbl" style="border-spacing: 0px;"><tr><td>A</td><td>B</td></tr></table></div><div><span class="cap">8px 4px</span><table class="p27-tbl" style="border-spacing: 8px 4px;"><tr><td>A</td><td>B</td></tr></table></div></div></td>
+        <td class="effect"><div class="pair"><div><span class="cap">0px</span><table class="p27-tbl" style="border-spacing: 0px;"><tr><td>A</td><td>B</td></tr><tr><td>C</td><td>D</td></tr></table></div><div><span class="cap">8px 4px</span><table class="p27-tbl" style="border-spacing: 8px 4px;"><tr><td>A</td><td>B</td></tr><tr><td>C</td><td>D</td></tr></table></div></div></td>
       </tr>
       <tr>
         <td class="idx">136</td>
         <td class="prop"><code>border-start-end-radius</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>border-start-end-radius: 16px</code> the top right corner curves in left-to-right writing, where start is the left side and end is the top. The square box keeps a sharp corner there.</td>
+        <td class="desc">With <code>border-start-end-radius: 16px</code> the top right corner curves in left-to-right writing, where start is the block start (the top) and end is the inline end (the right). The square box keeps a sharp corner there.</td>
         <td class="effect"><div class="pair"><div><span class="cap">start-end 16px</span><div class="p28-box" style="border-start-end-radius: 16px;">Corner</div></div><div><span class="cap">square</span><div class="p28-box" style="border-start-end-radius: 0px;">Corner</div></div></div></td>
       </tr>
       <tr>

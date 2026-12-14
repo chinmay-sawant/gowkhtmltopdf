@@ -148,7 +148,7 @@ func TestPrintBreaksInside(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			rules := ".pad{height:50pt}.keep{margin:0"
+			rules := ".pad{height:55pt}.keep{margin:0"
 			if testCase.decl != "" {
 				rules += ";" + testCase.decl
 			}
@@ -211,11 +211,11 @@ func TestPrintBreaksOrphansWidows(t *testing.T) {
 		decl string
 		want []string
 	}{
-		{"orphans-control-2-3", "60pt", "orphans:1;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
-		{"orphans3-moves-whole", "60pt", "orphans:3;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"orphans0-keeps-earlier-3", "60pt", "orphans:3;orphans:0;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"orphans0-alone-initial2", "60pt", "orphans:0;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
-		{"orphans-fraction-keeps-earlier-3", "60pt", "orphans:3;orphans:1.5;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|" +
+		{"orphans-control-2-3", "68pt", "orphans:1;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
+		{"orphans3-moves-whole", "68pt", "orphans:3;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
+		{"orphans0-keeps-earlier-3", "68pt", "orphans:3;orphans:0;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
+		{"orphans0-alone-initial2", "68pt", "orphans:0;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
+		{"orphans-fraction-keeps-earlier-3", "68pt", "orphans:3;orphans:1.5;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|" +
 			"L5EE|"}},
 		{"widows-control-3-2", "55pt", "orphans:1;widows:1", []string{"L1AA|L2BB|L3CC|", "L4DD|L5EE|"}},
 		{"widows3-moves-whole", "55pt", "orphans:1;widows:3", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
@@ -233,15 +233,15 @@ func TestPrintBreaksOrphansWidows(t *testing.T) {
 
 	// Inherited: orphans/widows inherit, so body orphans:3 moves the
 	// paragraph whole even though the paragraph declares neither.
-	rules := ".pad{height:60pt}body{orphans:3}p{margin:0;width:30pt}"
+	rules := ".pad{height:68pt}body{orphans:3}p{margin:0;width:30pt}"
 	wantBreakPages(t, printBreaksOps(t, rules, "<div class=pad></div>"+para),
 		[]string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"})
 }
 
 // TestPrintBreaksBoxDecorationBreak covers 99.1.1 (box-decoration-break)
 // for a wrapping inline, the scope Blinkless implements upstream
-// (inline_decoration_break.go): slice paints one background for the whole
-// inline, clone paints one per wrapped line, each wider than its glyphs
+// (inline_decoration_break.go): slice paints one background per line,
+// clone paints one per wrapped line, each wider than its glyphs
 // by the padding and border.
 func TestPrintBreaksBoxDecorationBreak(t *testing.T) {
 	t.Parallel()
@@ -265,11 +265,11 @@ func TestPrintBreaksBoxDecorationBreak(t *testing.T) {
 		return fills
 	}
 
-	// slice (initial, declared or not): one fill covering every line.
+	// slice (initial, declared or not): one fill per line.
 	for _, decl := range []string{"", ";box-decoration-break:slice"} {
 		fills := redFills(decl)
-		if len(fills) != 1 {
-			t.Errorf("slice decl %q: red fills = %d %v, want 1", decl, len(fills), fills)
+		if len(fills) != 4 {
+			t.Errorf("slice decl %q: red fills = %d %v, want 4 (one per line)", decl, len(fills), fills)
 		}
 	}
 
@@ -279,6 +279,35 @@ func TestPrintBreaksBoxDecorationBreak(t *testing.T) {
 		fills := redFills(decl)
 		if len(fills) != 4 {
 			t.Errorf("clone decl %q: red fills = %d %v, want 4 (one per line)", decl, len(fills), fills)
+		}
+	}
+}
+
+// TestPrintBreaksBoxDecorationBreakSliceNoBleed checks that a wrapping
+// slice span paints one fill per line at the fragment x, never a union
+// box rewound over the preceding word on the first line.
+func TestPrintBreaksBoxDecorationBreakSliceNoBleed(t *testing.T) {
+	t.Parallel()
+
+	const base = "p{margin:0;width:60pt}span{background:red;padding:2pt;border:1pt solid blue}"
+
+	ops := printBreaksOps(t, base, "<p>pre <span>wordone wordtwo</span></p>")
+
+	var fills []pdf.FillRect
+
+	for _, fill := range ops.Fills {
+		if fill.Color == [3]float64{1, 0, 0} {
+			fills = append(fills, fill)
+		}
+	}
+
+	if len(fills) != 2 {
+		t.Fatalf("slice fills = %d %v, want 2 (one per line)", len(fills), fills)
+	}
+
+	for _, fill := range fills {
+		if fill.H > 20 {
+			t.Errorf("slice fill %v is taller than one line, want per-line fills", fill)
 		}
 	}
 }

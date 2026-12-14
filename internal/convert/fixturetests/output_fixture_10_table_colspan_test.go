@@ -31,14 +31,14 @@ func TestOutputFixture10TableColspan(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Position summary",
 		33.846, 760.223, 9, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "Wall mount kit",
-		79.933, 680.723, 9, "LiberationSans-Regular", bodyColor)
+		79.933, 682.635, 9, "LiberationSans-Regular", bodyColor)
 	assertOpsTextRun(t, committed, 1, "Optional line items",
-		33.846, 612.823, 9, "LiberationSans-Bold", headingBlue)
+		33.846, 616.566, 9, "LiberationSans-Bold", headingBlue)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 753.944, 538.587, 18.800, tableFill)
-	assertOpsFillRect(t, committed, 1, 28.346, 606.544, 538.587, 18.800, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.346, 754.516, 538.587, 18.278, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.346, 610.543, 538.587, 18.278, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 772.744, 71.433, 772.744, border, 1)
+		28.346, 772.744, 71.433, 772.744, border, 0.749)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1", committed.Pages, len(committed.MediaBoxes))
@@ -48,8 +48,8 @@ func TestOutputFixture10TableColspan(t *testing.T) {
 		t.Errorf("text runs = %d, want 39", len(committed.Texts))
 	}
 
-	if len(committed.Strokes) != 345 {
-		t.Errorf("strokes = %d, want 345", len(committed.Strokes))
+	if len(committed.Strokes) != 435 {
+		t.Errorf("strokes = %d, want 435", len(committed.Strokes))
 	}
 
 	if len(committed.Fills) != 7 {

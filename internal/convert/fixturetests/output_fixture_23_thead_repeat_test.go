@@ -19,7 +19,7 @@ func TestOutputFixture23TheadRepeat(t *testing.T) {
 	assertOpsTextRun(t, committed, 2, "Line",
 		33.846, 800.273, 9, "LiberationSans-Bold", [3]float64{1, 1, 1})
 	assertOpsFillRect(t, committed, 1,
-		28.346, 770.444, 43.087, 20.300, blue)
+		28.346, 770.996, 43.087, 19.776, blue)
 
 	assertFixtureOpsShape(t, committed, 2, 249, 563, 8, 0, [4]float64{0, 0, 595.28, 841.89})
 }

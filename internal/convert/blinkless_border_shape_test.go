@@ -115,7 +115,6 @@ func bwCheckEllipseInvalidShapes(t *testing.T, base string, control *pdf.PageOps
 	for _, decl := range []string{
 		"border-shape:none;",
 		"border-shape:ellipse(50% 50%) ellipse(40% 40%);",
-		"border-shape:polygon(0 0,120pt 0,120pt 60pt);",
 		"border-shape:blob(1pt);",
 		"border-shape:ellipse(50% 50%;",
 	} {
@@ -125,6 +124,12 @@ func bwCheckEllipseInvalidShapes(t *testing.T, base string, control *pdf.PageOps
 			t.Errorf("%s changed control paint\n got strokes %v fills %v\nwant strokes %v fills %v",
 				decl, kept.Strokes, kept.Fills, control.Strokes, control.Fills)
 		}
+	}
+
+	// CSS Borders 4: polygon() is a valid <basic-shape> that Blinkless paints.
+	poly := printBoxOps(t, base+"border-shape:polygon(0 0,120pt 0,120pt 60pt);}", "<div></div>", true)
+	if slices.Equal(poly.Strokes, control.Strokes) {
+		t.Errorf("border-shape:polygon() matched rectangular control, want polygon outline")
 	}
 }
 
@@ -163,28 +168,49 @@ func bwCheckBoundaryRunEndpoints(t *testing.T, runs []pdf.StrokeSegment, pageTop
 	}
 }
 
-// bwCheckBoundaryControlSides pins the rectangular control sides
-// still painting under the boundary runs.
-func bwCheckBoundaryControlSides(t *testing.T, control, got *pdf.PageOps) {
+// bwCheckBoundaryReplacedSides pins the upstream replacement semantics:
+// no rectangular control side survives verbatim, and the clipped polygon
+// stroke keeps straight right and bottom runs inset by half the border
+// width (2pt for the 4pt probe border on the 50x20 child).
+func bwCheckBoundaryReplacedSides(t *testing.T, control, got *pdf.PageOps, pageTop float64) {
 	t.Helper()
 
-	// The ordinary rectangular border still paints under the runs: the
-	// axis-aligned child sides from the control are all still present.
 	for _, seg := range control.Strokes {
-		found := false
-
 		for _, cand := range got.Strokes {
 			if cand == seg {
-				found = true
-
-				break
+				t.Errorf("boundary kept rectangular control side %v", seg)
 			}
 		}
+	}
 
-		if !found {
-			t.Errorf("parent run replaced control side %v", seg)
+	haveBottom, haveRight := bwBoundaryStraightRuns(got, pageTop)
+
+	if !haveBottom {
+		t.Errorf("boundary stroke has no inset bottom run near canvas y=18: %v", got.Strokes)
+	}
+
+	if !haveRight {
+		t.Errorf("boundary stroke has no inset right run near canvas x=48: %v", got.Strokes)
+	}
+}
+
+// bwBoundaryStraightRuns reports whether the polygon stroke kept its
+// straight bottom run (inset to canvas y=18) and right run (inset to
+// canvas x=48) for the 50x20 child with a 4pt border.
+func bwBoundaryStraightRuns(got *pdf.PageOps, pageTop float64) (bool, bool) {
+	var bottom, right bool
+
+	for _, seg := range got.Strokes {
+		if seg.Y1 == seg.Y2 && math.Abs(pageTop-seg.Y1-18) < 0.5 && math.Abs(seg.X2-seg.X1) > 20 {
+			bottom = true
+		}
+
+		if seg.X1 == seg.X2 && math.Abs(seg.X1-48) < 0.5 && math.Abs(seg.Y2-seg.Y1) > 5 {
+			right = true
 		}
 	}
+
+	return bottom, right
 }
 
 // bwBoundaryDiagonal counts stroke segments that run diagonally (both
@@ -203,11 +229,12 @@ func bwBoundaryDiagonal(ops *pdf.PageOps) []pdf.StrokeSegment {
 }
 
 // TestPrintBorderBoundaryParentPaintsCurve: a child in the corner of a
-// rounded parent with border-boundary:parent gains diagonal curve-run
-// segments inside its own box, on top of its rectangular border. none,
-// display, a child clear of every parent curve, and side-name values
-// (outside the none|parent|display grammar, so the cascade gate rejects
-// them) keep the rectangular control paint.
+// rounded parent with border-boundary:parent is redrawn clipped to the
+// parent outline: diagonal curve segments replace the rectangular border,
+// matching upstream border_boundary.go. none, display, a child clear of
+// every parent curve, and side-name values (outside the
+// none|parent|display grammar, so the cascade gate rejects them) keep the
+// rectangular control paint.
 func TestPrintBorderBoundaryParentPaintsCurve(t *testing.T) {
 	t.Parallel()
 
@@ -233,7 +260,7 @@ func TestPrintBorderBoundaryParentPaintsCurve(t *testing.T) {
 		len(got.Strokes))
 
 	bwCheckBoundaryRunEndpoints(t, runs, got.MediaBoxes[0][3])
-	bwCheckBoundaryControlSides(t, control, got)
+	bwCheckBoundaryReplacedSides(t, control, got, got.MediaBoxes[0][3])
 
 	for _, decl := range []string{
 		"border-boundary:none;",
@@ -254,9 +281,12 @@ func TestPrintBorderBoundaryParentPaintsCurve(t *testing.T) {
 		}
 	}
 
-	// A child clear of every parent corner curve gets no run.
-	const clearRules = "section{box-sizing:border-box;width:150pt;height:60pt;border-radius:50%;background:#eeeeee}" +
-		"div{box-sizing:border-box;width:30pt;height:10pt;margin-left:60pt;margin-top:25pt;" +
+	// A child clear of every parent corner curve gets no run. Use padding-top
+	// on section so div sits 25pt inside section instead of collapsing its
+	// margin-top out of section (CSS 2.1 section 8.3.1).
+	const clearRules = "section{box-sizing:border-box;width:150pt;height:60pt;" +
+		"padding-top:25pt;border-radius:50%;background:#eeeeee}" +
+		"div{box-sizing:border-box;width:30pt;height:10pt;margin-left:60pt;" +
 		"border:4pt solid #ff0000;border-boundary:parent;}"
 
 	clearOps := printBoxOps(t, clearRules, body, true)

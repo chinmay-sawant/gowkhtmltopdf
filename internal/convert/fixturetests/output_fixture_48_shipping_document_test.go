@@ -14,9 +14,9 @@ func TestOutputFixture48ShippingDocument(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Packing List and Shipping Document",
 		28.346, 796.503, 18, "LiberationSans-Bold", [3]float64{18.0 / 255, 79.0 / 255, 98.0 / 255})
 	assertOpsTextRun(t, committed, 1, "signing delivery.",
-		28.346, 528.273, 9, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
+		28.346, 532.370, 9, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
 	assertOpsStrokeSegment(t, committed, 1,
-		29.471, 768.769, 565.809, 768.769,
+		29.471, 769.573, 565.809, 769.573,
 		[3]float64{18.0 / 255, 79.0 / 255, 98.0 / 255}, 2.25)
 
 	assertFixtureOpsShape(t, committed, 1, 37, 359, 5, 0, [4]float64{0, 0, 595.28, 841.89})

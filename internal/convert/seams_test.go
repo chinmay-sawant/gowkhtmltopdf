@@ -5,15 +5,10 @@ import (
 	"context"
 	"errors"
 	"io"
-	"net/http"
-	"net/http/httptest"
-	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/render"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -116,85 +111,5 @@ func TestModeSpecificRequestConstructors(t *testing.T) {
 
 	if err := Run(t.Context(), req, io.Discard, nil); err != nil {
 		t.Fatalf("Run: %v", err)
-	}
-}
-
-func TestPrepareDocumentBindsSharedResourceContext(t *testing.T) { //nolint:cyclop // seam binding checks many fields
-	t.Parallel()
-
-	lineP := settings.DefaultLoadPage()
-	lineP.InlineHTML = []byte(`<html><head><style>body { color: #123456 }</style></head><body>hello</body></html>`)
-	lineP.InlineBase = "https://example.test/reports/"
-
-	loader, err := load.NewLoaderWithError(settings.LoadGlobal{})
-	if err != nil {
-		t.Fatalf("new loader: %v", err)
-	}
-
-	prep, err := prepare.Document(t.Context(), loader, "ignored", lineP, nil, prepare.Options{ //nolint:lll // intentional zero-value fields
-		ViewportW:   500,
-		ViewportH:   700,
-		MediaType:   mediaPrint,
-		ObjectIndex: 1,
-	}, io.Discard)
-
-	if err != nil {
-		t.Fatalf("PrepareDocument: %v", err)
-	}
-
-	if prep.Root == nil || prep.Resource == nil {
-		t.Fatal("preparation did not return the document")
-	}
-
-	bound := prep.Resources.Bound()
-	if bound.Loader() != loader ||
-		bound.Base() != lineP.InlineBase ||
-		!reflect.DeepEqual(bound.PageLoad(), lineP) {
-		t.Fatalf("resource context = %+v, want loader/base/load binding", bound)
-	}
-
-	if len(prep.Sheets) != 1 || len(prep.Sheets[0].Rules) == 0 {
-		t.Fatalf("sheets = %+v, want one parsed stylesheet", prep.Sheets)
-	}
-
-	res, err := prep.Resources.Fetch(t.Context(), "data:text/plain,hello")
-	if err != nil {
-		t.Fatalf("Fetch: %v", err)
-	}
-
-	if string(res.Body) != "hello" || !strings.HasPrefix(res.URL, "data:") {
-		t.Fatalf("fetched resource = %+v", res)
-	}
-}
-
-func TestPrepareDocumentPreservesSkipForCallerPolicy(t *testing.T) {
-	t.Parallel()
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-	}))
-	defer srv.Close()
-
-	global := settings.LoadGlobal{}
-
-	loader, err := load.NewLoaderWithError(global)
-	if err != nil {
-		t.Fatalf("new loader: %v", err)
-	}
-
-	lp := settings.DefaultLoadPage()
-	lp.LoadErrorHandling = settings.LoadErrorSkip
-
-	prep, err := prepare.Document(
-		t.Context(), loader, srv.URL, lp, nil, prepare.Options{},
-		io.Discard,
-	)
-
-	if err != nil {
-		t.Fatalf("PrepareDocument: %v", err)
-	}
-
-	if prep == nil || prep.Resource == nil || !prep.Resource.Skip || prep.Root != nil {
-		t.Fatalf("skipped preparation = %+v, want skipped resource and nil root", prep)
 	}
 }

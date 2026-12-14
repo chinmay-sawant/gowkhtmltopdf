@@ -383,13 +383,8 @@ func TestPrintReplacedImageObjectViewBox(t *testing.T) {
 		}
 	})
 
-	// Shape view boxes mask pixels outside the shape instead of cropping
-	// dimensions, so the payload stays 160x48 either way. The logo is
-	// opaque RGB, so a masked shape is the only way a DeviceGray SMask
-	// reaches the PDF: maskObjectViewBoxShape (internal/layout/
-	// border_image.go) is wired after clip-path masking in
-	// layout_images.go paintReplacedImage and inline_image.go
-	// paintInlineImageItem.
+	// Shape functions other than inset(), rect() and xywh() are not valid
+	// object-view-box values and leave the image whole.
 	for _, testCase := range []struct {
 		label string
 		decl  string
@@ -403,12 +398,16 @@ func TestPrintReplacedImageObjectViewBox(t *testing.T) {
 
 			_, raw := printReplacedImagePDF(t, "img{"+testCase.decl+"}", body)
 
-			if !bytes.Contains(raw, []byte("/DeviceGray")) || !bytes.Contains(raw, []byte("/SMask")) {
-				t.Errorf("%s: PDF has no /DeviceGray SMask for the masked shape", testCase.label)
+			// object-view-box accepts none or a <basic-shape-rect> (inset,
+			// rect, xywh). circle(), ellipse() and polygon() are invalid, so
+			// the declaration is dropped: no crop and no mask. The legacy
+			// engine masked them (decision log: 99-svg-test-decisions.md).
+			if bytes.Contains(raw, []byte("/SMask")) {
+				t.Errorf("%s: PDF has an SMask, want the invalid shape ignored", testCase.label)
 			}
 
 			if got := replacedPayloadSize(t, raw); got != [2]int{160, 48} {
-				t.Errorf("%s: payload %v, want 160x48 (masked, not cropped)", testCase.label, got)
+				t.Errorf("%s: payload %v, want 160x48 (ignored, not cropped)", testCase.label, got)
 			}
 		})
 	}

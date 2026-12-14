@@ -30,7 +30,7 @@ GO_TEST_FLAGS ?=
 TEST_PKGS ?= ./...
 
 # Hot packages used by the race job (matches .github/workflows/ci.yml).
-RACE_PKGS ?= ./internal/convert ./internal/layout ./internal/pdf ./internal/imageout ./internal/load
+RACE_PKGS ?= ./internal/convert ./internal/pdfpaint ./internal/pdf ./internal/imageout ./internal/load
 
 test:
 	go test -p $(TEST_P) -parallel $(TEST_PARALLEL) $(GO_TEST_FLAGS) $(TEST_PKGS)
@@ -56,15 +56,12 @@ test-race:
 # Runs every linter enabled in .golangci.yml (enable-all), the file-size gate
 # (scripts/check-file-size.sh), then frontend `npm run lint` (ESLint plus
 # src/data content/config checks). Installs the pinned golangci-lint binary
-# into $(go env GOPATH)/bin when missing. Always builds with GOTOOLCHAIN=local
-# so the binary matches go.mod's go1.26 toolchain.
+# under bin/ by toolchain and linter version so a global v2 cannot read our v1 config.
+LINT_BIN := $(CURDIR)/bin/$(shell go env GOVERSION)/$(GOLANGCI_LINT_VERSION)/golangci-lint
 lint:
-	@command -v golangci-lint >/dev/null 2>&1 || { \
-		echo "golangci-lint not found; installing $(GOLANGCI_LINT_VERSION) with local Go toolchain..."; \
-		GOTOOLCHAIN=local go install github.com/golangci/golangci-lint/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION); \
-	}
-	golangci-lint version
-	golangci-lint run ./...
+	@test -x "$(LINT_BIN)" || GOBIN="$(dir $(LINT_BIN))" GOTOOLCHAIN=$$(go env GOVERSION) go install github.com/golangci/golangci-lint/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+	"$(LINT_BIN)" version
+	"$(LINT_BIN)" run ./...
 	$(MAKE) size-check
 	$(MAKE) lint-frontend
 

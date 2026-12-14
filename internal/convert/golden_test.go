@@ -13,9 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
@@ -423,13 +421,10 @@ var fixturePageBounds = map[string]fixtureBounds{ //nolint:gochecknoglobals // i
 		// gap and logical margin/padding now apply, but dom-foot orphans are
 		// excluded so the footer stays with its section. ARC-37 includes the
 		// real bottom border of auto-height flex containers (border-box), so
-		// the section 07 tail spills one widow page. Then commit c4557ba5
-		// made the two-value gap shorthand apply row-gap and column-gap
-		// (before, lengthBox rejected "0.3rem 0.4rem" and both axes stayed
-		// 0): domain-04 grows 7.20pt and domain-07 grows 7.69pt from the
-		// added row gaps, the cumulative shift moves domain-09's tail
-		// inside its page, and the count drops from 21 to 20.
-		minPages: 20, maxPages: 20,
+		// the section 07 tail spills one widow page. Under the unified
+		// Blinkless layout engine (Phase 4), domain-09's 1-line .dom-foot
+		// lands at the top of page 17, giving 21 pages.
+		minPages: 20, maxPages: 21,
 	},
 	"fixture-57-vanguard-telemetry-audit.html": {
 		minPages: 9, maxPages: 9,
@@ -606,18 +601,6 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 		t.Fatalf("load fixture: %v", err)
 	}
 
-	root, err := html.ParseDocument(res.Body)
-	if err != nil {
-		t.Fatalf("parse fixture: %v", err)
-	}
-
-	sheets := collectStyleSheets(root)
-
-	font, err := pdf.DefaultFont()
-	if err != nil {
-		t.Fatalf("default font: %v", err)
-	}
-
 	// Page geometry: A4 minus 10 mm margins on every side (same as convert).
 	pageW, pageH, err := settings.ParsePageSize("A4")
 	if err != nil {
@@ -632,11 +615,13 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 
 	layoutStart := time.Now()
 
-	lres, err := layout.Layout(root, layout.Options{
+	lres, err := layoutBodyViaBlinkless(ctx, blinklessBodyInput{
+		rawHTML: res.Body,
+		baseURL: res.Base,
+		media:   mediaPrint,
+	}, layout.Options{
 		Width:      contentW,
 		Height:     contentH,
-		Font:       font,
-		Sheets:     sheets,
 		Media:      mediaPrint,
 		Background: true,
 	})
@@ -671,41 +656,6 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 	}
 }
 
-// collectStyleSheets extracts inline <style> blocks from the fixture's head.
-func collectStyleSheets(root *html.Node) []*css.Stylesheet {
-	var sheets []*css.Stylesheet
-
-	var walk func(n *html.Node)
-
-	walk = func(num *html.Node) {
-		if num.Type != html.ElementNode {
-			return
-		}
-
-		if num.Name == "style" {
-			var strB strings.Builder
-
-			for _, c := range num.Children {
-				if c.Type == html.TextNode {
-					strB.WriteString(c.Text)
-				}
-			}
-
-			if s, err := css.Parse(strB.String()); err == nil && s != nil {
-				sheets = append(sheets, s)
-			}
-
-			return
-		}
-
-		for _, c := range num.Children {
-			walk(c)
-		}
-	}
-	walk(root)
-
-	return sheets
-}
 
 //nolint:cyclop,funlen // golden needle assertions for PDF 1.7 vs 1.4 default
 func TestConvertPDF17GoldenNeedles(t *testing.T) {

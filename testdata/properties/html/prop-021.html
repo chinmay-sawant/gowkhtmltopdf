@@ -2,8 +2,7 @@
 <!--
   prop-021 - separate property demo file 21 of 50 (13 properties).
   Properties 261-273 of 625: fill-rule, fill-size, filter, flex, flex-basis, flex-direction, flex-flow, flex-grow, flex-line-count, flex-shrink, flex-wrap, float, float-defer.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -115,7 +114,7 @@
     <tbody>
       <tr>
         <td class="idx">261</td>
-        <td class="prop"><code>fill-rule</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
+        <td class="prop"><code>fill-rule</code><div class="meta">SVG cutout visible in PNG and PDF</div></td>
         <td class="desc">With <code>fill-rule: evenodd</code> on an SVG path, the inner square is cut out as a hole because the outline crosses itself. With <code>fill-rule: nonzero</code> the same path fills solid. Compare the holed shape with the solid one.</td>
         <td class="effect">
           <div class="pair">
@@ -126,14 +125,17 @@
       </tr>
       <tr>
         <td class="idx">262</td>
-        <td class="prop"><code>fill-size</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>fill-size: 22px 22px</code> on the filled shape, the dot tile would be large, and with <code>fill-size: 11px 11px</code> the same pattern would be packed into smaller tiles. In print here both rectangles show as solid black blocks with no dot pattern visible, so the two sizes look the same.</td>
-        <td class="effect">
-          <div class="pair">
-            <div><span class="cap">22px tile</span><svg width="100%" height="38" viewBox="0 0 120 36" preserveAspectRatio="none"><defs><pattern id="p53big" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#dbeafe"/><circle cx="11" cy="11" r="5" fill="#1f4b99"/></pattern></defs><rect x="0" y="0" width="120" height="36" fill="url(#p53big)" style="fill-size: 22px 22px"/></svg></div>
-            <div><span class="cap">11px tile</span><svg width="100%" height="38" viewBox="0 0 120 36" preserveAspectRatio="none"><defs><pattern id="p53small" width="11" height="11" patternUnits="userSpaceOnUse"><rect width="11" height="11" fill="#dbeafe"/><circle cx="5" cy="5" r="2.5" fill="#1f4b99"/></pattern></defs><rect x="0" y="0" width="120" height="36" fill="url(#p53small)" style="fill-size: 11px 11px"/></svg></div>
-          </div>
-        </td>
+        <td class="prop"><code>fill-size</code><div class="meta">SVG tiles visible in PNG and PDF</div></td>
+        <td class="desc">With <code>fill-size: 22px 22px</code> on the filled shape, the dot tile is large, and with <code>fill-size: 11px 11px</code> the same pattern is packed into smaller tiles. The right box shows twice as many rows and columns of dots as the left.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">22px tile</span>
+              <svg width="100" height="44" viewBox="0 0 100 44">
+                <defs><radialGradient id="tile22"><stop offset="0.35" stop-color="#1f4b99"/><stop offset="0.45" stop-color="#dbeafe"/></radialGradient></defs>
+                <rect width="100" height="44" fill="url(#tile22)" fill-repeat="repeat" fill-size="22px 22px"/>
+              </svg></div><div><span class="cap">11px tile</span>
+              <svg width="100" height="44" viewBox="0 0 100 44">
+                <defs><radialGradient id="tile11"><stop offset="0.35" stop-color="#1f4b99"/><stop offset="0.45" stop-color="#dbeafe"/></radialGradient></defs>
+                <rect width="100" height="44" fill="url(#tile11)" fill-repeat="repeat" fill-size="11px 11px"/>
+              </svg></div></div></td>
       </tr>
       <tr>
         <td class="idx">263</td>
@@ -172,11 +174,11 @@
       <tr>
         <td class="idx">267</td>
         <td class="prop"><code>flex-flow</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>flex-flow: row wrap</code> items that do not fit move to a second row inside the box. With <code>flex-flow: row nowrap</code> they stay on one line and overflow the box instead.</td>
+        <td class="desc">With <code>flex-flow: row wrap</code> items that do not fit move to a second row inside the dashed box. With <code>flex-flow: row nowrap</code> they stay on one line and visibly overflow past the right edge of the dashed box instead.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">row wrap</span><div style="display:flex;flex-flow: row wrap;gap:3px;height:44px;overflow:hidden;align-content:flex-start;"><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 46%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Four</div></div></div>
-            <div><span class="cap">row nowrap</span><div style="display:flex;flex-flow: row nowrap;gap:3px;height:20px;overflow:hidden;"><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 46%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div></div></div>
+            <div><span class="cap">row wrap</span><div style="display:flex;flex-flow: row wrap;gap:3px;width:74px;min-height:44px;padding:2px;border:1px dashed #64748b;align-content:flex-start;"><div style="flex:0 0 32px;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:7pt;line-height:18px;">One</div><div style="flex:0 0 32px;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Two</div><div style="flex:0 0 32px;height:18px;background:#f2b705;text-align:center;font-size:7pt;line-height:18px;">Three</div></div></div>
+            <div><span class="cap">row nowrap</span><div style="display:flex;flex-flow: row nowrap;gap:3px;width:74px;height:24px;padding:2px;border:1px dashed #64748b;"><div style="flex:0 0 32px;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:7pt;line-height:18px;">One</div><div style="flex:0 0 32px;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Two</div><div style="flex:0 0 32px;height:18px;background:#f2b705;text-align:center;font-size:7pt;line-height:18px;">Three</div></div></div>
           </div>
         </td>
       </tr>
@@ -188,9 +190,9 @@
       </tr>
       <tr>
         <td class="idx">269</td>
-        <td class="prop"><code>flex-line-count</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">Both wrapping flex boxes hold three items that each take 47% of the width, so they wrap into two rows. The right box adds <code>flex-line-count: 2</code>, a draft hint about how many lines to make. This engine ignores it, so the two boxes wrap the same way and look the same.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:flex;flex-wrap:wrap;gap:3px;height:42px;align-content:flex-start;"><div style="flex:0 0 47%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 47%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 47%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div></div></div><div><span class="cap">line-count: 2</span><div style="display:flex;flex-wrap:wrap;gap:3px;height:42px;align-content:flex-start;flex-line-count: 2;"><div style="flex:0 0 47%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">One</div><div style="flex:0 0 47%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Two</div><div style="flex:0 0 47%;height:18px;background:#f2b705;text-align:center;font-size:8pt;line-height:18px;">Three</div></div></div></div></td>
+        <td class="prop"><code>flex-line-count</code><div class="meta">Compare the number of rows</div></td>
+        <td class="desc">Each item starts at 45% of the available width. Without a limit, C wraps. With <code>flex-line-count: 1</code>, all three items shrink to fit one row.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:flex;flex-wrap:wrap;gap:3px;height:42px;align-content:flex-start;text-align:center;color:white;"><div style="flex:0 1 45%;min-width:0;height:18px;background:#1f4b99;">A</div><div style="flex:0 1 45%;min-width:0;height:18px;background:#e4572e;">B</div><div style="flex:0 1 45%;min-width:0;height:18px;background:#1f4b99;">C</div></div></div><div><span class="cap">one line</span><div style="display:flex;flex-wrap:wrap;gap:3px;height:42px;align-content:flex-start;text-align:center;color:white;flex-line-count:1;"><div style="flex:0 1 45%;min-width:0;height:18px;background:#1f4b99;">A</div><div style="flex:0 1 45%;min-width:0;height:18px;background:#e4572e;">B</div><div style="flex:0 1 45%;min-width:0;height:18px;background:#1f4b99;">C</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">270</td>
@@ -201,11 +203,11 @@
       <tr>
         <td class="idx">271</td>
         <td class="prop"><code>flex-wrap</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>flex-wrap: wrap</code> items move to a second row when the box is full. With <code>flex-wrap: nowrap</code> they stay on one line and overflow instead. Compare the two rows of boxes.</td>
+        <td class="desc">With <code>flex-wrap: wrap</code> items move to a second row inside the dashed box when full. With <code>flex-wrap: nowrap</code> they stay on one line and visibly overflow past the right edge instead. Compare the two boxes.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">wrap</span><div style="display:flex;flex-wrap: wrap;gap:3px;height:44px;overflow:hidden;align-content:flex-start;"><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Alpha</div><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Beta</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Gamma</div></div></div>
-            <div><span class="cap">nowrap</span><div style="display:flex;flex-wrap: nowrap;gap:3px;height:20px;overflow:hidden;"><div style="flex:0 0 46%;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Alpha</div><div style="flex:0 0 46%;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Beta</div><div style="flex:0 0 46%;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:8pt;line-height:18px;">Gamma</div></div></div>
+            <div><span class="cap">wrap</span><div style="display:flex;flex-wrap: wrap;gap:3px;width:74px;min-height:44px;padding:2px;border:1px dashed #64748b;align-content:flex-start;"><div style="flex:0 0 32px;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Alpha</div><div style="flex:0 0 32px;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Beta</div><div style="flex:0 0 32px;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Gamma</div></div></div>
+            <div><span class="cap">nowrap</span><div style="display:flex;flex-wrap: nowrap;gap:3px;width:74px;height:24px;padding:2px;border:1px dashed #64748b;"><div style="flex:0 0 32px;height:18px;background:#3a7d44;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Alpha</div><div style="flex:0 0 32px;height:18px;background:#1f4b99;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Beta</div><div style="flex:0 0 32px;height:18px;background:#e4572e;color:#fff;text-align:center;font-size:7pt;line-height:18px;">Gamma</div></div></div>
           </div>
         </td>
       </tr>
@@ -217,9 +219,9 @@
       </tr>
       <tr>
         <td class="idx">273</td>
-        <td class="prop"><code>float-defer</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>float-defer: defer</code> would move a float that does not fit to a later fragment. Print note: this cell does not run out of room, so the float sits at its normal place. The engine lists this property as unsupported.</td>
-        <td class="effect"><div style="height:44px;"><div style="float: left;float-defer: defer;width:66px;height:36px;background:#e4572e;color:#fff;text-align:center;line-height:36px;margin-right:6px;font-size:8pt;">Deferred?</div><span style="font-size:8.5pt;">Body text beside the box that carries the defer declaration for this demo cell.</span></div></td>
+        <td class="prop"><code>float-defer</code><div class="meta">Orange F moves from left to right</div></td>
+        <td class="desc">Each sample has two columns. With <code>float-defer: none</code>, F stays in the first column. With <code>last</code>, it moves to the second.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div style="column-count:2;column-gap:4px;column-rule:1px solid #94a3b8;height:44px;background:#e8eef8;font-size:8pt;"><div style="float:left;float-defer:none;width:32px;height:18px;color:white;background:#e4572e;text-align:center;">F</div><div style="height:18px;"></div><div style="height:18px;"></div></div></div><div><span class="cap">last</span><div style="column-count:2;column-gap:4px;column-rule:1px solid #94a3b8;height:44px;background:#e8eef8;font-size:8pt;"><div style="float:left;float-defer:last;width:32px;height:18px;color:white;background:#e4572e;text-align:center;">F</div><div style="height:18px;"></div><div style="height:18px;"></div></div></div></div></td>
       </tr>
     </tbody>
   </table>

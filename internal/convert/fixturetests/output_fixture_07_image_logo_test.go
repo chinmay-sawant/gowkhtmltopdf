@@ -24,18 +24,18 @@ func TestOutputFixture07ImageLogo(t *testing.T) {
 	gray := [3]float64{153.0 / 255, 153.0 / 255, 153.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Nordwind Industries GmbH",
-		155.846, 777.544, 15, "LiberationSans-Bold", blue)
+		155.846, 793.069, 15, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "Dear Ms. Weber,",
-		28.346, 744.777, 10, "LiberationSans-Regular", bodyColor)
+		28.346, 749.406, 10, "LiberationSans-Regular", bodyColor)
 	assertOpsTextRun(t, committed, 1, "Export Logistics, Nordwind Industries GmbH",
-		28.346, 566.124, 9, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 85.0 / 255})
+		28.346, 568.692, 9, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 85.0 / 255})
 
-	assertOpsImageBox(t, committed, 1, 28.346, 775.644, 120, 36)
-	assertOpsImageBox(t, committed, 1, 28.346, 652.244, 54, 24)
+	assertOpsImageBox(t, committed, 1, 28.346, 777.588, 120, 36)
+	assertOpsImageBox(t, committed, 1, 28.346, 656.986, 54, 24)
 	assertOpsStrokeSegment(t, committed, 1,
-		29.471, 765.869, 565.809, 765.869, blue, 2.25)
+		29.471, 770.472, 565.809, 770.472, blue, 2.25)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.721, 610.369, 566.559, 610.369, gray, 0.75)
+		28.721, 612.633, 566.559, 612.633, gray, 0.75)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1", committed.Pages, len(committed.MediaBoxes))

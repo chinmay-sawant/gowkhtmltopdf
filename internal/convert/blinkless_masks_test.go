@@ -437,7 +437,10 @@ func TestPrintMaskLayerSVGMaskBaseline(t *testing.T) {
 		t.Fatalf("inline svg image 72x36 missing from %v", ops.Images)
 	}
 
-	if strings.Contains(string(raw), "/SMask") {
-		t.Errorf("SVG mask already emits a soft mask; flip the baseline expectation")
+	// Flipped baseline (plans/0.2.7/99-svg-test-decisions.md): the SVG mask
+	// element is rasterized into the inline SVG image, so the half the mask
+	// hides becomes transparent pixels and the image carries an /SMask.
+	if !strings.Contains(string(raw), "/SMask") {
+		t.Errorf("SVG mask raster carries no /SMask; the masked half should be transparent")
 	}
 }

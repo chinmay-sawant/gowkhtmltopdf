@@ -4,38 +4,37 @@ import (
 	"math"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 )
 
-// TestRenderZoom proves RenderOptions.Zoom reaches layout.Options.Zoom: the
-// same text op is twice as wide at zoom 2.
+// TestRenderZoom proves RenderOptions.Zoom reaches blinkless layout options:
+// the same text op is twice as wide at zoom 2.
 func TestRenderZoom(t *testing.T) {
 	t.Parallel()
 
-	root, err := html.Parse(`<html><body><p style="font-size:20px">zoom</p></body></html>`)
+	doc, err := blinkhtml.Parse([]byte(`<html><body><p style="font-size:20px">zoom</p></body></html>`))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
 
-	font, err := pdf.DefaultFont()
-	if err != nil {
-		t.Fatalf("default font: %v", err)
-	}
+	cssOpts := blinkcss.Options{WidthPx: 400, HeightPx: 400}
 
-	plain, err := layoutResult(t.Context(), root, RenderOptions{Width: 400}, font)
+	plain, err := layoutBlinkDisplay(t.Context(), doc, cssOpts, blinklayout.Options{}, false, 0)
 	if err != nil {
 		t.Fatalf("plain layout: %v", err)
 	}
+	defer plain.Release()
 
-	zoomed, err := layoutResult(t.Context(), root, RenderOptions{Width: 400, Zoom: 2}, font)
+	zoomed, err := layoutBlinkDisplay(t.Context(), doc, cssOpts, blinklayout.Options{Zoom: 2}, false, 0)
 	if err != nil {
 		t.Fatalf("zoomed layout: %v", err)
 	}
+	defer zoomed.Release()
 
-	plainW := firstTextWidth(t, plain)
-	zoomedW := firstTextWidth(t, zoomed)
+	plainW := firstDisplayTextWidth(t, plain)
+	zoomedW := firstDisplayTextWidth(t, zoomed)
 
 	if math.Abs(zoomedW-2*plainW) > 1e-6 {
 		t.Fatalf("text op width at zoom 2 = %g, want %g (2 x %g)", zoomedW, 2*plainW, plainW)
@@ -60,17 +59,17 @@ func TestRenderOptionsValidateZoom(t *testing.T) {
 	}
 }
 
-// firstTextWidth returns the width of the first text op in res.
-func firstTextWidth(t *testing.T, res *layout.Result) float64 {
+// firstDisplayTextWidth returns the width of the first text op in display.
+func firstDisplayTextWidth(t *testing.T, display *blinklayout.Display) float64 {
 	t.Helper()
 
-	for i := range res.Ops {
-		if res.Ops[i].Kind == layout.OpText {
-			return res.Ops[i].W
+	for i := range display.Ops {
+		if display.Ops[i].Kind == blinklayout.DisplayOpText {
+			return display.Ops[i].W
 		}
 	}
 
-	t.Fatal("no text op in layout result")
+	t.Fatal("no text op in display list")
 
 	return 0
 }

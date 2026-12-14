@@ -2,8 +2,7 @@
 <!--
   prop-049 - separate property demo file 49 of 50 (12 properties).
   Properties 602-613 of 625: translate, unicode-bidi, vector-effect, vertical-align, visibility, white-space, white-space-collapse, white-space-trim, widows, width, word-break, word-space-transform.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -121,9 +120,9 @@
       </tr>
       <tr>
         <td class="idx">603</td>
-        <td class="prop"><code>unicode-bidi</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">Both boxes hold the same mixed line: a, a Hebrew word, Latin letters and digits, then b, with the inner span set to <code>direction: rtl</code>. The left span sets <code>unicode-bidi: embed</code>, so the span is its own right-to-left level and b ends up at the right end of the line. The right span sets <code>normal</code>, so the direction is ignored for ordering and b lands at the left end instead.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">embed</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:8.5pt;white-space:nowrap;">a <span style="direction:rtl;unicode-bidi:embed;">&#1488;&#1489; ABC 12 &#1491;</span> b</div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:8.5pt;white-space:nowrap;">a <span style="direction:rtl;unicode-bidi:normal;">&#1488;&#1489; ABC 12 &#1491;</span> b</div></div></div></td>
+        <td class="prop"><code>unicode-bidi</code><div class="meta">Compare the middle letters in the PNG</div></td>
+        <td class="desc">The digits 1 and 9 sit outside the right-to-left span. In the PNG, <code>bidi-override</code> reverses only the three letters to <code>C B A</code>. With <code>normal</code> they stay <code>A B C</code>. The PDF keeps both runs in source order.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">bidi-override</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9pt;white-space:nowrap;">1&#160;<span style="direction:rtl;unicode-bidi:bidi-override;">A B C</span> 9</div></div><div><span class="cap">normal</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9pt;white-space:nowrap;">1&#160;<span style="direction:rtl;unicode-bidi:normal;">A B C</span> 9</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">604</td>
@@ -162,16 +161,16 @@ c  d end</div></div></div></td>
       <tr>
         <td class="idx">609</td>
         <td class="prop"><code>white-space-trim</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>white-space-trim: all</code> together with preserved spaces, leading spaces at the start of each line should be trimmed away. In this print both sides keep the leading spaces and look the same, so no trim is shown here.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">trim all</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;white-space-trim: all;">   indented line
-   second line</div></div><div><span class="cap">trim none</span><div style="height:46px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;white-space-trim: none;">   indented line
+        <td class="desc">With <code>white-space-trim: discard-before</code> together with preserved spaces, leading spaces at the start of the block are trimmed away so the first line starts flush left. Compare with <code>none</code> on the right, which keeps the leading indent.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">discard-before</span><div style="height:62px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;white-space-trim: discard-before;">   indented line
+   second line</div></div><div><span class="cap">trim none</span><div style="height:62px;border:1px solid #b8c0cc;background:#fff;font-family:monospace;font-size:8.5pt;line-height:1.25;padding:4px 6px;white-space: pre-wrap;white-space-trim: none;">   indented line
    second line</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">610</td>
         <td class="prop"><code>widows</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>widows: 3</code> says a paragraph that splits over a page edge must carry at least three lines to the next page. Print note: this cell never reaches a page edge, and the engine does not apply widows, so the box is plain text. Nothing here is a rendered result of the rule.</td>
-        <td class="effect"><div style="height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9.5pt;line-height:1.3;padding:5px 7px;widows: 3;">Widows 3 keeps at least 3 lines together at the top of the next page.</div></td>
+        <td class="desc"><code>widows: 3</code> requires at least three lines in the next column when a container breaks. On the left, <code>widows: 1</code> packs 3 items into column 1 and 2 into column 2. On the right, <code>widows: 3</code> pushes item 3 into column 2 so the second column keeps 3 lines together.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">widows: 1 (3 / 2)</span><div style="column-count:2;column-gap:8px;column-fill:auto;height:48px;border:1px solid #b8c0cc;background:#fff;padding:4px;font-size:7pt;white-space:nowrap;widows:1;"><div style="height:12px;line-height:12px;">1. Alpha</div><div style="height:12px;line-height:12px;">2. Beta</div><div style="height:12px;line-height:12px;">3. Gamma</div><div style="height:12px;line-height:12px;">4. Delta</div><div style="height:12px;line-height:12px;">5. Epsilon</div></div></div><div><span class="cap">widows: 3 (2 / 3)</span><div style="column-count:2;column-gap:8px;column-fill:auto;height:48px;border:1px solid #b8c0cc;background:#fff;padding:4px;font-size:7pt;white-space:nowrap;widows:3;"><div style="height:12px;line-height:12px;">1. Alpha</div><div style="height:12px;line-height:12px;">2. Beta</div><div style="height:12px;line-height:12px;">3. Gamma</div><div style="height:12px;line-height:12px;">4. Delta</div><div style="height:12px;line-height:12px;">5. Epsilon</div></div></div></div></td>
       </tr>
       <tr>
         <td class="idx">611</td>
@@ -182,14 +181,14 @@ c  d end</div></div></div></td>
       <tr>
         <td class="idx">612</td>
         <td class="prop"><code>word-break</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>word-break: break-all</code> a word may break at any letter, so the long word fills the first line right after "go". With <code>normal</code> the word moves to its own line first, and only splits if it is wider than a whole line. In print the two boxes break at different places.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">break-all</span><div style="width:92px;height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: break-all;">go antidisestablishmentarianism</div></div><div><span class="cap">normal</span><div style="width:92px;height:44px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: normal;">go antidisestablishmentarianism</div></div></div></td>
+        <td class="desc">With <code>word-break: break-all</code> a long word breaks inside the word right after "go" so it wraps to fit the narrow box. With <code>word-break: normal</code> breaks happen only at normal word boundaries, so the long word moves to the next line intact and clips at the box edge.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">break-all</span><div style="width:92px;height:76px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: break-all;">go antidisestablishmentarianism</div></div><div><span class="cap">normal</span><div style="width:92px;height:76px;border:1px solid #b8c0cc;background:#fff;font-size:9pt;line-height:1.25;padding:4px 6px;overflow:hidden;word-break: normal;">go antidisestablishmentarianism</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">613</td>
         <td class="prop"><code>word-space-transform</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>word-space-transform: full-width</code> widens the gaps between words to full-width spaces. Print note: it is a draft property and this render shows ordinary spaces, so the line looks plain.</td>
-        <td class="effect"><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:11pt;"><span style="word-space-transform: full-width;">word space transform</span></div></td>
+        <td class="desc"><code>word-space-transform: space</code> turns zero-width spaces (<code>U+200B</code>) between words into visible spaces. On the left the words separate cleanly; on the right <code>none</code> leaves the zero-width separators invisible so the words run together.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">space</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9.5pt;"><span style="word-space-transform: space;">word&#8203;space&#8203;demo</span></div></div><div><span class="cap">none</span><div style="height:38px;line-height:38px;text-align:center;border:1px solid #b8c0cc;background:#fff;font-size:9.5pt;"><span style="word-space-transform: none;">word&#8203;space&#8203;demo</span></div></div></div></td>
       </tr>
     </tbody>
   </table>

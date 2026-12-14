@@ -78,7 +78,7 @@
     .pair > div { flex: 1; }
     .pair.stack { display: block; }
     .pair.stack > div { margin-bottom: 6px; }
-    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 7px; font-family: "Liberation Mono", monospace; }
     footer.note {
       margin-top: 14px;
       font-size: 8pt;
@@ -98,6 +98,7 @@
       font-size: 8pt; vertical-align: top; overflow: hidden;
     }
     .p040-wrap { display: inline-block; vertical-align: top; margin-right: 8px; }
+    .p040-pair .cap, .p040-wrap .cap { margin-bottom: 0; padding-bottom: 19px; font-size: 8pt; color: #334155; }
     /* From prop-041 */
     .p041-box {
       border: 2px solid #1f4b99; background: #e8eef8; padding: 6px;
@@ -151,7 +152,7 @@
         <td class="prop"><code>contain-intrinsic-block-size</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>contain-intrinsic-block-size: 36px</code> and <code>content-visibility: hidden</code>, the skipped box keeps a 36px tall placeholder in print instead of collapsing flat. Boxes after it stay where they were placed. Compare with a hidden box that has no intrinsic block size.</td>
         <td class="effect">
-          <div class="pair">
+          <div class="pair p040-pair">
             <div><span class="cap">36px intrinsic</span><div class="p040-block" style="contain-intrinsic-block-size:36px;content-visibility:hidden;">Skipped content</div></div>
             <div><span class="cap">no intrinsic</span><div class="p040-block" style="content-visibility:hidden;">Skipped content</div></div>
           </div>
@@ -162,7 +163,7 @@
         <td class="prop"><code>contain-intrinsic-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>contain-intrinsic-height: 34px</code> and <code>content-visibility: hidden</code>, the skipped box keeps a 34px tall placeholder in print. This is the plain height name for the same job. Compare with a hidden box that has no intrinsic height.</td>
         <td class="effect">
-          <div class="pair">
+          <div class="pair p040-pair">
             <div><span class="cap">34px intrinsic</span><div class="p040-block" style="contain-intrinsic-height:34px;content-visibility:hidden;">Skipped content</div></div>
             <div><span class="cap">no intrinsic</span><div class="p040-block" style="content-visibility:hidden;">Skipped content</div></div>
           </div>
@@ -259,7 +260,7 @@
       <tr>
         <td class="idx">206</td>
         <td class="prop"><code>continue</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>continue: placed</code> tells a box that breaks across pages or regions how to carry on in the next fragment. Print note: this cell does not break, so the box looks plain. The engine lists this property as unsupported.</td>
+        <td class="desc"><code>continue: placed</code> tells a box that breaks across pages or regions how to carry on in the next fragment. Print note: this cell does not break, so the box looks plain. The PDF catalog lists this property as unsupported.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">continue: placed</span><div class="p042-box" style="continue:placed;">Placed continuation</div></div>
@@ -270,7 +271,7 @@
       <tr>
         <td class="idx">207</td>
         <td class="prop"><code>copy-into</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>copy-into: margin-top</code> would put a copy of this heading in the top page margin while the heading stays in the flow. Print note: the engine lists this property as unsupported, so only the heading box shows.</td>
+        <td class="desc"><code>copy-into: margin-top</code> would put a copy of this heading in the top page margin while the heading stays in the flow. Print note: the PDF catalog lists this property as unsupported, so only the heading box shows.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">copy-into</span><div class="p042-box" style="copy-into:margin-top;">Copied to top margin</div></div>

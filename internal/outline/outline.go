@@ -14,15 +14,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
 )
 
 // Location is the small neutral projection of layout geometry needed by the
 // outline builder. Keeping this value type here avoids making outline depend
 // on the layout package's Result and ElementLocation implementation types.
 type Location struct {
-	Node       *html.Node
+	Node       *pdfdom.Node
 	Page       int
 	X, Y, W, H float64
 }
@@ -30,7 +29,7 @@ type Location struct {
 // LocationReader is implemented by layout metadata and by tests or other
 // callers that already have a compatible location value.
 type LocationReader interface {
-	NodeRef() *html.Node
+	NodeRef() *pdfdom.Node
 	PageIndex() int
 	Bounds() (float64, float64, float64, float64)
 }
@@ -39,7 +38,7 @@ type LocationReader interface {
 var _ LocationReader = Location{} //nolint:exhaustruct // zero value proves the seam only
 
 // NodeRef returns the associated HTML node.
-func (l Location) NodeRef() *html.Node { return l.Node }
+func (l Location) NodeRef() *pdfdom.Node { return l.Node }
 
 // PageIndex returns the location's zero-based page.
 func (l Location) PageIndex() int { return l.Page }
@@ -55,7 +54,7 @@ func (l Location) Bounds() (float64, float64, float64, float64) {
 // forever; DocPage is set exactly once during assembly and never mutated
 // afterwards.
 type Heading struct {
-	Node    *html.Node
+	Node    *pdfdom.Node
 	Title   string
 	Level   int // 1..6
 	Page    int // 0-based page within the calling object's layout
@@ -212,7 +211,7 @@ func unquoteBookmarkLabel(label string) string {
 // CollectHeadings walks root in document order and returns one Heading per
 // h1..h6 element with its whitespace-collapsed text title. Location fields
 // are zero until Lookup runs.
-func CollectHeadings(root *html.Node) []*Heading {
+func CollectHeadings(root *pdfdom.Node) []*Heading {
 	return CollectHeadingsWithProps(root, nil)
 }
 
@@ -220,15 +219,15 @@ func CollectHeadings(root *html.Node) []*Heading {
 // bookmark-* values from the cascade. Declared resolved values win
 // over the inline style attribute; unset resolved values fall back
 // to it.
-func CollectHeadingsWithProps(root *html.Node, propsFor func(*html.Node) BookmarkProps) []*Heading {
+func CollectHeadingsWithProps(root *pdfdom.Node, propsFor func(*pdfdom.Node) BookmarkProps) []*Heading {
 	if root == nil {
 		return nil
 	}
 
 	var out []*Heading
 
-	root.Walk(func(node *html.Node) {
-		if node.Type != html.ElementNode {
+	root.Walk(func(node *pdfdom.Node) {
+		if node.Type != pdfdom.ElementNode {
 			return
 		}
 
@@ -259,7 +258,7 @@ func CollectHeadingsWithProps(root *html.Node, propsFor func(*html.Node) Bookmar
 // inline-style level, label, and open state. A nil propsFor keeps the
 // inline values unchanged.
 func applyBookmarkProps(
-	node *html.Node, propsFor func(*html.Node) BookmarkProps, lvl int, title string, open bool,
+	node *pdfdom.Node, propsFor func(*pdfdom.Node) BookmarkProps, lvl int, title string, open bool,
 ) (int, string, bool) {
 	if propsFor == nil {
 		return lvl, title, open
@@ -289,7 +288,7 @@ func applyBookmarkProps(
 // Headings without a location are skipped: they were laid out as display:none
 // or never emitted a box.
 func Lookup[T LocationReader](headings []*Heading, locs []T) []*Heading {
-	byNode := make(map[*html.Node]Location, len(locs))
+	byNode := make(map[*pdfdom.Node]Location, len(locs))
 
 	for _, l := range locs {
 		x, y, w, h := l.Bounds()
@@ -338,7 +337,7 @@ type Options struct {
 	// Exclude drops headings whose node matches any selector (css.Match).
 	// Callers pass --exclude-from-outline selectors here; object-level
 	// gates (UseOutline / IncludeInOutline) filter before CollectHeadings.
-	Exclude []css.Selector
+	Exclude []pdfdom.Selector
 }
 
 // errNegativeMaxDepth is the static base for negative MaxDepth rejections.
@@ -587,9 +586,9 @@ func normalizePageOf(pageOf PageOf) PageOf {
 	return pageOf
 }
 
-func matchAny(sels []css.Selector, n *html.Node) bool {
+func matchAny(sels []pdfdom.Selector, n *pdfdom.Node) bool {
 	for _, s := range sels {
-		if css.Match(s, n) {
+		if pdfdom.Match(s, n) {
 			return true
 		}
 	}

@@ -46,16 +46,16 @@ func TestPrintContentVisibility(t *testing.T) {
 		texts  []string
 		height float64
 	}{
-		{"content-visibility:visible", []string{"inner", "next"}, 26.4},
-		{"content-visibility:auto", []string{"inner", "next"}, 26.4},
+		{"content-visibility:visible", []string{"inner", "next"}, 14.4},
+		{"content-visibility:auto", []string{"inner", "next"}, 14.4},
 		{"content-visibility:hidden", []string{"next"}, 0},
-		{"content-visibility:hidden;content-visibility:visible", []string{"inner", "next"}, 26.4},
+		{"content-visibility:hidden;content-visibility:visible", []string{"inner", "next"}, 14.4},
 		{"content-visibility:visible;content-visibility:hidden", []string{"next"}, 0},
 		// A malformed value keeps the earlier valid one.
 		{"content-visibility:hidden;content-visibility:bogus", []string{"next"}, 0},
 		{"content-visibility:hidden;content-visibility:hidden auto", []string{"next"}, 0},
 		{"content-visibility:hidden;contain-intrinsic-size:50pt", []string{"next"}, 50},
-		{"content-visibility:visible;contain-intrinsic-size:50pt", []string{"inner", "next"}, 26.4},
+		{"content-visibility:visible;contain-intrinsic-size:50pt", []string{"inner", "next"}, 14.4},
 	} {
 		t.Run(testCase.decl, func(t *testing.T) {
 			t.Parallel()
@@ -139,7 +139,7 @@ func TestPrintContainIntrinsicInline(t *testing.T) {
 		decl          string
 		width, height float64
 	}{
-		{"", 1, 0},
+		{"", 0, 0},
 		{"contain-intrinsic-size:60pt 40pt", 60, 40},
 		{"contain-intrinsic-size:auto 60pt auto 40pt", 60, 40},
 		{"contain-intrinsic-size:55pt", 55, 55},
@@ -147,7 +147,7 @@ func TestPrintContainIntrinsicInline(t *testing.T) {
 		{"contain-intrinsic-width:auto 71pt", 71, 0},
 		{"contain-intrinsic-inline-size:80pt", 80, 0},
 		{"contain-intrinsic-inline-size:auto 81pt", 81, 0},
-		{"contain-intrinsic-block-size:35pt", 1, 35},
+		{"contain-intrinsic-block-size:35pt", 0, 35},
 		{"contain-intrinsic-inline-size:80pt;contain-intrinsic-width:70pt", 70, 0},
 		{"contain-intrinsic-width:70pt;contain-intrinsic-inline-size:80pt", 70, 0},
 		{"contain-intrinsic-width:70pt;contain-intrinsic-width:-1pt", 70, 0},

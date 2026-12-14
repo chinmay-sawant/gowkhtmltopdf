@@ -1,73 +1,53 @@
 // Package pubstate lets the public html, css, and layout packages share
-// one parsed tree without putting internal types in their exported signatures.
-// Each public package registers a reader from init. The other packages call
-// the reader. There is no map, so a document can be garbage-collected.
+// one parsed Blinkless tree without putting Blinkless types in their exported
+// signatures. Each public package registers a reader from init/entry. The other
+// packages call the reader. There is no map, so a document can be
+// garbage-collected.
 package pubstate
 
 import (
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 )
 
 // Styled is the cascade result the layout package reads.
 type Styled struct {
-	Root     *html.Node
-	Sheets   []*css.Stylesheet
-	Registry *pdf.Registry
+	Doc      *blinkcss.Document
 	Media    string
 	WidthPx  int
 	HeightPx int
-	State    css.MatchState
-	Source   []byte
-	ExtraCSS []string
+	Focus    string
+	Hover    string
+	Active   string
 }
 
 // The readers are package state because html, css, and layout cannot share
 // unexported fields without an import cycle, and an exported field would
-// leak the internal node type. Parse and Apply replace them with the same
+// leak the engine document type. Parse and Apply replace them with the same
 // functions. After that they are only read.
 //
 //nolint:gochecknoglobals // registration point for the public engine packages
 var (
-	readRoot   func(any) *html.Node
-	readSource func(any) []byte
-	readStyled func(any) (Styled, bool)
+	readHTMLDoc func(any) *blinkhtml.Document
+	readStyled  func(any) (Styled, bool)
 )
 
-// RegisterRoot stores the reader for a public HTML document.
-// The html package calls it from init.
-func RegisterRoot(fn func(any) *html.Node) {
-	readRoot = fn
+// RegisterHTMLDoc stores the reader for a public HTML document.
+func RegisterHTMLDoc(fn func(any) *blinkhtml.Document) {
+	readHTMLDoc = fn
 }
 
-// Root returns the parsed tree for a public HTML document.
+// HTMLDoc returns the Blinkless HTML document for a public HTML document.
 // A nil document or a missing reader returns nil.
-func Root(doc any) *html.Node {
-	if doc == nil || readRoot == nil {
+func HTMLDoc(doc any) *blinkhtml.Document {
+	if doc == nil || readHTMLDoc == nil {
 		return nil
 	}
 
-	return readRoot(doc)
-}
-
-// RegisterSource stores the raw-source reader for a public HTML document.
-func RegisterSource(fn func(any) []byte) {
-	readSource = fn
-}
-
-// Source returns the raw HTML bytes for a public HTML document.
-// A nil document or a missing reader returns nil.
-func Source(doc any) []byte {
-	if doc == nil || readSource == nil {
-		return nil
-	}
-
-	return readSource(doc)
+	return readHTMLDoc(doc)
 }
 
 // RegisterStyled stores the reader for a public CSS document.
-// The css package calls it from init.
 func RegisterStyled(fn func(any) (Styled, bool)) {
 	readStyled = fn
 }

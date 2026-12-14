@@ -32,12 +32,12 @@ func TestOutputFixture20ImageGrid(t *testing.T) {
 	assertOpsTextRun(t, committed, 1,
 		"Every swatch above is a data: URI PNG decoded by the loader; "+
 			"none of them fetches from the network. The grid cell width is controlled by the",
-		28.346, 560.197, 8.5, "LiberationSans-Regular", captionColor)
+		28.346, 557.199, 8.5, "LiberationSans-Regular", captionColor)
 
-	assertOpsImageBox(t, committed, 1, 147.925, 717.644, 24, 24)
-	assertOpsImageBox(t, committed, 1, 411.219, 711.644, 36, 36)
-	assertOpsImageBox(t, committed, 1, 135.925, 611.944, 48, 48)
-	assertOpsImageBox(t, committed, 1, 393.219, 617.944, 72, 36)
+	assertOpsImageBox(t, committed, 1, 147.925, 718.511, 24, 24)
+	assertOpsImageBox(t, committed, 1, 411.219, 712.518, 36, 36)
+	assertOpsImageBox(t, committed, 1, 135.925, 611.036, 48, 48)
+	assertOpsImageBox(t, committed, 1, 393.219, 617.029, 72, 36)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",

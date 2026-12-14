@@ -2,8 +2,7 @@
 <!--
   prop-026 - separate property demo file 26 of 50 (12 properties).
   Properties 326-337 of 625: grid-template-rows, hanging-punctuation, height, hyphenate-character, hyphenate-limit-chars, hyphenate-limit-last, hyphenate-limit-lines, hyphenate-limit-zone, hyphens, image-orientation, image-rendering, image-resolution.
-  Source list: documentation/eligible-matrix.md. Meta line per row shows the
-  PDF catalog and Blinkless status from that list.
+  Source list: documentation/eligible-matrix.md. Meta lines show catalog status or a note about this demo.
   Style follows the implemented-props audit fixtures (fixture-60 to 64):
   masthead, needle pill, audit table with a live Effect cell per property.
   Render: see ../README.md in testdata/properties.
@@ -141,13 +140,13 @@
       <tr>
         <td class="idx">328</td>
         <td class="prop"><code>height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>height: 44px</code> the box is forced to 44px tall, so the pale blue band is exactly that height and extra blank space stays below the text. Without it the box would shrink to the text.</td>
+        <td class="desc">With <code>height: 44px</code> the box is forced to 44px tall, so the pale blue band keeps that fixed height with equal blank space above and below the centered label. With <code>height: auto</code> the box shrinks to fit the text.</td>
         <td class="effect"><div class="pair"><div><span class="cap">height 44px</span><div class="p66-box" style="height:44px;">Fixed height</div></div><div><span class="cap">auto height</span><div class="p66-box" style="height:auto;padding-top:4px;">Auto height</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">329</td>
         <td class="prop"><code>hyphenate-character</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-character: *</code> plus <code>hyphens: auto</code>, a long word broken at a line end shows a star instead of a hyphen. In print the broken words end their lines with <code>*</code>, as in "extraor*" and "di*nary". The engine splits words with a simple syllable rule, not a dictionary, so the break points can differ from a browser.</td>
+        <td class="desc">With <code>hyphenate-character: *</code> plus <code>hyphens: auto</code>, a long word broken at a line end shows a star instead of a hyphen. In print the broken words end their lines with <code>*</code>, as in "extraor*" and "de*". The engine splits words with a simple syllable rule, not a dictionary, so the break points can differ from a browser.</td>
         <td class="effect"><div class="p66-narrow" style="hyphenate-character:*;hyphens:auto;">An extraordinary determination wraps.</div></td>
       </tr>
       <tr>
@@ -159,8 +158,8 @@
       <tr>
         <td class="idx">331</td>
         <td class="prop"><code>hyphenate-limit-last</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-limit-last: always</code> the last line of the paragraph must not end with a hyphen. In print the earlier lines end with hyphens where words break, and the last line "tion wraps." does not.</td>
-        <td class="effect"><div class="p67-narrow" style="hyphenate-limit-last:always;hyphens:auto;">An extraordinary determination wraps.</div></td>
+        <td class="desc">Both boxes contain a soft hyphen after “deter”. With <code>none</code>, the word splits there. With <code>hyphenate-limit-last: always</code>, the whole word moves to the last line.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">none</span><div class="p67-narrow" style="width:86px;hyphenate-limit-last:none;hyphens:manual;">A deter&shy;mination</div></div><div><span class="cap">always</span><div class="p67-narrow" style="width:86px;hyphenate-limit-last:always;hyphens:manual;">A deter&shy;mination</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">332</td>
@@ -171,14 +170,14 @@
       <tr>
         <td class="idx">333</td>
         <td class="prop"><code>hyphenate-limit-zone</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphenate-limit-zone: 12%</code> a word is hyphenated only when the gap left at the line end is within 12 percent of the line width. In print the lines break at "extraor-" and "determina-" and the box stays tidy.</td>
-        <td class="effect"><div class="p67-narrow" style="hyphenate-limit-zone:12%;hyphens:auto;">An extraordinary determination wraps.</div></td>
+        <td class="desc"><code>hyphenate-limit-zone</code> limits how much trailing space may remain after a hyphen break (<code>0%</code> allows any gap; <code>5%</code> rejects a break if the remaining gap exceeds 5% of the line). Compare <code>0%</code> (left, breaks at the soft hyphen) with <code>5%</code> (right, keeps the word whole).</td>
+        <td class="effect"><div class="pair"><div><span class="cap">zone: 0%</span><div class="p67-narrow" style="width:94px;hyphenate-limit-zone:0%;hyphens:manual;">An extra&shy;ordinary word.</div></div><div><span class="cap">zone: 5%</span><div class="p67-narrow" style="width:94px;hyphenate-limit-zone:5%;hyphens:manual;">An extra&shy;ordinary word.</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">334</td>
         <td class="prop"><code>hyphens</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>hyphens: auto</code> a long word is broken at a syllable with a hyphen at the line end, as in "Extraordi-nary". With <code>hyphens: none</code> the same word is broken mid-word with no hyphen.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">hyphens auto</span><div class="p67-narrow" style="hyphens:auto;">Extraordinary determination</div></div><div><span class="cap">hyphens none</span><div class="p67-narrow" style="hyphens:none;">Extraordinary determination</div></div></div></td>
+        <td class="desc">With <code>hyphens: auto</code> a long word is broken at a syllable with a hyphen at the line end. With <code>hyphens: none</code> words are not hyphenated and instead wrap whole onto the next line.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">hyphens auto</span><div class="p67-narrow" style="width:88px;font-size:8pt;hyphens:auto;">An extraordinary determination</div></div><div><span class="cap">hyphens none</span><div class="p67-narrow" style="width:88px;font-size:8pt;hyphens:none;">An extraordinary determination</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">335</td>
@@ -188,9 +187,9 @@
       </tr>
       <tr>
         <td class="idx">336</td>
-        <td class="prop"><code>image-rendering</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>image-rendering: pixelated</code> a scaled-up image is meant to keep hard square pixels instead of being smoothed. The engine only passes <code>optimizeQuality</code> and <code>optimizeSpeed</code> to the PDF, as an image interpolation flag, and ignores <code>pixelated</code>, so both checkers are drawn the same way here.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">pixelated</span><div class="p68-check" style="image-rendering:pixelated;"></div></div><div><span class="cap">auto</span><div class="p68-check" style="image-rendering:auto;"></div></div></div></td>
+        <td class="prop"><code>image-rendering</code><div class="meta">Smoothing differs in the PNG</div></td>
+        <td class="desc">The top pair uses a checkerboard at its original size. The bottom pair enlarges the same 4 by 4 image. In the PNG, <code>pixelated</code> keeps sharp edges and <code>auto</code> blends them. Both images look sharp in the PDF.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">pixelated</span><div class="p68-check" style="image-rendering:pixelated;"></div></div><div><span class="cap">auto</span><div class="p68-check" style="image-rendering:auto;"></div></div></div><div class="pair" style="margin-top:6px"><div><img style="display:block;width:100px;height:42px;image-rendering:pixelated;" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGklEQVR4nGOQ9575aTsrhGSAs+S9ZzLglAEAM7oViahV624AAAAASUVORK5CYII=" alt=""></div><div><img style="display:block;width:100px;height:42px;image-rendering:auto;" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGklEQVR4nGOQ9575aTsrhGSAs+S9ZzLglAEAM7oViahV624AAAAASUVORK5CYII=" alt=""></div></div></td>
       </tr>
       <tr>
         <td class="idx">337</td>

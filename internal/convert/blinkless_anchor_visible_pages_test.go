@@ -2,6 +2,8 @@ package convert
 
 import (
 	"testing"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
 // 102.1.8 true anchor-visible: the hide decision runs after pagination,
@@ -72,4 +74,12 @@ func TestPrintAnchorVisibleTruePages(t *testing.T) {
 	if len(badLate) != 0 {
 		t.Errorf("malformed later visibility should keep anchor-visible: red fills %v", badLate)
 	}
+}
+
+func anchorTargetRunPages(t *testing.T, rules, body string, pages int) []pdf.FillRect {
+	t.Helper()
+
+	ops := posOps(t, rules, body, pages)
+
+	return anchorFillsOf(ops, anchorRed())
 }

@@ -34,11 +34,11 @@ func TestOutputFixture06ExternalLink(t *testing.T) {
 		28.346, 679.783, 12, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1,
 		"External URIs render as PDF link annotations; the engine never fetches the link targets.",
-		28.346, 483.770, 8, "LiberationSans-Regular", muted)
+		28.346, 486.922, 8, "LiberationSans-Regular", muted)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 648.944, 218.996, 20.600, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.346, 649.645, 218.996, 20.075, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 669.544, 247.342, 669.544, border, 1)
+		28.346, 669.544, 247.342, 669.544, border, 0.749)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1", committed.Pages, len(committed.MediaBoxes))

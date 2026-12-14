@@ -5,8 +5,6 @@ import (
 	"math"
 	"path/filepath"
 	"testing"
-
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
 // Lite named pages: CSS page:ident is stored and inherited as the used value.
@@ -26,12 +24,7 @@ func TestPageNamedMargins(t *testing.T) {
 	unnamedPt := 10 * mmToPt
 	namedPt := 40 * mmToPt
 
-	sheet, err := css.Parse(pageNamedCSS)
-	if err != nil {
-		t.Fatalf("css.Parse: %v", err)
-	}
-
-	geom := applyCSSPageMargins(sideInitGeom(unnamedPt), []*css.Stylesheet{sheet})
+	geom := applyCSSPageRules(sideInitGeom(unnamedPt), parsePageRulesForTest(t, pageNamedCSS))
 	if geom.named == nil {
 		t.Fatal("expected named @page chapter margins")
 	}
@@ -94,12 +87,7 @@ func TestPageNamedMargins(t *testing.T) {
 func TestPageMarginsSharePaintCascade(t *testing.T) {
 	t.Parallel()
 
-	sheet, err := css.Parse(pageNamedCSS)
-	if err != nil {
-		t.Fatalf("css.Parse: %v", err)
-	}
-
-	geom := applyCSSPageMargins(sideInitGeom(10*mmToPt), []*css.Stylesheet{sheet})
+	geom := applyCSSPageRules(sideInitGeom(10*mmToPt), parsePageRulesForTest(t, pageNamedCSS))
 	geom.pageNames = []string{"chapter"}
 	paintMargins := paintOptions(geom).PageMarginsForPage(0, geom.pageNames)
 	linkLeft, linkTop := geom.pageMargins(0)
@@ -113,15 +101,9 @@ func TestPageMarginsSharePaintCascade(t *testing.T) {
 func TestPageSelectorLeftoverDoesNotApply(t *testing.T) {
 	t.Parallel()
 
-	sheet, err := css.Parse(`@page { margin: 10mm }
+	geom := applyCSSPageRules(sideInitGeom(10*mmToPt), parsePageRulesForTest(t, `@page { margin: 10mm }
 @page chapter:first { margin: 40mm }
-@page chapter, cover { margin: 50mm }`)
-
-	if err != nil {
-		t.Fatalf("css.Parse: %v", err)
-	}
-
-	geom := applyCSSPageMargins(sideInitGeom(10*mmToPt), []*css.Stylesheet{sheet})
+@page chapter, cover { margin: 50mm }`))
 	if math.Abs(geom.marginTop-10*mmToPt) > 0.05 || geom.named != nil {
 		t.Fatalf("leftover page selector changed geometry: top=%.3f named=%v", geom.marginTop, geom.named)
 	}

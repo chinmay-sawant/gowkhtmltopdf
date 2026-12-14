@@ -42,14 +42,14 @@ func TestPrintBaselineShiftConsumer(t *testing.T) {
 	t.Parallel()
 
 	// Lengths raise by their length (px at 0.75pt), negatives lower,
-	// percentages take the font size, super/sub reuse the vertical-align
-	// ratios (0.4em and -0.2em at 10pt).
+	// percentages take the used line-height (CSS Inline 3: 50% of 14pt = 7pt),
+	// super/sub reuse the vertical-align ratios (0.4em and -0.2em at 10pt).
 	for decl, want := range map[string]float64{
 		"":      0,
 		"4pt":   4,
 		"-2pt":  -2,
 		"16px":  12,
-		"50%":   5,
+		"50%":   7,
 		"super": 4,
 		"sub":   -2,
 		"0":     0,

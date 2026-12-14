@@ -9,13 +9,11 @@ import (
 	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -320,7 +318,6 @@ type htmlHFLayout struct {
 	perPage   bool
 	base      string
 	lp        settings.LoadPage
-	sheets    []*css.Stylesheet
 	res       *layout.Result
 	imagesFn  func(src string) ([]byte, error)
 	font      *pdf.Font
@@ -344,7 +341,7 @@ type htmlHFLayout struct {
 // loadHTMLHF returns the layout and the font registry after any HF @font-face
 // merge. Callers must assign the returned registry onto st (and any outer
 // registry handoff); this function does not mutate st.registry.
-func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state *objectState, rawOrURL string, log io.Writer) (*htmlHFLayout, *pdf.Registry, error) { //nolint:cyclop,funlen,lll // per-kind resolution/merge branches
+func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state *objectState, rawOrURL string, log io.Writer) (*htmlHFLayout, *pdf.Registry, error) { //nolint:funlen,lll // per-kind resolution/merge branches
 	if load.IsHTML(rawOrURL) {
 		// upstream looksLikeHtmlAndNotAUrl: raw markup is not a URL
 		line.Emit(log, line.Warn, "object %d: header/footer html value looks like markup, not a URL; ignoring", state.idx)
@@ -378,36 +375,13 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 		raw = strings.ReplaceAll(raw, k, v)
 	}
 
-	measureRaw := raw
-	if perPage {
-		measureRaw = (hfParms{page: 1, topage: 1}).substitute(raw) //nolint:exhaustruct // intentional zero-value fields
-	}
-
-	root, err := html.Parse(measureRaw)
-	if err != nil {
-		return nil, nil, fmt.Errorf("header/footer html: parse: %w", err)
-	}
-
 	media := state.media
 	if media == "" {
 		media = mediaPrint
 	}
 
 	resources := prepare.NewResourceContext(loader, res.Base, lineP)
-	sheets := resources.CollectSheets(ctx, root, prepare.SheetOptions{
-		ViewportW:   state.geom.contentW,
-		ViewportH:   state.geom.contentH,
-		MediaType:   media,
-		ObjectIndex: state.idx + 1,
-		// Header/footer geometry is already post-@page, so there is no inline
-		// sheet pre-pass that would re-resolve the page box.
-		PageBoxViewport: nil,
-	}, log)
-
-	reg := resources.MergeFontFaces(ctx, state.registry, sheets, state.idx+1, log)
-	if reg == nil {
-		reg = state.registry
-	}
+	reg := state.registry
 
 	imagesFn := func(src string) ([]byte, error) {
 		if !state.imagesEnabled {
@@ -427,7 +401,6 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 		perPage:   perPage,
 		base:      res.Base,
 		lp:        lineP,
-		sheets:    sheets,
 		imagesFn:  imagesFn,
 		font:      font,
 		registry:  reg,
@@ -439,9 +412,14 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 	// Lay out once regardless: placeholder-free docs reuse this display list
 	// for every page; placeholder docs use it only for the natural height
 	// (auto margins) and re-layout per page at draw time.
-	lst.res, err = layout.LayoutContext(ctx, root, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
+	lst.res, err = layoutBodyViaBlinkless(ctx, blinklessBodyInput{ //nolint:exhaustruct // intentional zero-value fields
+		rawHTML:   []byte(raw),
+		baseURL:   lst.base,
+		resources: lst.resources,
+		media:     media,
+	}, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
 		Width: lst.width, Height: lst.height, Font: font, Registry: lst.registry,
-		Sheets: sheets, Media: media, Images: imagesFn,
+		Media: media, Images: imagesFn, Background: true,
 	})
 
 	if err != nil {
@@ -539,14 +517,15 @@ func drawHTMLHF(ctx context.Context, page *pdf.Page, hfL *htmlHFLayout, hfVal se
 	if hfL.perPage {
 		raw := parms.substitute(hfL.raw)
 
-		root, err := html.Parse(raw)
-		if err != nil {
-			return fmt.Errorf("header/footer html: parse: %w", err)
-		}
-
-		res, err = layout.LayoutContext(ctx, root, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
+		var err error
+		res, err = layoutBodyViaBlinkless(ctx, blinklessBodyInput{ //nolint:exhaustruct // intentional zero-value fields
+			rawHTML:   []byte(raw),
+			baseURL:   hfL.base,
+			resources: hfL.resources,
+			media:     media,
+		}, layout.Options{ //nolint:exhaustruct // intentional zero-value fields
 			Width: hfL.width, Height: hfL.height, Font: hfL.font, Registry: hfL.registry,
-			Sheets: hfL.sheets, Media: media, Images: hfL.imagesFn,
+			Media: media, Images: hfL.imagesFn, Background: true,
 		})
 
 		if err != nil {

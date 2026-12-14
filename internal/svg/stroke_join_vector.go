@@ -36,7 +36,7 @@ const (
 	sjvWidth      = "stroke-width"
 )
 
-var sjvCrispRE = regexp.MustCompile(`(?i)shape-rendering\s*[:=]\s*["']?\s*crispedges`) //nolint:gochecknoglobals // compiled once
+var sjvCrispRE = regexp.MustCompile(`(?i)shape-rendering\s*[:=]\s*["']?\s*crispedges`)
 
 // emulateSVGStrokeJoinVector applies the miter-limit and non-scaling
 // stroke rewrites. Input without either needle returns unchanged.
@@ -51,47 +51,19 @@ func emulateSVGStrokeJoinVector(data []byte) []byte {
 	stack := []canvas.Matrix{canvas.Identity}
 
 	for tags := 0; pos < len(data) && tags < sjvMaxTags; tags++ {
-		rel := bytes.IndexByte(data[pos:], '<')
-		if rel < 0 {
-			break
-		}
-
-		start := pos + rel
-
-		end, ok := emulateTagEnd101(data, start)
+		start, end, ok := sjvNextTag(data, pos)
 		if !ok {
 			break
 		}
 
 		pos = end + 1
 
-		rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
-		if rawName == "" && !isClose {
-			continue
-		}
+		var replacement string
 
-		if isClose {
-			if len(stack) > 1 {
-				stack = stack[:len(stack)-1]
-			}
-
-			continue
-		}
-
-		matrix := stack[len(stack)-1]
-		if raw, has := emulateGetAttr101(attrs, "transform"); has {
-			if own, parsed := bcParseTransform(raw); parsed {
-				matrix = matrix.Mul(own)
-			}
-		}
-
-		if !selfClose {
-			stack = append(stack, matrix)
-		}
-
-		if newAttrs, did := sjvRewriteAttrs(attrs, matrix); did {
+		stack, replacement = sjvProcessTag(data, start, end, stack)
+		if replacement != "" {
 			out.Write(data[flush:start])
-			out.WriteString(emulateEmitTag101(rawName, newAttrs, selfClose))
+			out.WriteString(replacement)
 
 			flush, changed = end+1, true
 		}
@@ -104,6 +76,51 @@ func emulateSVGStrokeJoinVector(data []byte) []byte {
 	out.Write(data[flush:])
 
 	return out.Bytes()
+}
+
+func sjvNextTag(data []byte, pos int) (int, int, bool) {
+	rel := bytes.IndexByte(data[pos:], '<')
+	if rel < 0 {
+		return 0, 0, false
+	}
+
+	start := pos + rel
+	end, ok := emulateTagEnd101(data, start)
+
+	return start, end, ok
+}
+
+func sjvProcessTag(data []byte, start, end int, stack []canvas.Matrix) ([]canvas.Matrix, string) {
+	rawName, attrs, selfClose, isClose := emulateParseTag101(data, start, end)
+	if isClose {
+		if len(stack) > 1 {
+			stack = stack[:len(stack)-1]
+		}
+
+		return stack, ""
+	}
+
+	if rawName == "" {
+		return stack, ""
+	}
+
+	matrix := stack[len(stack)-1]
+
+	if raw, has := emulateGetAttr101(attrs, "transform"); has {
+		if own, parsed := bcParseTransform(raw); parsed {
+			matrix = matrix.Mul(own)
+		}
+	}
+
+	if !selfClose {
+		stack = append(stack, matrix)
+	}
+
+	if updated, changed := sjvRewriteAttrs(attrs, matrix); changed {
+		return stack, emulateEmitTag101(rawName, updated, selfClose)
+	}
+
+	return stack, ""
 }
 
 func sjvRewriteAttrs(attrs []emulateAttr, matrix canvas.Matrix) ([]emulateAttr, bool) {
@@ -160,29 +177,29 @@ func svgCrispen(data []byte, img *image.RGBA) *image.RGBA {
 		return img
 	}
 
-	for i := 0; i+3 < len(img.Pix); i += 4 {
-		alpha := img.Pix[i+3]
+	for offset := 0; offset+3 < len(img.Pix); offset += 4 {
+		alpha := img.Pix[offset+3]
 		if alpha == 0 || alpha == sjvAlphaFull {
 			continue
 		}
 
 		if alpha < sjvAlphaCut {
-			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = 0, 0, 0, 0
+			img.Pix[offset], img.Pix[offset+1], img.Pix[offset+2], img.Pix[offset+3] = 0, 0, 0, 0
 
 			continue
 		}
 
 		// Premultiplied pixels: scale the color back up to full alpha.
-		for c := 0; c < 3; c++ {
-			v := int(img.Pix[i+c]) * sjvAlphaFull / int(alpha)
-			if v > sjvAlphaFull {
-				v = sjvAlphaFull
+		for channel := range 3 {
+			value := uint16(img.Pix[offset+channel]) * sjvAlphaFull / uint16(alpha)
+			if value <= sjvAlphaFull {
+				img.Pix[offset+channel] = uint8(value)
+			} else {
+				img.Pix[offset+channel] = sjvAlphaFull
 			}
-
-			img.Pix[i+c] = uint8(v)
 		}
 
-		img.Pix[i+3] = sjvAlphaFull
+		img.Pix[offset+3] = sjvAlphaFull
 	}
 
 	return img
