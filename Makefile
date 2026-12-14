@@ -30,7 +30,7 @@ GO_TEST_FLAGS ?=
 TEST_PKGS ?= ./...
 
 # Hot packages used by the race job (matches .github/workflows/ci.yml).
-RACE_PKGS ?= ./internal/convert ./internal/layout ./internal/pdf ./internal/imageout ./internal/load
+RACE_PKGS ?= ./internal/convert ./internal/pdfpaint ./internal/pdf ./internal/imageout ./internal/load
 
 test:
 	go test -p $(TEST_P) -parallel $(TEST_PARALLEL) $(GO_TEST_FLAGS) $(TEST_PKGS)
