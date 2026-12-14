@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
 	ilayout "github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pubstate"
 )
@@ -113,6 +112,9 @@ type Display struct {
 	PointsPerPixel, PixelPerPoint float64
 }
 
+// ptToPx converts a layout point to one CSS pixel at zoom 1.
+const ptToPx = 96.0 / 72.0
+
 // DisplayList lays doc out and returns its display list without rasterizing
 // it. Lay does the same placement and then paints it to an image; DisplayList
 // stops before the paint, so a caller can replay the vector operations onto
@@ -145,33 +147,23 @@ func DisplayListOptions(ctx context.Context, doc *css.Document, options Options)
 		return nil, ErrNilDocument
 	}
 
-	//nolint:exhaustruct // fixed viewport, backgrounds on, no crop, no smart width
-	opts := imageout.RenderOptions{
-		Width:      styled.WidthPx,
-		Height:     styled.HeightPx,
-		Sheets:     styled.Sheets,
-		Media:      styled.Media,
-		Background: true,
-		Registry:   styled.Registry,
-		State:      styled.State,
-		Images:     options.Images,
+	blinkDisp, err := blinkDisplay(ctx, styled, options)
+	if err != nil {
+		return nil, fmt.Errorf("layout: display: %w", err)
 	}
+	defer blinkDisp.Release()
 
-	res, err := imageout.LayoutResult(ctx, styled.Root, opts)
+	res, err := ilayout.ResultFromBlinkless(blinkDisp)
 	if err != nil {
 		return nil, fmt.Errorf("layout: display: %w", err)
 	}
 
-	// The canvas is as tall as the taller of the content and the requested
-	// minimum, matching what RenderLayout would have produced for Lay.
-	heightPt := imageout.CanvasHeight(res, opts)
-
 	return &Display{
 		Ops:            res.Ops,
 		Order:          ilayout.PaintOrder(res.Ops),
-		Boxes:          boxesFrom(ilayout.PlacedElements(res)),
-		Width:          int(res.Width * ptToPx),
-		Height:         int(heightPt * ptToPx),
+		Boxes:          boxesFromBlink(blinkDisp.Boxes),
+		Width:          blinkDisp.Width,
+		Height:         blinkDisp.Height,
 		PointsPerPixel: ptToPx,
 		PixelPerPoint:  1 / ptToPx,
 	}, nil

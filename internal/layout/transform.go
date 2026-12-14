@@ -1251,6 +1251,12 @@ func stampBoxTransforms(boxNode *box, parentAccum Matrix2D, ops []Op) {
 // in document coordinates, so retaining the old matrix would move transformed
 // inline chrome away from its box when that box crosses a page boundary.
 func restampBoxTransforms(boxNode *box, ops []Op) {
+	// A tree with no transform styles (Blinkless pagination boxes) cannot
+	// rebuild the matrices; keep the ones already baked onto the ops.
+	if !boxTreeCarriesTransform(boxNode) {
+		return
+	}
+
 	needsStamp := false
 
 	for idx := range ops {

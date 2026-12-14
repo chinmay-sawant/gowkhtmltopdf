@@ -67,13 +67,16 @@ func layoutBodyViaBlinkless(
 	extra := buildConvertBlinkExtraSheets(input)
 
 	cssOpts := blinkcss.Options{ //nolint:exhaustruct // interactive state stays zero in print
-		WidthPx:   widthPx,
-		HeightPx:  heightPx,
-		Media:     input.media,
-		BaseURL:   input.baseURL,
-		Fetch:     loaderFetch,
-		FontPaths: input.fontPaths,
-		Extra:     extra,
+		WidthPx:  widthPx,
+		HeightPx: heightPx,
+		// Exact points so A4 stays 595.28pt instead of the 794px rounding.
+		ViewportWidthPt:  opts.Width,
+		ViewportHeightPt: opts.Height,
+		Media:            input.media,
+		BaseURL:          input.baseURL,
+		Fetch:            loaderFetch,
+		FontPaths:        input.fontPaths,
+		Extra:            extra,
 	}
 
 	styled, err := blinkcss.Apply(ctx, doc, cssOpts)
@@ -94,6 +97,8 @@ func layoutBodyViaBlinkless(
 		NoBackground:      !opts.Background,
 		Images:            opts.Images,
 		IncludePagination: true,
+		// Print product keeps the 1.2 ratio for line-height:normal.
+		NormalLineHeightRatio: 1.2,
 	}
 
 	display, err := blinklayout.DisplayListOptions(ctx, styled, layoutOpts)

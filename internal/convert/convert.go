@@ -637,7 +637,12 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 		objectRender,
 		run.log,
 		func(options layout.Options) (*layout.Result, error) {
-			return layoutBodyViaBlinkless(ctx, blinkInput, options)
+			bridged, layoutErr := layoutBodyViaBlinkless(ctx, blinkInput, options)
+			if layoutErr == nil {
+				bindOutlineNodes(root, bridged, sharedStyles)
+			}
+
+			return bridged, layoutErr
 		},
 	)
 

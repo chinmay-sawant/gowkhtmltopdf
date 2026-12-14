@@ -1153,7 +1153,7 @@ func populateLocations(res *Result, contentH float64, opPage []int) {
 			}
 
 			res.Locations = append(res.Locations, ElementLocation{
-				Node: boxNode.node, Page: page, X: boxNode.x, Y: boxNode.y, W: boxNode.w, H: boxNode.height,
+				Node: res.locationNode(boxNode.node), Page: page, X: boxNode.x, Y: boxNode.y, W: boxNode.w, H: boxNode.height,
 			})
 		}
 

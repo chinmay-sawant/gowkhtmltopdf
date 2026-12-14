@@ -702,12 +702,20 @@ func walkBoxForStructure(
 			createdElem = parent.NewChild(pdf.StructP)
 			currentParent = createdElem
 		case "table":
-			tblElem, err := tagTable(b, parent, ops, doc, sctx)
+			tb := b
+			if len(b.rows) == 0 {
+				if rows, ok := bridgeCellRows(b); ok {
+					clone := *b
+					clone.rows = rows
+					tb = &clone
+				}
+			}
+			tblElem, err := tagTable(tb, parent, ops, doc, sctx)
 			if err != nil {
 				return err
 			}
 			currentParent = tblElem
-			if len(b.rows) > 0 {
+			if len(tb.rows) > 0 {
 				return nil
 			}
 		case "tr":

@@ -3,6 +3,9 @@ package layout
 import (
 	"errors"
 	"fmt"
+	"math"
+	"reflect"
+	"strings"
 
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
@@ -41,6 +44,8 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 
 	if display.Pagination != nil {
 		res.root, res.boxes = rebuildBlinklessBoxTree(display.Pagination)
+		applyBlinklessMasks(res, groups)
+		applyBlinklessAnchorVisible(res, display)
 		applyBlinklessBackdropFilters(res)
 	}
 
@@ -92,6 +97,7 @@ func convertBlinklessOp(
 		Pinned:             src.Pinned,
 		ZIndexSet:          src.ZIndexSet,
 		Positioned:         src.Positioned,
+		PositionedSeq:      int32(src.PositionedSeq),
 		XformSet:           src.XformSet,
 	}
 
@@ -165,9 +171,41 @@ func resolveBlinklessFont(
 		return fallback
 	}
 
+	// The Blinkless face lives in an internal package, so its exported
+	// PostScriptName field (the PDF /BaseFont label, e.g. LiberationSans-Bold
+	// or the @font-face family) is read by reflection. Re-parsing the bytes
+	// alone loses it.
+	if name := blinklessPostScriptName(src); name != "" {
+		parsed.PostScriptName = name
+	} else {
+		parsed.LoadNames()
+	}
+
 	cache[src] = parsed
 
 	return parsed
+}
+
+func blinklessPostScriptName(src any) string {
+	v := reflect.ValueOf(src)
+	if v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return ""
+		}
+
+		v = v.Elem()
+	}
+
+	if v.Kind() != reflect.Struct {
+		return ""
+	}
+
+	f := v.FieldByName("PostScriptName")
+	if !f.IsValid() || f.Kind() != reflect.String {
+		return ""
+	}
+
+	return f.String()
 }
 
 func copyBlinklessExtra(
@@ -181,6 +219,10 @@ func copyBlinklessExtra(
 
 	if data, w, h := src.ImageBytes(); len(data) > 0 {
 		op.setImage(data, w, h, src.ImageAlt())
+	}
+
+	if kw := src.ImageRendering(); kw != "" {
+		*op = op.withImageRendering(kw)
 	}
 
 	if mode := src.BlendModeName(); mode != "" && mode != blendNormal {
@@ -268,8 +310,15 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 		}
 
 		var attrs map[string]string
-		if pb.ID != "" {
-			attrs = map[string]string{"id": pb.ID}
+		if pb.ID != "" || pb.WKTarget != "" {
+			attrs = make(map[string]string, 2)
+			if pb.ID != "" {
+				attrs["id"] = pb.ID
+			}
+
+			if pb.WKTarget != "" {
+				attrs["data-wk-target"] = pb.WKTarget
+			}
 		}
 
 		domNode := &html.Node{
@@ -284,6 +333,7 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 			Display:         pb.Display,
 			FlexWrap:        pb.FlexWrap,
 			Position:        pb.Position,
+			Overflow:        pb.Overflow,
 			Float:           pb.Float,
 			PageName:        pb.PageName,
 			PageBreakBefore: pb.BreakBefore,
@@ -300,6 +350,13 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 		if pb.Fixed {
 			sty.Position = positionFixed
 		}
+		if pb.Sticky {
+			sty.Position = positionSticky
+			sty.Top, sty.TopAuto = pb.StickyInsets[0], !pb.StickySet[0]
+			sty.Right, sty.RightAuto = pb.StickyInsets[1], !pb.StickySet[1]
+			sty.Bottom, sty.BottomAuto = pb.StickyInsets[2], !pb.StickySet[2]
+			sty.Left, sty.LeftAuto = pb.StickyInsets[3], !pb.StickySet[3]
+		}
 		if pb.HasCalloutChrome {
 			sty.BGColor[3] = 1
 			sty.BorderLeft.Style = solidKeyword
@@ -311,14 +368,19 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 		}
 
 		boxes[i] = &box{
-			node:    domNode,
-			style:   sty,
-			x:       pb.X,
-			y:       pb.Y,
-			w:       pb.W,
-			height:  pb.H,
-			kind:    kind,
-			sticky:  pb.Sticky,
+			node:      domNode,
+			style:     sty,
+			x:         pb.X,
+			y:         pb.Y,
+			w:         pb.W,
+			height:    pb.H,
+			kind:      kind,
+			sticky:    pb.Sticky,
+			stickyID:  pb.StickyID,
+			stickyTop: pb.StickyInsets[0], stickyRight: pb.StickyInsets[1],
+			stickyBottom: pb.StickyInsets[2], stickyLeft: pb.StickyInsets[3],
+			stickyTopSet: pb.StickySet[0], stickyRightSet: pb.StickySet[1],
+			stickyBottomSet: pb.StickySet[2], stickyLeftSet: pb.StickySet[3],
 			opStart: pb.OpStart,
 			opEnd:   pb.OpEnd,
 		}
@@ -400,4 +462,38 @@ func applyBlinklessBackdropFilters(res *Result) {
 	eng := &engine{ops: res.Ops, nextOpID: maxID}
 	eng.applyBackdropFilters(res.root)
 	res.Ops = eng.ops
+}
+
+// bridgeCellRows groups the cell children of a bridged table into rows. The
+// Blinkless pagination metadata has no <tr> boxes, so cells hang directly off
+// the table box; cells that share a top edge form one row. Returns false when
+// the table has no cell children or holds anything besides cells and captions
+// (the caller then falls back to the plain child walk).
+func bridgeCellRows(table *box) ([][]*box, bool) {
+	var rows [][]*box
+
+	var rowY float64
+
+	for _, child := range table.children {
+		if child == nil {
+			continue
+		}
+
+		if child.kind != boxKindCell {
+			if child.node != nil && strings.EqualFold(child.node.Name, htmlCaption) {
+				continue
+			}
+
+			return nil, false
+		}
+
+		if len(rows) == 0 || math.Abs(child.y-rowY) > 0.5 {
+			rows = append(rows, nil)
+			rowY = child.y
+		}
+
+		rows[len(rows)-1] = append(rows[len(rows)-1], child)
+	}
+
+	return rows, len(rows) > 0
 }

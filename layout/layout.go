@@ -9,14 +9,9 @@ import (
 	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
-	ilayout "github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pubstate"
 	"github.com/chinmay-sawant/skialess/bitmap"
 )
-
-// ptToPx converts a layout point to one CSS pixel at zoom 1.
-const ptToPx = 96.0 / 72.0
 
 // Box is one element border box in CSS pixels.
 // Action is the data-action attribute. Text is the descendant text.
@@ -68,37 +63,30 @@ func LayOptions(ctx context.Context, doc *css.Document, options Options) (*Resul
 		return nil, ErrNilDocument
 	}
 
-	img, err := paintStyled(ctx, styled, options)
+	display, err := blinkDisplay(ctx, styled, options)
 	if err != nil {
 		return nil, err
 	}
+	defer display.Release()
 
-	//nolint:exhaustruct // fixed viewport, backgrounds on, no crop, no smart width
-	res, err := imageout.LayoutResult(ctx, styled.Root, imageout.RenderOptions{
-		Width:      styled.WidthPx,
-		Height:     styled.HeightPx,
-		Sheets:     styled.Sheets,
-		Media:      styled.Media,
-		Background: true,
-		Registry:   styled.Registry,
-		State:      styled.State,
-		Images:     options.Images,
-	})
+	img, err := paintDisplay(ctx, display)
 	if err != nil {
-		return nil, fmt.Errorf("layout: place: %w", err)
+		return nil, err
 	}
 
 	bounds := img.Bounds()
 
 	return &Result{
 		img:    img,
-		boxes:  boxesFrom(ilayout.PlacedElements(res)),
+		boxes:  boxesFromBlink(display.Boxes),
 		width:  bounds.Dx(),
 		height: bounds.Dy(),
 	}, nil
 }
 
-func paintStyled(ctx context.Context, styled pubstate.Styled, options Options) (image.Image, error) {
+// blinkDisplay parses the styled source and lays it out through Blinkless.
+// The caller owns the display and must Release it.
+func blinkDisplay(ctx context.Context, styled pubstate.Styled, options Options) (*blinklayout.Display, error) {
 	blinkDoc, err := blinkhtml.Parse(styled.Source)
 	if err != nil {
 		return nil, fmt.Errorf("layout: parse: %w", err)
@@ -136,8 +124,11 @@ func paintStyled(ctx context.Context, styled pubstate.Styled, options Options) (
 	if err != nil {
 		return nil, fmt.Errorf("layout: place: %w", err)
 	}
-	defer display.Release()
 
+	return display, nil
+}
+
+func paintDisplay(ctx context.Context, display *blinklayout.Display) (image.Image, error) {
 	var paintOpts bitmap.PaintOptions
 
 	img, err := bitmap.PaintWithOptions(ctx, display, paintOpts)
@@ -198,19 +189,20 @@ func (r *Result) Size() (int, int) {
 	return r.width, r.height
 }
 
-func boxesFrom(placed []ilayout.PlacedElement) []Box {
+func boxesFromBlink(placed []blinklayout.Box) []Box {
 	boxes := make([]Box, len(placed))
 
-	for i, item := range placed {
+	for i := range placed {
+		item := &placed[i]
 		boxes[i] = Box{
 			ID:     item.ID,
 			Tag:    item.Tag,
 			Action: item.Action,
 			Text:   item.Text,
-			X:      item.X * ptToPx,
-			Y:      item.Y * ptToPx,
-			W:      item.W * ptToPx,
-			H:      item.H * ptToPx,
+			X:      item.X,
+			Y:      item.Y,
+			W:      item.W,
+			H:      item.H,
 		}
 	}
 
