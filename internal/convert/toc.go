@@ -196,7 +196,7 @@ func layoutTOC(ctx context.Context, font *pdf.Font, state *objectState, entries 
 		media = mediaPrint
 	}
 
-	res, err := layoutBodyViaBlinkless(ctx, blinklessBodyInput{
+	res, err := layoutBodyViaBlinkless(ctx, blinklessBodyInput{ //nolint:exhaustruct // intentional zero-value fields
 		rawHTML: []byte(htmlDoc),
 		media:   media,
 	}, layout.Options{ //nolint:exhaustruct // intentional zero-value fields

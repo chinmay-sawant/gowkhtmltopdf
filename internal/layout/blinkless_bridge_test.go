@@ -23,26 +23,7 @@ func TestResultFromBlinklessPaintsMultiPageVectorPDF(t *testing.T) {
 		<div class="p2"><p>Blinkless Page Two</p></div>
 	</body></html>`
 
-	doc, err := blinkhtml.Parse([]byte(src))
-	if err != nil {
-		t.Fatalf("blinkhtml.Parse: %v", err)
-	}
-
-	styled, err := blinkcss.Apply(t.Context(), doc, blinkcss.Options{
-		WidthPx:  400,
-		HeightPx: 400,
-		Media:    "print",
-	})
-	if err != nil {
-		t.Fatalf("blinkcss.Apply: %v", err)
-	}
-
-	display, err := blinklayout.DisplayListOptions(t.Context(), styled, blinklayout.Options{
-		IncludePagination: true,
-	})
-	if err != nil {
-		t.Fatalf("blinklayout.DisplayListOptions: %v", err)
-	}
+	display := blinklessBridgeTestDisplay(t, src)
 	defer display.Release()
 
 	res, err := ResultFromBlinkless(display)
@@ -51,6 +32,7 @@ func TestResultFromBlinklessPaintsMultiPageVectorPDF(t *testing.T) {
 	}
 
 	pdfDoc := pdf.NewDocument()
+
 	opts := PaintOptions{
 		PageWidth:    300,
 		PageHeight:   300,
@@ -84,4 +66,31 @@ func TestResultFromBlinklessPaintsMultiPageVectorPDF(t *testing.T) {
 	if !strings.Contains(sem.Pages[1].Text, "Blinkless Page Two") {
 		t.Errorf("page 2 text = %q, want %q", sem.Pages[1].Text, "Blinkless Page Two")
 	}
+}
+
+func blinklessBridgeTestDisplay(t *testing.T, src string) *blinklayout.Display {
+	t.Helper()
+
+	doc, err := blinkhtml.Parse([]byte(src))
+	if err != nil {
+		t.Fatalf("blinkhtml.Parse: %v", err)
+	}
+
+	styled, err := blinkcss.Apply(t.Context(), doc, blinkcss.Options{
+		WidthPx:  400,
+		HeightPx: 400,
+		Media:    "print",
+	})
+	if err != nil {
+		t.Fatalf("blinkcss.Apply: %v", err)
+	}
+
+	display, err := blinklayout.DisplayListOptions(t.Context(), styled, blinklayout.Options{
+		IncludePagination: true,
+	})
+	if err != nil {
+		t.Fatalf("blinklayout.DisplayListOptions: %v", err)
+	}
+
+	return display
 }

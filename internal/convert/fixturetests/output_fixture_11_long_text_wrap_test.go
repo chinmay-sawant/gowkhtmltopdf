@@ -22,7 +22,7 @@ func TestOutputFixture11LongTextWrap(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "How Long Documents Paginate",
 		28.346, 798.397, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 3, "exists ",
-		28.346, 598.180, 10, "LiberationSans-Regular", bodyColor)
+		28.346, 597.479, 10, "LiberationSans-Regular", bodyColor)
 
 	if committed.Pages != 3 || len(committed.MediaBoxes) != 3 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 3 pages and 3 mediaboxes",

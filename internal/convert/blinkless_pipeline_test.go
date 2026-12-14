@@ -25,6 +25,7 @@ func TestConvertBodyRunsThroughBlinklessPipeline(t *testing.T) {
 	req.Global.SmartShrinking = false
 
 	raw := runPDF(t, req)
+
 	sem, err := pdf.ParseSemantic(raw)
 	if err != nil {
 		t.Fatalf("ParseSemantic: %v", err)

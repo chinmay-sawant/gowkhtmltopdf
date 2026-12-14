@@ -37,7 +37,7 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 		ops[i] = convertBlinklessOp(&display.Ops[i], fonts, groups, defaultFont)
 	}
 
-	res := &Result{
+	res := &Result{ //nolint:exhaustruct // pagination fills the remaining fields below
 		Ops:    ops,
 		Width:  float64(display.Width) * display.PointsPerPixel,
 		Height: float64(display.Height) * display.PointsPerPixel,
@@ -45,6 +45,15 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 
 	if display.Pagination != nil {
 		res.root, res.boxes = rebuildBlinklessBoxTree(display.Pagination)
+
+		// Legacy Result.Height is the natural laid-out height (root box
+		// bottom), not the canvas height: Display.Height is raised to the
+		// requested viewport, which would corrupt HF auto-margin
+		// measurement and footer placement that read res.Height.
+		if res.root != nil {
+			res.Height = res.root.y + res.root.height
+		}
+
 		applyBlinklessCopyInto(res)
 		applyBlinklessMasks(res, groups)
 		applyBlinklessAnchorVisible(res, display)
@@ -60,7 +69,7 @@ func convertBlinklessOp(
 	groups map[*blinklayout.DisplayGroup]*BlendGroup,
 	defaultFont *pdf.Font,
 ) Op {
-	op := Op{
+	operation := Op{ //nolint:exhaustruct // Font, Grid and extra attach below
 		ID:                 src.ID,
 		X:                  src.X,
 		Y:                  src.Y,
@@ -86,7 +95,7 @@ func convertBlinklessOp(
 		RadiusBottomRightY: src.RadiusBottomRightY,
 		RadiusBottomLeftY:  src.RadiusBottomLeftY,
 		StickyID:           src.StickyID,
-		ZIndex:             int32(src.ZIndex),
+		ZIndex:             src.ZIndex,
 		RotateDeg:          src.RotateDeg,
 		Kind:               convertBlinklessKind(src.Kind),
 		StrokeMask:         src.StrokeMask,
@@ -99,40 +108,58 @@ func convertBlinklessOp(
 		Pinned:             src.Pinned,
 		ZIndexSet:          src.ZIndexSet,
 		Positioned:         src.Positioned,
-		PositionedSeq:      int32(src.PositionedSeq),
+		PositionedSeq:      src.PositionedSeq,
 		XformSet:           src.XformSet,
 	}
 
 	if src.Font != nil {
-		op.Font = resolveBlinklessFont(src.Font, fonts, defaultFont)
+		operation.Font = resolveBlinklessFont(src.Font, fonts, defaultFont)
 	}
 
-	if src.Grid != nil && len(src.Grid.Segs) > 0 {
-		segs := make([]GridSeg, len(src.Grid.Segs))
-		for i, s := range src.Grid.Segs {
-			segs[i] = GridSeg{
-				X: s.X, Y: s.Y, W: s.W, H: s.H,
-				Width: s.Width, R: s.R, G: s.G, B: s.B,
-				LineInset: s.LineInset,
-			}
+	applyBlinklessGrid(&operation, src)
+
+	operation.bindEmptyExtra()
+	copyBlinklessExtra(&operation, src, groups)
+	copyBlinklessPath(&operation, src)
+	applyBlinklessTextWidth(&operation, src)
+	applyBlinklessBgFixed(&operation, src)
+
+	return operation
+}
+
+func applyBlinklessGrid(operation *Op, src *blinklayout.DisplayOp) {
+	if src.Grid == nil || len(src.Grid.Segs) == 0 {
+		return
+	}
+
+	segs := make([]GridSeg, len(src.Grid.Segs))
+
+	for i, seg := range src.Grid.Segs {
+		segs[i] = GridSeg{
+			X: seg.X, Y: seg.Y, W: seg.W, H: seg.H,
+			Width: seg.Width, R: seg.R, G: seg.G, B: seg.B,
+			LineInset: seg.LineInset,
 		}
-		op.Grid = &GridRun{Segs: segs}
 	}
 
-	op.bindEmptyExtra()
-	copyBlinklessExtra(&op, src, groups)
-	copyBlinklessPath(&op, src)
+	operation.Grid = &GridRun{Segs: segs}
+}
 
-	if op.Kind == OpText {
-		m := src.Transform()
-		if m.B == 0 && m.C == 0 && m.D == 1 && m.E == 0 && m.F == 0 && m.A > 0 && m.A != 1 {
-			op.SetFontWidthPercent(m.A * 100)
-			op.XformSet = false
-		}
+func applyBlinklessTextWidth(operation *Op, src *blinklayout.DisplayOp) {
+	if operation.Kind != OpText {
+		return
 	}
 
+	m := src.Transform()
+	if m.B == 0 && m.C == 0 && m.D == 1 && m.E == 0 && m.F == 0 && m.A > 0 && m.A != 1 {
+		operation.SetFontWidthPercent(m.A * percentScaleFactor)
+		operation.XformSet = false
+	}
+}
+
+func applyBlinklessBgFixed(operation *Op, src *blinklayout.DisplayOp) {
 	if info := src.BgFixedValue(); info != nil {
-		op.setBgFixed(&bgFixedInfo{
+		operation.setBgFixed(&bgFixedInfo{
 			AnchorX: info.AnchorX, AnchorY: info.AnchorY,
 			TileW: info.TileW, TileH: info.TileH,
 			PageW: info.PageW, PageH: info.PageH,
@@ -141,8 +168,6 @@ func convertBlinklessOp(
 			RepeatX: info.RepeatX, RepeatY: info.RepeatY,
 		})
 	}
-
-	return op
 }
 
 // blinklessCurveSteps is how many line segments one quad or cubic command of
@@ -152,7 +177,7 @@ const blinklessCurveSteps = 12
 // copyBlinklessPath turns a Blinkless OpPath (corner-shape fill or border
 // stroke) into the op the PDF painter already draws: a fill or stroke op that
 // carries the flattened outline as PathPoints.
-func copyBlinklessPath(op *Op, src *blinklayout.DisplayOp) {
+func copyBlinklessPath(operation *Op, src *blinklayout.DisplayOp) {
 	if src.Kind != blinklayout.DisplayOpPath {
 		return
 	}
@@ -168,46 +193,62 @@ func copyBlinklessPath(op *Op, src *blinklayout.DisplayOp) {
 	)
 
 	for _, cmd := range path.Cmds {
+		// PathClose adds no new points, so its case body stays empty.
 		switch cmd.Verb {
 		case blinklayout.PathMoveTo, blinklayout.PathLineTo:
 			last = cmd.Pts[0]
 			points = append(points, CornerShapePoint{X: last.X, Y: last.Y})
 		case blinklayout.PathQuadTo:
-			ctl, end := cmd.Pts[0], cmd.Pts[1]
-
-			for step := 1; step <= blinklessCurveSteps; step++ {
-				u := float64(step) / blinklessCurveSteps
-				v := 1 - u
-				points = append(points, CornerShapePoint{
-					X: v*v*last.X + 2*v*u*ctl.X + u*u*end.X,
-					Y: v*v*last.Y + 2*v*u*ctl.Y + u*u*end.Y,
-				})
-			}
-
+			control, end := cmd.Pts[0], cmd.Pts[1]
+			points = appendBlinklessQuadPoints(points, last, control, end)
 			last = end
 		case blinklayout.PathCubicTo:
-			c1, c2, end := cmd.Pts[0], cmd.Pts[1], cmd.Pts[2]
-
-			for step := 1; step <= blinklessCurveSteps; step++ {
-				u := float64(step) / blinklessCurveSteps
-				v := 1 - u
-				points = append(points, CornerShapePoint{
-					X: v*v*v*last.X + 3*v*v*u*c1.X + 3*v*u*u*c2.X + u*u*u*end.X,
-					Y: v*v*v*last.Y + 3*v*v*u*c1.Y + 3*v*u*u*c2.Y + u*u*u*end.Y,
-				})
-			}
-
+			control1, control2, end := cmd.Pts[0], cmd.Pts[1], cmd.Pts[2]
+			points = appendBlinklessCubicPoints(points, last, control1, control2, end)
 			last = end
+		case blinklayout.PathClose:
 		}
 	}
 
 	if path.Stroke {
-		op.Kind = OpStrokeRect
+		operation.Kind = OpStrokeRect
 	} else {
-		op.Kind = OpFillRect
+		operation.Kind = OpFillRect
 	}
 
-	op.setPathPoints(points)
+	operation.setPathPoints(points)
+}
+
+func appendBlinklessQuadPoints(
+	points []CornerShapePoint,
+	last, control, end blinklayout.DisplayPoint,
+) []CornerShapePoint {
+	for step := 1; step <= blinklessCurveSteps; step++ {
+		u := float64(step) / blinklessCurveSteps
+		v := 1 - u
+		points = append(points, CornerShapePoint{
+			X: v*v*last.X + 2*v*u*control.X + u*u*end.X,
+			Y: v*v*last.Y + 2*v*u*control.Y + u*u*end.Y,
+		})
+	}
+
+	return points
+}
+
+func appendBlinklessCubicPoints(
+	points []CornerShapePoint,
+	last, control1, control2, end blinklayout.DisplayPoint,
+) []CornerShapePoint {
+	for step := 1; step <= blinklessCurveSteps; step++ {
+		u := float64(step) / blinklessCurveSteps
+		v := 1 - u
+		points = append(points, CornerShapePoint{
+			X: v*v*v*last.X + 3*v*v*u*control1.X + 3*v*u*u*control2.X + u*u*u*end.X,
+			Y: v*v*v*last.Y + 3*v*v*u*control1.Y + 3*v*u*u*control2.Y + u*u*u*end.Y,
+		})
+	}
+
+	return points
 }
 
 func convertBlinklessKind(kind blinklayout.DisplayKind) OpKind {
@@ -222,6 +263,13 @@ func convertBlinklessKind(kind blinklayout.DisplayKind) OpKind {
 		return OpText
 	case blinklayout.DisplayOpImage:
 		return OpImage
+	default:
+		return convertBlinklessExtraKind(kind)
+	}
+}
+
+func convertBlinklessExtraKind(kind blinklayout.DisplayKind) OpKind {
+	switch kind {
 	case blinklayout.DisplayOpLinkURI:
 		return OpLinkURI
 	case blinklayout.DisplayOpBullet:
@@ -274,20 +322,20 @@ func resolveBlinklessFont(
 }
 
 func blinklessPostScriptName(src any) string {
-	v := reflect.ValueOf(src)
-	if v.Kind() == reflect.Pointer {
-		if v.IsNil() {
+	value := reflect.ValueOf(src)
+	if value.Kind() == reflect.Pointer {
+		if value.IsNil() {
 			return ""
 		}
 
-		v = v.Elem()
+		value = value.Elem()
 	}
 
-	if v.Kind() != reflect.Struct {
+	if value.Kind() != reflect.Struct {
 		return ""
 	}
 
-	f := v.FieldByName("PostScriptName")
+	f := value.FieldByName("PostScriptName")
 	if !f.IsValid() || f.Kind() != reflect.String {
 		return ""
 	}
@@ -296,64 +344,78 @@ func blinklessPostScriptName(src any) string {
 }
 
 func copyBlinklessExtra(
-	op *Op,
+	operation *Op,
 	src *blinklayout.DisplayOp,
 	groups map[*blinklayout.DisplayGroup]*BlendGroup,
 ) {
-	if uri := src.LinkURI(); uri != "" {
-		op.setURI(uri)
-	}
-
-	if data, w, h := src.ImageBytes(); len(data) > 0 {
-		op.setImage(data, w, h, src.ImageAlt())
-	}
-
-	if kw := src.ImageRendering(); kw != "" {
-		*op = op.withImageRendering(kw)
-	}
-
-	if mode := src.BlendModeName(); mode != "" && mode != blendNormal {
-		op.setBlendMode(mode)
-	}
-
-	if src.XformSet {
-		m := src.Transform()
-		op.setXform(Matrix2D{A: m.A, B: m.B, C: m.C, D: m.D, E: m.E, F: m.F})
-	}
-
-	if opacity := src.Opacity(); opacity > 0 && opacity < 1 {
-		op.setPaintOpacity(opacity)
-	}
-
-	if ff := src.FontFeatures(); ff != "" {
-		op.setFontFeatures(ff)
-	}
-
-	if lang := src.TextLanguage(); lang != "" {
-		op.setTextLanguage(lang)
-	}
-
-	if tt := src.TextTransformValue(); tt != "" {
-		op.setTextTransform(tt)
-	}
-
-	copyBlinklessTextExtra(op, src)
+	applyBlinklessImageExtras(operation, src)
+	applyBlinklessPaintExtras(operation, src)
+	copyBlinklessTextExtra(operation, src)
 
 	if id, parent := src.StackCtx(); id != 0 {
-		extra := op.detachExtra()
+		extra := operation.detachExtra()
 		extra.StackCtxID, extra.StackCtxParentID = id, parent
 	}
 
 	if src.IsCanvasBackground() || src.IsCanvasLayer() {
-		op.setCanvasBackground()
+		operation.setCanvasBackground()
 	}
 
+	applyBlinklessGroupExtra(operation, src, groups)
+}
+
+func applyBlinklessImageExtras(operation *Op, src *blinklayout.DisplayOp) {
+	if uri := src.LinkURI(); uri != "" {
+		operation.setURI(uri)
+	}
+
+	if data, width, height := src.ImageBytes(); len(data) > 0 {
+		operation.setImage(data, width, height, src.ImageAlt())
+	}
+
+	if kw := src.ImageRendering(); kw != "" {
+		*operation = operation.withImageRendering(kw)
+	}
+}
+
+func applyBlinklessPaintExtras(operation *Op, src *blinklayout.DisplayOp) {
+	if mode := src.BlendModeName(); mode != "" && mode != blendNormal {
+		operation.setBlendMode(mode)
+	}
+
+	if src.XformSet {
+		m := src.Transform()
+		operation.setXform(Matrix2D{A: m.A, B: m.B, C: m.C, D: m.D, E: m.E, F: m.F})
+	}
+
+	if opacity := src.Opacity(); opacity > 0 && opacity < 1 {
+		operation.setPaintOpacity(opacity)
+	}
+
+	if ff := src.FontFeatures(); ff != "" {
+		operation.setFontFeatures(ff)
+	}
+
+	if lang := src.TextLanguage(); lang != "" {
+		operation.setTextLanguage(lang)
+	}
+
+	if tt := src.TextTransformValue(); tt != "" {
+		operation.setTextTransform(tt)
+	}
+}
+
+func applyBlinklessGroupExtra(
+	operation *Op,
+	src *blinklayout.DisplayOp,
+	groups map[*blinklayout.DisplayGroup]*BlendGroup,
+) {
 	if g := src.Group(); g != nil {
 		mapped := mapBlinklessGroup(g, groups)
 		if mark := src.GroupBoundary(); mark != 0 {
-			op.setGroupMark(mapped, mark)
+			operation.setGroupMark(mapped, mark)
 		} else {
-			op.setBlendGroup(mapped)
+			operation.setBlendGroup(mapped)
 		}
 	}
 }
@@ -370,7 +432,7 @@ func mapBlinklessGroup(
 		return existing
 	}
 
-	dst := &BlendGroup{
+	dst := &BlendGroup{ //nolint:exhaustruct // Parent and mask fields attach below
 		ID:             src.ID,
 		Mode:           src.Mode,
 		Isolate:        src.Isolate,
@@ -394,133 +456,252 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 	boxes := make([]*box, len(meta.Boxes))
 	nodes := make([]*html.Node, len(meta.Boxes))
 
-	for i, pb := range meta.Boxes {
-		kind := boxKindBlock
-		switch {
-		case pb.IsTable:
-			kind = boxKindTable
-		case pb.IsTableCell:
-			kind = boxKindCell
+	for idx := range meta.Boxes {
+		pageBox := &meta.Boxes[idx]
+		domNode := blinklessBoxNode(pageBox)
+		nodes[idx] = domNode
+		boxes[idx] = blinklessBridgeBox(meta, pageBox, idx, domNode)
+	}
+
+	linkBlinklessBoxes(boxes, nodes, meta)
+	applyBlinklessTableHeaders(boxes, meta)
+
+	return boxes[0], boxes
+}
+
+// applyBlinklessTableHeaders fills the legacy rows/headerRows fields on
+// bridged table boxes from the Blinkless IsThead cell flags, so
+// repeatTableHeaders can clone header rows onto continuation pages. A
+// leading all-th row counts too, mirroring the legacy resolveHeaderRows
+// fallback for tables without an explicit thead.
+func applyBlinklessTableHeaders(boxes []*box, meta *blinklayout.PaginationMeta) {
+	thead := blinklessTheadCells(boxes, meta)
+
+	for _, tbl := range boxes {
+		if tbl == nil || tbl.kind != boxKindTable {
+			continue
 		}
 
-		var attrs map[string]string
-		if pb.ID != "" || pb.WKTarget != "" || len(pb.CopyAttrs) > 0 {
-			attrs = make(map[string]string, 2+len(pb.CopyAttrs))
-			for name, val := range pb.CopyAttrs {
-				attrs[name] = val
-			}
+		if rows, hdr := bridgeTableHeaderRows(tbl, thead); hdr > 0 {
+			tbl.rows = rows
+			tbl.headerRows = hdr
+		}
+	}
+}
 
-			if pb.ID != "" {
-				attrs["id"] = pb.ID
-			}
+func blinklessTheadCells(boxes []*box, meta *blinklayout.PaginationMeta) map[*box]bool {
+	thead := make(map[*box]bool, len(boxes))
 
-			if pb.WKTarget != "" {
-				attrs["data-wk-target"] = pb.WKTarget
-			}
-		}
-
-		domNode := &html.Node{
-			Type:  html.ElementNode,
-			Name:  pb.Tag,
-			Attrs: attrs,
-		}
-		nodes[i] = domNode
-
-		sty := &ResolvedStyle{
-			Opacity:         1,
-			Display:         pb.Display,
-			FlexWrap:        pb.FlexWrap,
-			Position:        pb.Position,
-			Overflow:        pb.Overflow,
-			Float:           pb.Float,
-			PageName:        pb.PageName,
-			PageBreakBefore: pb.BreakBefore,
-			PageBreakAfter:  pb.BreakAfter,
-			PageBreakInside: pb.BreakInside,
-			MarginBreak:     pb.MarginBreak,
-			MarginTop:       pb.MarginTop,
-			PaddingBottom:   pb.PaddingBottom,
-			Height:          pb.StyleHeight,
-			HeightPercent:   pb.StyleHeightPct,
-			Orphans:         pb.Orphans,
-			Widows:          pb.Widows,
-
-			FlexOrder:       pb.FlexOrder,
-			ReadingFlow:     orDefault(pb.ReadingFlow, "normal"),
-			FootnoteDisplay: orDefault(pb.FootnoteDisplay, "block"),
-			FootnotePolicy:  orDefault(pb.FootnotePolicy, "auto"),
-			CopyInto:        pb.CopyInto,
-			FlowFrom:        pb.FlowFrom,
-			PaddingLeft:     pb.PaddingLeft,
-			PaddingTop:      pb.PaddingTop,
-		}
-		if n, err := strconv.Atoi(strings.TrimSpace(pb.ReadingOrder)); err == nil {
-			sty.ReadingOrder, sty.ReadingOrderSet = n, true
-		}
-		if pb.Fixed {
-			sty.Position = positionFixed
-		}
-		if pb.Sticky {
-			sty.Position = positionSticky
-			sty.Top, sty.TopAuto = pb.StickyInsets[0], !pb.StickySet[0]
-			sty.Right, sty.RightAuto = pb.StickyInsets[1], !pb.StickySet[1]
-			sty.Bottom, sty.BottomAuto = pb.StickyInsets[2], !pb.StickySet[2]
-			sty.Left, sty.LeftAuto = pb.StickyInsets[3], !pb.StickySet[3]
-		}
-		if pb.HasCalloutChrome {
-			sty.BGColor[3] = 1
-			sty.BorderLeft.Style = solidKeyword
-			sty.BorderLeft.Width = 3
-		}
-		sty.BorderLeft.Width, sty.BorderTop.Width = pb.BorderLeft, pb.BorderTop
-		sty.BorderBottom.Width = pb.BorderBottom
-		if pb.BorderBoxSizing {
-			sty.BoxSizing = "border-box"
-		}
-		if i == 0 {
-			sty.ColorScheme = meta.RootColorScheme
-			sty.ColorAdjust = meta.RootColorAdjust
-		}
-
-		boxes[i] = &box{
-			node:      domNode,
-			style:     sty,
-			x:         pb.X,
-			y:         pb.Y,
-			w:         pb.W,
-			height:    pb.H,
-			kind:      kind,
-			sticky:    pb.Sticky,
-			stickyID:  pb.StickyID,
-			stickyTop: pb.StickyInsets[0], stickyRight: pb.StickyInsets[1],
-			stickyBottom: pb.StickyInsets[2], stickyLeft: pb.StickyInsets[3],
-			stickyTopSet: pb.StickySet[0], stickyRightSet: pb.StickySet[1],
-			stickyBottomSet: pb.StickySet[2], stickyLeftSet: pb.StickySet[3],
-			opStart: pb.OpStart,
-			opEnd:   pb.OpEnd,
+	for idx := range boxes {
+		if meta.Boxes[idx].IsThead || strings.EqualFold(meta.Boxes[idx].Tag, "th") {
+			thead[boxes[idx]] = true
 		}
 	}
 
-	for i, pb := range meta.Boxes {
-		if pb.ParentIndex >= 0 && pb.ParentIndex < len(boxes) {
-			parent := boxes[pb.ParentIndex]
-			parent.children = append(parent.children, boxes[i])
-			nodes[i].Parent = nodes[pb.ParentIndex]
+	return thead
+}
+
+// bridgeTableHeaderRows returns the grouped cell rows and the leading
+// header-row count for one bridged table, or a zero count when the table
+// has no repeating header.
+func bridgeTableHeaderRows(tbl *box, thead map[*box]bool) ([][]*box, int) {
+	rows, ok := bridgeCellRows(tbl)
+	if !ok || len(rows) < 2 {
+		return nil, 0
+	}
+
+	hdr := 0
+
+	for _, row := range rows {
+		if !rowAllThead(row, thead) {
+			break
+		}
+
+		hdr++
+	}
+
+	if hdr == 0 || hdr >= len(rows) {
+		return nil, 0
+	}
+
+	return rows, hdr
+}
+
+func rowAllThead(row []*box, thead map[*box]bool) bool {
+	if len(row) == 0 {
+		return false
+	}
+
+	for _, cell := range row {
+		if !thead[cell] {
+			return false
+		}
+	}
+
+	return true
+}
+
+func blinklessBoxNode(pageBox *blinklayout.PrintBox) *html.Node {
+	var attrs map[string]string
+
+	if pageBox.ID != "" || pageBox.WKTarget != "" || len(pageBox.CopyAttrs) > 0 {
+		attrs = make(map[string]string)
+		for name, val := range pageBox.CopyAttrs {
+			attrs[name] = val
+		}
+
+		if pageBox.ID != "" {
+			attrs["id"] = pageBox.ID
+		}
+
+		if pageBox.WKTarget != "" {
+			attrs["data-wk-target"] = pageBox.WKTarget
+		}
+	}
+
+	return &html.Node{ //nolint:exhaustruct // synthetic bridge node
+		Type:  html.ElementNode,
+		Name:  pageBox.Tag,
+		Attrs: attrs,
+	}
+}
+
+func blinklessBoxKind(pageBox *blinklayout.PrintBox) boxKind {
+	kind := boxKindBlock
+
+	switch {
+	case pageBox.IsTable:
+		kind = boxKindTable
+	case pageBox.IsTableCell:
+		kind = boxKindCell
+	}
+
+	return kind
+}
+
+func blinklessBridgeBox(
+	meta *blinklayout.PaginationMeta,
+	pageBox *blinklayout.PrintBox,
+	idx int,
+	domNode *html.Node,
+) *box {
+	boxNode := &box{ //nolint:exhaustruct // remaining box fields stay zero in the bridge
+		node:      domNode,
+		style:     blinklessBoxStyle(meta, pageBox, idx),
+		x:         pageBox.X,
+		y:         pageBox.Y,
+		w:         pageBox.W,
+		height:    pageBox.H,
+		kind:      blinklessBoxKind(pageBox),
+		sticky:    pageBox.Sticky,
+		stickyID:  pageBox.StickyID,
+		stickyTop: pageBox.StickyInsets[0], stickyRight: pageBox.StickyInsets[1],
+		stickyBottom: pageBox.StickyInsets[2], stickyLeft: pageBox.StickyInsets[3],
+		stickyTopSet: pageBox.StickySet[0], stickyRightSet: pageBox.StickySet[1],
+		stickyBottomSet: pageBox.StickySet[2], stickyLeftSet: pageBox.StickySet[3],
+		opStart: pageBox.OpStart,
+		opEnd:   pageBox.OpEnd,
+	}
+
+	return boxNode
+}
+
+func blinklessBoxStyle(
+	meta *blinklayout.PaginationMeta,
+	pageBox *blinklayout.PrintBox,
+	idx int,
+) *ResolvedStyle {
+	sty := &ResolvedStyle{ //nolint:exhaustruct // bridge style carries only pagination fields
+		Opacity:         1,
+		Display:         pageBox.Display,
+		FlexWrap:        pageBox.FlexWrap,
+		Position:        pageBox.Position,
+		Overflow:        pageBox.Overflow,
+		Float:           pageBox.Float,
+		PageName:        pageBox.PageName,
+		PageBreakBefore: pageBox.BreakBefore,
+		PageBreakAfter:  pageBox.BreakAfter,
+		PageBreakInside: pageBox.BreakInside,
+		MarginBreak:     pageBox.MarginBreak,
+		MarginTop:       pageBox.MarginTop,
+		PaddingBottom:   pageBox.PaddingBottom,
+		Height:          pageBox.StyleHeight,
+		HeightPercent:   pageBox.StyleHeightPct,
+		Orphans:         pageBox.Orphans,
+		Widows:          pageBox.Widows,
+
+		FlexOrder:       pageBox.FlexOrder,
+		ReadingFlow:     orDefault(pageBox.ReadingFlow, "normal"),
+		FootnoteDisplay: orDefault(pageBox.FootnoteDisplay, "block"),
+		FootnotePolicy:  orDefault(pageBox.FootnotePolicy, "auto"),
+		CopyInto:        pageBox.CopyInto,
+		FlowFrom:        pageBox.FlowFrom,
+		PaddingLeft:     pageBox.PaddingLeft,
+		PaddingTop:      pageBox.PaddingTop,
+	}
+
+	if order, err := strconv.Atoi(strings.TrimSpace(pageBox.ReadingOrder)); err == nil {
+		sty.ReadingOrder, sty.ReadingOrderSet = order, true
+	}
+
+	if pageBox.Fixed {
+		sty.Position = positionFixed
+	}
+
+	applyBlinklessBoxChrome(sty, pageBox)
+
+	if pageBox.BorderBoxSizing {
+		sty.BoxSizing = "border-box"
+	}
+
+	if idx == 0 {
+		sty.ColorScheme = meta.RootColorScheme
+		sty.ColorAdjust = meta.RootColorAdjust
+	}
+
+	return sty
+}
+
+func applyBlinklessBoxChrome(sty *ResolvedStyle, pageBox *blinklayout.PrintBox) {
+	if pageBox.Sticky {
+		sty.Position = positionSticky
+		sty.Top, sty.TopAuto = pageBox.StickyInsets[0], !pageBox.StickySet[0]
+		sty.Right, sty.RightAuto = pageBox.StickyInsets[1], !pageBox.StickySet[1]
+		sty.Bottom, sty.BottomAuto = pageBox.StickyInsets[2], !pageBox.StickySet[2]
+		sty.Left, sty.LeftAuto = pageBox.StickyInsets[3], !pageBox.StickySet[3]
+	}
+
+	if pageBox.HasCalloutChrome {
+		sty.BGColor[3] = 1
+		sty.BorderLeft.Style = solidKeyword
+		sty.BorderLeft.Width = 3
+	}
+
+	sty.BorderLeft.Width, sty.BorderTop.Width = pageBox.BorderLeft, pageBox.BorderTop
+	sty.BorderBottom.Width = pageBox.BorderBottom
+}
+
+func linkBlinklessBoxes(boxes []*box, nodes []*html.Node, meta *blinklayout.PaginationMeta) {
+	for idx := range meta.Boxes {
+		pageBox := &meta.Boxes[idx]
+
+		if pageBox.ParentIndex >= 0 && pageBox.ParentIndex < len(boxes) {
+			parent := boxes[pageBox.ParentIndex]
+			parent.children = append(parent.children, boxes[idx])
+			nodes[idx].Parent = nodes[pageBox.ParentIndex]
 
 			// Reading order needs each node's DOM sibling index; holes are
 			// filled with inert nodes so index comparisons stay valid.
-			if pb.DOMIndex >= 0 {
-				pn := nodes[pb.ParentIndex]
-				for len(pn.Children) <= pb.DOMIndex {
-					pn.Children = append(pn.Children, &html.Node{})
+			if pageBox.DOMIndex >= 0 {
+				parentNode := nodes[pageBox.ParentIndex]
+				for len(parentNode.Children) <= pageBox.DOMIndex {
+					parentNode.Children = append(parentNode.Children, &html.Node{}) //nolint:exhaustruct // inert filler node
 				}
 
-				pn.Children[pb.DOMIndex] = nodes[i]
+				parentNode.Children[pageBox.DOMIndex] = nodes[idx]
 			}
 		}
 	}
-
-	return boxes[0], boxes
 }
 
 func blinklessSoftMask(src *blinklayout.MaskDescriptor) *pdf.SoftMask {
@@ -535,19 +716,21 @@ func blinklessSoftMask(src *blinklayout.MaskDescriptor) *pdf.SoftMask {
 
 	rgba := toNRGBA(decoded)
 	bounds := rgba.Bounds()
-	w, h := bounds.Dx(), bounds.Dy()
-	if w < 1 || h < 1 {
+	width, height := bounds.Dx(), bounds.Dy()
+
+	if width < 1 || height < 1 {
 		return nil
 	}
 
-	gray := make([]byte, w*h)
-	for y := range h {
-		for x := range w {
-			gray[y*w+x] = rgba.NRGBAAt(bounds.Min.X+x, bounds.Min.Y+y).A
+	gray := make([]byte, width*height)
+
+	for y := range height {
+		for x := range width {
+			gray[y*width+x] = rgba.NRGBAAt(bounds.Min.X+x, bounds.Min.Y+y).A
 		}
 	}
 
-	return &pdf.SoftMask{Gray: gray, Width: w, Height: h} //nolint:exhaustruct // BBox set by painter
+	return &pdf.SoftMask{Gray: gray, Width: width, Height: height} //nolint:exhaustruct // BBox set by painter
 }
 
 // applyBlinklessBackdropFilters propagates BackdropFilter from group begin
@@ -558,36 +741,61 @@ func applyBlinklessBackdropFilters(res *Result) {
 		return
 	}
 
-	hasBackdrop := false
+	if !blinklessPropagateBackdropFilters(res) {
+		return
+	}
+
+	eng := &engine{ //nolint:exhaustruct // scratch engine for backdrop splice
+		ops:      res.Ops,
+		nextOpID: blinklessMaxOpID(res.Ops),
+	}
+	eng.applyBackdropFilters(res.root)
+	res.Ops = eng.ops
+}
+
+func blinklessMaxOpID(ops []Op) uint64 {
 	var maxID uint64
-	for i := range res.Ops {
-		if res.Ops[i].ID > maxID {
-			maxID = res.Ops[i].ID
+
+	for idx := range ops {
+		if ops[idx].ID > maxID {
+			maxID = ops[idx].ID
 		}
 	}
 
-	for _, b := range res.boxes {
-		if b == nil || b.style == nil || b.opStart < 0 || b.opStart >= len(res.Ops) {
-			continue
-		}
+	return maxID
+}
 
-		op := &res.Ops[b.opStart]
-		if g := op.Group(); g != nil && op.IsGroupBegin() && hasBackdropFilter(g.BackdropFilter) {
-			b.style.BackdropFilter = g.BackdropFilter
-			if b.style.FontSize <= 0 {
-				b.style.FontSize = backdropFilterFontSize
-			}
+func blinklessPropagateBackdropFilters(res *Result) bool {
+	hasBackdrop := false
+
+	for _, boxNode := range res.boxes {
+		if blinklessApplyBackdropBox(res, boxNode) {
 			hasBackdrop = true
 		}
 	}
 
-	if !hasBackdrop {
-		return
+	return hasBackdrop
+}
+
+func blinklessApplyBackdropBox(res *Result, boxNode *box) bool {
+	if boxNode == nil || boxNode.style == nil || boxNode.opStart < 0 || boxNode.opStart >= len(res.Ops) {
+		return false
 	}
 
-	eng := &engine{ops: res.Ops, nextOpID: maxID}
-	eng.applyBackdropFilters(res.root)
-	res.Ops = eng.ops
+	operation := &res.Ops[boxNode.opStart]
+	group := operation.Group()
+
+	if group == nil || !operation.IsGroupBegin() || !hasBackdropFilter(group.BackdropFilter) {
+		return false
+	}
+
+	boxNode.style.BackdropFilter = group.BackdropFilter
+
+	if boxNode.style.FontSize <= 0 {
+		boxNode.style.FontSize = backdropFilterFontSize
+	}
+
+	return true
 }
 
 // bridgeCellRows groups the cell children of a bridged table into rows. The
@@ -627,28 +835,28 @@ func bridgeCellRows(table *box) ([][]*box, bool) {
 // copyBlinklessTextExtra carries the glyph-level payloads Blinkless stamps on
 // a text op: stroke outline, word spacing, autospace, synthesis gate and the
 // outline marker.
-func copyBlinklessTextExtra(op *Op, src *blinklayout.DisplayOp) {
+func copyBlinklessTextExtra(operation *Op, src *blinklayout.DisplayOp) {
 	if width, color, ok := src.TextStroke(); ok {
-		extra := op.detachedExtraCopy()
+		extra := operation.detachedExtraCopy()
 		extra.TextStrokeWidth = width
 		extra.TextStrokeColor = color
-		op.opExtra = extra
+		operation.opExtra = extra
 	}
 
 	if ws := src.TextWordSpacing(); ws != 0 {
-		*op = op.withWordSpacing(ws)
+		*operation = operation.withWordSpacing(ws)
 	}
 
 	if as := src.TextAutospace(); as != "" {
-		*op = op.withTextAutospace(as)
+		*operation = operation.withTextAutospace(as)
 	}
 
 	if src.NoFakeBoldValue() {
-		op.detachExtra().NoFakeBold = true
+		operation.detachExtra().NoFakeBold = true
 	}
 
 	if src.Outline() {
-		op.setOutline()
+		operation.setOutline()
 	}
 }
 

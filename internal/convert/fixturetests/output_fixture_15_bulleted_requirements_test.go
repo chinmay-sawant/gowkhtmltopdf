@@ -30,11 +30,11 @@ func TestOutputFixture15BulletedRequirements(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Idempotency:",
 		92.856, 616.327, 10, "LiberationSans-Italic", bodyColor)
 	assertOpsTextRun(t, committed, 1, "Criteria",
-		33.846, 443.777, 10, "LiberationSans-Bold", bodyColor)
+		33.846, 444.481, 10, "LiberationSans-Bold", bodyColor)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 436.244, 181.601, 22.000, tableFill)
+		28.346, 437.207, 181.601, 21.474, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 458.244, 209.947, 458.244, border, 1)
+		28.346, 458.244, 209.947, 458.244, border, 0.749)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",

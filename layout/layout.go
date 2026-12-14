@@ -98,28 +98,32 @@ func blinkDisplay(ctx context.Context, styled pubstate.Styled, options Options) 
 	}
 
 	blinkStyled, err := blinkcss.Apply(ctx, blinkDoc, blinkcss.Options{
-		WidthPx:         styled.WidthPx,
-		HeightPx:        styled.HeightPx,
-		Media:           styled.Media,
-		Extra:           extraSheets,
-		Focus:           styled.State.Focus,
-		Hover:           styled.State.Hover,
-		Active:          styled.State.Active,
-		RestrictNetwork: false,
-		BaseURL:         "",
-		Fetch:           nil,
-		FontPaths:       nil,
+		WidthPx:          styled.WidthPx,
+		HeightPx:         styled.HeightPx,
+		ViewportWidthPt:  0,
+		ViewportHeightPt: 0,
+		Media:            styled.Media,
+		Extra:            extraSheets,
+		Focus:            styled.State.Focus,
+		Hover:            styled.State.Hover,
+		Active:           styled.State.Active,
+		RestrictNetwork:  false,
+		BaseURL:          "",
+		Fetch:            nil,
+		FontPaths:        nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("layout: css: %w", err)
 	}
 
 	display, err := blinklayout.DisplayListOptions(ctx, blinkStyled, blinklayout.Options{
-		Images:       options.Images,
-		RetainState:  false,
-		CullWindow:   nil,
-		Zoom:         0,
-		NoBackground: false,
+		Images:                options.Images,
+		RetainState:           false,
+		CullWindow:            nil,
+		Zoom:                  0,
+		NoBackground:          false,
+		NormalLineHeightRatio: 0,
+		IncludePagination:     false,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("layout: place: %w", err)

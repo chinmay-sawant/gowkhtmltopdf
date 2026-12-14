@@ -1057,14 +1057,11 @@ func ClipBorderOps(
 		return ops
 	}
 
-	fontPt := 0.0
-	if style != nil {
-		fontPt = style.FontSize
-	}
+	fontPt := clippedBorderFontSize(style)
 
 	spans, cut := borderClipEdgeSpans(values, style, width, height, fontPt)
 
-	anyCut := cut[0] || cut[1] || cut[2] || cut[3]
+	anyCut := anyBorderClipCut(cut)
 
 	out := make([]Op, 0, len(ops))
 
@@ -1098,6 +1095,18 @@ func ClipBorderOps(
 	}
 
 	return out
+}
+
+func clippedBorderFontSize(style *ResolvedStyle) float64 {
+	if style != nil {
+		return style.FontSize
+	}
+
+	return 0
+}
+
+func anyBorderClipCut(cut [4]bool) bool {
+	return cut[0] || cut[1] || cut[2] || cut[3]
 }
 
 func borderClipSideLineInset(side int) uint8 {

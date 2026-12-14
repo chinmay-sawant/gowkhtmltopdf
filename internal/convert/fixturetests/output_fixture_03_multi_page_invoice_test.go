@@ -24,7 +24,7 @@ func TestOutputFixture03MultiPageInvoice(t *testing.T) {
 	tableFill := [3]float64{232.0 / 255, 238.0 / 255, 245.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Account Statement - Q2 2024",
-		34.346, 781.677, 16, "LiberationSans-Bold", headingBlue)
+		34.346, 787.708, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 2, "1. Summary",
 		34.346, 792.223, 12, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 3, "2. Transactions",
@@ -35,9 +35,9 @@ func TestOutputFixture03MultiPageInvoice(t *testing.T) {
 		"gowkhtmltopdf golden fixture 03 - multi-page with explicit page-break sections and avoid-break blocks.",
 		34.346, 749.610, 8, "LiberationSans-Regular", [3]float64{102.0 / 255, 102.0 / 255, 102.0 / 255})
 
-	assertOpsFillRect(t, committed, 3, 34.346, 760.724, 77.761, 18.500, tableFill)
+	assertOpsFillRect(t, committed, 3, 34.346, 761.288, 77.761, 17.978, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		35.096, 773.374, 560.184, 773.374, headingBlue, 1.5)
+		35.096, 779.915, 560.184, 779.915, headingBlue, 1.5)
 
 	if committed.Pages != 4 || len(committed.MediaBoxes) != 4 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 4 pages and 4 mediaboxes",

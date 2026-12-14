@@ -42,7 +42,6 @@ const (
 )
 
 var (
-	errNilRoot         = errors.New("imageout: nil root")
 	errNilContext      = errs.ErrNilContext
 	errCropNoIntersect = errors.New("imageout: crop rectangle does not intersect the canvas")
 	errNilRequest      = errors.New("gowkhtmltopdf: nil request")
@@ -710,9 +709,14 @@ func displayOpsContentHeightPx(display *blinklayout.Display, scale float64) floa
 const textDescenderScale = 0.3
 
 func ignoredDisplayOp(operation *blinklayout.DisplayOp) bool {
+	// Painted kinds (the second case) are ignored only as canvas backgrounds.
 	switch operation.Kind {
 	case blinklayout.DisplayOpLinkURI, blinklayout.DisplayOpNoop, blinklayout.DisplayOpUnknown:
 		return true
+	case blinklayout.DisplayOpPath, blinklayout.DisplayOpFillRect,
+		blinklayout.DisplayOpStrokeRect, blinklayout.DisplayOpLine,
+		blinklayout.DisplayOpText, blinklayout.DisplayOpImage,
+		blinklayout.DisplayOpBullet, blinklayout.DisplayOpGridRun:
 	}
 
 	return operation.IsCanvasBackground()

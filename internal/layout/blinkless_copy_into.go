@@ -38,36 +38,42 @@ func applyBlinklessCopyInto(res *Result) {
 		return
 	}
 
-	copier := &bridgeCopier{res: res, origN: len(res.Ops)}
+	copier := &bridgeCopier{res: res, origN: len(res.Ops), nextID: blinklessMaxOpID(res.Ops)}
 
-	for idx := range res.Ops {
-		if id := res.Ops[idx].ID; id > copier.nextID {
-			copier.nextID = id
-		}
-	}
+	copier.emitCopies(regions)
+}
 
+func (c *bridgeCopier) emitCopies(regions map[string]*bridgeCopyRegion) {
 	seen := make(map[*box]bool)
 
-	for _, src := range res.boxes {
+	for _, src := range c.res.boxes {
 		if src == nil || src.style == nil || seen[src] {
 			continue
 		}
 
-		entries, ok := copyIntoEntriesWire(src.style.CopyInto)
-		if !ok {
+		c.emitCopiesForBox(src, seen, regions)
+	}
+}
+
+func (c *bridgeCopier) emitCopiesForBox(
+	src *box,
+	seen map[*box]bool,
+	regions map[string]*bridgeCopyRegion,
+) {
+	entries, ok := copyIntoEntriesWire(src.style.CopyInto)
+	if !ok {
+		return
+	}
+
+	seen[src] = true
+
+	for _, entry := range entries {
+		region := regions[strings.ToLower(entry[0])]
+		if region == nil || region.box == src {
 			continue
 		}
 
-		seen[src] = true
-
-		for _, entry := range entries {
-			region := regions[strings.ToLower(entry[0])]
-			if region == nil || region.box == src {
-				continue
-			}
-
-			copier.emitOne(src, entry[1], region)
-		}
+		c.emitOne(src, entry[1], region)
 	}
 }
 
@@ -84,34 +90,39 @@ func bridgeCopyRegions(boxes []*box) map[string]*bridgeCopyRegion {
 			continue
 		}
 
-		contentX, contentTop := bridgeContentOrigin(regionBox)
-		placed := 0.0
-
-		for _, child := range regionBox.children {
-			if child != nil {
-				placed = math.Max(placed, child.y+child.height-contentTop)
-			}
-		}
-
-		region := &bridgeCopyRegion{
-			box: regionBox, contentX: contentX, contentTop: contentTop, cursorY: contentTop + placed,
-		}
-
-		if sty := regionBox.style; sty.Height >= 0 {
-			limit := sty.Height
-			if sty.BoxSizing == "border-box" {
-				limit -= sty.PaddingTop + sty.PaddingBottom + sty.BorderTop.Width + sty.BorderBottom.Width
-			}
-
-			if limit > 0 {
-				region.cutY = contentTop + limit
-			}
-		}
-
-		regions[key] = region
+		regions[key] = newBridgeCopyRegion(regionBox)
 	}
 
 	return regions
+}
+
+func newBridgeCopyRegion(regionBox *box) *bridgeCopyRegion {
+	contentX, contentTop := bridgeContentOrigin(regionBox)
+	placed := 0.0
+
+	for _, child := range regionBox.children {
+		if child != nil {
+			placed = math.Max(placed, child.y+child.height-contentTop)
+		}
+	}
+
+	cutY := 0.0
+
+	if sty := regionBox.style; sty.Height >= 0 {
+		limit := sty.Height
+
+		if sty.BoxSizing == "border-box" {
+			limit -= sty.PaddingTop + sty.PaddingBottom + sty.BorderTop.Width + sty.BorderBottom.Width
+		}
+
+		if limit > 0 {
+			cutY = contentTop + limit
+		}
+	}
+
+	return &bridgeCopyRegion{
+		box: regionBox, contentX: contentX, contentTop: contentTop, cutY: cutY, cursorY: contentTop + placed,
+	}
 }
 
 func bridgeContentOrigin(boxNode *box) (float64, float64) {
@@ -188,15 +199,15 @@ func (c *bridgeCopier) subtreeOps(
 
 // bridgeIsOwnChrome reports a fill or stroke op that paints the source box
 // itself (same rect), which content level leaves out.
-func bridgeIsOwnChrome(op *Op, src *box) bool {
-	if op.Kind != OpFillRect && op.Kind != OpStrokeRect {
+func bridgeIsOwnChrome(operation *Op, src *box) bool {
+	if operation.Kind != OpFillRect && operation.Kind != OpStrokeRect {
 		return false
 	}
 
 	const eps = 0.5
 
-	return math.Abs(op.X-src.x) < eps && math.Abs(op.Y-src.y) < eps &&
-		math.Abs(op.W-src.w) < eps && math.Abs(op.H-src.height) < eps
+	return math.Abs(operation.X-src.x) < eps && math.Abs(operation.Y-src.y) < eps &&
+		math.Abs(operation.W-src.w) < eps && math.Abs(operation.H-src.height) < eps
 }
 
 func (c *bridgeCopier) textOps(src *box, region *bridgeCopyRegion, srcX, srcTop float64) (bool, float64) {
@@ -211,25 +222,16 @@ func (c *bridgeCopier) textOps(src *box, region *bridgeCopyRegion, srcX, srcTop 
 	top, bottom, have := 0.0, 0.0, false
 
 	for idx := start; idx <= end; idx++ {
-		op := c.res.Ops[idx]
-		if op.Kind != OpText && op.Kind != OpBullet {
+		operation := c.res.Ops[idx]
+		if operation.Kind != OpText && operation.Kind != OpBullet {
 			continue
 		}
 
-		if c.append(op, deltaX, deltaY, region.cutY) {
+		if c.append(operation, deltaX, deltaY, region.cutY) {
 			painted = true
 		}
 
-		opTop, opBottom := copyIntoTextExtentWire(op)
-		if !have || opTop < top {
-			top = opTop
-		}
-
-		if !have || opBottom > bottom {
-			bottom = opBottom
-		}
-
-		have = true
+		top, bottom, have = updateBridgeTextExtent(top, bottom, have, operation)
 	}
 
 	if !have {
@@ -237,6 +239,20 @@ func (c *bridgeCopier) textOps(src *box, region *bridgeCopyRegion, srcX, srcTop 
 	}
 
 	return painted, bottom - top
+}
+
+func updateBridgeTextExtent(top, bottom float64, have bool, operation Op) (float64, float64, bool) {
+	opTop, opBottom := copyIntoTextExtentWire(operation)
+
+	if !have || opTop < top {
+		top = opTop
+	}
+
+	if !have || opBottom > bottom {
+		bottom = opBottom
+	}
+
+	return top, bottom, true
 }
 
 func (c *bridgeCopier) attrOp(src *box, level string, region *bridgeCopyRegion, srcX, srcTop float64) (bool, float64) {
@@ -260,15 +276,15 @@ func (c *bridgeCopier) attrOp(src *box, level string, region *bridgeCopyRegion, 
 	}
 
 	for idx := start; idx <= end; idx++ {
-		op := c.res.Ops[idx]
-		if op.Kind != OpText {
+		operation := c.res.Ops[idx]
+		if operation.Kind != OpText {
 			continue
 		}
 
-		op.Text = value
+		operation.Text = value
 
-		if c.append(op, region.contentX-srcX, region.cursorY-srcTop, region.cutY) {
-			top, bottom := copyIntoTextExtentWire(op)
+		if c.append(operation, region.contentX-srcX, region.cursorY-srcTop, region.cutY) {
+			top, bottom := copyIntoTextExtentWire(operation)
 
 			return true, bottom - top
 		}
@@ -279,18 +295,18 @@ func (c *bridgeCopier) attrOp(src *box, level string, region *bridgeCopyRegion, 
 	return false, 0
 }
 
-func (c *bridgeCopier) append(op Op, deltaX, deltaY, cutY float64) bool {
-	if op.Kind == OpUnknown || op.Kind == opKindNoop {
+func (c *bridgeCopier) append(operation Op, deltaX, deltaY, cutY float64) bool {
+	if operation.Kind == OpUnknown || operation.Kind == opKindNoop {
 		return false
 	}
 
-	if cutY > 0 && op.Y+deltaY >= cutY {
+	if cutY > 0 && operation.Y+deltaY >= cutY {
 		return false
 	}
 
-	copied := op.Clone()
+	copied := operation.Clone()
 	c.nextID++
-	copied.ID = uint64(c.nextID)
+	copied.ID = c.nextID
 
 	if copied.Grid != nil {
 		copied.Grid = &GridRun{Segs: slices.Clone(copied.Grid.Segs)}
@@ -300,7 +316,7 @@ func (c *bridgeCopier) append(op Op, deltaX, deltaY, cutY float64) bool {
 	copied.Positioned, copied.PositionedSeq = false, 0
 	copied.ZIndex, copied.ZIndexSet = 0, false
 	copied.XformSet = false
-	copied.Xform = Matrix2D{}
+	copied.Xform = Matrix2D{} //nolint:exhaustruct // zero transform clears the copied transform
 
 	if copied.opExtra != nil {
 		copied.opExtra.StructElem = nil

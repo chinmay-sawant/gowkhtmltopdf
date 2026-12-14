@@ -2,6 +2,7 @@ package layout
 
 import (
 	"math"
+	"slices"
 )
 
 // Table-seal geometry: border-width floors, cluster sizes, and page bands.
@@ -19,6 +20,12 @@ const (
 	bandClusterMinColumns = 3
 	// bandClusterMinSpan is the narrowest horizontal span that seals an edge.
 	bandClusterMinSpan = 20.0
+	// bandClusterMinHeight is the shortest vertical rail that seals an edge.
+	// Dashed-border dash pieces are only a few points tall; table cell rails
+	// span the row. Blinkless emits dashed edges as per-dash line ops, and
+	// sealing those clusters drew spurious rules across dash boxes that land
+	// at a continuation-page top (fixture-64 row 61).
+	bandClusterMinHeight = 6.0
 	// bandEdgeTolerance keeps a repeated thead starting exactly on the page
 	// boundary from suppressing the previous page bottom seal.
 	bandEdgeTolerance = 0.5
@@ -121,8 +128,9 @@ func sealPageTopClusters(
 	coverage func(y, minX, maxX float64) bool,
 	seal func(gVal, minX, maxX, borderW, red, green, blue float64),
 ) {
-	for _, child := range starts {
-		if !isBandCluster(child) {
+	for _, key := range sortedClusterKeys(starts) {
+		child := starts[key]
+		if !sealableCluster(child) {
 			continue
 		}
 
@@ -161,8 +169,11 @@ func sealPageBottomClusters(
 	seal func(gVal, minX, maxX, borderW, red, green, blue float64),
 	eps float64,
 ) {
-	for _, child := range clusterVerticals(verts, vertStarts, vertEnds, false) {
-		if !isBandCluster(child) {
+	ends := clusterVerticals(verts, vertStarts, vertEnds, false)
+
+	for _, key := range sortedClusterKeys(ends) {
+		child := ends[key]
+		if !sealableCluster(child) {
 			continue
 		}
 
@@ -262,6 +273,25 @@ func isBandCluster(cluster borderCluster) bool {
 	return cluster.n >= bandClusterMinColumns && cluster.maxX-cluster.minX >= bandClusterMinSpan
 }
 
+// sealableCluster reports whether a cluster may receive a seal rule: a wide
+// band cluster whose tallest rail spans a table row, not dash fragments.
+func sealableCluster(cluster borderCluster) bool {
+	return isBandCluster(cluster) && cluster.maxH >= bandClusterMinHeight
+}
+
+// sortedClusterKeys returns cluster map keys in ascending order so seal
+// appends land in a deterministic order across runs.
+func sortedClusterKeys(starts map[int]borderCluster) []int {
+	keys := make([]int, 0, len(starts))
+	for key := range starts {
+		keys = append(keys, key)
+	}
+
+	slices.Sort(keys)
+
+	return keys
+}
+
 // clusterOutsideBand reports whether a cluster top sits outside the seal band:
 // at or before the strip end (within tolerance), past the band limit, or on
 // the next page. Clusters at or past pageBot are the next page's thead/body,
@@ -287,6 +317,7 @@ type hseg struct{ x0, x1, y, w, r, g, b float64 }
 type borderCluster struct {
 	y           float64
 	minX, maxX  float64
+	maxH        float64
 	bw, r, g, b float64
 	n           int
 }
@@ -445,7 +476,8 @@ func clusterVerticals(verts []vseg, vertStarts, vertEnds borderSegIndex, byStart
 
 		child := borderCluster{
 			y: vsegKeyY(first, byStart), minX: first.x, maxX: first.x,
-			bw: first.w, r: first.r, g: first.g, b: first.b, n: 1,
+			maxH: math.Abs(first.y1 - first.y0),
+			bw:   first.w, r: first.r, g: first.g, b: first.b, n: 1,
 		}
 
 		for _, idx := range group[1:] {
@@ -459,6 +491,10 @@ func clusterVerticals(verts []vseg, vertStarts, vertEnds borderSegIndex, byStart
 
 			if val.x > child.maxX {
 				child.maxX = val.x
+			}
+
+			if segH := math.Abs(val.y1 - val.y0); segH > child.maxH {
+				child.maxH = segH
 			}
 			// Prefer average y so we sit on the dominant edge.
 			child.y = (child.y*float64(child.n-1) + vsegKeyY(val, byStart)) / float64(child.n)

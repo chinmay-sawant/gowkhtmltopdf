@@ -22,5 +22,5 @@ func TestOutputFixture40TransformBadge(t *testing.T) {
 		50.930, 735.883, 39.677, 24.126,
 		[3]float64{198.0 / 255, 40.0 / 255, 40.0 / 255})
 
-	assertFixtureOpsShape(t, committed, 1, 6, 152, 5, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 1, 6, 152, 3, 0, [4]float64{0, 0, 595.28, 841.89})
 }

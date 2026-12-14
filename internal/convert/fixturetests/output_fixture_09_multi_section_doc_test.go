@@ -35,9 +35,9 @@ func TestOutputFixture09MultiSectionDoc(t *testing.T) {
 		"Capacity planning for early 2025 assumes a steady 2,100 engineering hours per quarter and a 4 % overtime ceiling.",
 		28.346, 771.544, 10, "LiberationSans-Regular", bodyColor)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 664.844, 104.500, 20.500, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.346, 665.526, 104.500, 19.975, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 685.344, 132.847, 685.344, border, 1)
+		28.346, 685.344, 132.847, 685.344, border, 0.749)
 
 	if committed.Pages != 2 || len(committed.MediaBoxes) != 2 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 2 pages and 2 mediaboxes",

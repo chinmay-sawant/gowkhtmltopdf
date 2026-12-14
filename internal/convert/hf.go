@@ -439,7 +439,7 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 	// Lay out once regardless: placeholder-free docs reuse this display list
 	// for every page; placeholder docs use it only for the natural height
 	// (auto margins) and re-layout per page at draw time.
-	lst.res, err = layoutBodyViaBlinkless(ctx, blinklessBodyInput{
+	lst.res, err = layoutBodyViaBlinkless(ctx, blinklessBodyInput{ //nolint:exhaustruct // intentional zero-value fields
 		rawHTML:   []byte(raw),
 		baseURL:   lst.base,
 		resources: lst.resources,
@@ -545,7 +545,7 @@ func drawHTMLHF(ctx context.Context, page *pdf.Page, hfL *htmlHFLayout, hfVal se
 		raw := parms.substitute(hfL.raw)
 
 		var err error
-		res, err = layoutBodyViaBlinkless(ctx, blinklessBodyInput{
+		res, err = layoutBodyViaBlinkless(ctx, blinklessBodyInput{ //nolint:exhaustruct // intentional zero-value fields
 			rawHTML:   []byte(raw),
 			baseURL:   hfL.base,
 			resources: hfL.resources,

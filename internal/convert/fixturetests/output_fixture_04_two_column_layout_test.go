@@ -35,10 +35,10 @@ func TestOutputFixture04TwoColumnLayout(t *testing.T) {
 	assertOpsTextRun(t, committed, 1,
 		"The two-column body above is a table with two fixed-width cells. "+
 			"Float lite (`float`/`clear`) is also supported for invoice",
-		28.346, 596.277, 10, "LiberationSans-Regular", ink)
+		28.346, 597.043, 10, "LiberationSans-Regular", ink)
 
-	assertOpsFillRect(t, committed, 1, 35.846, 621.494, 258.044, 141.200, leftFill)
-	assertOpsFillRect(t, committed, 1, 301.390, 621.494, 258.044, 141.200, rightFill)
+	assertOpsFillRect(t, committed, 1, 35.846, 622.229, 258.044, 140.527, leftFill)
+	assertOpsFillRect(t, committed, 1, 301.390, 622.229, 258.044, 140.527, rightFill)
 	assertOpsStrokeSegment(t, committed, 1,
 		35.846, 762.694, 293.890, 762.694, leftBorder, 0.75)
 

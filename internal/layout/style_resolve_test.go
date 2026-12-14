@@ -122,7 +122,7 @@ func TestNthChildRowsResolvePerPosition(t *testing.T) {
 // The mask was widened from one uint64 word to [2]uint64 when the table grew
 // past 64 entries; entries 64 and up live in the second word.
 //
-//nolint:cyclop // TestInheritablePropBitsComplete keeps its decision branches together
+//nolint:cyclop,gocognit // TestInheritablePropBitsComplete keeps its decision branches together
 func TestInheritablePropBitsComplete(t *testing.T) {
 	t.Parallel()
 
@@ -161,12 +161,25 @@ func TestInheritablePropBitsComplete(t *testing.T) {
 		}
 	}
 
-	// Entries 64 and up land in the second word. Entry 64 (image-resolution)
-	// is the first second-word slot, so its bits are exactly word 1 bit 0,
-	// and every later entry sets its bit in word 1.
+	// Entries 64 and up land in the second word. Entry 63 is the last
+	// first-word slot (bit 63) and entry 64 is the first second-word slot
+	// (word 1, bit 0), so those entries have exactly those bits, and every
+	// later entry sets its bit in word 1. Checking by entry index, not by
+	// property name, keeps the pin on the word boundary: adding or removing
+	// an entry before the boundary (the vertical-align removal, since that
+	// property is not inherited) shifts which property sits at the boundary
+	// without changing the boundary itself.
 	if len(inheritableProps) > 64 {
-		if got, want := inheritablePropBits["image-resolution"], [2]uint64{0, 1}; got != want {
-			t.Errorf("image-resolution bits = %#v, want %#v (second word, bit 0)", got, want)
+		for _, name := range inheritableProps[63].names {
+			if got, want := inheritablePropBits[name], [2]uint64{uint64(1) << 63, 0}; got != want {
+				t.Errorf("entry 63 (%q) bits = %#v, want %#v (first word, bit 63)", name, got, want)
+			}
+		}
+
+		for _, name := range inheritableProps[64].names {
+			if got, want := inheritablePropBits[name], [2]uint64{0, 1}; got != want {
+				t.Errorf("entry 64 (%q) bits = %#v, want %#v (second word, bit 0)", name, got, want)
+			}
 		}
 
 		for i := 64; i < len(inheritableProps); i++ {

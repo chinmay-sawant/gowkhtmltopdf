@@ -155,29 +155,6 @@ func borderSideRequire(t *testing.T, label string, ops *pdf.PageOps, div pdf.Fil
 	return segs
 }
 
-// borderSideRequireSome requires at least one segment of the given
-// width and color on the edge band. The rounded unequal case also
-// carries the full base stroke, so band exclusivity does not hold there.
-func borderSideRequireSome(t *testing.T, label string, ops *pdf.PageOps, div pdf.FillRect,
-	side string, width float64, color [3]float64,
-) []pdf.StrokeSegment {
-	t.Helper()
-
-	var out []pdf.StrokeSegment
-
-	for _, seg := range borderSideSegments(ops, div, side) {
-		if borderSideNear(seg.Width, width) && borderSideColorNear(seg.Color, color) {
-			out = append(out, seg)
-		}
-	}
-
-	if len(out) == 0 {
-		t.Fatalf("%s: no %s segment width %g color %v in %v", label, side, width, color, ops.Strokes)
-	}
-
-	return out
-}
-
 // borderSideDotFills returns filled squares of one color. A dotted
 // fragment inset by its own width collapses to a point op, which the
 // painter emits as a filled square (paint.go drawLine collapse branch).
@@ -720,6 +697,37 @@ func borderSideCheckRadiiSlash(t *testing.T) {
 	})
 }
 
+type borderSideRoundedFills struct {
+	div, span                                        pdf.FillRect
+	haveDiv, haveSpan, haveRed, haveBlue, haveYellow bool
+	greenCount                                       int
+}
+
+func borderSideClassifyRoundedFills(fills []pdf.FillRect) borderSideRoundedFills {
+	var classified borderSideRoundedFills
+
+	for _, fill := range fills {
+		switch fill.Color {
+		case [3]float64{1, 1, 1}:
+			classified.div, classified.haveDiv = fill, true
+		case borderGreen():
+			classified.greenCount++
+
+			if !classified.haveSpan || fill.W*fill.H > classified.span.W*classified.span.H {
+				classified.span, classified.haveSpan = fill, true
+			}
+		case borderRed():
+			classified.haveRed = true
+		case borderBlue():
+			classified.haveBlue = true
+		case borderYellow():
+			classified.haveYellow = true
+		}
+	}
+
+	return classified
+}
+
 // borderSideCheckRadiiRounded pins rounded unequal sides.
 func borderSideCheckRadiiRounded(t *testing.T) {
 	t.Helper()
@@ -734,36 +742,18 @@ func borderSideCheckRadiiRounded(t *testing.T) {
 		// Blinkless paints unequal rounded borders as four mitered curved
 		// border fills (red/green/blue/yellow) alongside the white div and
 		// inner green span fill. Pick the inner span by its larger area.
-		var div, span pdf.FillRect
-		var haveDiv, haveSpan, haveRed, haveBlue, haveYellow bool
-		var greenCount int
-		for _, fill := range got.Fills {
-			switch fill.Color {
-			case [3]float64{1, 1, 1}:
-				div, haveDiv = fill, true
-			case borderGreen():
-				greenCount++
-				if !haveSpan || fill.W*fill.H > span.W*span.H {
-					span, haveSpan = fill, true
-				}
-			case borderRed():
-				haveRed = true
-			case borderBlue():
-				haveBlue = true
-			case borderYellow():
-				haveYellow = true
-			}
-		}
+		classified := borderSideClassifyRoundedFills(got.Fills)
 
-		if !haveDiv || !haveSpan {
+		if !classified.haveDiv || !classified.haveSpan {
 			t.Fatalf("missing div or span fill in %+v", got.Fills)
 		}
 
-		borderSideCheckOffsets(t, "rounded unequal", borderSideOffsets(div, span), [4]float64{2, 3, 5, 4})
+		borderSideCheckOffsets(t, "rounded unequal",
+			borderSideOffsets(classified.div, classified.span), [4]float64{2, 3, 5, 4})
 
-		if !haveRed || greenCount < 2 || !haveBlue || !haveYellow {
+		if !classified.haveRed || classified.greenCount < 2 || !classified.haveBlue || !classified.haveYellow {
 			t.Errorf("expected all four curved border fills (red=%v green=%d blue=%v yellow=%v) in %+v",
-				haveRed, greenCount, haveBlue, haveYellow, got.Fills)
+				classified.haveRed, classified.greenCount, classified.haveBlue, classified.haveYellow, got.Fills)
 		}
 	})
 }

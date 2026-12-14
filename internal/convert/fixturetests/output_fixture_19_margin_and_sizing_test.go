@@ -23,9 +23,9 @@ func TestOutputFixture19MarginAndSizing(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Sizing & Box Model Specimen",
 		28.346, 799.343, 15, "LiberationSans-Bold", headingBlue)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 729.044, 194.000, 59.000, fixedFill)
+		28.346, 729.647, 193.262, 58.428, fixedFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 579.044, 193.346, 579.044, headingBlue, 2.25)
+		28.346, 581.329, 191.645, 581.329, headingBlue, 2.25)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",

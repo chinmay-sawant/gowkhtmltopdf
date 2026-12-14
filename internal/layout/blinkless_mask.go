@@ -29,56 +29,86 @@ func applyBlinklessMasks(res *Result, groups map[*blinklayout.DisplayGroup]*Blen
 		return
 	}
 
-	owners := make(map[*BlendGroup]*box, len(groups))
+	owners := blinklessMaskOwners(res)
 
-	for _, b := range res.boxes {
-		if b == nil || b.opStart < 0 || b.opStart >= len(res.Ops) {
-			continue
-		}
-
-		op := &res.Ops[b.opStart]
-		// Ancestors that open on the same op come earlier in preorder, so
-		// the last box wins and is the innermost (the masked element).
-		if g := op.Group(); g != nil && op.IsGroupBegin() {
-			owners[g] = b
-		}
-	}
-
-	eng := &engine{scale: 1}
+	eng := &engine{scale: 1} //nolint:exhaustruct // scratch engine, only scale is read
 
 	framed := applyBlinklessMaskBorders(res, eng, groups, owners)
 
 	for src, dst := range groups {
-		if src == nil || src.Mask == nil || len(src.Mask.Layers) == 0 || framed[dst] {
+		applyBlinklessMaskGroup(eng, src, dst, owners[dst], framed[dst])
+	}
+}
+
+func blinklessMaskOwners(res *Result) map[*BlendGroup]*box {
+	owners := make(map[*BlendGroup]*box)
+
+	for _, boxNode := range res.boxes {
+		if boxNode == nil || boxNode.opStart < 0 || boxNode.opStart >= len(res.Ops) {
 			continue
 		}
 
-		owner := owners[dst]
-		if owner == nil || owner.w <= 0 || owner.height <= 0 {
-			continue
+		operation := &res.Ops[boxNode.opStart]
+		// Ancestors that open on the same op come earlier in preorder, so
+		// the last box wins and is the innermost (the masked element).
+		if group := operation.Group(); group != nil && operation.IsGroupBegin() {
+			owners[group] = boxNode
 		}
+	}
 
-		if allUnresolvedFragments(src.Mask.Layers) {
-			// A url(#id) naming no resolvable mask paints unmasked: an
-			// opaque carrier, as the local engine did.
-			if owner := owners[dst]; owner != nil && owner.w > 0 && owner.height > 0 {
-				dst.Mask = &pdf.SoftMask{Gray: []byte{maskAlphaByteMax}, Width: 1, Height: 1} //nolint:exhaustruct // BBox below
-				dst.maskRect = [4]float64{owner.x, owner.y, owner.x + owner.w, owner.y + owner.height}
-			}
+	return owners
+}
 
-			continue
-		}
+func applyBlinklessMaskGroup(
+	eng *engine,
+	src *blinklayout.DisplayGroup,
+	dst *BlendGroup,
+	owner *box,
+	framed bool,
+) {
+	if src == nil || src.Mask == nil || len(src.Mask.Layers) == 0 || framed {
+		return
+	}
 
-		spec := blinklessMaskSpec(src.Mask)
-		if spec == nil {
-			continue
-		}
+	if owner == nil || owner.w <= 0 || owner.height <= 0 {
+		return
+	}
 
-		mask, rect := eng.placedMask(spec, clipRect{x: owner.x, y: owner.y, w: owner.w, h: owner.height})
-		if mask != nil {
-			dst.Mask = mask
-			dst.maskRect = rect
-		}
+	if allUnresolvedFragments(src.Mask.Layers) {
+		applyBlinklessUnresolvedMask(dst, owner)
+
+		return
+	}
+
+	applyBlinklessPlacedMask(eng, src, dst, owner)
+}
+
+func applyBlinklessUnresolvedMask(dst *BlendGroup, owner *box) {
+	// A url(#id) naming no resolvable mask paints unmasked: an opaque
+	// carrier, as the local engine did.
+	if owner == nil || owner.w <= 0 || owner.height <= 0 {
+		return
+	}
+
+	dst.Mask = &pdf.SoftMask{Gray: []byte{maskAlphaByteMax}, Width: 1, Height: 1} //nolint:exhaustruct // BBox below
+	dst.maskRect = [4]float64{owner.x, owner.y, owner.x + owner.w, owner.y + owner.height}
+}
+
+func applyBlinklessPlacedMask(
+	eng *engine,
+	src *blinklayout.DisplayGroup,
+	dst *BlendGroup,
+	owner *box,
+) {
+	spec := blinklessMaskSpec(src.Mask)
+	if spec == nil {
+		return
+	}
+
+	mask, rect := eng.placedMask(spec, clipRect{x: owner.x, y: owner.y, w: owner.w, h: owner.height})
+	if mask != nil {
+		dst.Mask = mask
+		dst.maskRect = rect
 	}
 }
 
@@ -112,7 +142,7 @@ func blinklessMaskSpec(desc *blinklayout.MaskDescriptor) *maskPlacementSpec {
 		}
 
 		if src.Preprocessed {
-			layer.mode = "alpha"
+			layer.mode = maskModeAlpha
 		}
 
 		if !layer.gradient && len(src.ImageBytes) > 0 {
@@ -125,7 +155,7 @@ func blinklessMaskSpec(desc *blinklayout.MaskDescriptor) *maskPlacementSpec {
 		}
 
 		if strings.TrimSpace(layer.mode) == "" {
-			layer.mode = "alpha"
+			layer.mode = maskModeAlpha
 		}
 
 		spec.layers = append(spec.layers, layer)
@@ -171,8 +201,8 @@ func applyBlinklessMaskBorders(
 	var jobs []job
 
 	for src, dst := range groups {
-		mb := src.MaskBorder
-		if mb == nil || len(mb.ImageBytes) == 0 {
+		maskBorder := src.MaskBorder
+		if maskBorder == nil || len(maskBorder.ImageBytes) == 0 {
 			continue
 		}
 
@@ -181,12 +211,13 @@ func applyBlinklessMaskBorders(
 			continue
 		}
 
-		ops := eng.maskBorderOps(mb, owner)
+		ops := eng.maskBorderOps(maskBorder, owner)
 		if len(ops) > 0 {
 			// The frame cells replace the stretched mask-border raster
 			// Blinkless attached to the group soft mask.
 			dst.Mask = nil
 			framed[dst] = true
+
 			jobs = append(jobs, job{at: owner.opStart + 1, owner: owner, ops: ops})
 		}
 	}
@@ -201,9 +232,9 @@ func applyBlinklessMaskBorders(
 	return framed
 }
 
-func (e *engine) maskBorderOps(mb *blinklayout.MaskBorder, owner *box) []Op {
-	data := mb.ImageBytes
-	if strings.EqualFold(strings.TrimSpace(mb.Mode), maskBorderModeLuminance) {
+func (e *engine) maskBorderOps(maskBorder *blinklayout.MaskBorder, owner *box) []Op {
+	data := maskBorder.ImageBytes
+	if strings.EqualFold(strings.TrimSpace(maskBorder.Mode), maskBorderModeLuminance) {
 		if baked, err := bakeMaskLuminanceAlpha(data); err == nil {
 			data = baked
 		}
@@ -213,8 +244,8 @@ func (e *engine) maskBorderOps(mb *blinklayout.MaskBorder, owner *box) []Op {
 		return fmt.Sprintf("%gpt %gpt %gpt %gpt", v[0], v[1], v[2], v[3])
 	}
 
-	slice := fmt.Sprintf("%g %g %g %g", mb.Slice[0], mb.Slice[1], mb.Slice[2], mb.Slice[3])
-	if mb.SliceFill {
+	slice := fmt.Sprintf("%g %g %g %g", maskBorder.Slice[0], maskBorder.Slice[1], maskBorder.Slice[2], maskBorder.Slice[3])
+	if maskBorder.SliceFill {
 		slice += " fill"
 	}
 
@@ -223,36 +254,40 @@ func (e *engine) maskBorderOps(mb *blinklayout.MaskBorder, owner *box) []Op {
 	frame.FontSize = maskPositionFontSize
 	frame.BorderImageSource = "url(blinkless-mask-border)"
 	frame.BorderImageSlice = slice
-	frame.BorderImageWidth = four(mb.Width)
-	frame.BorderImageOutset = four(mb.Outset)
-	frame.BorderImageRepeat = strings.TrimSpace(mb.Repeat)
+	frame.BorderImageWidth = four(maskBorder.Width)
+	frame.BorderImageOutset = four(maskBorder.Outset)
+	frame.BorderImageRepeat = strings.TrimSpace(maskBorder.Repeat)
 
-	ref := &imageRef{data: data, w: mb.PixelWidth, h: mb.PixelHeight} //nolint:exhaustruct // paint-only ref
+	ref := &imageRef{ //nolint:exhaustruct // paint-only ref
+		data: data,
+		w:    maskBorder.PixelWidth,
+		h:    maskBorder.PixelHeight,
+	}
 
 	return e.appendBorderImageWithRef(nil, frame, owner.x, owner.y, owner.w, owner.height, ref)
 }
 
 // spliceOps inserts ops at index at and shifts the recorded op ranges of
 // every box at or after the insertion point.
-func (r *Result) spliceOps(at int, ops []Op) {
-	at = min(max(at, 0), len(r.Ops))
-	n := len(ops)
+func (res *Result) spliceOps(insertAt int, ops []Op) {
+	insertAt = min(max(insertAt, 0), len(res.Ops))
+	insertCount := len(ops)
 
-	r.Ops = append(r.Ops, make([]Op, n)...)
-	copy(r.Ops[at+n:], r.Ops[at:len(r.Ops)-n])
-	copy(r.Ops[at:], ops)
+	res.Ops = append(res.Ops, make([]Op, insertCount)...)
+	copy(res.Ops[insertAt+insertCount:], res.Ops[insertAt:len(res.Ops)-insertCount])
+	copy(res.Ops[insertAt:], ops)
 
-	for _, b := range r.boxes {
-		if b == nil {
+	for _, boxNode := range res.boxes {
+		if boxNode == nil {
 			continue
 		}
 
-		if b.opStart >= at {
-			b.opStart += n
+		if boxNode.opStart >= insertAt {
+			boxNode.opStart += insertCount
 		}
 
-		if b.opEnd >= at {
-			b.opEnd += n
+		if boxNode.opEnd >= insertAt {
+			boxNode.opEnd += insertCount
 		}
 	}
 }

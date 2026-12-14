@@ -410,7 +410,10 @@ func TestPrintOuterShadow(t *testing.T) {
 		}
 
 		shadow := ops.Fills[0]
-		if math.Abs(shadow.X-testCase.left) > 0.35 || math.Abs(shadow.W-testCase.width) > 0.65 || shadow.Color != testCase.color {
+		shadowMismatch := math.Abs(shadow.X-testCase.left) > 0.35 ||
+			math.Abs(shadow.W-testCase.width) > 0.65 || shadow.Color != testCase.color
+
+		if shadowMismatch {
 			t.Errorf("%s: outermost shadow %+v", testCase.declaration, shadow)
 		}
 	}

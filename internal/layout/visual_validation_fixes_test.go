@@ -21,19 +21,14 @@ func TestClipOpToPaintAreaCropsImagePixels(t *testing.T) {
 		}
 	}
 
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, src); err != nil {
-		t.Fatalf("encode png: %v", err)
-	}
-
-	op := Op{ //nolint:exhaustruct // minimal image op for clip test
+	op := Op{
 		Kind: OpImage,
 		X:    0,
 		Y:    0,
 		W:    100,
 		H:    20,
 	}
-	op.setImage(buf.Bytes(), 100, 20, "")
+	op.setImage(clipTestPNGBytes(t, src), 100, 20, "")
 
 	clipOpToPaintArea(&op, clipRect{x: 60, y: 0, w: 40, h: 20})
 
@@ -51,6 +46,23 @@ func TestClipOpToPaintAreaCropsImagePixels(t *testing.T) {
 		t.Fatalf("cropped dimensions = %dx%d, want 40x20", got.Bounds().Dx(), got.Bounds().Dy())
 	}
 
+	requireClipPixelsTransparent(t, got)
+}
+
+func clipTestPNGBytes(t *testing.T, src image.Image) []byte {
+	t.Helper()
+
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, src); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+
+	return buf.Bytes()
+}
+
+func requireClipPixelsTransparent(t *testing.T, got *image.NRGBA) {
+	t.Helper()
+
 	for y := range got.Bounds().Dy() {
 		for x := range got.Bounds().Dx() {
 			if px := got.NRGBAAt(x, y); px.A != 0 {
@@ -64,12 +76,12 @@ func TestClipBorderOpsPreservesExactVisualGap(t *testing.T) {
 	t.Parallel()
 
 	const (
-		posX, posY    = 10.0, 10.0
-		boxW, boxH    = 100.0, 40.0
-		strokeW       = 3.0
-		gapStartPt    = 20.0
-		gapLenPt      = 12.0
-		coordEpsilon  = 1e-6
+		posX, posY   = 10.0, 10.0
+		boxW, boxH   = 100.0, 40.0
+		strokeW      = 3.0
+		gapStartPt   = 20.0
+		gapLenPt     = 12.0
+		coordEpsilon = 1e-6
 	)
 
 	ops := []Op{
@@ -79,12 +91,13 @@ func TestClipBorderOpsPreservesExactVisualGap(t *testing.T) {
 		{Kind: OpLine, X: posX, Y: posY, W: 0, H: boxH, Width: strokeW},
 	}
 
-	style := ResolvedStyle{WritingMode: "horizontal-tb", Direction: "ltr"} //nolint:exhaustruct // test fixture
-	values := BorderClipStyle{Block: "20pt 12pt"}                          //nolint:exhaustruct // test fixture
+	style := ResolvedStyle{WritingMode: "horizontal-tb", Direction: "ltr"}
+	values := BorderClipStyle{Block: "20pt 12pt"}
 
 	got := ClipBorderOps(ops, values, &style, posX, posY, boxW, boxH)
 
 	var topSegs []Op
+
 	for _, op := range got {
 		if op.Kind != OpLine {
 			continue
@@ -103,8 +116,22 @@ func TestClipBorderOpsPreservesExactVisualGap(t *testing.T) {
 		t.Fatalf("top segment count = %d, want 2 (%+v)", len(topSegs), topSegs)
 	}
 
+	requireBorderClipVisualGap(t, topSegs, posX, gapStartPt, gapLenPt, coordEpsilon)
+}
+
+func requireBorderClipVisualGap(
+	t *testing.T,
+	topSegs []Op,
+	posX, gapStartPt, gapLenPt, coordEpsilon float64,
+) {
+	t.Helper()
+
 	x0, _, w0, _, sw0 := topSegs[0].PaintLineGeometry()
-	x1, _, _, _, sw1 := topSegs[1].PaintLineGeometry()
+	x1, _, seg1W, seg1H, sw1 := topSegs[1].PaintLineGeometry()
+
+	if seg1H != 0 || seg1W <= 0 {
+		t.Errorf("seg1 painted size = %gx%g, want a positive-width horizontal segment", seg1W, seg1H)
+	}
 
 	// drawLine uses square caps extending sw/2 past each painted endpoint.
 	seg0VisualEnd := x0 + w0 + sw0/2

@@ -543,7 +543,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 	// mode has no image-mode layer, so fold the global and object layers.
 	imagesEnabled := settings.ResolveImages(run.req.Global.Web, nil, obj)
 
-	fetchCache := &blinklessFetchCache{}
+	fetchCache := &blinklessFetchCache{} //nolint:exhaustruct // cache starts empty and fills on demand
 
 	imagesFn := func(src string) ([]byte, error) {
 		if !imagesEnabled {
@@ -554,14 +554,14 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 			return cached, nil
 		}
 
-		r, err := resources.Fetch(ctx, src)
+		fetched, err := resources.Fetch(ctx, src)
 		if err != nil {
 			return nil, fmt.Errorf("fetch image resource %q: %w", src, err)
 		}
 
-		fetchCache.put(src, r.Body)
+		fetchCache.put(src, fetched.Body)
 
-		return r.Body, nil
+		return fetched.Body, nil
 	}
 
 	printUL := run.req.Global.Web.PrintLinkUnderline || obj.Web.PrintLinkUnderline
@@ -696,31 +696,9 @@ func layoutBody(
 		return nil, render, fmt.Errorf("layout: %w", err)
 	}
 
-	if !render.global.SmartShrinking {
+	effZoom, shrink := smartShrinkZoom(state, render, log, result)
+	if !shrink {
 		return result, render, nil
-	}
-
-	contentW := state.geom.contentW
-	contentW2 := measuredWidth(result)
-
-	if contentW2 <= contentW+smartShrinkMinOverflow {
-		return result, render, nil
-	}
-
-	zoom := contentW / contentW2
-	if zoom <= 0 || zoom >= 1 {
-		return result, render, nil
-	}
-
-	if !render.global.Quiet {
-		line.Emit(log, line.Info,
-			"object %d (%s): content width %.1fpt exceeds the %.1fpt content area; smart shrinking with zoom %.3f",
-			state.idx+1, state.obj.Page, contentW2, contentW, zoom)
-	}
-
-	effZoom := zoom
-	if zoomFactor := state.obj.Load.ZoomFactor; zoomFactor > 0 {
-		effZoom = zoom * zoomFactor
 	}
 
 	render.zoom = effZoom
@@ -734,6 +712,47 @@ func layoutBody(
 	}
 
 	return result, render, nil
+}
+
+// smartShrinkZoom reports the effective zoom for a smart-shrink relayout of
+// result, or false when the first pass already fits. The second return keeps
+// the fit checks out of layoutBody without changing its relayout decision.
+func smartShrinkZoom(
+	state *objectState,
+	render objectRenderContext,
+	log io.Writer,
+	result *layout.Result,
+) (float64, bool) {
+	if !render.global.SmartShrinking {
+		return 0, false
+	}
+
+	contentW := state.geom.contentW
+	contentW2 := measuredWidth(result)
+
+	if contentW2 <= contentW+smartShrinkMinOverflow {
+		return 0, false
+	}
+
+	zoom := contentW / contentW2
+
+	if zoom <= 0 || zoom >= 1 {
+		return 0, false
+	}
+
+	if !render.global.Quiet {
+		line.Emit(log, line.Info,
+			"object %d (%s): content width %.1fpt exceeds the %.1fpt content area; smart shrinking with zoom %.3f",
+			state.idx+1, state.obj.Page, contentW2, contentW, zoom)
+	}
+
+	effZoom := zoom
+
+	if zoomFactor := state.obj.Load.ZoomFactor; zoomFactor > 0 {
+		effZoom = zoom * zoomFactor
+	}
+
+	return effZoom, true
 }
 
 func applyBodyPolicies(

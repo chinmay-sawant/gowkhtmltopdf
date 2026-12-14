@@ -14,6 +14,8 @@ const lineBreakAlphaBeta = "alpha beta"
 
 const lineBreakHelloWorld = "hello world"
 
+const lineBreakWholeWord = "abcdefghij"
+
 // lineBreakLines renders body with rules and returns the painted text runs
 // grouped into lines in reading order. Runs on one line share a Y origin.
 func lineBreakLines(t *testing.T, rules, body string) []string {
@@ -210,7 +212,7 @@ func TestPrintLineBreakHyphenateLimitLast(t *testing.T) {
 	// fits whole in 90pt, so the control stays one line with no '~' (the
 	// old engine split it anyway). A 40pt line forces the split.
 	control := lineBreakLines(t, base+"}", body)
-	if len(control) != 1 || control[0] != "abcdefghij" {
+	if len(control) != 1 || control[0] != lineBreakWholeWord {
 		t.Fatalf("limit-last control %q, want the fitting word whole", control)
 	}
 
@@ -220,7 +222,7 @@ func TestPrintLineBreakHyphenateLimitLast(t *testing.T) {
 	}
 
 	always := lineBreakLines(t, base+";hyphenate-limit-last:always}", body)
-	if len(always) != 1 || always[0] != "abcdefghij" {
+	if len(always) != 1 || always[0] != lineBreakWholeWord {
 		t.Fatalf("limit-last:always %q, want one whole-word line with no '~'", always)
 	}
 }
@@ -590,7 +592,7 @@ func lineBreakCheckMalformedHyphenate(t *testing.T, shy string) {
 			"t:always;hyphenate-limit-last:bogus}",
 		"<p>abcd\u00adefghij</p>")
 
-	if len(last) != 1 || last[0] != "abcdefghij" {
+	if len(last) != 1 || last[0] != lineBreakWholeWord {
 		t.Fatalf("limit-last bogus after always %q, want whole word preserved", last)
 	}
 

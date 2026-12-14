@@ -8,9 +8,9 @@
 # calls, so CI fails when this list drifts from the tree.
 internal/layout/border_image.go	2074
 internal/layout/flex.go	2005
-internal/layout/inline_paint.go	2266
-internal/layout/layout.go	2397
-internal/layout/style_cascade.go	2650
+internal/layout/inline_paint.go	2267
+internal/layout/layout.go	2398
+internal/layout/style_cascade.go	2643
 internal/layout/style_position_stacking.go	2174
 internal/layout/style_properties.go	2047
 internal/svg/raster.go	2107

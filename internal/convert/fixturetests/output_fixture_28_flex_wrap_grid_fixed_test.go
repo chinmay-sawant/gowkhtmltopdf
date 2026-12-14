@@ -13,7 +13,7 @@ func TestOutputFixture28FlexWrapGridFixed(t *testing.T) {
 
 	black := [3]float64{0, 0, 0}
 	assertOpsTextRun(t, committed, 1, "Wrap + grid",
-		40.346, 769.210, 20, "LiberationSans-Bold", black)
+		40.346, 781.250, 20, "LiberationSans-Bold", black)
 	assertOpsTextRun(t, committed, 2, "Page two body ",
 		40.346, 794.077, 10, "LiberationSans-Regular", black)
 	assertOpsTextRun(t, committed, 2, "FIXED",

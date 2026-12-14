@@ -17,21 +17,21 @@ import (
 // that only exist inside the synthetic tree; only Result.Locations reports the
 // local node. A tag whose counts disagree is left alone, which keeps the old
 // behavior instead of binding to the wrong element.
-func (r *Result) BindNodesByTag(local map[string][]*html.Node) {
-	if r == nil || len(local) == 0 {
+func (res *Result) BindNodesByTag(local map[string][]*html.Node) {
+	if res == nil || len(local) == 0 {
 		return
 	}
 
 	byTag := make(map[string][]*box, len(local))
 
-	for _, b := range r.boxes {
-		if b == nil || b.node == nil {
+	for _, boxNode := range res.boxes {
+		if boxNode == nil || boxNode.node == nil {
 			continue
 		}
 
-		tag := strings.ToLower(b.node.Name)
+		tag := strings.ToLower(boxNode.node.Name)
 		if _, wanted := local[tag]; wanted {
-			byTag[tag] = append(byTag[tag], b)
+			byTag[tag] = append(byTag[tag], boxNode)
 		}
 	}
 
@@ -41,20 +41,24 @@ func (r *Result) BindNodesByTag(local map[string][]*html.Node) {
 			continue
 		}
 
-		for i, b := range boxes {
-			if r.locNode == nil {
-				r.locNode = make(map[*html.Node]*html.Node)
-			}
+		res.bindTagBoxes(boxes, nodes)
+	}
+}
 
-			r.locNode[b.node] = nodes[i]
+func (res *Result) bindTagBoxes(boxes []*box, nodes []*html.Node) {
+	for idx, boxNode := range boxes {
+		if res.locNode == nil {
+			res.locNode = make(map[*html.Node]*html.Node)
 		}
+
+		res.locNode[boxNode.node] = nodes[idx]
 	}
 }
 
 // locationNode returns the local DOM node bound to a box node, or the box
 // node itself when nothing was bound.
-func (r *Result) locationNode(n *html.Node) *html.Node {
-	if bound, ok := r.locNode[n]; ok {
+func (res *Result) locationNode(n *html.Node) *html.Node {
+	if bound, ok := res.locNode[n]; ok {
 		return bound
 	}
 

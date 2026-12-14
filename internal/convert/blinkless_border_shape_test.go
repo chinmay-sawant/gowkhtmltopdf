@@ -284,7 +284,8 @@ func TestPrintBorderBoundaryParentPaintsCurve(t *testing.T) {
 	// A child clear of every parent corner curve gets no run. Use padding-top
 	// on section so div sits 25pt inside section instead of collapsing its
 	// margin-top out of section (CSS 2.1 section 8.3.1).
-	const clearRules = "section{box-sizing:border-box;width:150pt;height:60pt;padding-top:25pt;border-radius:50%;background:#eeeeee}" +
+	const clearRules = "section{box-sizing:border-box;width:150pt;height:60pt;" +
+		"padding-top:25pt;border-radius:50%;background:#eeeeee}" +
 		"div{box-sizing:border-box;width:30pt;height:10pt;margin-left:60pt;" +
 		"border:4pt solid #ff0000;border-boundary:parent;}"
 

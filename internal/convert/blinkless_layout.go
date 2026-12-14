@@ -19,6 +19,10 @@ import (
 
 const blinkPtToPx = 96.0 / 72.0
 
+// blinkNormalLineHeightRatio is the print line-height:normal ratio this
+// product keeps for Blinkless layout.
+const blinkNormalLineHeightRatio = 1.2
+
 type blinklessFetchCache struct {
 	mu    sync.Mutex
 	items map[string][]byte
@@ -79,46 +83,10 @@ func layoutBodyViaBlinkless(
 		return nil, fmt.Errorf("blinkless parse html: %w", err)
 	}
 
-	widthPx := int(math.Round(opts.Width * blinkPtToPx))
-	heightPx := int(math.Round(opts.Height * blinkPtToPx))
-	if widthPx <= 0 {
-		widthPx = 794
-	}
-	if heightPx <= 0 {
-		heightPx = widthPx
-	}
-
-	loaderFetch := func(fetchCtx context.Context, rawURL string) ([]byte, error) {
-		if cached, ok := input.fetchCache.get(rawURL); ok {
-			return cached, nil
-		}
-
-		sub, fetchErr := input.resources.Fetch(fetchCtx, rawURL)
-		if fetchErr != nil {
-			line.Emit(input.log, line.Warn, "blinkless subresource %q: %v", rawURL, fetchErr)
-
-			return nil, fmt.Errorf("fetch subresource %q: %w", rawURL, fetchErr)
-		}
-
-		input.fetchCache.put(rawURL, sub.Body)
-
-		return sub.Body, nil
-	}
+	widthPx, heightPx := blinklessViewportPx(opts)
 
 	extra := buildConvertBlinkExtraSheets(input)
-
-	cssOpts := blinkcss.Options{ //nolint:exhaustruct // interactive state stays zero in print
-		WidthPx:  widthPx,
-		HeightPx: heightPx,
-		// Exact points so A4 stays 595.28pt instead of the 794px rounding.
-		ViewportWidthPt:  opts.Width,
-		ViewportHeightPt: opts.Height,
-		Media:            input.media,
-		BaseURL:          input.baseURL,
-		Fetch:            loaderFetch,
-		FontPaths:        input.fontPaths,
-		Extra:            extra,
-	}
+	cssOpts := blinklessCSSOptions(input, opts, widthPx, heightPx, extra)
 
 	styled, err := blinkcss.Apply(ctx, doc, cssOpts)
 	if err != nil {
@@ -139,16 +107,78 @@ func layoutBodyViaBlinkless(
 		Images:            opts.Images,
 		IncludePagination: true,
 		// Print product keeps the 1.2 ratio for line-height:normal.
-		NormalLineHeightRatio: 1.2,
+		NormalLineHeightRatio: blinkNormalLineHeightRatio,
 	}
 
 	display, err := blinklayout.DisplayListOptions(ctx, styled, layoutOpts)
 	if err != nil {
 		return nil, fmt.Errorf("blinkless display list: %w", err)
 	}
+
 	defer display.Release()
 
-	return layout.ResultFromBlinkless(display)
+	bridged, err := layout.ResultFromBlinkless(display)
+	if err != nil {
+		return nil, fmt.Errorf("blinkless bridge display: %w", err)
+	}
+
+	return bridged, nil
+}
+
+func blinklessViewportPx(opts layout.Options) (int, int) {
+	widthPx := int(math.Round(opts.Width * blinkPtToPx))
+	heightPx := int(math.Round(opts.Height * blinkPtToPx))
+
+	if widthPx <= 0 {
+		widthPx = 794
+	}
+
+	if heightPx <= 0 {
+		heightPx = widthPx
+	}
+
+	return widthPx, heightPx
+}
+
+func blinklessLoaderFetch(input blinklessBodyInput) func(context.Context, string) ([]byte, error) {
+	return func(fetchCtx context.Context, rawURL string) ([]byte, error) {
+		if cached, ok := input.fetchCache.get(rawURL); ok {
+			return cached, nil
+		}
+
+		sub, fetchErr := input.resources.Fetch(fetchCtx, rawURL)
+		if fetchErr != nil {
+			line.Emit(input.log, line.Warn, "blinkless subresource %q: %v", rawURL, fetchErr)
+
+			return nil, fmt.Errorf("fetch subresource %q: %w", rawURL, fetchErr)
+		}
+
+		input.fetchCache.put(rawURL, sub.Body)
+
+		return sub.Body, nil
+	}
+}
+
+func blinklessCSSOptions(
+	input blinklessBodyInput,
+	opts layout.Options,
+	widthPx, heightPx int,
+	extra []*blinkcss.Sheet,
+) blinkcss.Options {
+	loaderFetch := blinklessLoaderFetch(input)
+
+	return blinkcss.Options{ //nolint:exhaustruct // interactive state stays zero in print
+		WidthPx:  widthPx,
+		HeightPx: heightPx,
+		// Exact points so A4 stays 595.28pt instead of the 794px rounding.
+		ViewportWidthPt:  opts.Width,
+		ViewportHeightPt: opts.Height,
+		Media:            input.media,
+		BaseURL:          input.baseURL,
+		Fetch:            loaderFetch,
+		FontPaths:        input.fontPaths,
+		Extra:            extra,
+	}
 }
 
 func buildConvertBlinkExtraSheets(input blinklessBodyInput) []*blinkcss.Sheet {

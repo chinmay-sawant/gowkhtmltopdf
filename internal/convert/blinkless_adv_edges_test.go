@@ -26,8 +26,6 @@ import (
 
 func advEdgeClose(got, want float64) bool { return math.Abs(got-want) <= 0.01 }
 
-const advEdgeNone = "none"
-
 func advEdgeSpansEqual(got []layout.BorderClipSpan, want ...layout.BorderClipSpan) bool {
 	if len(got) != len(want) {
 		return false

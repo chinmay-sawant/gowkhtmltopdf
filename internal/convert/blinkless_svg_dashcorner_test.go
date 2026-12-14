@@ -40,6 +40,7 @@ func TestPrintSVGStrokeDashCornerAliasPaint(t *testing.T) {
 		if idx == 0 && strokeBreakPaintedAt(t, short, probe[0], probe[1]) {
 			t.Errorf("probe %d: stroke-dashcorner 1px is 1px from arc 39 and must stay bare", idx)
 		}
+
 		if idx == 1 && !strokeBreakPaintedAt(t, short, probe[0], probe[1]) {
 			t.Errorf("probe %d: stroke-dashcorner 1px paints a 1px corner dash centered on the vertex", idx)
 		}

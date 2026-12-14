@@ -219,8 +219,6 @@ func clipLayoutOpImage(t *testing.T, source string) image.Image {
 	canvas := image.NewNRGBA(image.Rect(0, 0, 200, 200))
 	draw.Draw(canvas, canvas.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
 
-	const ptToPx = 96.0 / 72.0
-
 	for i := range res.Ops {
 		op := &res.Ops[i]
 		if op.Kind != layout.OpImage {
@@ -234,27 +232,33 @@ func clipLayoutOpImage(t *testing.T, source string) image.Image {
 			t.Fatalf("decode OpImage PNG: %v", err)
 		}
 
-		dstX := int(math.Round(op.X * ptToPx))
-		dstY := int(math.Round(op.Y * ptToPx))
-		dstW := int(math.Round(op.W * ptToPx))
-		dstH := int(math.Round(op.H * ptToPx))
-		srcB := decoded.Bounds()
-
-		for y := range dstH {
-			sy := srcB.Min.Y + y*srcB.Dy()/dstH
-
-			for x := range dstW {
-				sx := srcB.Min.X + x*srcB.Dx()/dstW
-				c, ok := color.NRGBAModel.Convert(decoded.At(sx, sy)).(color.NRGBA)
-
-				if ok && c.A > 0 {
-					canvas.SetNRGBA(dstX+x, dstY+y, c)
-				}
-			}
-		}
+		drawClipLayoutOpImage(canvas, op, decoded)
 	}
 
 	return canvas
+}
+
+func drawClipLayoutOpImage(canvas *image.NRGBA, operation *layout.Op, decoded image.Image) {
+	const ptToPx = 96.0 / 72.0
+
+	dstX := int(math.Round(operation.X * ptToPx))
+	dstY := int(math.Round(operation.Y * ptToPx))
+	dstW := int(math.Round(operation.W * ptToPx))
+	dstH := int(math.Round(operation.H * ptToPx))
+	srcB := decoded.Bounds()
+
+	for y := range dstH {
+		sy := srcB.Min.Y + y*srcB.Dy()/dstH
+
+		for x := range dstW {
+			sx := srcB.Min.X + x*srcB.Dx()/dstW
+			c, ok := color.NRGBAModel.Convert(decoded.At(sx, sy)).(color.NRGBA)
+
+			if ok && c.A > 0 {
+				canvas.SetNRGBA(dstX+x, dstY+y, c)
+			}
+		}
+	}
 }
 
 func clipPixel(t *testing.T, img image.Image, x, y int) color.NRGBA {

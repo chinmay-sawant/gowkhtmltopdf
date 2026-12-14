@@ -13,9 +13,9 @@ func TestOutputFixture27CJKFontpath(t *testing.T) {
 
 	dark := [3]float64{17.0 / 255, 17.0 / 255, 17.0 / 255}
 	assertOpsTextRun(t, committed, 1, "Hello",
-		160.346, 743.327, 14, "NotoSansKR-HangulSubset", dark)
+		160.346, 752.118, 14, "NotoSansKR-HangulSubset", dark)
 	assertOpsTextRun(t, committed, 1, "mixed",
-		198.395, 743.327, 14, "NotoSansKR-HangulSubset", dark)
+		198.395, 752.118, 14, "NotoSansKR-HangulSubset", dark)
 
 	assertFixtureOpsShape(t, committed, 1, 24, 0, 0, 0, [4]float64{0, 0, 595.28, 841.89})
 }

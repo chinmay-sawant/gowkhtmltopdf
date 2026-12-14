@@ -51,17 +51,19 @@ func Render(ctx context.Context, source []byte, widthPx, heightPx int) (*Frame, 
 	}
 
 	styled, err := blinkcss.Apply(ctx, doc, blinkcss.Options{
-		WidthPx:         widthPx,
-		HeightPx:        heightPx,
-		Media:           "screen",
-		Extra:           nil,
-		Focus:           "",
-		Hover:           "",
-		Active:          "",
-		RestrictNetwork: false,
-		BaseURL:         "",
-		Fetch:           nil,
-		FontPaths:       nil,
+		WidthPx:          widthPx,
+		HeightPx:         heightPx,
+		ViewportWidthPt:  0,
+		ViewportHeightPt: 0,
+		Media:            "screen",
+		Extra:            nil,
+		Focus:            "",
+		Hover:            "",
+		Active:           "",
+		RestrictNetwork:  false,
+		BaseURL:          "",
+		Fetch:            nil,
+		FontPaths:        nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("screen: css: %w", err)

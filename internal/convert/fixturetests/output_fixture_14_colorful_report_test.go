@@ -27,13 +27,13 @@ func TestOutputFixture14ColorfulReport(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "September 2024 - Executive Dashboard",
 		38.846, 794.683, 12, "LiberationSans-Bold", white)
 	assertOpsTextRun(t, committed, 1, "Outstanding escalations",
-		37.846, 646.877, 10, "LiberationSans-Regular", red)
+		37.335, 651.576, 10, "LiberationSans-Regular", red)
 	assertOpsFillRect(t, committed, 1,
 		28.346, 771.844, 538.587, 41.700, bannerBlue)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 737.844, 183.570, 25.000, headerFill)
+		28.346, 738.935, 183.570, 23.970, headerFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		29.096, 505.694, 566.184, 505.694, bannerBlue, 1.5)
+		29.096, 511.565, 566.184, 511.565, bannerBlue, 1.5)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",
