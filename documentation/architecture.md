@@ -30,16 +30,17 @@ Deep-dives with `file:line` references live under
 | `internal/load` | URL guess, HTTP(S)/file/`data:`/inline HTML, ACL, cookies, auth, POST, timeouts/caps. **No stdin HTML** |
 | `internal/html` | Tolerant tokenizer + tree (any tag accepted; no JS). Rendering is gated later by UA styles and layout |
 | `internal/css` | CSS subset parse, selectors, cascade, media/container queries |
-| `internal/layout` | Style resolve, block/inline/table/flex/grid/float, display list, `PaintContext` pagination |
+| `internal/layout` | PDF pagination (`PaintContext`), vector PDF painting, and Blinkless bridge (`ResultFromBlinkless`) |
 | `internal/line` | Log-line severity protocol (`info:` / `warning:` / `error:`). **Not** line wrapping |
-| `internal/outline` | Headings → outline tree / dump XML (no PDF/layout types) |
+| `internal/outline` | Headings -> outline tree / dump XML (no PDF/layout types) |
 | `internal/convert` | PDF job orchestration (HF, TOC, links, copies, document info) |
-| `internal/convert/prepare` | Shared document prep: load, parse, sheets, `@font-face` |
-| `internal/convert/render` | Mode-neutral lifecycle: `RenderObjects` → `Assemble` → `Finalize` |
+| `internal/convert/prepare` | Shared resource context and PDF `@page` / metadata prep |
+| `internal/convert/render` | Mode-neutral lifecycle: `RenderObjects` -> `Assemble` -> `Finalize` |
 | `internal/pdf` | PDF writer (default 1.4, opt-in 1.7 / 2.0 via `WriterPolicy`; opt-in `--pdf-profile` / `Document.PDFProfile`), TTF subset, Type0/CID, images, annotations, outlines, tagged structure |
 | `internal/pdfprofile` | Leaf: canonical profile tokens, aliases, `Parse` / `IsPDFA*` / `IsPDFUA*` |
-| `internal/imageout` | Raster path for one PNG/JPEG canvas (shares blend/paint rules and cross-validates with pure-Go `skialess/bitmap`) |
+| `internal/imageout` | Raster path for one PNG/JPEG canvas (runs Blinkless display list into `skialess/bitmap`) |
 | `internal/svg` | SVG-as-`<img>` rasterization (`tdewolff/canvas`) |
+| `blinkless` (external pure-Go module) | Shared HTML parser (`blinkless/html`), CSS cascade (`blinkless/css`), and display-list layout (`blinkless/layout`) used by both `gowkhtmltopdf` and `gowkhtmltoimage` |
 | `skialess` (external pure-Go module) | Shared CSS `backdrop-filter` parsing (`skialess/backdrop`), mask placement/compositing and blend-mode helpers (`skialess/masking`), and headless CPU rasterization (`skialess/bitmap`) with zero Ebiten dependency |
 
 ## Conversion pipeline
@@ -51,29 +52,24 @@ input (file / URL / inline HTML)
    internal/load          fetch primary document under ACL / timeouts / caps
         │
         ▼
-   internal/html          tolerant parse (no script execution)
+   blinkless/html         tolerant parse (no script execution)
         │
         ▼
-   internal/css           author + UA sheets, cascade, @media / @container
+   blinkless/css          author + UA sheets, cascade, @media / @container
         │
         ▼
-   internal/layout        boxes + display list (text, rects, images, links)
-        │
-        ▼
-   layout.PaintContext    paginate the display list (PDF) - page-break-*,
-                          thead repeat, orphans/widows, sticky print
+   blinkless/layout       boxes + display list (text, rects, images, links)
         │
         ├──────────────────────────────┐
         ▼                              ▼
-  internal/pdf                   internal/imageout
-  multi-page PDF                 one NRGBA canvas → PNG/JPEG
+  ResultFromBlinkless            skialess/bitmap
+  + layout.PaintContext          one NRGBA canvas -> PNG/JPEG
+  -> internal/pdf                (via internal/imageout)
+  multi-page vector PDF
   (1.4 default / 1.7 & 2.0 opt-in; `--pdf-profile` for claims)
 ```
 
-`internal/convert/prepare` is the shared front-half seam for both sinks
-(load → parse → collect sheets → merge `@font-face`). Image mode does **not**
-call `PaintContext`; it rasterizes the same display-list ops onto a single
-canvas.
+Both PDF and image modes share the same Blinkless front half (`blinkless/html` -> `blinkless/css` -> `blinkless/layout.DisplayListOptions`). Image mode rasterizes the display list onto one canvas with `skialess/bitmap`. PDF mode passes `IncludePagination: true`, bridges the display list through `layout.ResultFromBlinkless`, and runs `layout.PaintContext` to paginate and write vector PDF.
 
 ## `convert.Run` (PDF)
 
@@ -116,14 +112,11 @@ lives in `internal/convert/render`:
 Image jobs use `imageout.Request` (`imageout.RunRequest`), also driven by
 `render.Pipeline`:
 
-- **Same front half:** `load` → `html` → `css` → `prepare` → `layout`.
+- **Same front half:** `internal/load` -> `blinkless/html` -> `blinkless/css` -> `blinkless/layout.DisplayListOptions`.
 - **`Assemble` is a no-op** (no TOC, outline, copies, or HF).
 - **One canvas.** Extra page/TOC objects are ignored with a warning.
-- **Text:** TTF outline anti-aliasing at **2× supersample** of the paint
-  canvas (`rasterSS = 2`), then box-filter down. The old 5×7 bitmap font is
-  **not** the primary path.
-- SVG referenced by `<img>` is rasterized in `internal/svg` before layout
-  treats it as PNG pixels.
+- **Painting:** `skialess/bitmap.PaintWithOptions` paints the Blinkless display list onto one canvas before PNG/JPEG encoding.
+- SVG referenced by `<img>` is rasterized in `internal/svg` before layout treats it as PNG pixels.
 
 ## PDF writer
 

@@ -610,22 +610,11 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 
 	layoutOpts := state.bodyLayoutOpts(objectRender)
 
-	// One cascade serves the independent-block probe, both smart-shrink body
-	// passes, and (when the probe fires) independent-block assembly. A failed
-	// resolve is swallowed here; layoutBody resolves again and reports it.
+	// ResolveStyles still feeds outline heading binding (bindOutlineNodes) and
+	// collectObjectHeadings until internal/outline moves to Blinkless.
 	sharedStyles, stylesErr := layout.ResolveStyles(ctx, root, layoutOpts)
 	if stylesErr != nil {
 		sharedStyles = nil
-	}
-
-	if sharedStyles != nil {
-		if blocks, ok := layout.IndependentBlocks(root, sharedStyles, layoutOpts.Height); ok && len(blocks) > 1 {
-			if err := renderIndependentBlocks(ctx, run.doc, state, blocks, sharedStyles, objectRender); err != nil {
-				return nil, fmt.Errorf("object %d (%s): independent blocks: %w", idx+1, obj.Page, err)
-			}
-
-			return state, nil
-		}
 	}
 
 	blinkInput := blinklessBodyInput{

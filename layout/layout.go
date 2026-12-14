@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"image"
 
-	blinkcss "github.com/chinmay-sawant/blinkless/css"
-	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pubstate"
@@ -84,39 +82,10 @@ func LayOptions(ctx context.Context, doc *css.Document, options Options) (*Resul
 	}, nil
 }
 
-// blinkDisplay parses the styled source and lays it out through Blinkless.
+// blinkDisplay lays out the Blinkless styled document directly.
 // The caller owns the display and must Release it.
 func blinkDisplay(ctx context.Context, styled pubstate.Styled, options Options) (*blinklayout.Display, error) {
-	blinkDoc, err := blinkhtml.Parse(styled.Source)
-	if err != nil {
-		return nil, fmt.Errorf("layout: parse: %w", err)
-	}
-
-	extraSheets, err := parseExtraSheets(styled.ExtraCSS)
-	if err != nil {
-		return nil, err
-	}
-
-	blinkStyled, err := blinkcss.Apply(ctx, blinkDoc, blinkcss.Options{
-		WidthPx:          styled.WidthPx,
-		HeightPx:         styled.HeightPx,
-		ViewportWidthPt:  0,
-		ViewportHeightPt: 0,
-		Media:            styled.Media,
-		Extra:            extraSheets,
-		Focus:            styled.State.Focus,
-		Hover:            styled.State.Hover,
-		Active:           styled.State.Active,
-		RestrictNetwork:  false,
-		BaseURL:          "",
-		Fetch:            nil,
-		FontPaths:        nil,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("layout: css: %w", err)
-	}
-
-	display, err := blinklayout.DisplayListOptions(ctx, blinkStyled, blinklayout.Options{
+	display, err := blinklayout.DisplayListOptions(ctx, styled.Doc, blinklayout.Options{
 		Images:                options.Images,
 		RetainState:           false,
 		CullWindow:            nil,
@@ -145,25 +114,6 @@ func paintDisplay(ctx context.Context, display *blinklayout.Display) (image.Imag
 	}
 
 	return img, nil
-}
-
-func parseExtraSheets(sources []string) ([]*blinkcss.Sheet, error) {
-	if len(sources) == 0 {
-		return nil, nil
-	}
-
-	sheets := make([]*blinkcss.Sheet, 0, len(sources))
-
-	for _, source := range sources {
-		parsed, err := blinkcss.Parse(source)
-		if err != nil {
-			return nil, fmt.Errorf("layout: css parse: %w", err)
-		}
-
-		sheets = append(sheets, parsed)
-	}
-
-	return sheets, nil
 }
 
 // Image returns the painted picture.

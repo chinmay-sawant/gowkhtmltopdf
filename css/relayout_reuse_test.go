@@ -7,7 +7,7 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pubstate"
 )
 
-func TestRelayoutReusesParsedSheets(t *testing.T) {
+func TestRelayoutProducesNewStyledDocument(t *testing.T) {
 	t.Parallel()
 
 	styled, err := css.Apply(t.Context(), mustDoc(t, `<style>p { color: #123456 }</style><p>Hi</p>`),
@@ -21,14 +21,14 @@ func TestRelayoutReusesParsedSheets(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	before, _ := pubstate.StyledOf(styled)
-	after, _ := pubstate.StyledOf(next)
+	before, okBefore := pubstate.StyledOf(styled)
+	after, okAfter := pubstate.StyledOf(next)
 
-	if len(before.Sheets) != 1 || len(after.Sheets) != 1 {
-		t.Fatalf("sheets before=%d after=%d, want 1 each", len(before.Sheets), len(after.Sheets))
+	if !okBefore || !okAfter || before.Doc == nil || after.Doc == nil {
+		t.Fatal("expected valid Blinkless styled documents before and after relayout")
 	}
 
-	if before.Sheets[0] != after.Sheets[0] {
-		t.Fatal("relayout reparsed the inline sheet; pointer changed")
+	if after.WidthPx != 320 || after.HeightPx != 240 {
+		t.Fatalf("viewport = %dx%d, want 320x240", after.WidthPx, after.HeightPx)
 	}
 }

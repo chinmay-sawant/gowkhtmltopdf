@@ -681,6 +681,21 @@ func (batch *batchShiftState) runVirtualY(boxes []*box, targetBox *box) float64 
 	return targetBox.y
 }
 
+// clampBeforeAlwaysStart clamps a forced-break start index into [0, opCount]
+// and reports whether any preceding ops exist (ok=false at start==0 avoids
+// creating a blank leading page per CSS Fragmentation).
+func clampBeforeAlwaysStart(start, opCount int) (int, bool) {
+	if start <= 0 {
+		return 0, false
+	}
+
+	if start > opCount {
+		return opCount, opCount > 0
+	}
+
+	return start, true
+}
+
 // add processes one target. It returns false to bail out to the exact scan.
 func (batch *batchShiftState) add(
 	boxes []*box, target beforeAlwaysTarget, ops []Op, opCount int, contentH float64, stats *forceBreakStats,
@@ -693,13 +708,9 @@ func (batch *batchShiftState) add(
 
 	targetVirtual := batch.runVirtualY(boxes, target.box)
 
-	start := target.start
-	if start < 0 {
-		start = 0
-	}
-
-	if start > opCount {
-		start = opCount
+	start, hasPriorOps := clampBeforeAlwaysStart(target.start, opCount)
+	if !hasPriorOps {
+		return true
 	}
 
 	batch.state.advance(ops, start)
@@ -815,13 +826,9 @@ func processBeforeAlwaysTarget(
 	contentH float64,
 	stats *forceBreakStats,
 ) bool {
-	start := target.start
-	if start < 0 {
-		start = 0
-	}
-
-	if start > opCount {
-		start = opCount
+	start, hasPriorOps := clampBeforeAlwaysStart(target.start, opCount)
+	if !hasPriorOps {
+		return false
 	}
 
 	state.advance(ops, start)

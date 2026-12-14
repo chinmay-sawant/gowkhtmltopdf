@@ -3,7 +3,7 @@ package markup
 import (
 	"fmt"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
+	blinkmarkup "github.com/chinmay-sawant/blinkless/markup"
 )
 
 // Type classifies a parsed node.
@@ -33,7 +33,7 @@ type Node struct {
 // Parse parses UTF-8 HTML and returns an owned copy of the tree.
 // A nil source is parsed as an empty document.
 func Parse(source []byte) (*Node, error) {
-	root, err := html.ParseDocument(source)
+	root, err := blinkmarkup.Parse(source)
 	if err != nil {
 		return nil, fmt.Errorf("markup: parse: %w", err)
 	}
@@ -41,7 +41,7 @@ func Parse(source []byte) (*Node, error) {
 	return copyNode(root), nil
 }
 
-func copyNode(node *html.Node) *Node {
+func copyNode(node *blinkmarkup.Node) *Node {
 	if node == nil {
 		return nil
 	}
@@ -69,18 +69,16 @@ func copyNode(node *html.Node) *Node {
 	}
 }
 
-func copyType(kind html.NodeType) (Type, bool) {
+func copyType(kind blinkmarkup.Type) (Type, bool) {
 	switch kind {
-	case html.ElementNode:
+	case blinkmarkup.TypeElement:
 		return TypeElement, true
-	case html.TextNode:
+	case blinkmarkup.TypeText:
 		return TypeText, true
-	case html.CommentNode:
+	case blinkmarkup.TypeComment:
 		return TypeComment, true
-	case html.DoctypeNode:
+	case blinkmarkup.TypeDoctype:
 		return TypeDoctype, true
-	case html.NodeUnknown:
-		return 0, false
 	default:
 		return 0, false
 	}

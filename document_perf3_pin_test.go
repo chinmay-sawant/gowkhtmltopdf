@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	perf3OutputBytesPin = 1420537
+	perf3OutputBytesPin = 1429732
 	perf3PageCountPin   = 500
 )
 
