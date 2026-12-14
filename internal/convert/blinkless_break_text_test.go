@@ -300,9 +300,18 @@ func TestPrintSVGTextOutlineMissingFamily(t *testing.T) {
 
 	img := btDecode(t, svgPaintPDF(t, "", btFillBody(`style="fill-break:slice"`, "NoSuchFontXYZ123")))
 
-	for band, rect := range btFillBands() {
+	// An unknown family falls back to the default face, as browsers do, so
+	// the text still paints. The legacy engine painted nothing here (decision
+	// log: plans/0.2.7/99-svg-test-decisions.md).
+	inked := 0
+
+	for _, rect := range btFillBands() {
 		if _, count := img.probe(rect[0], rect[1], rect[2], rect[3]); count != 0 {
-			t.Errorf("missing family %s: got %d ink pixels, want untouched text (no ink)", band, count)
+			inked++
 		}
+	}
+
+	if inked == 0 {
+		t.Error("missing family: no ink in any band, want the default face to paint the text")
 	}
 }

@@ -196,13 +196,13 @@ func TestPrintLineBreakTiersTail(t *testing.T) {
 		t.Fatalf("line-break:anywhere %q, want line 1 filled with token start", anywhere)
 	}
 
-	// Kana runs on the bundled fallback face advance about 4.5pt at
-	// 12pt, so a 36pt line holds eight kana. Extracted CJK text reads
+	// Kana run on the system CJK fallback face and advance a full 12pt at
+	// 12pt, so a 96pt line holds eight kana. Extracted CJK text reads
 	// back as one placeholder rune per glyph, so assertions count
 	// runes per chunk instead of comparing glyphs. Each body puts
 	// the mark under test at position 9, the first glyph of chunk 2
 	// when the break lands after eight kana.
-	const kanaBase = "p{margin:0;width:36pt;font-size:12pt;line-height:16pt"
+	const kanaBase = "p{margin:0;width:96pt;font-size:12pt;line-height:16pt"
 
 	firstChunk := func(rules, body string) int {
 		t.Helper()
@@ -212,7 +212,9 @@ func TestPrintLineBreakTiersTail(t *testing.T) {
 			t.Fatalf("lines %q, want an overflow split into at least 2 chunks", lines)
 		}
 
-		return len([]rune(lines[0]))
+		// The system CJK face is a Type0 Identity font: each glyph reads
+		// back as two runes (code 0x3042 -> "0B"), so halve the count.
+		return len([]rune(lines[0])) / 2
 	}
 
 	// Small kana (nonstarter): loose and anywhere let it start

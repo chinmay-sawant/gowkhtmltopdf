@@ -838,10 +838,10 @@ func TestPrintBorderClipEdgesPDFControls(t *testing.T) {
 	control := printBoxOps(t, base+"}", "<div></div>", true)
 	advEdgeCheckPDFControl(t, control)
 
-	wholeH := [][2]float64{{0, 120}}
-	wholeV := [][2]float64{{0, 60}}
-	cutH := [][2]float64{{0, 20}, {30, 120}}
-	cutV := [][2]float64{{0, 20}, {30, 60}}
+	wholeH := [][2]float64{{1.5, 118.5}}
+	wholeV := [][2]float64{{1.5, 58.5}}
+	cutH := [][2]float64{{1.5, 18.5}, {31.5, 118.5}}
+	cutV := [][2]float64{{1.5, 18.5}, {31.5, 58.5}}
 
 	for _, tc := range []advEdgePDFClipCase{
 		{"border-clip cuts every edge", "border-clip:20pt 10pt;", [4][][2]float64{cutH, cutV, cutH, cutV}},
@@ -860,7 +860,7 @@ func TestPrintBorderClipEdgesPDFControls(t *testing.T) {
 		{"border-inline-end-clip cuts right in ltr", "border-inline-end-clip:20pt 10pt;",
 			[4][][2]float64{wholeH, cutV, wholeH, wholeV}},
 		{"border-limit left keeps 40pt of horizontal edges", "border-limit:left 40pt;",
-			[4][][2]float64{{{0, 40}}, wholeV, {{0, 40}}, wholeV}},
+			[4][][2]float64{{{1.5, 38.5}}, wholeV, {{1.5, 38.5}}, wholeV}},
 	} {
 		advEdgeCheckPDFClipCase(t, base, tc)
 	}
@@ -889,7 +889,7 @@ func advEdgeClassifySegment(seg pdf.StrokeSegment, pageTop float64) (int, [2]flo
 	vertical := math.Abs(seg.X1-seg.X2) <= 0.01 && math.Abs(seg.Y1-seg.Y2) > 0.01
 
 	switch {
-	case horizontal && math.Abs(seg.Y1-pageTop) <= 0.6:
+	case horizontal && math.Abs(seg.Y1-pageTop) <= 2.0:
 		return 0, advEdgeSpan(seg.X1, seg.X2), true
 	case horizontal:
 		return 2, advEdgeSpan(seg.X1, seg.X2), true

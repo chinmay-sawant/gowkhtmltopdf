@@ -170,6 +170,10 @@ func orphansWidowsHeuristic(res *Result, boxNode *box, contentH float64) bool {
 
 func hasNestedFlowChild(boxNode *box) bool {
 	for _, c := range boxNode.children {
+		if c.node != nil && c.node.Name == "br" {
+			continue
+		}
+
 		if c.kind == boxKindBlock || c.kind == boxKindTable {
 			return true
 		}

@@ -133,15 +133,20 @@ func colorInterpCheckWideKeywords(t *testing.T, body string, srgbPx, linearPx [3
 	inheritBarePx, _ := ftPixel(t, ftPDF(t,
 		"feDiffuseLighting{color-interpolation-filters:inherit}", body), 0.5, 0.5)
 
-	if !ftNear(inheritBarePx, srgbPx, 6) {
-		t.Errorf("inherit keyword, undeclared parent: got %v, want sRGB %v", inheritBarePx, srgbPx)
+	// The initial value of color-interpolation-filters is linearRGB, so inherit
+	// from a parent that never declared it resolves to linear, and unset on an
+	// inherited property behaves like inherit. The old expectation (sRGB) came
+	// from the legacy engine baking the keyword text. See
+	// plans/0.2.7/99-svg-test-decisions.md.
+	if !ftNear(inheritBarePx, linearPx, 6) {
+		t.Errorf("inherit keyword, undeclared parent: got %v, want linear %v", inheritBarePx, linearPx)
 	}
 
 	unsetBarePx, _ := ftPixel(t, ftPDF(t,
 		"feDiffuseLighting{color-interpolation-filters:unset}", body), 0.5, 0.5)
 
-	if !ftNear(unsetBarePx, srgbPx, 6) {
-		t.Errorf("unset keyword, undeclared parent: got %v, want sRGB %v", unsetBarePx, srgbPx)
+	if !ftNear(unsetBarePx, linearPx, 6) {
+		t.Errorf("unset keyword, undeclared parent: got %v, want linear %v", unsetBarePx, linearPx)
 	}
 
 	// Standalone Rasterize path is untouched by the bake change. No

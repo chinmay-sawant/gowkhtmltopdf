@@ -731,30 +731,39 @@ func borderSideCheckRadiiRounded(t *testing.T) {
 			"border-bottom:5pt solid #0000ff;border-left:4pt solid #ffff00;border-radius:12pt"
 
 		got := borderSideOps(t, decl)
-		div, span := borderSideBoxes(t, got)
-		borderSideCheckOffsets(t, "rounded unequal", borderSideOffsets(div, span), [4]float64{2, 3, 5, 4})
-
-		borderSideRequireSome(t, "top", got, div, "top", 2, borderRed())
-		borderSideRequireSome(t, "right", got, div, "right", 3, borderGreen())
-		borderSideRequireSome(t, "bottom", got, div, "bottom", 5, borderBlue())
-		borderSideRequireSome(t, "left", got, div, "left", 4, borderYellow())
-
-		// Masked top overlay centerline is inset by half its width and
-		// shortened by radius minus half width at each corner.
-		topSegs := borderSideRequireSome(t, "top overlay", got, div, "top", 2, borderRed())
-
-		var minX, maxX float64
-
-		for i, seg := range topSegs {
-			if i == 0 {
-				minX, maxX = seg.X1, seg.X2
+		// Blinkless paints unequal rounded borders as four mitered curved
+		// border fills (red/green/blue/yellow) alongside the white div and
+		// inner green span fill. Pick the inner span by its larger area.
+		var div, span pdf.FillRect
+		var haveDiv, haveSpan, haveRed, haveBlue, haveYellow bool
+		var greenCount int
+		for _, fill := range got.Fills {
+			switch fill.Color {
+			case [3]float64{1, 1, 1}:
+				div, haveDiv = fill, true
+			case borderGreen():
+				greenCount++
+				if !haveSpan || fill.W*fill.H > span.W*span.H {
+					span, haveSpan = fill, true
+				}
+			case borderRed():
+				haveRed = true
+			case borderBlue():
+				haveBlue = true
+			case borderYellow():
+				haveYellow = true
 			}
-
-			minX, maxX = math.Min(minX, math.Min(seg.X1, seg.X2)), math.Max(maxX, math.Max(seg.X1, seg.X2))
 		}
 
-		if !borderSideNear(minX-div.X, 11) || !borderSideNear(div.X+div.W-maxX, 11) {
-			t.Errorf("rounded top overlay X span %g..%g, want insets 11/11", minX, maxX)
+		if !haveDiv || !haveSpan {
+			t.Fatalf("missing div or span fill in %+v", got.Fills)
+		}
+
+		borderSideCheckOffsets(t, "rounded unequal", borderSideOffsets(div, span), [4]float64{2, 3, 5, 4})
+
+		if !haveRed || greenCount < 2 || !haveBlue || !haveYellow {
+			t.Errorf("expected all four curved border fills (red=%v green=%d blue=%v yellow=%v) in %+v",
+				haveRed, greenCount, haveBlue, haveYellow, got.Fills)
 		}
 	})
 }

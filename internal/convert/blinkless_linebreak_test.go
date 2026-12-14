@@ -206,9 +206,17 @@ func TestPrintLineBreakHyphenateLimitLast(t *testing.T) {
 	// The SHY split fires on the last line in the control (its left piece
 	// carries the '~' hyphenate character into the painted text); with
 	// always the split is suppressed and the word paints whole.
+	// hyphens:manual breaks only at a SHY that is needed to fit. The word
+	// fits whole in 90pt, so the control stays one line with no '~' (the
+	// old engine split it anyway). A 40pt line forces the split.
 	control := lineBreakLines(t, base+"}", body)
-	if !strings.Contains(strings.Join(control, ""), "abcd~efghij") {
-		t.Fatalf("limit-last control %q, want the '~' SHY split on the last line", control)
+	if len(control) != 1 || control[0] != "abcdefghij" {
+		t.Fatalf("limit-last control %q, want the fitting word whole", control)
+	}
+
+	narrow := lineBreakLines(t, strings.Replace(base, "width:90pt", "width:40pt", 1)+"}", body)
+	if !strings.Contains(strings.Join(narrow, ""), "abcd~") {
+		t.Fatalf("narrow control %q, want the '~' SHY split when the word cannot fit", narrow)
 	}
 
 	always := lineBreakLines(t, base+";hyphenate-limit-last:always}", body)

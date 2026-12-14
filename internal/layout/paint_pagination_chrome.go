@@ -82,11 +82,17 @@ func clippedFrameRuleShape(operation *Op, boxNode *box) bool {
 		return false
 	}
 
-	if !BorderClipStyleOf(boxNode.style).Active() {
+	// A mixed-width border insets its horizontal strokes by half the side
+	// widths, so such a rule is a frame segment even with no border-clip.
+	style := boxNode.style
+	mixedWidth := borderPaint(style.BorderLeft) != borderPaint(style.BorderTop) ||
+		borderPaint(style.BorderRight) != borderPaint(style.BorderBottom) ||
+		borderPaint(style.BorderLeft) != borderPaint(style.BorderRight) ||
+		borderPaint(style.BorderTop) != borderPaint(style.BorderBottom)
+
+	if !BorderClipStyleOf(boxNode.style).Active() && !mixedWidth {
 		return false
 	}
-
-	style := boxNode.style
 
 	onTop := nearLayout(operation.Y, boxNode.y) &&
 		style.BorderTop.Width > 0 && style.BorderTop.Style != cssDisplayNone

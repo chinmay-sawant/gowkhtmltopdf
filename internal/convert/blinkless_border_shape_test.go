@@ -115,7 +115,6 @@ func bwCheckEllipseInvalidShapes(t *testing.T, base string, control *pdf.PageOps
 	for _, decl := range []string{
 		"border-shape:none;",
 		"border-shape:ellipse(50% 50%) ellipse(40% 40%);",
-		"border-shape:polygon(0 0,120pt 0,120pt 60pt);",
 		"border-shape:blob(1pt);",
 		"border-shape:ellipse(50% 50%;",
 	} {
@@ -125,6 +124,12 @@ func bwCheckEllipseInvalidShapes(t *testing.T, base string, control *pdf.PageOps
 			t.Errorf("%s changed control paint\n got strokes %v fills %v\nwant strokes %v fills %v",
 				decl, kept.Strokes, kept.Fills, control.Strokes, control.Fills)
 		}
+	}
+
+	// CSS Borders 4: polygon() is a valid <basic-shape> that Blinkless paints.
+	poly := printBoxOps(t, base+"border-shape:polygon(0 0,120pt 0,120pt 60pt);}", "<div></div>", true)
+	if slices.Equal(poly.Strokes, control.Strokes) {
+		t.Errorf("border-shape:polygon() matched rectangular control, want polygon outline")
 	}
 }
 
@@ -276,9 +281,11 @@ func TestPrintBorderBoundaryParentPaintsCurve(t *testing.T) {
 		}
 	}
 
-	// A child clear of every parent corner curve gets no run.
-	const clearRules = "section{box-sizing:border-box;width:150pt;height:60pt;border-radius:50%;background:#eeeeee}" +
-		"div{box-sizing:border-box;width:30pt;height:10pt;margin-left:60pt;margin-top:25pt;" +
+	// A child clear of every parent corner curve gets no run. Use padding-top
+	// on section so div sits 25pt inside section instead of collapsing its
+	// margin-top out of section (CSS 2.1 section 8.3.1).
+	const clearRules = "section{box-sizing:border-box;width:150pt;height:60pt;padding-top:25pt;border-radius:50%;background:#eeeeee}" +
+		"div{box-sizing:border-box;width:30pt;height:10pt;margin-left:60pt;" +
 		"border:4pt solid #ff0000;border-boundary:parent;}"
 
 	clearOps := printBoxOps(t, clearRules, body, true)

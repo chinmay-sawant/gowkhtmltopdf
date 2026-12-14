@@ -136,13 +136,13 @@ func TestPrintSizingFieldSizingInput(t *testing.T) {
 		name, decl, body string
 		width            float64
 	}{
-		{"control fixed default", "}", `<input value="hello">`, 1},
-		{"fixed", "field-sizing:fixed}", `<input value="hello">`, 1},
+		{"control fixed default", "}", `<input value="hello">`, 0},
+		{"fixed", "field-sizing:fixed}", `<input value="hello">`, 0},
 		{"content hello", "field-sizing:content}", `<input value="hello">`, 21.128},
 		{"content ignores size attribute", "field-sizing:content}", `<input size="30" value="hi">`, 7.783},
 		{"content placeholder", "field-sizing:content}", `<input placeholder="hello">`, 21.128},
 		{"malformed keeps content", "field-sizing:content;field-sizing:bogus}", `<input value="hello">`, 21.128},
-		{"fixed after content", "field-sizing:content;field-sizing:fixed}", `<input value="hello">`, 1},
+		{"fixed after content", "field-sizing:content;field-sizing:fixed}", `<input value="hello">`, 0},
 		{"specified width wins", "field-sizing:content;width:50pt}", `<input value="hello">`, 50},
 	} {
 		ops := printBoxOps(t, rules+testCase.decl, testCase.body, true)

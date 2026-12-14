@@ -175,17 +175,18 @@ func TestPrintSVGPaintFillColor(t *testing.T) {
 		t.Errorf("fill-color alone: got %v, want green", color)
 	}
 
-	// fill-color is an alias onto the same Fill field as fill, and cascade
-	// application reaches it after fill, so it wins in both source orders.
-	// (Upstream's paint-ext bake gives ordinary fill precedence instead; that
-	// precedence is not adopted here.)
+	// An ordinary fill declaration wins over fill-color in both source orders.
+	// Chrome 143 does not implement fill-color (CSS Fill and Stroke 3), so
+	// fill:red is all it paints; fill-color only fills the gap when no
+	// ordinary fill exists. The legacy engine let fill-color win both orders
+	// (decision log: plans/0.2.7/99-svg-test-decisions.md).
 	for _, rules := range []string{
 		"rect{fill:red;fill-color:#00ff00}",
 		"rect{fill-color:#00ff00;fill:red}",
 	} {
 		got, _ := svgPaintPixel(t, svgPaintPDF(t, rules, body), 0.5, 0.5)
-		if !svgPaintNear(got, [3]byte{0, 255, 0}, 4) {
-			t.Errorf("%s: fill-color alias should win, got %v, want green", rules, got)
+		if !svgPaintNear(got, [3]byte{255, 0, 0}, 4) {
+			t.Errorf("%s: ordinary fill should win, got %v, want red", rules, got)
 		}
 	}
 
@@ -455,15 +456,20 @@ func TestPrintSVGPaintColorInterpolation(t *testing.T) {
 		`<stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#ffffff"/>` +
 		`</linearGradient><rect width="60" height="60" fill="url(#g)"/></svg>`
 
-	srgb, _ := svgPaintPixel(t, svgPaintPDF(t, "rect{color-interpolation:srgb}", body), 0.5, 0.5)
-	linear, _ := svgPaintPixel(t, svgPaintPDF(t, "rect{color-interpolation:linearRGB}", body), 0.5, 0.5)
+	// color-interpolation belongs to the gradient element, not to the shape
+	// that references it, so the rule targets linearGradient. The old rule on
+	// rect only worked in the legacy engine (decision log: 99-svg-test-decisions.md).
+	srgb, _ := svgPaintPixel(t, svgPaintPDF(t, "linearGradient{color-interpolation:srgb}", body), 0.5, 0.5)
+	linear, _ := svgPaintPixel(t, svgPaintPDF(t, "linearGradient{color-interpolation:linearRGB}", body), 0.5, 0.5)
 
 	if int(linear[0]) < int(srgb[0])+20 {
 		t.Errorf("linearRGB midpoint %v should sit well above the sRGB midpoint %v", linear, srgb)
 	}
 
+	// color-interpolation-filters applies to filter primitives only, so it
+	// must not move a gradient midpoint.
 	filterLinear, _ := svgPaintPixel(t, svgPaintPDF(t, "rect{color-interpolation-filters:linearRGB}", body), 0.5, 0.5)
-	if filterLinear == srgb {
-		t.Errorf("color-interpolation-filters did not change the midpoint: both %v", filterLinear)
+	if filterLinear != srgb {
+		t.Errorf("color-interpolation-filters moved a gradient midpoint: %v, want unchanged %v", filterLinear, srgb)
 	}
 }

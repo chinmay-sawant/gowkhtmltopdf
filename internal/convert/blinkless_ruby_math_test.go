@@ -898,10 +898,12 @@ func TestPrintRubyMathPDFMathControl(t *testing.T) {
 
 		if tc.depth {
 			// Depth 2 on the math element puts the leaf at depth 2:
-			// 12pt * (sqrt(1/2))^2 = 6pt, raised above the control
-			// baseline (Y 836.458 against control 831.027).
-			if !rubyMathClose(got.Size, 6) || !rubyMathClose(got.X, x.X) || got.Y <= x.Y {
-				t.Errorf("%s: math run (%g,%g,size %g), want size 6 raised above control Y %g",
+			// 12pt * (sqrt(1/2))^2 = 6pt. MathML Core 3.1.3 makes math-depth
+			// change only font-size (via font-size:math); the baseline stays
+			// on the control Y. The old engine's own math layout raised the
+			// leaf as a script, which Blinkless does not do for a bare leaf.
+			if !rubyMathClose(got.Size, 6) || !rubyMathClose(got.X, x.X) || !rubyMathClose(got.Y, x.Y) {
+				t.Errorf("%s: math run (%g,%g,size %g), want size 6 on control Y %g",
 					tc.name, got.X, got.Y, got.Size, x.Y)
 			}
 

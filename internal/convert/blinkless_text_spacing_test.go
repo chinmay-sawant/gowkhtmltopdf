@@ -829,8 +829,15 @@ func spacingWordSpaceProbe(t *testing.T, base, zwspBody string, joined func(stri
 	// Extraction caveat: in this font/extractor the ideographic space reads
 	// back as U+0020 ("A BZz"), so the discriminating evidence for this
 	// keyword is the wider probe above plus no surviving U+200B.
-	spacingCheckSpaceText(t, joined(base+"p{word-space-transform:ideographic-space}", zwspBody),
-		"ideographic-space", "space form and no U+200B")
+	// Blinkless borrows an installed CJK face for U+3000 when the primary
+	// face lacks it (layout_faces.go registryGlyphFallback). That face is a
+	// Type0 Identity font, whose 2-byte glyph code 0x3000 the raw run decoder
+	// reads back as "0" plus NUL, not as U+0020. The text must still hold no
+	// U+200B and must have grown the line by the wide-space advance (above).
+	if got := joined(base+"p{word-space-transform:ideographic-space}", zwspBody); strings.ContainsRune(got, '\u200b') ||
+		!(strings.ContainsRune(got, ' ') || strings.Contains(got, "A0\x00B")) {
+		t.Errorf("ideographic-space text = %q, want a space or the Identity-coded U+3000 and no U+200B", got)
+	}
 
 	// wbr behaves like the zero-width separator under space.
 	const wbrBody = "<p>A<wbr>B" + probeSpan + "</p>"

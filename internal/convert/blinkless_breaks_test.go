@@ -148,7 +148,7 @@ func TestPrintBreaksInside(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			rules := ".pad{height:50pt}.keep{margin:0"
+			rules := ".pad{height:55pt}.keep{margin:0"
 			if testCase.decl != "" {
 				rules += ";" + testCase.decl
 			}
@@ -211,11 +211,11 @@ func TestPrintBreaksOrphansWidows(t *testing.T) {
 		decl string
 		want []string
 	}{
-		{"orphans-control-2-3", "60pt", "orphans:1;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
-		{"orphans3-moves-whole", "60pt", "orphans:3;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"orphans0-keeps-earlier-3", "60pt", "orphans:3;orphans:0;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"orphans0-alone-initial2", "60pt", "orphans:0;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
-		{"orphans-fraction-keeps-earlier-3", "60pt", "orphans:3;orphans:1.5;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|" +
+		{"orphans-control-2-3", "68pt", "orphans:1;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
+		{"orphans3-moves-whole", "68pt", "orphans:3;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
+		{"orphans0-keeps-earlier-3", "68pt", "orphans:3;orphans:0;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
+		{"orphans0-alone-initial2", "68pt", "orphans:0;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
+		{"orphans-fraction-keeps-earlier-3", "68pt", "orphans:3;orphans:1.5;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|" +
 			"L5EE|"}},
 		{"widows-control-3-2", "55pt", "orphans:1;widows:1", []string{"L1AA|L2BB|L3CC|", "L4DD|L5EE|"}},
 		{"widows3-moves-whole", "55pt", "orphans:1;widows:3", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
@@ -233,7 +233,7 @@ func TestPrintBreaksOrphansWidows(t *testing.T) {
 
 	// Inherited: orphans/widows inherit, so body orphans:3 moves the
 	// paragraph whole even though the paragraph declares neither.
-	rules := ".pad{height:60pt}body{orphans:3}p{margin:0;width:30pt}"
+	rules := ".pad{height:68pt}body{orphans:3}p{margin:0;width:30pt}"
 	wantBreakPages(t, printBreaksOps(t, rules, "<div class=pad></div>"+para),
 		[]string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"})
 }

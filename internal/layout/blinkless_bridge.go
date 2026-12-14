@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"strconv"
 	"strings"
 
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
@@ -44,6 +45,7 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 
 	if display.Pagination != nil {
 		res.root, res.boxes = rebuildBlinklessBoxTree(display.Pagination)
+		applyBlinklessCopyInto(res)
 		applyBlinklessMasks(res, groups)
 		applyBlinklessAnchorVisible(res, display)
 		applyBlinklessBackdropFilters(res)
@@ -119,8 +121,93 @@ func convertBlinklessOp(
 
 	op.bindEmptyExtra()
 	copyBlinklessExtra(&op, src, groups)
+	copyBlinklessPath(&op, src)
+
+	if op.Kind == OpText {
+		m := src.Transform()
+		if m.B == 0 && m.C == 0 && m.D == 1 && m.E == 0 && m.F == 0 && m.A > 0 && m.A != 1 {
+			op.SetFontWidthPercent(m.A * 100)
+			op.XformSet = false
+		}
+	}
+
+	if info := src.BgFixedValue(); info != nil {
+		op.setBgFixed(&bgFixedInfo{
+			AnchorX: info.AnchorX, AnchorY: info.AnchorY,
+			TileW: info.TileW, TileH: info.TileH,
+			PageW: info.PageW, PageH: info.PageH,
+			ClipDX: info.ClipDX, ClipDY: info.ClipDY,
+			ClipW: info.ClipW, ClipH: info.ClipH,
+			RepeatX: info.RepeatX, RepeatY: info.RepeatY,
+		})
+	}
 
 	return op
+}
+
+// blinklessCurveSteps is how many line segments one quad or cubic command of
+// a Blinkless OpPath is flattened into for the PDF polygon painter.
+const blinklessCurveSteps = 12
+
+// copyBlinklessPath turns a Blinkless OpPath (corner-shape fill or border
+// stroke) into the op the PDF painter already draws: a fill or stroke op that
+// carries the flattened outline as PathPoints.
+func copyBlinklessPath(op *Op, src *blinklayout.DisplayOp) {
+	if src.Kind != blinklayout.DisplayOpPath {
+		return
+	}
+
+	path, ok := src.CornerPathValue()
+	if !ok || len(path.Cmds) == 0 {
+		return
+	}
+
+	var (
+		points []CornerShapePoint
+		last   blinklayout.DisplayPoint
+	)
+
+	for _, cmd := range path.Cmds {
+		switch cmd.Verb {
+		case blinklayout.PathMoveTo, blinklayout.PathLineTo:
+			last = cmd.Pts[0]
+			points = append(points, CornerShapePoint{X: last.X, Y: last.Y})
+		case blinklayout.PathQuadTo:
+			ctl, end := cmd.Pts[0], cmd.Pts[1]
+
+			for step := 1; step <= blinklessCurveSteps; step++ {
+				u := float64(step) / blinklessCurveSteps
+				v := 1 - u
+				points = append(points, CornerShapePoint{
+					X: v*v*last.X + 2*v*u*ctl.X + u*u*end.X,
+					Y: v*v*last.Y + 2*v*u*ctl.Y + u*u*end.Y,
+				})
+			}
+
+			last = end
+		case blinklayout.PathCubicTo:
+			c1, c2, end := cmd.Pts[0], cmd.Pts[1], cmd.Pts[2]
+
+			for step := 1; step <= blinklessCurveSteps; step++ {
+				u := float64(step) / blinklessCurveSteps
+				v := 1 - u
+				points = append(points, CornerShapePoint{
+					X: v*v*v*last.X + 3*v*v*u*c1.X + 3*v*u*u*c2.X + u*u*u*end.X,
+					Y: v*v*v*last.Y + 3*v*v*u*c1.Y + 3*v*u*u*c2.Y + u*u*u*end.Y,
+				})
+			}
+
+			last = end
+		}
+	}
+
+	if path.Stroke {
+		op.Kind = OpStrokeRect
+	} else {
+		op.Kind = OpFillRect
+	}
+
+	op.setPathPoints(points)
 }
 
 func convertBlinklessKind(kind blinklayout.DisplayKind) OpKind {
@@ -250,7 +337,14 @@ func copyBlinklessExtra(
 		op.setTextTransform(tt)
 	}
 
-	if src.IsCanvasBackground() {
+	copyBlinklessTextExtra(op, src)
+
+	if id, parent := src.StackCtx(); id != 0 {
+		extra := op.detachExtra()
+		extra.StackCtxID, extra.StackCtxParentID = id, parent
+	}
+
+	if src.IsCanvasBackground() || src.IsCanvasLayer() {
 		op.setCanvasBackground()
 	}
 
@@ -310,8 +404,12 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 		}
 
 		var attrs map[string]string
-		if pb.ID != "" || pb.WKTarget != "" {
-			attrs = make(map[string]string, 2)
+		if pb.ID != "" || pb.WKTarget != "" || len(pb.CopyAttrs) > 0 {
+			attrs = make(map[string]string, 2+len(pb.CopyAttrs))
+			for name, val := range pb.CopyAttrs {
+				attrs[name] = val
+			}
+
 			if pb.ID != "" {
 				attrs["id"] = pb.ID
 			}
@@ -346,6 +444,18 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 			HeightPercent:   pb.StyleHeightPct,
 			Orphans:         pb.Orphans,
 			Widows:          pb.Widows,
+
+			FlexOrder:       pb.FlexOrder,
+			ReadingFlow:     orDefault(pb.ReadingFlow, "normal"),
+			FootnoteDisplay: orDefault(pb.FootnoteDisplay, "block"),
+			FootnotePolicy:  orDefault(pb.FootnotePolicy, "auto"),
+			CopyInto:        pb.CopyInto,
+			FlowFrom:        pb.FlowFrom,
+			PaddingLeft:     pb.PaddingLeft,
+			PaddingTop:      pb.PaddingTop,
+		}
+		if n, err := strconv.Atoi(strings.TrimSpace(pb.ReadingOrder)); err == nil {
+			sty.ReadingOrder, sty.ReadingOrderSet = n, true
 		}
 		if pb.Fixed {
 			sty.Position = positionFixed
@@ -361,6 +471,11 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 			sty.BGColor[3] = 1
 			sty.BorderLeft.Style = solidKeyword
 			sty.BorderLeft.Width = 3
+		}
+		sty.BorderLeft.Width, sty.BorderTop.Width = pb.BorderLeft, pb.BorderTop
+		sty.BorderBottom.Width = pb.BorderBottom
+		if pb.BorderBoxSizing {
+			sty.BoxSizing = "border-box"
 		}
 		if i == 0 {
 			sty.ColorScheme = meta.RootColorScheme
@@ -391,6 +506,17 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 			parent := boxes[pb.ParentIndex]
 			parent.children = append(parent.children, boxes[i])
 			nodes[i].Parent = nodes[pb.ParentIndex]
+
+			// Reading order needs each node's DOM sibling index; holes are
+			// filled with inert nodes so index comparisons stay valid.
+			if pb.DOMIndex >= 0 {
+				pn := nodes[pb.ParentIndex]
+				for len(pn.Children) <= pb.DOMIndex {
+					pn.Children = append(pn.Children, &html.Node{})
+				}
+
+				pn.Children[pb.DOMIndex] = nodes[i]
+			}
 		}
 	}
 
@@ -496,4 +622,40 @@ func bridgeCellRows(table *box) ([][]*box, bool) {
 	}
 
 	return rows, len(rows) > 0
+}
+
+// copyBlinklessTextExtra carries the glyph-level payloads Blinkless stamps on
+// a text op: stroke outline, word spacing, autospace, synthesis gate and the
+// outline marker.
+func copyBlinklessTextExtra(op *Op, src *blinklayout.DisplayOp) {
+	if width, color, ok := src.TextStroke(); ok {
+		extra := op.detachedExtraCopy()
+		extra.TextStrokeWidth = width
+		extra.TextStrokeColor = color
+		op.opExtra = extra
+	}
+
+	if ws := src.TextWordSpacing(); ws != 0 {
+		*op = op.withWordSpacing(ws)
+	}
+
+	if as := src.TextAutospace(); as != "" {
+		*op = op.withTextAutospace(as)
+	}
+
+	if src.NoFakeBoldValue() {
+		op.detachExtra().NoFakeBold = true
+	}
+
+	if src.Outline() {
+		op.setOutline()
+	}
+}
+
+func orDefault(val, def string) string {
+	if val == "" {
+		return def
+	}
+
+	return val
 }

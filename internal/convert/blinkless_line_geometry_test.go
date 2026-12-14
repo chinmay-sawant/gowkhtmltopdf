@@ -200,9 +200,17 @@ func TestPrintLineGeometryInitialLetterWrap(t *testing.T) {
 		t.Errorf("wrap none keeps the rectangular drop cap band: %+v", none)
 	}
 
+	// CSS Inline 3 initial-letter-wrap:first wraps only the first line
+	// around the glyph contour. Later sunk lines still clear the margin
+	// box, exactly like none, so they stay excluded at the none X.
 	first := measure("first")
-	if !first.firstExcluded || first.laterExcl {
-		t.Errorf("wrap first: only line one is excluded, got %+v", first)
+	if !first.firstExcluded || !first.laterExcl {
+		t.Errorf("wrap first: line one hugs the contour, later lines clear the margin box, got %+v", first)
+	}
+
+	if first.firstX > none.firstX+0.01 || math.Abs(first.laterX-none.laterX) > 0.01 {
+		t.Errorf("wrap first: first line X %.2f must not exceed none %.2f and later X %.2f must equal none %.2f",
+			first.firstX, none.firstX, first.laterX, none.laterX)
 	}
 
 	for _, wrap := range []string{"all", "grid"} {
