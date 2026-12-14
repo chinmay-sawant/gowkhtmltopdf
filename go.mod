@@ -4,8 +4,8 @@ go 1.26.12
 
 require (
 	github.com/andybalholm/brotli v1.3.0
-	github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3.0.20261213193520-016b755f6336
-	github.com/chinmay-sawant/skialess v0.0.4-0.20261213193525-808e82cbdbcc
+	github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3.0.20261214101609-4e20157f32d7
+	github.com/chinmay-sawant/skialess v0.0.4-0.20261214101853-99d527251e81
 	github.com/go-text/typesetting v0.3.5
 	github.com/tdewolff/canvas v0.0.0-20261118111642-891200a8cf2b
 )
@@ -34,9 +34,4 @@ require (
 	modernc.org/knuth v0.6.0 // indirect
 	modernc.org/token v1.1.0 // indirect
 	star-tex.org/x/tex v0.7.1 // indirect
-)
-
-replace (
-	github.com/chinmay-sawant/blinkless => ../blinkless
-	github.com/chinmay-sawant/skialess => ../skialess
 )

@@ -48,12 +48,6 @@ issues:
       text: missing the call to method parallel
       linters:
         - paralleltest
-    # Local replaces for chore/fixes cross-repo work: go.mod points blinkless
-    # and skialess at sibling checkouts until merge to master. Remove this
-    # exclusion together with the replaces before merge.
-    - path: ^go\.mod$
-      linters:
-        - gomoddirectives
   # npm install drops a vendored Go file under flatted; never lint that tree.
   # bindings/c is cgo glue for the Python shared library (Phase 40); its C
   # interop, unsafe, and struct-mirroring patterns are validated via go vet

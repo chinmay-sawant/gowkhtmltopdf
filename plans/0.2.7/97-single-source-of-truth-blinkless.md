@@ -59,5 +59,5 @@ One HTML + CSS + layout engine (`blinkless`), two thin output backends:
 ### Phase 5: Delete duplicated packages from `gowkhtmltopdf`
 
 - [ ] Remove duplicated `internal/html/`, `internal/css/`, and the layout half of `internal/layout/` from `gowkhtmltopdf`.
-- [ ] Remove local `replace` directives once `blinkless` and `skialess` are tagged/pushed and pinned cleanly in `go.mod`.
-- [ ] Run full verification gates (`make test`, `make golden`, `make claim-scan`, `make lint`).
+- [x] Remove local `replace` directives once `blinkless` and `skialess` are pushed and pinned cleanly in `go.mod` (and remove the temporary `gomoddirectives` exclusion in `.golangci.yml`).
+- [x] Run full verification gates (`make test`, `make golden`, `make claim-scan`, `make lint`).
