@@ -43,7 +43,7 @@ export default function LandingPage() {
             <em>No Chromium and No Blink.</em>
           </h1>
           <p className="landing-lede">
-            More than 400 CSS properties supported: tables and flex, borders and backgrounds,
+            625 verified static-PDF CSS properties: tables and flex, borders and backgrounds,
             shadows and transforms, and more.
           </p>
           <div className="landing-actions">
@@ -99,7 +99,7 @@ export default function LandingPage() {
       <section className="landing-flow" aria-labelledby="flow-heading">
         <div className="landing-section-head">
           <h2 id="flow-heading">One pipeline. HTML in, PDF out.</h2>
-          <p>Native conversions run the same in-repo path. The optional browser route runs it in a Web Worker.</p>
+          <p>Native conversions run the same pure-Go pipeline. The optional browser route runs it in a Web Worker.</p>
         </div>
         <ol className="flow-grid">
           <li className="flow-card">
@@ -112,7 +112,7 @@ export default function LandingPage() {
             <span className="flow-index">02</span>
             <h3>Engine</h3>
             <p>Load -&gt; parse -&gt; style -&gt; layout -&gt; paginate -&gt; paint. Tables, lists, page breaks, headers and footers in pure Go.</p>
-            <span className="flow-meta">internal/ &middot; load to paint</span>
+            <span className="flow-meta">Blinkless &middot; Skialess &middot; internal/pdf</span>
           </li>
           <li className="flow-card">
             <span className="flow-index">03</span>

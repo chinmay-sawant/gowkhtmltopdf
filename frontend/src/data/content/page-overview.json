@@ -11,12 +11,12 @@
    "type": "bullets",
    "heading": "Design principles",
    "items": [
-    "From scratch: the whole pipeline, load to PDF write, lives in this repository. No binding to wkhtmltopdf, Qt, or WebKit, and no third-party PDF/HTML/CSS API or SaaS service.",
-    "Stdlib by default: runtime deps are the Go standard library plus two allowlisted modules, github.com/go-text/typesetting for OpenType shaping and github.com/tdewolff/canvas for SVG rasterization.",
+    "From scratch: the whole pipeline, load to PDF write, runs in pure Go across Blinkless, Skialess, and this repository. No binding to wkhtmltopdf, Qt, or WebKit, and no SaaS service.",
+    "Pure-Go dependencies: runtime deps are the Go standard library plus five direct pure-Go modules in go.mod: github.com/chinmay-sawant/blinkless (HTML/CSS/layout), github.com/chinmay-sawant/skialess (paint/masking/raster), github.com/go-text/typesetting (OpenType shaping), github.com/tdewolff/canvas (SVG rasterization), and github.com/andybalholm/brotli.",
     "Native builds use no Chrome or WebKit process and CGO_ENABLED=0 produces statically linked binaries. The opt-in browser route runs the same Go pipeline through WebAssembly.",
     "Repeatable layout: the same HTML, settings, and fonts produce the same layout. Default CLI PDF bytes are not hash-stable because CreationDate and [date]/[time] use the wall clock unless you inject Now.",
-    "Template-oriented scope: an allowlisted HTML model and a documented print CSS subset, with the compatibility matrix as the normative per-property contract.",
-    "Surfaces: the gowkhtmltopdf and gowkhtmltoimage CLI binaries; the root gowkhtmltopdf Go package (Document, ImageDocument); Python bindings that run the same engine in-process through an opt-in CGO_ENABLED=1 shared library; and an opt-in browser WASM adapter for inline HTML previews that does not read files, fetch remote resources, or run JavaScript."
+    "Template-oriented scope: an allowlisted HTML model and a documented print CSS subset (625 verified static-PDF properties in v0.3.0), with the compatibility matrix as the normative per-property contract.",
+    "Surfaces: the gowkhtmltopdf and gowkhtmltoimage CLI binaries; the root gowkhtmltopdf Go package (Document, ImageDocument) plus public html, css, layout (including DisplayList), and screen packages; Python bindings that run the same engine in-process through an opt-in CGO_ENABLED=1 shared library; and an opt-in browser WASM adapter for inline HTML previews that does not read files, fetch remote resources, or run JavaScript."
    ]
   },
   {
@@ -50,8 +50,8 @@
      "body": "Turns an explicit Content source into bytes. Local file access is denied by default and opens only with --allow-local-files or Document.AllowLocalFiles; NetworkPolicy can restrict HTTP(S) destinations. HTTP fetches enforce connect/response timeouts, a max redirect count, and a max body size."
     },
     {
-     "heading": "2. Parse and style: internal/html and internal/css",
-     "body": "The allowlisted HTML tokenizer builds a tree, then the CSS engine applies its subset (boxes, margins/padding/borders, tables, lists, images, colors, page-break-*) with a real cascade.",
+     "heading": "2. Parse and style: blinkless/html and blinkless/css",
+     "body": "The allowlisted HTML tokenizer builds a tree, then the CSS engine applies its cascade (boxes, margins/padding/borders, tables, lists, images, colors, modern math/color functions, @media/@supports/@layer/@container, page-break-*).",
      "bullets": [
       "Inline and linked stylesheets are applied only when permitted.",
       "Character entities are unescaped via the stdlib.",
@@ -59,8 +59,8 @@
      ]
     },
     {
-     "heading": "3. Layout: internal/layout",
-     "body": "Resolves styles and runs block, inline, table, flex/grid subset, float lite, and print-scoped sticky layout to produce a display list of text, rectangles, images, and links, ready for painting."
+     "heading": "3. Layout: blinkless/layout",
+     "body": "Resolves styles and runs block, inline, table, flex/grid subset, float lite, and print-scoped sticky layout to produce a display list of text, rectangles, images, and links, ready for painting via internal/pdfpaint or skialess/bitmap."
     },
     {
      "heading": "4. Paginate, TOC, outline: internal/convert",

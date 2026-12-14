@@ -68,7 +68,7 @@ input (file / URL / inline HTML)
   (1.4 default / 1.7 & 2.0 opt-in; `--pdf-profile` for claims)
 ```
 
-Both PDF and image modes share the same Blinkless front half (`blinkless/html` -> `blinkless/css` -> `blinkless/layout.DisplayListOptions`). Image mode rasterizes the display list onto one canvas with `skialess/bitmap`. PDF mode passes `IncludePagination: true`, bridges the display list through `layout.ResultFromBlinkless`, and runs `layout.PaintContext` to paginate and write vector PDF.
+Both PDF and image modes share the same Blinkless front half (`blinkless/html` -> `blinkless/css` -> `blinkless/layout.DisplayListOptions`). Image mode rasterizes the display list onto one canvas with `skialess/bitmap`. PDF mode passes `IncludePagination: true`, bridges the display list through `pdfpaint.ResultFromBlinkless`, and runs `pdfpaint.PaintContext` to paginate and write vector PDF.
 
 ## `convert.Run` (PDF)
 
@@ -87,8 +87,8 @@ lives in `internal/convert/render`:
 4. **`pdf.NewDocument` / `pdf.NewDocumentWithPolicy`** - one shared writer for
    the whole job, configured with the requested `WriterPolicy`.
 5. **`render.Run`** on the PDF adapter (`pdfPipeline`):
-   - **`RenderObjects`** - each `page`/`cover` object: prepare → layout
-     (optional smart-shrink re-layout) → `layout.PaintContext` into the
+   - **`RenderObjects`** - each `page`/`cover` object: prepare -> Blinkless layout
+     (optional smart-shrink re-layout) -> `pdfpaint.PaintContext` into the
      document. TOC objects are recorded for assembly, not painted yet.
    - **`Assemble`** - document-wide passes (below).
    - **`Finalize`** - `doc.Write` to `req.Output`.
@@ -156,20 +156,20 @@ HarfBuzz port). There is no CGO HarfBuzz.
 Nothing points back up. Cycles are forbidden.
 
 ```text
-api.go  ──► convert, imageout, settings, errs, line     (never imports cli)
-cmd/*   ──► app, cli                                    (never imports the root package)
-cli     ──► settings                                    (never imports cmd, api, convert)
-app     ──► cli, convert, imageout
+api.go   ──► convert, imageout, settings, errs, line       (never imports cli)
+cmd/*    ──► app, cli                                      (never imports the root package)
+cli      ──► settings                                      (never imports cmd, api, convert)
+app      ──► cli, convert, imageout
 
-pdfprofile, errs, line, html, svg   leaves
+pdfprofile, errs, line, pdfdom, svg   leaves
 settings ──► pdfprofile               dotted Set/Get + profile Parse
 load     ──► settings                 trust boundary (ACL / timeouts / caps)
-css      ──► html
-outline  ──► html, css                headings only (locationReader seam)
-layout   ──► html, css, pdf, errs     display list + PaintContext
-pdf      ──► pdfprofile             sink (also used by imageout for faces/shaping)
-imageout ──► prepare, render, load, layout, pdf, settings
-convert  ──► load, html, css, layout, line, outline, pdf, settings, prepare, render
+outline  ──► pdfdom                   headings only (locationReader seam)
+pdfpaint ──► pdfdom, pdf, errs, blinkless, skialess
+                                      display-list bridge + PaintContext
+pdf      ──► pdfprofile               sink (also used by imageout for faces/shaping)
+imageout ──► prepare, render, load, pdfpaint, pdf, settings, blinkless, skialess
+convert  ──► load, pdfdom, pdfpaint, line, outline, pdf, settings, prepare, render, blinkless
                                       the PDF hub
 
 prepare / render  ──► never import convert
@@ -226,7 +226,8 @@ Fidelity and font contracts: [fidelity.md](fidelity.md), [fonts.md](fonts.md).
 
 ## Extension points (intentionally small)
 
-The public API is settings-driven (dotted names) **or** the typed
-`PDFRequest` / `ImageRequest` path. It is not a plugin framework.
-New CSS properties or elements require changes inside `internal/css` and
-`internal/layout` and an update to the compatibility matrix.
+The public API is the typed `Document` / `ImageDocument` surface (plus the
+public `html`, `css`, `layout`, and `screen` packages). It is not a plugin
+framework. New CSS properties or elements require changes in `blinkless` (and
+`internal/pdfpaint` / `skialess` when new paint ops are needed) plus an update
+to the compatibility matrix.

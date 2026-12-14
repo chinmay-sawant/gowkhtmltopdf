@@ -30,11 +30,12 @@
         ["bindings/wasm", "Browser adapter: inline HTML request, browser-safe policy, JavaScript bridge; no native file or URL sources"],
         ["bindings/c, bindings/python", "In-process C ABI v1 and ctypes Python bindings over Document.WritePDF / ImageDocument.WriteImage"],
         ["internal/load", "Primary document and subresource fetch under ACL, NetworkPolicy, timeouts, redirect limits, and body caps"],
-        ["internal/html, internal/css", "Tolerant parse (no script execution) and CSS subset with cascade plus media/container queries"],
-        ["internal/layout", "Style resolve, block/inline/table/flex/grid/float, display list, PaintContext pagination"],
+        ["blinkless (external pure-Go module)", "Tolerant HTML parse (no script execution), CSS cascade with @media/@supports/@layer/@container, and display-list layout"],
+        ["skialess (external pure-Go module)", "CSS backdrop-filter parsing, mask placement and blend-mode helpers, and headless CPU bitmap rasterization"],
+        ["internal/pdfdom, internal/pdfpaint", "Minimal PDF DOM helpers, Blinkless display-list bridge (ResultFromBlinkless), and PaintContext vector PDF pagination"],
         ["internal/convert (+ prepare, render)", "PDF hub: prepare -> render.RenderObjects -> Assemble -> Finalize; headers/footers, TOC, links, copies, document info"],
         ["internal/pdf", "Version-aware writer: TTF subset, Type0/CID, images, annotations, outlines, tagged structure"],
-        ["internal/imageout, internal/svg", "PNG/JPEG raster sink and SVG-as-img rasterization (tdewolff/canvas)"],
+        ["internal/imageout, internal/svg", "PNG/JPEG raster sink (via skialess/bitmap) and SVG-as-img rasterization (tdewolff/canvas)"],
         ["internal/outline, internal/settings, internal/pdfprofile", "Heading outline tree, dotted settings and page sizes, conformance profile tokens"]
       ]
     },

@@ -28,14 +28,15 @@
         ["ImageDocument", "One HTML source and image options", "Validate, WriteImage, Image"],
         ["Content", "Exactly one HTML, File, or URL source", "HTML(html, base...), File(path), URL(rawURL), Validate"],
         ["NetworkPolicy", "HTTP(S) loading policy", "CompatibleNetworkPolicy (default), RestrictedNetworkPolicy (blocks private destinations and cross-host redirects)"],
-        ["Package helpers", "Version banner and constructors", "Version, LibraryVersion (0.12.7-dev), NewDocument(pages...), MaxDocumentCopies (1000)"]
+        ["Package helpers", "Version banner and constructors", "Version, LibraryVersion (0.12.7-dev), NewDocument(pages...), MaxDocumentCopies (1000)"],
+        ["html, css, layout, screen", "Parse, cascade, and lay out without PDF output", "html.Parse, css.Parse / css.Apply, layout.Lay, layout.DisplayList (retained vector ops + Font.Bytes()), screen.Render"]
       ]
     },
     {
       "type": "callout",
       "variant": "info",
       "title": "Ownership and validation",
-      "body": "HTML bytes and option slices are copied at the public boundary. Validate reports invalid sources, formats, page geometry, profiles, and empty documents before the renderer opens output. AllowLocalFiles is opt-in; Network config remains explicit. The public API is v0.2.6 (VERSION); LibraryVersion = 0.12.7-dev is the upstream wkhtmltopdf compatibility identifier, not the release number (api.go:24). PDFVersion and PDFProfile are Document fields; the 0.2.6 root package has no With... option functions."
+      "body": "HTML bytes and option slices are copied at the public boundary. Validate reports invalid sources, formats, page geometry, profiles, and empty documents before the renderer opens output. AllowLocalFiles is opt-in; Network config remains explicit. The public API is v0.3.0 (VERSION); LibraryVersion = 0.12.7-dev is the upstream wkhtmltopdf compatibility identifier, not the release number (api.go:24). PDFVersion and PDFProfile are Document fields; the root package has no With... option functions."
     }
   ]
 }

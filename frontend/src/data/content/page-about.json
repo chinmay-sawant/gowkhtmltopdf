@@ -12,8 +12,8 @@
    "heading": "Status at a glance",
    "items": [
     {
-     "title": "v0.2.6",
-     "body": "The current release stamp (`VERSION`) is 0.2.6. The tree on this branch catalogs 818 webref properties at 407 Implemented, 0 Partial, and 411 Unsupported after the v0.2.7 next-72 wave (53 of 72 names Implemented). 0.2.6 shipped extended CSS coverage and the opt-in browser WASM adapter for inline HTML PDF, PNG, and JPEG previews. 0.2.5 shipped the in-process Python bindings on PyPI and the frozen C ABI v1 they run on (`bindings/c`, exported by an opt-in `make c-shared` build; native Go builds stay `CGO_ENABLED=0`). Default output is unclaimed PDF 1.4 with opt-in `--pdf-version` 1.7 / 2.0 and `--pdf-profile` (PDF/A-3a, PDF/A-4, PDF/UA-1, PDF/UA-2)."
+     "title": "v0.3.0",
+     "body": "The current release stamp (`VERSION`) is 0.3.0. v0.3.0 unified HTML parsing, CSS cascade, layout, and bitmap rasterization onto Blinkless (`blinkless v0.2.0`) and Skialess (`skialess v0.1.0`), expanded verified static-PDF CSS coverage to 625 eligible properties, exposed public `html`/`css`/`layout` packages with `layout.DisplayList`, fixed Windows local file loading (#88), and added a 65-PDF visual regression suite. 0.2.6 shipped the opt-in browser WASM adapter for inline HTML PDF, PNG, and JPEG previews. 0.2.5 shipped the in-process Python bindings on PyPI and the frozen C ABI v1 they run on (`bindings/c`, exported by an opt-in `make c-shared` build; native Go builds stay `CGO_ENABLED=0`). Default output is unclaimed PDF 1.4 with opt-in `--pdf-version` 1.7 / 2.0 and `--pdf-profile` (PDF/A-3a, PDF/A-4, PDF/UA-1, PDF/UA-2)."
     },
     {
      "title": "Repeatable layout",
@@ -116,11 +116,11 @@
    "sections": [
     {
      "heading": "Clean-room rewrite",
-     "body": "This codebase is not a binding to wkhtmltopdf/Qt/WebKit and not a wrapper around any commercial HTML-to-PDF API. The full pipeline (load, parse, CSS, layout, paginate, paint, PDF write) is implemented in this repository."
+     "body": "This codebase is not a binding to wkhtmltopdf/Qt/WebKit and not a wrapper around any commercial HTML-to-PDF API. The full pipeline (load, parse, CSS, layout, paginate, paint, PDF write) runs in pure Go across Blinkless, Skialess, and this repository."
     },
     {
      "heading": "Pure-Go runtime boundary",
-     "body": "Runtime code uses the Go standard library plus two allowlisted pure-Go direct modules: `github.com/go-text/typesetting` for OpenType shaping and `github.com/tdewolff/canvas` for SVG rasterization. There are no third-party PDF/HTML/CSS APIs, no Chrome/WebKit embedding, and no cgo. Retain upstream notices for these dependencies and bundled fonts when preparing a redistribution archive."
+     "body": "Runtime code uses the Go standard library plus five direct pure-Go modules in `go.mod`: `github.com/chinmay-sawant/blinkless` (HTML/CSS/layout), `github.com/chinmay-sawant/skialess` (CSS paint, masking, backdrop-filter, and CPU rasterization), `github.com/go-text/typesetting` (OpenType shaping), `github.com/tdewolff/canvas` (SVG rasterization), and `github.com/andybalholm/brotli`. There is no Chrome/WebKit embedding and no cgo on default builds. Retain upstream notices for these dependencies and bundled fonts when preparing a redistribution archive."
     },
     {
      "heading": "AI-assisted development",

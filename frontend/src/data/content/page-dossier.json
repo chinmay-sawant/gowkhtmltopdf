@@ -62,7 +62,7 @@
    "items": [
     {
      "title": "Implemented",
-     "body": "gowkhtmltopdf reproduces the reported behavior, and the evidence points to the code path that does it, for example `internal/load/load.go`, `internal/layout/flex.go`, or a matrix row with its tests. Many implemented issues are ones where the pure-Go design sidesteps the bug: no double percent-encoding, no fd exhaustion, no Qt crash class."
+     "body": "gowkhtmltopdf reproduces the reported behavior, and the evidence points to the code path that does it, for example `internal/load/load.go`, `internal/pdfpaint/`, or a matrix row with its tests. Many implemented issues are ones where the pure-Go design sidesteps the bug: no double percent-encoding, no fd exhaustion, no Qt crash class."
     },
     {
      "title": "Partial",

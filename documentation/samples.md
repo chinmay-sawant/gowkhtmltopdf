@@ -91,7 +91,7 @@ only — it does not rewrite the corpus fixture above or write a PDF under
 | Business documents | 43–48 | Dossier, receipt, PO, contract, certificate, shipping |
 | Illustrated print | 49–54 | Poster, letter, storybooks, boarding pass, observatory poster, Ember Harbor |
 | Long-form | 55–56 | Operations brief, 21-page architecture diagram |
-| Catalog audits | 57–64 | Implemented/unsupported property galleries; fixture-64 is the v0.2.7 next-72 audit |
+| Catalog audits | 57–64 | Implemented/unsupported property galleries; fixture-64 is the next-72 CSS audit (shipped in v0.3.0) |
 
 ### Fixture inventory
 
@@ -207,8 +207,9 @@ make samples
    and named families).
 3. Writes `output/showcase-toc-hf-outline.pdf` from fixture-16 with `--toc`,
    text headers/footers, and `--outline`.
-4. Writes two PNGs:
+4. Writes four PNGs:
    - `output/fixture-01-simple-invoice.png` via `gowkhtmltoimage`
+   - `output/fixture-57-vanguard-telemetry-audit.png` and `output/fixture-57.png` via `gowkhtmltoimage`
    - `output/fixture-21-detailed-report.png` via `examples/image`
 5. Runs `go run ./testdata/golden/api` to refresh
    `output/architecture-diagram.pdf` only. It does **not** rewrite
@@ -277,8 +278,11 @@ updating the smoke artifact.
 ## Visual QA checklist
 
 Structure tests (`make golden`) do not catch overlapping text, broken table
-chrome, or underline noise. After changing `internal/layout` (or pagination
-paint):
+chrome, or underline noise. For pixel-level regression checks against the 65
+approved reference PDFs under `output/validated/`, see
+[`output/README.md`](../output/README.md) and
+[ghostscript-licensing.md](ghostscript-licensing.md). After changing Blinkless
+layout or `internal/pdfpaint` (or pagination paint):
 
 1. Rebuild: `make build`
 2. Regenerate if needed: `make samples` (network for the wiki smoke)
