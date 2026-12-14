@@ -4,8 +4,6 @@ import (
 	"math"
 	"path/filepath"
 	"testing"
-
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
 // LTR print: page 1 is :right (recto), even pages are :left, odd pages :right.
@@ -45,12 +43,7 @@ func TestPageFirstWinsOverLeftRight(t *testing.T) {
 func assertPageSideGeom(t *testing.T, unnamedPt, rightPt, leftPt float64) {
 	t.Helper()
 
-	sheet, err := css.Parse(pageSideCSS)
-	if err != nil {
-		t.Fatalf("css.Parse: %v", err)
-	}
-
-	geom := applyCSSPageMargins(sideInitGeom(unnamedPt), []*css.Stylesheet{sheet})
+	geom := applyCSSPageRules(sideInitGeom(unnamedPt), parsePageRulesForTest(t, pageSideCSS))
 	if math.Abs(geom.marginTop-unnamedPt) > 0.05 {
 		t.Errorf("unnamed top = %v, want %v", geom.marginTop, unnamedPt)
 	}
@@ -85,13 +78,9 @@ func assertPageSideGeom(t *testing.T, unnamedPt, rightPt, leftPt float64) {
 func assertPageFirstOverSideGeom(t *testing.T, firstPt, leftPt float64) {
 	t.Helper()
 
-	sheet, err := css.Parse(pageSideFirstCSS)
-	if err != nil {
-		t.Fatalf("css.Parse: %v", err)
-	}
-
+	rules := parsePageRulesForTest(t, pageSideFirstCSS)
 	unnamedPt := 10 * mmToPt
-	geom := applyCSSPageMargins(sideInitGeom(unnamedPt), []*css.Stylesheet{sheet})
+	geom := applyCSSPageRules(sideInitGeom(unnamedPt), rules)
 
 	if geom.first == nil {
 		t.Fatal("expected @page :first margins")

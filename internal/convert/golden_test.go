@@ -13,9 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
@@ -658,41 +656,6 @@ func TestGoldenFixture03Performance(t *testing.T) { //nolint:funlen // perf harn
 	}
 }
 
-// collectStyleSheets extracts inline <style> blocks from the fixture's head.
-func collectStyleSheets(root *html.Node) []*css.Stylesheet {
-	var sheets []*css.Stylesheet
-
-	var walk func(n *html.Node)
-
-	walk = func(num *html.Node) {
-		if num.Type != html.ElementNode {
-			return
-		}
-
-		if num.Name == "style" {
-			var strB strings.Builder
-
-			for _, c := range num.Children {
-				if c.Type == html.TextNode {
-					strB.WriteString(c.Text)
-				}
-			}
-
-			if s, err := css.Parse(strB.String()); err == nil && s != nil {
-				sheets = append(sheets, s)
-			}
-
-			return
-		}
-
-		for _, c := range num.Children {
-			walk(c)
-		}
-	}
-	walk(root)
-
-	return sheets
-}
 
 //nolint:cyclop,funlen // golden needle assertions for PDF 1.7 vs 1.4 default
 func TestConvertPDF17GoldenNeedles(t *testing.T) {

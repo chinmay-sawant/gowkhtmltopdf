@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 

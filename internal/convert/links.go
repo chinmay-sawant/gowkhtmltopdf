@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 )
 
 // idMatchSlopPt is the y-band slop when matching struct-tree elements to id
@@ -159,7 +159,7 @@ func tocAnchorLocations(res *layout.Result) map[string]layout.ElementLocation {
 	out := map[string]layout.ElementLocation{}
 
 	for _, loc := range res.Locations {
-		if loc.Node == nil || loc.Node.Type != html.ElementNode {
+		if loc.Node == nil || loc.Node.Type != pdfdom.ElementNode {
 			continue
 		}
 

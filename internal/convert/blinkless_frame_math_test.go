@@ -2,7 +2,10 @@ package convert
 
 import (
 	"math"
+	"strings"
 	"testing"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
 // Rows 97.2.5 (frame-sizing) and 102.6.1-102.6.3 (math-depth,
@@ -277,4 +280,39 @@ func TestPrintFrameMathCompactVariants(t *testing.T) {
 		t.Errorf("math-shift compact raise = %g, want under 80 percent of control raise %g",
 			shiftRaise, controlRaise)
 	}
+}
+
+func rubyMathRun(t *testing.T, ops *pdf.PageOps, substr string) pdf.TextRun {
+	t.Helper()
+
+	for _, run := range ops.Texts {
+		if strings.Contains(run.Text, substr) {
+			return run
+		}
+	}
+
+	t.Fatalf("no text run containing %q in %v", substr, ops.Texts)
+
+	return pdf.TextRun{}
+}
+
+func rubyMathOps(t *testing.T, body string) *pdf.PageOps {
+	t.Helper()
+
+	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` +
+		`</style></head><body>` + body + `</body></html>`
+
+	req, _ := newCommand(t, source, "")
+	req.Global.SmartShrinking = false
+
+	ops, err := pdf.ParsePageOps(runPDF(t, req))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if ops.Pages != 1 {
+		t.Fatalf("pages = %d, want 1", ops.Pages)
+	}
+
+	return ops
 }

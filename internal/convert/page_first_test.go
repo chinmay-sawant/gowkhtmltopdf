@@ -7,8 +7,6 @@ import (
 	"regexp"
 	"strconv"
 	"testing"
-
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 )
 
 const pageFirstCSS = `@page { margin: 10mm; size: A4 }
@@ -33,13 +31,9 @@ func TestPageFirstMargins(t *testing.T) {
 func assertPageFirstGeom(t *testing.T, unnamedPt, firstPt float64) {
 	t.Helper()
 
-	sheet, err := css.Parse(pageFirstCSS)
-	if err != nil {
-		t.Fatalf("css.Parse: %v", err)
-	}
-
-	if sheet.Page == nil || sheet.Page.Margin != "10mm" {
-		t.Fatalf("unnamed @page margin = %+v, want 10mm", sheet.Page)
+	rules := parsePageRulesForTest(t, pageFirstCSS)
+	if len(rules) == 0 || rules[0].Margin != "10mm" {
+		t.Fatalf("unnamed @page margin = %+v, want 10mm", rules)
 	}
 
 	initGeom := hfGeom{
@@ -50,7 +44,7 @@ func assertPageFirstGeom(t *testing.T, unnamedPt, firstPt float64) {
 		marginRight:  unnamedPt,
 	}
 
-	geom := applyCSSPageMargins(initGeom, []*css.Stylesheet{sheet})
+	geom := applyCSSPageRules(initGeom, rules)
 
 	if math.Abs(geom.marginTop-unnamedPt) > 0.05 || math.Abs(geom.marginLeft-unnamedPt) > 0.05 {
 		t.Errorf("unnamed margins = top %v left %v, want %v", geom.marginTop, geom.marginLeft, unnamedPt)

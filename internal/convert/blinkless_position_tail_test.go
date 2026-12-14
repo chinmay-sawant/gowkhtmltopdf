@@ -4,7 +4,6 @@ import (
 	"math"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
@@ -25,10 +24,10 @@ func TestPrintPositionTailWebkitPerspectiveAlias(t *testing.T) {
 
 	lbl := "transform:rotateY(60deg)"
 
-	stdOps, _ := ancestorPerspRun(t, "perspective:500pt;", lbl)
+	stdOps := ancestorPerspRun(t, "perspective:500pt;", lbl)
 	stdFill := planarFill(t, stdOps, tailRed())
 
-	webkitOps, _ := ancestorPerspRun(t, "-webkit-perspective:500pt;", lbl)
+	webkitOps := ancestorPerspRun(t, "-webkit-perspective:500pt;", lbl)
 	webkitFill := planarFill(t, webkitOps, tailRed())
 
 	if !samePlanarFill(webkitFill, stdFill, 0.1) {
@@ -36,7 +35,7 @@ func TestPrintPositionTailWebkitPerspectiveAlias(t *testing.T) {
 	}
 
 	// Numeric anchor: the fill is the spec projection bbox for dist 500.
-	baseOps, _ := ancestorPerspRun(t, "", "")
+	baseOps := ancestorPerspRun(t, "", "")
 	baseFill := planarFill(t, baseOps, tailRed())
 	flowBox := planarBox{baseFill.X, planarPageH - baseFill.Y - baseFill.H, baseFill.X + baseFill.W,
 		planarPageH - baseFill.Y}.shifted(-20, -10)
@@ -48,31 +47,31 @@ func TestPrintPositionTailWebkitPerspectiveAlias(t *testing.T) {
 	}
 
 	// Orthographic control (no perspective property) must differ.
-	ctlOps, _ := ancestorPerspRun(t, "", lbl)
+	ctlOps := ancestorPerspRun(t, "", lbl)
 
 	if samePlanarFill(webkitFill, planarFill(t, ctlOps, tailRed()), 0.1) {
 		t.Errorf("-webkit-perspective fill unchanged from orthographic control %+v", webkitFill)
 	}
 
 	// Declaration order: the later spelling wins, both directions.
-	lateWebkit, _ := ancestorPerspRun(t, "perspective:900pt;-webkit-perspective:500pt;", lbl)
+	lateWebkit := ancestorPerspRun(t, "perspective:900pt;-webkit-perspective:500pt;", lbl)
 	if !samePlanarFill(planarFill(t, lateWebkit, tailRed()), stdFill, 0.1) {
 		t.Errorf("late -webkit-perspective should win at 500pt: %+v", planarFill(t, lateWebkit, tailRed()))
 	}
 
-	lateStd, _ := ancestorPerspRun(t, "-webkit-perspective:500pt;perspective:900pt;", lbl)
+	lateStd := ancestorPerspRun(t, "-webkit-perspective:500pt;perspective:900pt;", lbl)
 	if samePlanarFill(planarFill(t, lateStd, tailRed()), stdFill, 0.1) {
 		t.Errorf("late standard perspective (900pt) should displace the 500pt alias: %+v", planarFill(t, lateStd, tailRed()))
 	}
 
 	// Malformed later alias keeps the earlier valid camera; a bogus-only
 	// alias leaves the orthographic control.
-	badLate, _ := ancestorPerspRun(t, "-webkit-perspective:500pt;-webkit-perspective:-5pt;", lbl)
+	badLate := ancestorPerspRun(t, "-webkit-perspective:500pt;-webkit-perspective:-5pt;", lbl)
 	if !samePlanarFill(planarFill(t, badLate, tailRed()), stdFill, 0.1) {
 		t.Errorf("malformed -webkit-perspective should keep 500pt: %+v", planarFill(t, badLate, tailRed()))
 	}
 
-	bogusOnly, _ := ancestorPerspRun(t, "-webkit-perspective:bogus;", lbl)
+	bogusOnly := ancestorPerspRun(t, "-webkit-perspective:bogus;", lbl)
 	if !samePlanarFill(planarFill(t, bogusOnly, tailRed()), planarFill(t, ctlOps, tailRed()), 0.1) {
 		t.Errorf("bogus-only -webkit-perspective should paint the orthographic control: %+v", planarFill(t, bogusOnly,
 			tailRed()))
@@ -86,10 +85,10 @@ func TestPrintPositionTailWebkitPerspectiveOriginAlias(t *testing.T) {
 
 	lbl := "transform:rotateY(60deg)"
 
-	stdOps, _ := ancestorPerspRun(t, "perspective:500pt;perspective-origin:0 0;", lbl)
+	stdOps := ancestorPerspRun(t, "perspective:500pt;perspective-origin:0 0;", lbl)
 	stdFill := planarFill(t, stdOps, tailRed())
 
-	webkitOps, _ := ancestorPerspRun(t, "-webkit-perspective:500pt;-webkit-perspective-origin:0 0;", lbl)
+	webkitOps := ancestorPerspRun(t, "-webkit-perspective:500pt;-webkit-perspective-origin:0 0;", lbl)
 	webkitFill := planarFill(t, webkitOps, tailRed())
 
 	if !samePlanarFill(webkitFill, stdFill, 0.1) {
@@ -97,7 +96,7 @@ func TestPrintPositionTailWebkitPerspectiveOriginAlias(t *testing.T) {
 	}
 
 	// Numeric anchor: vanishing point at (0,0), dist 500pt.
-	baseOps, _ := ancestorPerspRun(t, "", "")
+	baseOps := ancestorPerspRun(t, "", "")
 	baseFill := planarFill(t, baseOps, tailRed())
 	flowBox := planarBox{baseFill.X, planarPageH - baseFill.Y - baseFill.H, baseFill.X + baseFill.W,
 		planarPageH - baseFill.Y}.shifted(-20, -10)
@@ -109,27 +108,27 @@ func TestPrintPositionTailWebkitPerspectiveOriginAlias(t *testing.T) {
 	}
 
 	// The shifted origin must differ from the default center origin.
-	centerOps, _ := ancestorPerspRun(t, "-webkit-perspective:500pt;", lbl)
+	centerOps := ancestorPerspRun(t, "-webkit-perspective:500pt;", lbl)
 	if samePlanarFill(webkitFill, planarFill(t, centerOps, tailRed()), 0.1) {
 		t.Errorf("-webkit-perspective-origin did not move the vanishing point: %+v", webkitFill)
 	}
 
 	// Order reversal and malformed-later behavior mirror the standard name.
-	lateWebkit, _ := ancestorPerspRun(t, "perspective:500pt;perspective-origin:50% 50%;-webkit-perspective-origin:0 0;",
+	lateWebkit := ancestorPerspRun(t, "perspective:500pt;perspective-origin:50% 50%;-webkit-perspective-origin:0 0;",
 		lbl)
 
 	if !samePlanarFill(planarFill(t, lateWebkit, tailRed()), stdFill, 0.1) {
 		t.Errorf("late -webkit-perspective-origin should win: %+v", planarFill(t, lateWebkit, tailRed()))
 	}
 
-	lateStd, _ := ancestorPerspRun(t, "-webkit-perspective:500pt;-webkit-perspective-origin:0 0;perspective-origin:50%"+
+	lateStd := ancestorPerspRun(t, "-webkit-perspective:500pt;-webkit-perspective-origin:0 0;perspective-origin:50%"+
 		" 50%;", lbl)
 
 	if samePlanarFill(planarFill(t, lateStd, tailRed()), stdFill, 0.1) {
 		t.Errorf("late standard perspective-origin should displace the alias: %+v", planarFill(t, lateStd, tailRed()))
 	}
 
-	badLate, _ := ancestorPerspRun(t, "-webkit-perspective:500pt;-webkit-perspective-origin:0 0;-webkit-perspective-or"+
+	badLate := ancestorPerspRun(t, "-webkit-perspective:500pt;-webkit-perspective-origin:0 0;-webkit-perspective-or"+
 		"igin:bogus bogus;", lbl)
 
 	if !samePlanarFill(planarFill(t, badLate, tailRed()), stdFill, 0.1) {
@@ -449,113 +448,74 @@ func TestPrintPositionTailTryFallbacksDashedIdent(t *testing.T) {
 	checkAnchorRect(t, "malformed later fallbacks keep winner", badLate, anchorRect(20, 55, anchorRed()))
 }
 
-// The css store itself: parsed rules, last-wins lookup, malformed preludes
-// dropped without storing.
-func TestPrintPositionTailPositionTryStore(t *testing.T) {
-	t.Parallel()
+// is 216x116 at flow (0,0) and resolves deterministically.
+func ancestorPerspRun(t *testing.T, parentDecl, lblDecl string) *pdf.PageOps {
+	t.Helper()
 
-	sheet, err := css.Parse("@position-try --below { position-area: bottom; top: 5px; }\n" +
-		"@position-try --above { position-area: top; }\n" +
-		"@position-try below { position-area: bottom; }\n" +
-		"@position-try --junk extra { position-area: bottom; }\n")
+	rules := "#parent{width:200pt;height:100pt;padding:8pt;transform:translate(20pt,10pt);" + parentDecl + "}" +
+		"#lbl{display:block;background:red;font-size:10pt;width:40pt;height:20pt;" + lblDecl + "}" +
+		"#sib{display:block;width:10pt;height:20pt;background:blue}"
 
+	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
+		`</style></head><body><div id="parent"><div id="lbl"><a href="https://example.test/planar">LINK</a></div><div id=` +
+		`"sib"></div></div></body></html>`
+
+	req, _ := newCommand(t, source, "")
+	req.Global.Background = true
+	req.Global.SmartShrinking = false
+
+	data := runPDF(t, req)
+
+	ops, err := pdf.ParsePageOps(data)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	below := sheet.PositionTry("--below")
-	if below == nil || below.Area != "bottom" || below.Top != "5px" {
-		t.Fatalf("--below = %+v, want area bottom top 5px", below)
+	if ops.Pages != 1 {
+		t.Fatalf("pages = %d, want 1", ops.Pages)
 	}
 
-	if above := sheet.PositionTry("--above"); above == nil || above.Area != "top" {
-		t.Fatalf("--above = %+v, want area top", above)
-	}
-
-	positionTryCheckDropped(t, sheet)
+	return ops
 }
 
-// positionTryCheckDropped pins the dropped @position-try preludes:
-// missing, non-dashed and two-token names store nothing.
-func positionTryCheckDropped(t *testing.T, sheet *css.Stylesheet) {
-	t.Helper()
+// ancestorPerspectiveMap builds the expected flow-space map for a rotateY
+// child under an ancestor camera: vanish is the vanishing point in flow
+// coordinates, dist the ancestor perspective distance in pt. Corners come
+// from the spec projection of the unit square about vanish-relative origin,
+// flattened to an affine, then baked about the label center (28,18).
+func ancestorPerspectiveMap(vanishX, vanishY float64) func(x, y float64) (float64, float64) {
+	const distPt, deg = 500.0, 60.0
 
-	if sheet.PositionTry("--missing") != nil {
-		t.Fatal("--missing found, want nil")
+	rad := deg * math.Pi / 180
+	cosV, sinV := math.Cos(rad), math.Sin(rad)
+
+	relX, relY := vanishX-28, vanishY-18
+
+	project := func(px, py float64) (float64, float64) {
+		tx, ty, tz := cosV*px, py, -sinV*px
+
+		scale := 1.0
+
+		if distPt > 0 {
+			denom := distPt - tz
+			if denom <= distPt*1e-6 {
+				denom = distPt * 1e-6
+			}
+
+			scale = distPt / denom
+		}
+
+		return relX + (tx-relX)*scale, relY + (ty-relY)*scale
 	}
 
-	if sheet.PositionTry("below") != nil {
-		t.Fatal("non-dashed prelude stored, want dropped")
+	ox, oy := project(0, 0)
+	xx, xy := project(1, 0)
+	yx, yy := project(0, 1)
+	affA, affB, affC, affD := xx-ox, xy-oy, yx-ox, yy-oy
+
+	return func(x, y float64) (float64, float64) {
+		dx, dy := x-28, y-18
+
+		return 28 + affA*dx + affC*dy + ox, 18 + affB*dx + affD*dy + oy
 	}
-
-	if sheet.PositionTry("--junk") != nil {
-		t.Fatal("two-token prelude stored, want dropped")
-	}
-
-	if len(sheet.PositionTries) != 2 {
-		t.Fatalf("stored rules = %d, want 2 (%v)", len(sheet.PositionTries), sheet.PositionTries)
-	}
-}
-
-// 102.1.8 bounded anchor-visible: the anchor sits on page 2 (after an
-// 860pt spacer, A4 content height 841.89pt) while the containing block
-// clamps the placed target onto page 1, so anchor-visible hides it.
-// anchor-valid and the no-visibility control paint the clamped rect;
-// the same-band control (anchor on page 1) also paints.
-func TestPrintPositionTailAnchorVisible(t *testing.T) {
-	t.Parallel()
-
-	const spacer = "#spacer{height:860pt}"
-
-	const target = "#t{position:absolute;top:0pt;left:0pt;width:30pt;height:20pt;background:red;position-anchor:--a;po" +
-		"sition-area:bottom;position-visibility:"
-
-	const anchorRule = "#a{anchor-name:--a;width:40pt;height:30pt;background:blue}"
-
-	body := `<div id="cb"><div id="t"></div></div><div id="spacer"></div><div id="a"></div>`
-
-	// Page-2 anchor: hidden under anchor-visible only.
-	hidden := anchorTargetRunPages(t, anchorRule+spacer+target+"anchor-visible}", body, 2)
-	if len(hidden) != 0 {
-		t.Errorf("anchor-visible page-2 anchor: red fills %v, want none", hidden)
-	}
-
-	// The anchor sits at flow x 0 outside #cb, so the bottom candidate
-	// centers at x 5 and clamps into the #cb padding box at x 10, top 110.
-	valid := anchorTargetRunPages(t, anchorRule+spacer+target+"anchor-valid}", body, 2)
-	checkAnchorRect(t, "anchor-valid page-2 anchor paints clamped", valid, anchorRect(10, 110, anchorRed()))
-
-	plain := anchorTargetRunPages(t, anchorRule+spacer+"#t{position:absolute;top:0pt;left:0pt;width:30pt;height:20pt;b"+
-		"ackground:red;position-anchor:--a;position-area:bottom}", body, 2)
-	checkAnchorRect(t, "no visibility page-2 anchor paints clamped", plain, anchorRect(10, 110, anchorRed()))
-
-	// Same-band control: no spacer, anchor right after #cb on page 1.
-	sameBand := anchorTargetRunPages(t, anchorRule+target+"anchor-visible}",
-		`<div id="cb"><div id="t"></div></div><div id="a"></div>`, 1)
-	checkAnchorRect(t, "anchor-visible same page paints", sameBand, anchorRect(10, 110, anchorRed()))
-
-	// Missing anchor: anchor-visible hides like anchor-valid.
-	missingDoc := `<div id="cb"><div id="t"></div></div>`
-	missingRules := "#t{position:absolute;top:0pt;left:0pt;width:30pt;height:20pt;background:red;position-anchor:--mis" +
-		"sing;position-area:bottom;position-visibility:anchor-visible}"
-
-	missingHidden := anchorTargetRunPages(t, missingRules, missingDoc, 1)
-	if len(missingHidden) != 0 {
-		t.Errorf("anchor-visible missing anchor: red fills %v, want none", missingHidden)
-	}
-
-	// Malformed later visibility keeps the anchor-visible winner.
-	badLate := anchorTargetRunPages(t, anchorRule+spacer+target+"anchor-visible;position-visibility:bogus}", body, 2)
-	if len(badLate) != 0 {
-		t.Errorf("malformed later visibility should keep anchor-visible: red fills %v", badLate)
-	}
-}
-
-// anchorTargetRunPages is anchorTargetRun with an explicit page count.
-func anchorTargetRunPages(t *testing.T, rules, body string, pages int) []pdf.FillRect {
-	t.Helper()
-
-	ops := posOps(t, rules, body, pages)
-
-	return anchorFillsOf(ops, anchorRed())
 }

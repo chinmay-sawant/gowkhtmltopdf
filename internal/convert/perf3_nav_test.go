@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 )
 
 func TestPerf3NavWithID(t *testing.T) {
@@ -44,7 +44,7 @@ func TestPerf3NavWithoutIDsConverts(t *testing.T) {
 func TestCollectBodyNavigationHonorsHasIDs(t *testing.T) {
 	t.Parallel()
 
-	target := &html.Node{Attrs: map[string]string{"id": "target"}}
+	target := &pdfdom.Node{Attrs: map[string]string{"id": "target"}}
 	nav := collectBodyNavigation(&layout.Result{
 		MaxContentX: 100,
 		HasIDs:      true,

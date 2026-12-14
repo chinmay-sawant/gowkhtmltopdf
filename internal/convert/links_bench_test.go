@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 )
 
 // largeNavigationResult builds a result with idsCount id locations and
@@ -25,7 +25,7 @@ func largeNavigationResult(idsCount, opsCount int) *layout.Result {
 
 	for idx := range locs {
 		nodeAttrs := map[string]string{"id": fmt.Sprintf("id-%d", idx)}
-		n := &html.Node{Attrs: nodeAttrs}
+		n := &pdfdom.Node{Attrs: nodeAttrs}
 		loc := layout.ElementLocation{
 			Node: n, Y: float64(idx*400 + 5), H: 20,
 		}

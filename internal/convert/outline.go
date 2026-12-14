@@ -5,11 +5,11 @@ import (
 	"sort"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -151,12 +151,12 @@ func collectObjectHeadings(res *layout.Result, obj settings.PdfObject) []*outlin
 }
 
 // parseExcludeSelectors parses --exclude-from-outline selector strings into
-// css.Selector values for outline.Options.Exclude (matching lives in outline).
-func parseExcludeSelectors(specs []string, log io.Writer) []css.Selector {
-	var out []css.Selector
+// pdfdom.Selector values for outline.Options.Exclude (matching lives in outline).
+func parseExcludeSelectors(specs []string, log io.Writer) []pdfdom.Selector {
+	var out []pdfdom.Selector
 
 	for _, s := range specs {
-		sels, ok := css.ParseSelectors(s)
+		sels, ok := pdfdom.ParseSelectors(s)
 		if !ok || len(sels) == 0 {
 			line.Emit(log, line.Warn, "ignoring invalid --exclude-from-outline selector %q", s)
 

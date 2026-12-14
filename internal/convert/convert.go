@@ -11,13 +11,13 @@ import (
 	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/render"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/errs"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfprofile"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
@@ -267,7 +267,7 @@ type runContext struct {
 	headings []*outline.Heading
 	tocTotal int
 	plan     *pagePlan
-	exclude  []css.Selector
+	exclude  []pdfdom.Selector
 }
 
 // objectRenderer is the narrow contract the object-loading stage needs: one

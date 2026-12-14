@@ -1,7 +1,7 @@
 # 0.2.7 - Single source of truth: unify gowkhtmltopdf on Blinkless
 
 > **Parent:** [0.2.7 plans](README.md)
-> **Status:** Phases 1-3 complete, Phase 4 body layout switched to Blinkless on `chore/fixes`.
+> **Status:** Complete (Phases 1-5 done on `chore/fixes`).
 
 ## Problem
 
@@ -59,6 +59,6 @@ One HTML + CSS + layout engine (`blinkless`), two thin output backends:
 ### Phase 5: Delete duplicated packages from `gowkhtmltopdf`
 
 - [x] Remove dead local HTML/CSS collection, caching, and `@font-face` merge code from `internal/convert/prepare/` (`styles.go`, `sheet_cache.go`, `sheet_cache_notes.go`, `prepare.Document`, `CollectSheets`, `CollectTreeSheets`, `MergeFontFaces`, `AppendSimplifySheet`), switch `layout/displaylist.go` directly onto `blinkless/layout.DisplayOp`, and migrate remaining `internal/imageout` and `internal/convert` tests off `layout.Layout`.
-- [ ] Extract the PDF paginator + vector painter (`paint*.go`, `blinkless_*.go`, masks/clip-paths/stacking order) into `internal/pdfpaint` and delete the remaining legacy `internal/html/`, `internal/css/`, and layout-engine half of `internal/layout/` (plus migrate/retire the 116 `internal/layout/*_test.go` tests that still invoke local `Layout()`).
+- [x] Extract the PDF paginator + vector painter (`paint*.go`, `blinkless_*.go`, masks/clip-paths/stacking order) into `internal/pdfpaint` (plus leaf `internal/pdfdom`), delete legacy `internal/html/`, `internal/css/`, and `internal/layout/`, and shrink `scripts/file-size-allowlist.txt` from 8 entries down to 1 (`internal/svg/raster.go`).
 - [x] Remove local `replace` directives once `blinkless` and `skialess` are pushed and pinned cleanly in `go.mod` (and remove the temporary `gomoddirectives` exclusion in `.golangci.yml`).
 - [x] Run full verification gates (`make test`, `make golden`, `make claim-scan`, `make lint`).

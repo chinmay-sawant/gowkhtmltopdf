@@ -3,8 +3,8 @@ package convert
 import (
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 )
 
 func TestCollectBodyNavigationCopiesOnlyPostPaintLinkData(t *testing.T) {
@@ -40,7 +40,7 @@ func testLinkOp(uri string, x, y, w, h float64) layout.Op {
 }
 
 func testBodyNavigationResult() *layout.Result {
-	target := &html.Node{
+	target := &pdfdom.Node{
 		Attrs: map[string]string{"id": "target"},
 	}
 

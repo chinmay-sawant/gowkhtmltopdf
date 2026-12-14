@@ -28,9 +28,8 @@ Deep-dives with `file:line` references live under
 | `internal/settings` | wkhtmltopdf-style dotted settings, `UnitReal`, page sizes, Policy-A ignored keys |
 | `internal/errs` | Shared sentinel errors (`ErrNilContext`, `ErrNilRequest`, …) |
 | `internal/load` | URL guess, HTTP(S)/file/`data:`/inline HTML, ACL, cookies, auth, POST, timeouts/caps. **No stdin HTML** |
-| `internal/html` | Tolerant tokenizer + tree (any tag accepted; no JS). Rendering is gated later by UA styles and layout |
-| `internal/css` | CSS subset parse, selectors, cascade, media/container queries |
-| `internal/layout` | PDF pagination (`PaintContext`), vector PDF painting, and Blinkless bridge (`ResultFromBlinkless`) |
+| `internal/pdfdom` | Leaf: minimal DOM node, CSS length, and outline selector helpers (no HTML/CSS parser) |
+| `internal/pdfpaint` | PDF pagination (`PaintContext`), vector PDF painting, and Blinkless bridge (`ResultFromBlinkless`) |
 | `internal/line` | Log-line severity protocol (`info:` / `warning:` / `error:`). **Not** line wrapping |
 | `internal/outline` | Headings -> outline tree / dump XML (no PDF/layout types) |
 | `internal/convert` | PDF job orchestration (HF, TOC, links, copies, document info) |
@@ -63,7 +62,7 @@ input (file / URL / inline HTML)
         ├──────────────────────────────┐
         ▼                              ▼
   ResultFromBlinkless            skialess/bitmap
-  + layout.PaintContext          one NRGBA canvas -> PNG/JPEG
+  + pdfpaint.PaintContext        one NRGBA canvas -> PNG/JPEG
   -> internal/pdf                (via internal/imageout)
   multi-page vector PDF
   (1.4 default / 1.7 & 2.0 opt-in; `--pdf-profile` for claims)

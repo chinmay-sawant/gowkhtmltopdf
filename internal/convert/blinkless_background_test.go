@@ -10,7 +10,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
@@ -375,85 +374,6 @@ func TestPrintBackgroundLayerPosition(t *testing.T) {
 		ops := bgLayerOps(t, bgLayerRules(t, "background-position:right 10pt bottom 12pt"))
 		wantBgImage(t, ops, 115, 53, 20, 20)
 	})
-}
-
-func TestPrintBackgroundLayerShorthandParser(t *testing.T) {
-	t.Parallel()
-
-	parsed, ok := layout.ParseBackgroundShorthand(
-		`red url("x.png") no-repeat right bottom / 20pt 20pt fixed content-box multiply`)
-
-	if !ok {
-		t.Fatal("shorthand did not parse")
-	}
-
-	if parsed.Color != "red" || len(parsed.Layers) != 1 {
-		t.Fatalf("parsed = %+v, want red color and one layer", parsed)
-	}
-
-	layer := parsed.Layers[0]
-
-	want := layout.BackgroundShorthandLayer{
-		Image:      `url("x.png")`,
-		Position:   "right bottom",
-		Size:       "20pt 20pt",
-		Repeat:     "no-repeat",
-		Attachment: "fixed",
-		Origin:     "content-box",
-		Clip:       "content-box",
-		Blend:      "multiply",
-	}
-
-	if layer != want {
-		t.Fatalf("layer = %+v, want %+v", layer, want)
-	}
-
-	backgroundCheckShorthandLayers(t)
-	backgroundCheckPositionSplit(t)
-}
-
-// backgroundCheckShorthandLayers pins the two-layer shorthand
-// expansion joined per property.
-func backgroundCheckShorthandLayers(t *testing.T) {
-	t.Helper()
-
-	decls, ok := layout.ExpandBackgroundShorthand(
-		`linear-gradient(red, blue) round center / cover, url("b.png") space 10pt 20%`)
-
-	if !ok {
-		t.Fatal("two-layer shorthand did not parse")
-	}
-
-	byProp := map[string]string{}
-
-	for _, decl := range decls {
-		byProp[decl.Prop] = decl.Val
-	}
-
-	if byProp["background-repeat"] != "round, space" ||
-		byProp["background-size"] != "cover, auto" ||
-		byProp["background-position"] != "center, 10pt 20%" {
-		t.Fatalf("decls = %v", byProp)
-	}
-}
-
-// backgroundCheckPositionSplit pins the four-value position split
-// and bogus shorthand token rejection.
-func backgroundCheckPositionSplit(t *testing.T) {
-	t.Helper()
-
-	if _, _, ok := layout.ParseBackgroundPosition("right 10pt bottom 12pt"); !ok {
-		t.Fatal("four-value position did not parse")
-	}
-
-	if x, y, ok := layout.ParseBackgroundPosition("right 10pt bottom 12pt"); !ok || x != "right 10pt" ||
-		y != "bottom 12pt" {
-		t.Fatalf("four-value split = %q %q %v, want right/bottom pairs", x, y, ok)
-	}
-
-	if _, ok := layout.ParseBackgroundShorthand("red bogus-token"); ok {
-		t.Fatal("bogus shorthand token parsed, want rejection")
-	}
 }
 
 func TestPrintBackgroundLayerSize(t *testing.T) {

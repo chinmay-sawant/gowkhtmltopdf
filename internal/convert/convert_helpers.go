@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	blinkcss "github.com/chinmay-sawant/blinkless/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -152,12 +152,12 @@ func applyPageSize(geom hfGeom, rawSize string) hfGeom {
 				geom.pageH = h
 			}
 		} else {
-			v1, u1, ok1 := css.ParseLength(parts[0])
-			v2, u2, ok2 := css.ParseLength(parts[1])
+			v1, u1, ok1 := pdfdom.ParseLength(parts[0])
+			v2, u2, ok2 := pdfdom.ParseLength(parts[1])
 
 			if ok1 && ok2 {
-				pt1, okPt1 := css.LengthToPt(v1, u1, 12)
-				pt2, okPt2 := css.LengthToPt(v2, u2, 12)
+				pt1, okPt1 := pdfdom.LengthToPt(v1, u1, 12)
+				pt2, okPt2 := pdfdom.LengthToPt(v2, u2, 12)
 
 				if okPt1 && okPt2 && pt1 > 0 && pt2 > 0 {
 					geom.pageW = pt1
@@ -190,12 +190,12 @@ func tryApplyPageMargin(geom hfGeom, rawMargin string) (hfGeom, bool) {
 	vals := make([]float64, len(parts))
 
 	for idx, part := range parts {
-		value, unit, ok := css.ParseLength(part)
+		value, unit, ok := pdfdom.ParseLength(part)
 		if !ok {
 			return geom, false
 		}
 
-		pt, ok := css.LengthToPt(value, unit, 12)
+		pt, ok := pdfdom.LengthToPt(value, unit, 12)
 		if !ok || pt < 0 {
 			return geom, false
 		}

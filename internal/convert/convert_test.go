@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	blinkcss "github.com/chinmay-sawant/blinkless/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
+	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
@@ -749,11 +749,9 @@ func TestCSSPageSizeAndMargins(t *testing.T) {
 	}
 
 	// 1. @page { size: letter; margin: 1in }
-	sheetLetter := &css.Stylesheet{
-		Page: &css.PageStyle{Size: "letter", Margin: "1in"},
-	}
-
-	geom := applyCSSPageMargins(initGeom, []*css.Stylesheet{sheetLetter})
+	geom := applyCSSPageRules(initGeom, []blinkcss.PageRule{
+		{Size: "letter", Margin: "1in"},
+	})
 
 	if geom.pageW != 612 || geom.pageH != 792 {
 		t.Errorf("geom size = %vx%v, want 612x792 (letter)", geom.pageW, geom.pageH)
@@ -764,22 +762,18 @@ func TestCSSPageSizeAndMargins(t *testing.T) {
 	}
 
 	// 2. @page { size: invalid } degrades without panic or corrupting size
-	sheetInvalid := &css.Stylesheet{
-		Page: &css.PageStyle{Size: "not-a-valid-size-name-xyz"},
-	}
-
-	geom2 := applyCSSPageMargins(initGeom, []*css.Stylesheet{sheetInvalid})
+	geom2 := applyCSSPageRules(initGeom, []blinkcss.PageRule{
+		{Size: "not-a-valid-size-name-xyz"},
+	})
 
 	if geom2.pageW != initGeom.pageW || geom2.pageH != initGeom.pageH {
 		t.Errorf("invalid size modified geometry: %vx%v", geom2.pageW, geom2.pageH)
 	}
 
 	// 3. @page { size: 4in 6in }
-	sheetCustom := &css.Stylesheet{
-		Page: &css.PageStyle{Size: "4in 6in"},
-	}
-
-	geom3 := applyCSSPageMargins(initGeom, []*css.Stylesheet{sheetCustom})
+	geom3 := applyCSSPageRules(initGeom, []blinkcss.PageRule{
+		{Size: "4in 6in"},
+	})
 
 	if geom3.pageW != 288 || geom3.pageH != 432 {
 		t.Errorf("custom size = %vx%v, want 288x432", geom3.pageW, geom3.pageH)
@@ -1189,39 +1183,23 @@ func TestPDFProfileConvertIntegration(t *testing.T) {
 	}
 }
 
-// applyCSSPageMargins adapts legacy test []*css.Stylesheet inputs onto
-// applyCSSPageRules so existing @page unit tests remain unchanged.
-func applyCSSPageMargins(geom hfGeom, sheets []*css.Stylesheet) hfGeom {
-	var rules []blinkcss.PageRule
+// parsePageRulesForTest parses CSS text via Blinkless and returns its @page rules.
+func parsePageRulesForTest(t *testing.T, cssText string) []blinkcss.PageRule {
+	t.Helper()
 
-	for _, sheet := range sheets {
-		if sheet == nil {
-			continue
-		}
-
-		if sheet.Page != nil && (sheet.Page.Margin != "" || sheet.Page.Size != "") {
-			rules = append(rules, blinkcss.PageRule{
-				Margin: sheet.Page.Margin,
-				Size:   sheet.Page.Size,
-			})
-		}
-
-		for _, rule := range sheet.Pages {
-			rules = append(rules, blinkcss.PageRule{
-				Sel:    rule.Sel,
-				Margin: rule.Margin,
-				Size:   rule.Size,
-				Boxes: blinkcss.PageMarginBoxes{
-					TopLeft:      rule.Boxes.TopLeft,
-					TopCenter:    rule.Boxes.TopCenter,
-					TopRight:     rule.Boxes.TopRight,
-					BottomLeft:   rule.Boxes.BottomLeft,
-					BottomCenter: rule.Boxes.BottomCenter,
-					BottomRight:  rule.Boxes.BottomRight,
-				},
-			})
-		}
+	doc, err := blinkhtml.Parse([]byte("<html><head><style>" + cssText + "</style></head><body></body></html>"))
+	if err != nil {
+		t.Fatalf("blinkhtml.Parse: %v", err)
 	}
 
-	return applyCSSPageRules(geom, rules)
+	styled, err := blinkcss.Apply(t.Context(), doc, blinkcss.Options{
+		WidthPx:  794,
+		HeightPx: 1123,
+		Media:    mediaPrint,
+	})
+	if err != nil {
+		t.Fatalf("blinkcss.Apply: %v", err)
+	}
+
+	return styled.PageRules()
 }

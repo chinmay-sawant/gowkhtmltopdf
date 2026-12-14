@@ -2,7 +2,7 @@ package convert
 
 import (
 	blinkcss "github.com/chinmay-sawant/blinkless/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 )
 
 // hfGeom is the page geometry of one object, in points. contentW/contentH

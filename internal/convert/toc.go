@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfdom"
+	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -48,12 +48,12 @@ func effectiveTOC(obj settings.PdfObject, g settings.PdfGlobal) settings.TableOf
 // base font size; px at 96 dpi; % is rejected (-1). Unparsable lengths return
 // -1 so callers can fall back.
 func lengthToPt(v string, baseSize float64) float64 {
-	found, unit, okVal := css.ParseLength(v)
+	found, unit, okVal := pdfdom.ParseLength(v)
 	if !okVal {
 		return -1
 	}
 
-	pt, okVal := css.LengthToPt(found, unit, baseSize)
+	pt, okVal := pdfdom.LengthToPt(found, unit, baseSize)
 	if !okVal {
 		return -1
 	}
