@@ -11,23 +11,23 @@
    "type": "bullets",
    "heading": "Requirements",
    "items": [
-    "Go 1.26 or newer (go.mod declares go 1.26 and pins toolchain go1.26.4). The first build may download the two allowlisted direct modules and their transitive Go module graph; later builds can run offline with the cache populated.",
+    "Go 1.26.12 or newer (go.mod declares go 1.26.12). The first build may download the direct pure-Go modules and their transitive Go module graph; later builds can run offline with the cache populated.",
     "No cgo and no native libraries. Build with CGO_ENABLED=0 to get statically linked ELF/Mach-O binaries with no runtime library requirements.",
     "Native conversion uses no browser process, WebKit, or third-party HTML-to-PDF service. The optional browser route uses the same pipeline through WebAssembly.",
-    "The two allowlisted direct pure-Go modules are github.com/go-text/typesetting for OpenType shaping and github.com/tdewolff/canvas for SVG rasterization; there is no browser or native converter dependency."
+    "Direct pure-Go modules in go.mod are github.com/chinmay-sawant/blinkless (HTML/CSS/layout), github.com/chinmay-sawant/skialess (paint/masking/raster), github.com/go-text/typesetting (OpenType shaping), github.com/tdewolff/canvas (SVG rasterization), and github.com/andybalholm/brotli; there is no browser or native converter dependency."
    ]
   },
   {
    "type": "code",
    "heading": "Install with Go",
    "language": "sh",
-   "code": "go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltopdf@v0.2.6\ngo install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltoimage@v0.2.6\ngowkhtmltopdf --version   # Name: gowkhtmltopdf / Version: 0.2.6"
+   "code": "go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltopdf@v0.3.0\ngo install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltoimage@v0.3.0\ngowkhtmltopdf --version   # Name: gowkhtmltopdf / Version: 0.3.0"
   },
   {
    "type": "code",
    "heading": "Build",
    "language": "sh",
-   "code": "# stamps VERSION into bin/gowkhtmltopdf and bin/gowkhtmltoimage\n# export CGO_ENABLED=0 first for the static release link; make build\n# does not set that variable itself\nmake build\n\n# equivalent, explicit:\nCGO_ENABLED=0 go build -ldflags \"-X github.com/chinmay-sawant/gowkhtmltopdf/internal/cli.Version=$(cat VERSION)\" \\\n  -o bin/gowkhtmltopdf ./cmd/gowkhtmltopdf\nCGO_ENABLED=0 go build -ldflags \"-X github.com/chinmay-sawant/gowkhtmltopdf/internal/cli.Version=$(cat VERSION)\" \\\n  -o bin/gowkhtmltoimage ./cmd/gowkhtmltoimage\n\n./bin/gowkhtmltopdf --version   # Name: gowkhtmltopdf / Version: 0.2.6\n# VERSION is the project release. LibraryVersion (0.12.7-dev) is the\n# wkhtmltopdf settings-surface id, not the release number."
+   "code": "# stamps VERSION into bin/gowkhtmltopdf and bin/gowkhtmltoimage\n# export CGO_ENABLED=0 first for the static release link; make build\n# does not set that variable itself\nmake build\n\n# equivalent, explicit:\nCGO_ENABLED=0 go build -ldflags \"-X github.com/chinmay-sawant/gowkhtmltopdf/internal/cli.Version=$(cat VERSION)\" \\\n  -o bin/gowkhtmltopdf ./cmd/gowkhtmltopdf\nCGO_ENABLED=0 go build -ldflags \"-X github.com/chinmay-sawant/gowkhtmltopdf/internal/cli.Version=$(cat VERSION)\" \\\n  -o bin/gowkhtmltoimage ./cmd/gowkhtmltoimage\n\n./bin/gowkhtmltopdf --version   # Name: gowkhtmltopdf / Version: 0.3.0\n# VERSION is the project release. LibraryVersion (0.12.7-dev) is the\n# wkhtmltopdf settings-surface id, not the release number."
   },
   {
    "type": "callout",
@@ -99,7 +99,7 @@
     ],
     [
      "test-serial / test-race",
-     "test-serial runs -p 1 -parallel 1 for very low RAM; test-race runs -race -count=1 on internal/convert, layout, pdf, imageout, and load"
+     "test-serial runs -p 1 -parallel 1 for very low RAM; test-race runs -race -count=1 on internal/convert, pdfpaint, pdf, imageout, and load"
     ],
     [
      "lint",

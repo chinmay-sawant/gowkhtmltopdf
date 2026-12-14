@@ -12,7 +12,8 @@ Implementation plans and roadmaps for `gowkhtmltopdf`, partitioned by release ve
 | [0.2.4/](0.2.4/README.md) | **v0.2.4** — idiomatic Document API + CLI rethink + external benches (phases 31–39) | Complete; [release notes](0.2.4/PR/release-v0.2.4.md) |
 | [0.2.5/](0.2.5/README.md) | **v0.2.5 Python cgo c-shared bindings and PyPI** — phases 40–47 (in-process, `CGO_ENABLED=0` pure-Go default kept); font track `font/` already complete | Complete (released 2026-08-26; `VERSION` 0.2.5) |
 | [0.2.6/](0.2.6/README.md) | **v0.2.6 CSS coverage and browser WASM** - catalog-driven print CSS (354 implemented / 0 partial / 464 unsupported), browser WASM output, warm-path recovery | Complete (released 2026-09-13; `VERSION` 0.2.6). [Release notes](0.2.6/PR/release-v0.2.6.md) |
-| [0.2.7/](0.2.7/README.md) | **v0.2.7 CSS** · [625 Blinkless properties](0.2.7/96-canonical-blinkless.md) - 72-property wave (fixture-64) closed. Next-100 is planned. Phase 95 has 65 reference PDFs and a corpus test. | Next-72 is complete. Next-100 is planned. The pinned corpus comparison and CI job remain open. Phase 94 stays active until full migration. |
+| [0.2.7/](0.2.7/README.md) | **v0.2.7 CSS & visual regression** - 72-property wave (fixture-64), 625 Blinkless properties ([ledger](0.2.7/96-canonical-blinkless.md)), and 65-PDF visual regression suite (Phase 95) | Shipped in **v0.3.0**; Next-100 planned; CI visual job remains open |
+| [0.3.0/](0.3.0/PR/release-v0.3.0.md) | **v0.3.0 Blinkless + Skialess unification** - unified layout/raster pipeline, 625 verified static-PDF CSS properties, public `html`/`css`/`layout` + `DisplayList`, Windows file URL fix (#88), 65-PDF visual regression suite | Complete (`VERSION` 0.3.0). [Release notes](0.3.0/PR/release-v0.3.0.md) |
 
 ---
 
@@ -94,6 +95,11 @@ Implementation plans and roadmaps for `gowkhtmltopdf`, partitioned by release ve
 - [validator-test/](0.2.7/validator-test/95-canonical-pixel-regression-tests.md) - The 65-reference inventory and corpus test are present. The pinned visual run and CI remain open. Phase 94 stays active until full migration.
 - [86-canonical-0.2.6-wasm.md](0.2.6/86-canonical-0.2.6-wasm.md) - Browser WASM conversion, PDF preview, and image output phases 86-93
 - [perf-improve/wave-2-50pct/](0.2.6/perf-improve/wave-2-50pct/) - Live ledger to cut remaining Snapshot M ns/op and B/op in half (library and CLI). Wave 1 Snapshot L checklist stays closed.
+
+## 0.3.0 (Blinkless + Skialess unification)
+
+- [PR/release-v0.3.0.md](0.3.0/PR/release-v0.3.0.md) - GitHub Release body for v0.3.0
+- [PR/pr-release-0.3.0.md](0.3.0/PR/pr-release-0.3.0.md) - Release PR body for v0.3.0
 
 ## Performance (cross-version)
 

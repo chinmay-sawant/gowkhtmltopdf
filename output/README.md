@@ -83,7 +83,7 @@ after the test exits
 ## Fixture PDFs (`fixture-01` ... `fixture-64`)
 
 Each file is `testdata/golden/<same-basename>.html` converted with
-`--enable-local-file-access`. Companion `*-header.html` / `*-footer.html`
+`--allow-local-files`. Companion `*-header.html` / `*-footer.html`
 files are skipped as bodies; fixture-36 attaches them as HTML header/footer.
 
 | File | Source fixture |

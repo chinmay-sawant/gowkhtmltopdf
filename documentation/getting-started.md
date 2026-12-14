@@ -8,8 +8,9 @@ Related: [CLI reference](cli.md) · [Library API](library-api.md) ·
 ## Requirements
 
 - Go **1.26.12+** as required by [`go.mod`](../go.mod).
-- The binaries use `go-text/typesetting` and `tdewolff/canvas`. CSS compatibility
-  tests also use `blinkless`. Go downloads missing modules on first use.
+- The binaries use pure-Go direct modules (`blinkless`, `skialess`,
+  `go-text/typesetting`, `tdewolff/canvas`, and `andybalholm/brotli`). Go
+  downloads missing modules on first use.
 - Native CLI builds require no browser process, native converter, Qt, or cgo
   toolchain. The optional browser preview uses the WASM build in
   [wasm.md](wasm.md).
@@ -20,11 +21,11 @@ Pin the tagged release (Go 1.26+). Binaries land on `GOBIN` or
 `$(go env GOPATH)/bin`:
 
 ```sh
-go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltopdf@v0.2.6
-go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltoimage@v0.2.6
+go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltopdf@v0.3.0
+go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltoimage@v0.3.0
 gowkhtmltopdf --version
 # Name: gowkhtmltopdf
-# Version: 0.2.6
+# Version: 0.3.0
 ```
 
 ## Install prebuilt binaries
@@ -63,10 +64,10 @@ Check the stamp:
 ```sh
 ./bin/gowkhtmltopdf --version
 # Name: gowkhtmltopdf
-# Version: 0.2.6
+# Version: 0.3.0
 ```
 
-`VERSION` (currently `0.2.6`) is the project release. The library constant
+`VERSION` (currently `0.3.0`) is the project release. The library constant
 `LibraryVersion` (`0.12.7-dev`) is a **wkhtmltopdf settings-surface**
 compatibility id, not the release number. See [library-api.md](library-api.md#versioning).
 
@@ -101,7 +102,7 @@ version only; it is **not** a PDF/A or PDF/UA claim.
 ./bin/gowkhtmltopdf --allow-local-files -o /tmp/invoice.pdf \
   testdata/golden/fixture-01-simple-invoice.html
 
-# version only (header / strings / non-claiming XMP — not a profile)
+# version only (header / strings / non-claiming XMP - not a profile)
 ./bin/gowkhtmltopdf --pdf-version 1.7 --allow-local-files \
   -o /tmp/invoice-17.pdf testdata/golden/fixture-01-simple-invoice.html
 ./bin/gowkhtmltopdf --pdf-version 2.0 --allow-local-files \
@@ -140,8 +141,8 @@ HTTP(S) fetch uses a 30 s connect timeout, 60 s response timeout (override
 with `--timeout`), at most 10 redirects, and a 100 MiB body cap. TLS
 verification is on. There is no `--insecure`.
 
-**This is not “decent print.”** Complex public sites (heavy CSS/JS) will not
-look like a browser. Phase 21 “decent print” is a progressive goal — see
+**This is not "decent print."** Complex public sites (heavy CSS/JS) will not
+look like a browser. Phase 21 "decent print" is a progressive goal; see
 [fidelity.md](fidelity.md#arbitrary-websites-phase-21).
 
 **If you embed this in a web API:** do **not** pass arbitrary user `?url=`
@@ -186,7 +187,7 @@ not from the HTML `<title>` (`<title>` feeds `[doctitle]` only).
 
 Module path is `github.com/chinmay-sawant/gowkhtmltopdf`. The public types
 are `Document` and `ImageDocument` (shipped in 0.2.4, current at `VERSION`
-0.2.6).
+0.3.0).
 
 > **Python user?** The same engine runs in-process from Python through an
 > opt-in shared library (`pip install gowkhtmltopdf`). Install steps,
@@ -234,7 +235,7 @@ explicitly: `make test TEST_P=4 TEST_PARALLEL=4`.
 | `make test-unit` | Same caps; all packages except `internal/convert` |
 | `make test-quick` | `make test` plus `-short` |
 | `make test-serial` | `-p 1 -parallel 1` for very low RAM |
-| `make test-race` | `-race` on convert/layout/pdf/imageout/load, same caps |
+| `make test-race` | `-race` on convert/pdfpaint/pdf/imageout/load, same caps |
 | `make lint` | `golangci-lint` (pinned v1.64.8) via [`.golangci.yml`](../.golangci.yml), then `size-check`, then `npm run lint` in `frontend/` |
 | `make build` | `bin/gowkhtmltopdf`, `bin/gowkhtmltoimage` (stamps `VERSION`) |
 | `make golden` | Golden corpus tests (capped parallelism) |

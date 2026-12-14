@@ -3,33 +3,36 @@
 **gowkhtmltopdf** is a pure-Go, no-cgo **PDF engine based on HTML templates** that
 turns HTML into PDF (and optionally PNG/JPEG). It is a clean-room work-alike of
 the [wkhtmltopdf](https://wkhtmltopdf.org/) CLI surface, aimed at **controlled
-server-generated templates and documents** — invoices, receipts, certificates,
+server-generated templates and documents**: invoices, receipts, certificates,
 storybooks, posters, statements, multi-page tables, headers and footers,
-table of contents, and PDF bookmarks — without any wrappers and not full
+table of contents, and PDF bookmarks, without any wrappers and not full
 browser parity.
 
-The entire pipeline (load → parse → style → layout → paginate → paint → write)
-is implemented in this repository. There is no Chrome/WebKit process, no Qt,
-and no remote HTML→PDF service. The Go module graph is allowlisted: the
-standard library plus
+The pipeline (load -> parse -> style -> layout -> paginate -> paint -> write)
+runs entirely in pure Go. There is no Chrome/WebKit process, no Qt, and no
+remote HTML-to-PDF service. Direct Go modules in `go.mod` are
+[`blinkless`](https://github.com/chinmay-sawant/blinkless) (HTML parsing, CSS
+cascade, and layout), [`skialess`](https://github.com/chinmay-sawant/skialess)
+(CSS paint, masking, backdrop-filter, and CPU rasterization),
 [`go-text/typesetting`](https://github.com/go-text/typesetting) (OpenType
-shaping) and [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
-rasterization). Builds are intended to run with `CGO_ENABLED=0`.
+shaping), [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
+rasterization), and [`andybalholm/brotli`](https://github.com/andybalholm/brotli).
+Default builds run with `CGO_ENABLED=0`.
 
-**Status:** **v0.2.6** is the current release (`VERSION`). Phases 0–9 of the
-[canonical plan](../plans/0.1.0/00-canonical-pure-go-rewrite.md) are implemented.
-Tier 1 and Tier 2 core (phases 10–20) are shipped as a print CSS subset.
-PRs #45–#47 add opt-in `--pdf-version` 1.7 / 2.0 and `--pdf-profile`
+**Status:** **v0.3.0** is the current release (`VERSION`). Layout and bitmap
+rasterization are unified onto Blinkless and Skialess, with 625 verified
+static-PDF CSS properties, public `html`/`css`/`layout` packages (including
+`layout.DisplayList`), and opt-in `--pdf-version` 1.7 / 2.0 and `--pdf-profile`
 (PDF/A-3a, PDF/A-4, PDF/UA-1, PDF/UA-2). Remaining gaps live in
-[deferred.md](deferred.md). Progressive post-MVP goals (including URL → decent
-print) are goals, not shipped feature claims — see [fidelity.md](fidelity.md).
+[deferred.md](deferred.md). Progressive post-MVP goals (including URL -> decent
+print) are goals, not shipped feature claims; see [fidelity.md](fidelity.md).
 
 ## Design principles
 
 | Principle | Meaning |
 |-----------|---------|
-| **From scratch** | The converter pipeline is implemented in this repo |
-| **Pure Go** | Build with `CGO_ENABLED=0`; two allowlisted Go modules provide shaping and SVG raster |
+| **From scratch** | Pure-Go pipeline built on Blinkless, Skialess, and in-repo PDF orchestration |
+| **Pure Go** | Build with `CGO_ENABLED=0`; five direct pure-Go modules in `go.mod` |
 | **No browser** | No Chrome, WebKit, Qt, or headless browser process |
 | **No cgo** | Static binaries; no native converter library |
 | **No SaaS APIs** | No remote HTML→PDF services or SDKs |
@@ -75,7 +78,7 @@ Chrome-quality print. See [fidelity.md — Arbitrary websites](fidelity.md#arbit
 - An archival or accessible PDF by default. PDF/A and PDF/UA are **opt-in
   profiles**; `--pdf-version` / `Document.PDFVersion` alone does not claim them.
 - A wrapper around the `wkhtmltopdf` binary. That is a different product
-  category — see
+  category; see
   [comparison-with-others/sebastiaanklippert-go-wkhtmltopdf.md](comparison-with-others/sebastiaanklippert-go-wkhtmltopdf.md).
 
 ## Pipeline (at a glance)
@@ -87,20 +90,19 @@ input (file / URL / inline HTML)
    internal/load       fetch bytes, ACL, cookies, HTTP, network policy
         │
         ▼
-   internal/html       tolerant HTML tree (no JS)
+   blinkless/html      tolerant HTML tree (no JS)
         │
         ▼
-   internal/css        subset CSS + cascade + media / :has / @container
+   blinkless/css       CSS cascade + @media / @supports / @layer / @container
         │
         ▼
-   internal/layout     boxes → display list (y-down canvas)
+   blinkless/layout    boxes -> display list (y-down canvas)
         │
-        ▼
-   paginate + paint    multi-page geometry (layout-owned)
+        ├──────────────► internal/pdfpaint -> internal/pdf
+        │                paginate + paint -> PDF write (1.4 default; 1.7 / 2.0 & profiles opt-in)
         │
-        ├──────────────► internal/pdf        PDF write (1.4 default; 1.7 / 2.0 opt-in; profiles opt-in)
-        │
-        └──────────────► internal/imageout   PNG/JPEG raster
+        └──────────────► internal/imageout (skialess/bitmap)
+                         PNG/JPEG raster
 ```
 
 Orchestration for PDF lives in `internal/convert` (`RenderObjects` →

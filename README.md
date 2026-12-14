@@ -3,26 +3,30 @@
   gowkhtmltopdf
 </h1>
 
-gowkhtmltopdf is a no-cgo **PDF engine based on HTML templates** (and HTML→image)
+gowkhtmltopdf is a no-cgo **PDF engine based on HTML templates** (and HTML->image)
 for **structured templates and documents**: invoices, receipts, certificates,
 storybooks, posters, statements, tables, and multi-page documents with headers,
-footers, tables of contents, and PDF outlines — without any wrappers.
+footers, tables of contents, and PDF outlines, without any wrappers.
 
 It is a clean-room work-alike of the [wkhtmltopdf](https://wkhtmltopdf.org/)
 CLI surface. Native builds use **no browser process**, **no cgo**, and no
 native converter process. Two static binaries (`gowkhtmltopdf`,
-`gowkhtmltoimage`) and a Go library run an in-repo pipeline (load → parse →
-style → layout → paginate → paint → write). An opt-in browser build runs the
-same pipeline through WebAssembly for inline HTML previews. Direct modules are allowlisted:
-[`blinkless`](https://github.com/chinmay-sawant/blinkless) (CSS compatibility and layout),
+`gowkhtmltoimage`) and a Go library run a pure-Go pipeline (load -> parse ->
+style -> layout -> paginate -> paint -> write). An opt-in browser build runs the
+same pipeline through WebAssembly for inline HTML previews. Direct modules in
+`go.mod` are:
+[`blinkless`](https://github.com/chinmay-sawant/blinkless) (HTML parsing, CSS cascade, and layout),
 [`skialess`](https://github.com/chinmay-sawant/skialess) (pure-Go CSS paint, masking, backdrop-filter, and CPU rasterization, zero Ebiten),
 [`go-text/typesetting`](https://github.com/go-text/typesetting) (OpenType
-shaping), and [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
-rasterization). The product is HTML templates and documents, not Chrome visual parity.
+shaping), [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
+rasterization), and [`andybalholm/brotli`](https://github.com/andybalholm/brotli).
+The product is HTML templates and documents, not Chrome visual parity.
 
-**Status:** **v0.2.6** (current release). The native Document API and explicit
-CLI grammar are now the supported surface. Opt-in PDF 1.7 / 2.0 and PDF/A +
-PDF/UA profiles. **License:** [MIT](LICENSE).
+**Status:** **v0.3.0** (current release). Unified onto Blinkless and Skialess
+with 625 verified static-PDF CSS properties, public `html`/`css`/`layout`
+packages (including `layout.DisplayList`), the native Document API, explicit
+CLI grammar, and opt-in PDF 1.7 / 2.0 and PDF/A + PDF/UA profiles.
+**License:** [MIT](LICENSE).
 
 > **Note on `master`:** `master` tracks active development and may be broken
 > at times. For a stable build, use the [latest tagged release](https://github.com/chinmay-sawant/gowkhtmltopdf/releases).
@@ -34,12 +38,12 @@ PDF/UA profiles. **License:** [MIT](LICENSE).
 | Invoices, tables, page breaks from Go | Yes |
 | Headers, footers, TOC, PDF bookmarks | Yes |
 | PDF 1.4 / PDF 1.7 / PDF 2.0 output | Default PDF 1.4. Opt-in 1.7 / 2.0 via `--pdf-version`. Version alone is **not** a PDF/A or PDF/UA claim |
-| PDF/A-3a & PDF/UA-1 compliance | Opt-in via `--pdf-profile a3a-ua1` / `WithPDFProfile` (implies PDF 1.7) |
-| PDF/A-4 & PDF/UA-2 compliance | Opt-in via `--pdf-profile a4-ua2` / `WithPDFProfile` (implies PDF 2.0) |
+| PDF/A-3a & PDF/UA-1 compliance | Opt-in via `--pdf-profile a3a-ua1` / `Document.PDFProfile` (implies PDF 1.7) |
+| PDF/A-4 & PDF/UA-2 compliance | Opt-in via `--pdf-profile a4-ua2` / `Document.PDFProfile` (implies PDF 2.0) |
 | Offline native static binaries; no browser process / no cgo | Yes |
 | Browser preview for inline HTML | Yes, through the opt-in [WASM adapter](documentation/wasm.md) |
-| Full CSS, JavaScript, or Chrome parity | No — print CSS subset; no JS |
-| CJK / complex Unicode | Partial — Type0/CID + `--font-path`; see [fonts.md](documentation/fonts.md) |
+| Full CSS, JavaScript, or Chrome parity | No - print CSS subset (625 verified static-PDF properties); no JS |
+| CJK / complex Unicode | Partial - Type0/CID + `--font-path`; see [fonts.md](documentation/fonts.md) |
 
 ## Quick start
 
@@ -214,7 +218,7 @@ budget is `TestTenPageTableReportPerformance` in
 
 ## License
 
-[MIT License](LICENSE) — Copyright (c) 2026 **Chinmay Sawant**.
+[MIT License](LICENSE) - Copyright (c) 2026 **Chinmay Sawant**.
 
 Bundled Liberation and DejaVu fonts are SIL OFL / Bitstream Vera; see
 [internal/pdf/assets/NOTICE](internal/pdf/assets/NOTICE).

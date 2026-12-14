@@ -1,7 +1,7 @@
 # Fidelity guide
 
-**gowkhtmltopdf** is a **PDF engine based on HTML templates** — without any
-wrappers — that converts **authored HTML** to PDF and raster images. It is
+**gowkhtmltopdf** is a **PDF engine based on HTML templates**, without any
+wrappers, that converts **authored HTML** to PDF and raster images. It is
 **not** a browser and does **not** target full WebKit or Chrome print parity
 under a pure-Go, no-cgo design.
 
@@ -9,8 +9,10 @@ This guide is the product-facing fidelity story. The normative per-feature
 contract is the [compatibility matrix](compatibility-matrix.md). Post-MVP work
 is tracked in
 [`plans/0.2.0/10-canonical-post-mvp-roadmap.md`](../plans/0.2.0/10-canonical-post-mvp-roadmap.md).
-Print CSS coverage (phases 48-56) lives in
-[`plans/0.2.6/48-canonical-0.2.6-css-coverage.md`](../plans/0.2.6/48-canonical-0.2.6-css-coverage.md).
+Print CSS coverage expanded from the 0.2.6 catalog
+([`plans/0.2.6/48-canonical-0.2.6-css-coverage.md`](../plans/0.2.6/48-canonical-0.2.6-css-coverage.md))
+to 625 verified static-PDF properties on Blinkless + Skialess in v0.3.0
+([`plans/0.3.0/PR/release-v0.3.0.md`](../plans/0.3.0/PR/release-v0.3.0.md)).
 
 ---
 
@@ -179,7 +181,7 @@ or converting untrusted HTML: [cli.md](cli.md#remote-url-security),
 | `:is()` / `:where()` | **Shipped** - `:is()` matches, specificity is the most specific argument; `:where()` matches with specificity 0 (`css.go`; `TestParseIs`, `TestIsPseudo`, `TestWherePseudo`) | 49 |
 | `@import` | **Partial** - fetched under the same ACL as `<link>`, depth cap 8, cycle skip (`CollectSheets`; `TestImportStylesheet`) | 49 |
 | `clamp()` | **Partial** - `clamp(min, pref, max)` via `clampLength`; nested calc inside clamp out (`TestClampLength`) | 50 |
-| `background-image` | **Partial** - first `url(...)` layer, no-repeat at box origin; gradients ignored (`background_image.go`; `TestBackgroundImageLayoutPaints`) | 52 |
+| `background-image` | **Shipped** - multi-layer `url(...)`, `background-size`/`-position`/`-repeat`/`-clip`/`-origin`, and linear, radial, and conic gradients | 52, v0.3.0 |
 | `outline` | **Partial** - stroke outside the border edge; does not change layout size (`TestOutlineStroke`) | 52 |
 | Overflow clip | **Partial** - `hidden`/`clip`/`auto`/`scroll` clip descendant paint to the padding box (`overflow_clip.go`; `TestOverflowClip`) | 52 |
 | Counters | **Partial** - `counter-reset` / `counter-increment` / `counter()` and nested `counters(name, ".")` on `::before`/`::after` (`TestCounterInBefore`) | 53 |
@@ -245,5 +247,6 @@ after Phase 21 acceptance against vendored fixtures.
 | [deferred.md](deferred.md) | Deferred features and workload priority |
 | [performance.md](performance.md) | Benchmarks and how to measure |
 | [../plans/0.2.0/10-canonical-post-mvp-roadmap.md](../plans/0.2.0/10-canonical-post-mvp-roadmap.md) | Post-MVP (0.2.0) ledger |
-| [../plans/0.2.6/48-canonical-0.2.6-css-coverage.md](../plans/0.2.6/48-canonical-0.2.6-css-coverage.md) | Active print CSS coverage ledger (phases 48-56) |
+| [../plans/0.2.6/48-canonical-0.2.6-css-coverage.md](../plans/0.2.6/48-canonical-0.2.6-css-coverage.md) | 0.2.6 print CSS coverage ledger |
+| [../plans/0.3.0/PR/release-v0.3.0.md](../plans/0.3.0/PR/release-v0.3.0.md) | v0.3.0 release notes (Blinkless + Skialess unification, 625 static-PDF CSS properties) |
 | [../README.md](../README.md#deferred--not-planned) | Deferred table |
