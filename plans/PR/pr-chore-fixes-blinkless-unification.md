@@ -1,7 +1,7 @@
 ## Summary
 
 - This branch makes Blinkless the only layout engine behind the PDF output. The old local `internal/html`, `internal/css` and most of `internal/layout` code is deleted (about 151k lines out, 8k in).
-- It also fixes the CSS property demos and regenerates their screenshots and PDFs, then pins a newer Blinkless (`778ccf6`) and regenerates the fixture 56 samples.
+- It also fixes the CSS property demos and regenerates their screenshots and PDFs, then pins Blinkless `v0.2.0` and regenerates the fixture 56 samples.
 - Sibling PRs: see sibling PRs for blinkless, skialess, ownframe. This PR depends on them (see Merge order).
 
 ---
@@ -60,7 +60,9 @@ Net effect: `internal/layout` loses 387 files, `internal/css` 35 and `internal/h
 - `2fa2cc13` chore(deps): pin blinkless e3130fa and regenerate fixture 56 samples
 - `7f04a8a6` fix(ci): install a CJK font, race the packages that exist, pin blinkless b7afd3d
 - `7c979792` chore(deps): pin blinkless 778ccf6
-- `go.mod` pins blinkless `v0.1.16-allocfix.3.0.20261214154022-778ccf6cdacc` and skialess `v0.0.4-0.20261214101853-99d527251e81`.
+- `b3c9b735` chore(deps): pin blinkless a1d6279
+- `a444dfac` chore(deps): pin blinkless v0.2.0 and skialess v0.1.0
+- `go.mod` pins blinkless `v0.2.0` and skialess `v0.1.0` (tags cut after the sibling PRs merged).
 - The new blinkless brings the box-decoration-break slice (wrapped code spans' continuation lines now start at the margin, a 2.65pt shift), plus clip-path, overflow, shadow and rule fixes.
 - Regenerated 5 PDFs with the same commands as `make samples`: `output/fixture-56-architecture-diagram.pdf` and the copies under `output/pdf-1.7`, `pdf-1.7-compliance`, `pdf-2.0`, `pdf-2.0-compliance`. All 92 page-op mismatches were x or width shifts of fills, strokes and text. No content changed.
 - `documentation/compatibility-matrix.md`: the box-decoration-break row said "no visual effect" and "clone downgraded". That described the deleted local engine, so it is corrected.
