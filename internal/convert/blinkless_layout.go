@@ -59,6 +59,7 @@ func (c *blinklessFetchCache) put(rawURL string, body []byte) {
 // blinklessBodyInput bundles the prepared document inputs needed to lay out a
 // PDF body through Blinkless as the single HTML + CSS + layout engine.
 type blinklessBodyInput struct {
+	doc        *blinkhtml.Document
 	rawHTML    []byte
 	baseURL    string
 	resources  prepare.ResourceContext
@@ -70,17 +71,22 @@ type blinklessBodyInput struct {
 	log        io.Writer
 }
 
-// layoutBodyViaBlinkless parses, cascades, and lays out rawHTML through
-// Blinkless, then bridges the resulting Display + PaginationMeta into a
-// layout.Result ready for PaintContext.
+// layoutBodyViaBlinkless parses (when input.doc is nil), cascades, and lays
+// out HTML through Blinkless, then bridges the resulting Display +
+// PaginationMeta into a layout.Result ready for PaintContext.
 func layoutBodyViaBlinkless(
 	ctx context.Context,
 	input blinklessBodyInput,
 	opts layout.Options,
 ) (*layout.Result, error) {
-	doc, err := blinkhtml.Parse(input.rawHTML)
-	if err != nil {
-		return nil, fmt.Errorf("blinkless parse html: %w", err)
+	doc := input.doc
+	if doc == nil {
+		var err error
+
+		doc, err = blinkhtml.Parse(input.rawHTML)
+		if err != nil {
+			return nil, fmt.Errorf("blinkless parse html: %w", err)
+		}
 	}
 
 	widthPx, heightPx := blinklessViewportPx(opts)

@@ -6,7 +6,6 @@ import (
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/html"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/outline"
@@ -75,95 +74,80 @@ type objectState struct {
 
 	// TOC objects:
 	tocPages int
-	tocRoot  *html.Node
 	tocRes   *layout.Result
 
 	// Document placement (pages/offset/start); see objectPlacement.
 	objectPlacement
 }
 
-// docTitle extracts the <title> element text of a document, or "".
-func docTitle(root *html.Node) string {
-	if root == nil {
-		return ""
+func headingTagLevel(tag string) int {
+	if len(tag) == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6' {
+		return int(tag[1] - '0')
 	}
 
-	if t := root.TextContentOf("title"); t != "" {
-		return outline.CollapseWS(t)
-	}
-
-	return ""
+	return 0
 }
 
-// docLang extracts the lang attribute from the html root element, or "".
-func docLang(root *html.Node) string {
-	if root == nil {
-		return ""
+func outlineHeadingFromBridge(item layout.OutlineHeading) *outline.Heading {
+	lvl := headingTagLevel(item.Tag)
+	if item.LevelSet {
+		lvl = item.Level
 	}
 
-	if root.Type == html.ElementNode {
-		if l := root.Attribute("lang"); l != "" {
-			return l
-		}
-
-		if l := root.Attribute("xml:lang"); l != "" {
-			return l
-		}
-	}
-
-	for _, child := range root.Children {
-		if child.Type == html.ElementNode && child.Name == "html" {
-			if l := child.Attribute("lang"); l != "" {
-				return l
-			}
-
-			if l := child.Attribute("xml:lang"); l != "" {
-				return l
-			}
-		}
-	}
-
-	return ""
-}
-
-// collectObjectHeadings gathers the h1..h6 elements of one painted object and
-// matches them against the layout locations. Page stays object-local (from
-// Lookup); DocPage is filled once in flatHeadings. Objects opted out of the
-// outline (UseOutline/IncludeInOutline false) are dropped here.
-func collectObjectHeadings(
-	root *html.Node, res *layout.Result, obj settings.PdfObject, styles map[*html.Node]*layout.ResolvedStyle,
-) []*outline.Heading {
-	if !obj.UseOutline || !obj.IncludeInOutline {
+	if lvl <= 0 {
 		return nil
 	}
 
-	hsVal := outline.CollectHeadingsWithProps(root, func(node *html.Node) outline.BookmarkProps {
-		resolvedStyle := styles[node]
-		if resolvedStyle == nil {
-			return outline.BookmarkProps{} //nolint:exhaustruct // unset sentinel
+	title := outline.CollapseWS(item.Text)
+
+	if item.LabelSet {
+		if item.Label == "" {
+			return nil
 		}
 
-		props := outline.BookmarkProps{ //nolint:exhaustruct // OpenSet resolved below
-			Label:    resolvedStyle.BookmarkLabel,
-			LabelSet: resolvedStyle.BookmarkLabel != "",
-			Open:     resolvedStyle.BookmarkState != "closed",
-			OpenSet:  true,
-		}
-		if resolvedStyle.BookmarkLevel >= 0 {
-			props.Level = resolvedStyle.BookmarkLevel
-			props.LevelSet = true
-		}
+		title = item.Label
+	}
 
-		return props
-	})
+	return &outline.Heading{ //nolint:exhaustruct // DocPage/Anchor filled in flatHeadings
+		Node:  item.Node,
+		Title: title,
+		Level: lvl,
+		Page:  item.Page,
+		X:     item.X,
+		Y:     item.Y,
+		W:     item.W,
+		H:     item.H,
+		Open:  item.Open,
+	}
+}
 
-	hsVal = outline.Lookup(hsVal, res.Locations)
-
-	if len(hsVal) == 0 {
+// collectObjectHeadings gathers the heading and CSS bookmark entries of one
+// painted object directly from Blinkless PrintBox metadata on res. Page stays
+// object-local; DocPage is filled once in flatHeadings. Objects opted out of
+// the outline (UseOutline/IncludeInOutline false) are dropped here.
+func collectObjectHeadings(res *layout.Result, obj settings.PdfObject) []*outline.Heading {
+	if !obj.UseOutline || !obj.IncludeInOutline || res == nil {
 		return nil
 	}
 
-	return hsVal
+	raw := res.OutlineHeadings()
+	if len(raw) == 0 {
+		return nil
+	}
+
+	out := make([]*outline.Heading, 0, len(raw))
+
+	for _, item := range raw {
+		if heading := outlineHeadingFromBridge(item); heading != nil {
+			out = append(out, heading)
+		}
+	}
+
+	if len(out) == 0 {
+		return nil
+	}
+
+	return out
 }
 
 // parseExcludeSelectors parses --exclude-from-outline selector strings into

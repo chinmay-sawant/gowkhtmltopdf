@@ -155,7 +155,7 @@ func stripLinkURIs(ops []layout.Op) []layout.Op {
 
 // tocAnchorLocations indexes the element boxes of one laid-out TOC document
 // by their data-wk-target attribute (the heading anchor of the entry).
-func tocAnchorLocations(_ *html.Node, res *layout.Result) map[string]layout.ElementLocation {
+func tocAnchorLocations(res *layout.Result) map[string]layout.ElementLocation {
 	out := map[string]layout.ElementLocation{}
 
 	for _, loc := range res.Locations {
@@ -243,7 +243,7 @@ func applyTOCLinks(ctx context.Context, doc *pdf.Document, tocs []*objectState, 
 			continue
 		}
 
-		entryLocs := tocAnchorLocations(trVal.tocRoot, trVal.tocRes)
+		entryLocs := tocAnchorLocations(trVal.tocRes)
 		for anchor, eloc := range entryLocs {
 			hVal := byAnchor[anchor]
 			if hVal == nil {

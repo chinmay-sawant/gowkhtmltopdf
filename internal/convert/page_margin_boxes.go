@@ -1,14 +1,14 @@
 package convert
 
 import (
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
 // applyPageMarginBoxes maps unnamed @page margin-box strings onto the existing
 // CLI header/footer chrome. Occupied slots and HTMLURL headers win.
 func applyPageMarginBoxes(
-	header, footer settings.HeaderFooter, boxes css.PageMarginBoxes,
+	header, footer settings.HeaderFooter, boxes blinkcss.PageMarginBoxes,
 ) (settings.HeaderFooter, settings.HeaderFooter) {
 	if header.HTMLURL == "" {
 		header.Left = firstNonEmpty(header.Left, boxes.TopLeft)
@@ -25,7 +25,7 @@ func applyPageMarginBoxes(
 	return header, footer
 }
 
-func mergePageMarginBoxes(dst, src css.PageMarginBoxes) css.PageMarginBoxes {
+func mergePageMarginBoxes(dst, src blinkcss.PageMarginBoxes) blinkcss.PageMarginBoxes {
 	dst.TopLeft = firstNonEmpty(src.TopLeft, dst.TopLeft)
 	dst.TopCenter = firstNonEmpty(src.TopCenter, dst.TopCenter)
 	dst.TopRight = firstNonEmpty(src.TopRight, dst.TopRight)

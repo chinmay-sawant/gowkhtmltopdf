@@ -19,6 +19,7 @@ import (
 	"strings"
 	"testing"
 
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
@@ -1186,4 +1187,41 @@ func TestPDFProfileConvertIntegration(t *testing.T) {
 	if _, err := PolicyForGlobal(globPDFA1); !errors.Is(err, settings.ErrProfilePDFA1Unsupported) {
 		t.Errorf("PolicyForGlobal(pdfa-1b) err = %v, want ErrProfilePDFA1Unsupported", err)
 	}
+}
+
+// applyCSSPageMargins adapts legacy test []*css.Stylesheet inputs onto
+// applyCSSPageRules so existing @page unit tests remain unchanged.
+func applyCSSPageMargins(geom hfGeom, sheets []*css.Stylesheet) hfGeom {
+	var rules []blinkcss.PageRule
+
+	for _, sheet := range sheets {
+		if sheet == nil {
+			continue
+		}
+
+		if sheet.Page != nil && (sheet.Page.Margin != "" || sheet.Page.Size != "") {
+			rules = append(rules, blinkcss.PageRule{
+				Margin: sheet.Page.Margin,
+				Size:   sheet.Page.Size,
+			})
+		}
+
+		for _, rule := range sheet.Pages {
+			rules = append(rules, blinkcss.PageRule{
+				Sel:    rule.Sel,
+				Margin: rule.Margin,
+				Size:   rule.Size,
+				Boxes: blinkcss.PageMarginBoxes{
+					TopLeft:      rule.Boxes.TopLeft,
+					TopCenter:    rule.Boxes.TopCenter,
+					TopRight:     rule.Boxes.TopRight,
+					BottomLeft:   rule.Boxes.BottomLeft,
+					BottomCenter: rule.Boxes.BottomCenter,
+					BottomRight:  rule.Boxes.BottomRight,
+				},
+			})
+		}
+	}
+
+	return applyCSSPageRules(geom, rules)
 }

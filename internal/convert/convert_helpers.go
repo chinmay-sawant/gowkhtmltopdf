@@ -5,23 +5,24 @@ import (
 	"net/url"
 	"strings"
 
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/css"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
-// applyCSSPageMargins applies @page margin shorthand and size to the PDF
+// applyCSSPageRules applies @page margin shorthand and size to the PDF
 // viewport after stylesheets have been loaded. CSS page box properties
 // describe the printable page box, so they must be resolved before body layout
 // rather than cascaded as ordinary element padding.
 //
-// Unnamed @page (sheet.Page and Pages with Sel "") sets the default geometry
-// for every page. @page :left / :right override even / odd pages (LTR: page 1
-// is :right). @page :first then overrides page 1. Named @page ident rules
-// store per-name margins for pages that start with that name. Size is
-// unnamed-only: the writer paints one page size for the document.
-func applyCSSPageMargins(geom hfGeom, sheets []*css.Stylesheet) hfGeom {
-	box := collectPageBox(sheets)
+// Unnamed @page (Sel "") sets the default geometry for every page.
+// @page :left / :right override even / odd pages (LTR: page 1 is :right).
+// @page :first then overrides page 1. Named @page ident rules store per-name
+// margins for pages that start with that name. Size is unnamed-only: the
+// writer paints one page size for the document.
+func applyCSSPageRules(geom hfGeom, rules []blinkcss.PageRule) hfGeom {
+	box := collectPageBox(rules)
 	geom = applyPageSize(geom, box.size)
 	geom = applyPageMargin(geom, box.margin)
 	geom.recomputeContent()
@@ -72,44 +73,20 @@ func namedPageMarginOverrides(geom hfGeom, raw map[string]string) map[string]*hf
 type pageBoxRaw struct {
 	margin, size, firstMargin, leftMargin, rightMargin string
 	named                                              map[string]string
-	boxes                                              css.PageMarginBoxes
+	boxes                                              blinkcss.PageMarginBoxes
 }
 
-func collectPageBox(sheets []*css.Stylesheet) pageBoxRaw {
+func collectPageBox(rules []blinkcss.PageRule) pageBoxRaw {
 	var box pageBoxRaw
 
-	for _, sheet := range sheets {
-		if sheet == nil {
-			continue
-		}
-
-		box = applyUnnamedPageBox(box, sheet.Page)
-
-		for _, rule := range sheet.Pages {
-			box = applyOnePageRule(box, rule)
-		}
+	for _, rule := range rules {
+		box = applyOnePageRule(box, rule)
 	}
 
 	return box
 }
 
-func applyUnnamedPageBox(box pageBoxRaw, page *css.PageStyle) pageBoxRaw {
-	if page == nil {
-		return box
-	}
-
-	if margin := strings.TrimSpace(page.Margin); margin != "" {
-		box.margin = margin
-	}
-
-	if size := strings.TrimSpace(page.Size); size != "" {
-		box.size = size
-	}
-
-	return box
-}
-
-func applyOnePageRule(box pageBoxRaw, rule css.PageRule) pageBoxRaw {
+func applyOnePageRule(box pageBoxRaw, rule blinkcss.PageRule) pageBoxRaw {
 	margin := strings.TrimSpace(rule.Margin)
 	size := strings.TrimSpace(rule.Size)
 	sel := strings.ToLower(strings.TrimSpace(rule.Sel))
@@ -130,7 +107,7 @@ func applyOnePageRule(box pageBoxRaw, rule css.PageRule) pageBoxRaw {
 	return box
 }
 
-func applyUnnamedPageRule(box pageBoxRaw, margin, size string, boxes css.PageMarginBoxes) pageBoxRaw {
+func applyUnnamedPageRule(box pageBoxRaw, margin, size string, boxes blinkcss.PageMarginBoxes) pageBoxRaw {
 	box.margin = firstNonEmpty(margin, box.margin)
 	box.size = firstNonEmpty(size, box.size)
 	box.boxes = mergePageMarginBoxes(box.boxes, boxes)

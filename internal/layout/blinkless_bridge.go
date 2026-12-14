@@ -58,6 +58,7 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 		applyBlinklessMasks(res, groups)
 		applyBlinklessAnchorVisible(res, display)
 		applyBlinklessBackdropFilters(res)
+		recordBlinklessHeadingMeta(res, display.Pagination)
 	}
 
 	return res, nil
@@ -544,7 +545,7 @@ func rowAllThead(row []*box, thead map[*box]bool) bool {
 func blinklessBoxNode(pageBox *blinklayout.PrintBox) *html.Node {
 	var attrs map[string]string
 
-	if pageBox.ID != "" || pageBox.WKTarget != "" || len(pageBox.CopyAttrs) > 0 {
+	if pageBox.ID != "" || pageBox.Class != "" || pageBox.WKTarget != "" || len(pageBox.CopyAttrs) > 0 {
 		attrs = make(map[string]string)
 		for name, val := range pageBox.CopyAttrs {
 			attrs[name] = val
@@ -554,15 +555,28 @@ func blinklessBoxNode(pageBox *blinklayout.PrintBox) *html.Node {
 			attrs["id"] = pageBox.ID
 		}
 
+		if pageBox.Class != "" {
+			attrs["class"] = pageBox.Class
+		}
+
 		if pageBox.WKTarget != "" {
 			attrs["data-wk-target"] = pageBox.WKTarget
 		}
 	}
 
+	var children []*html.Node
+	if pageBox.HeadingText != "" {
+		children = []*html.Node{{
+			Type: html.TextNode,
+			Text: pageBox.HeadingText,
+		}}
+	}
+
 	return &html.Node{ //nolint:exhaustruct // synthetic bridge node
-		Type:  html.ElementNode,
-		Name:  pageBox.Tag,
-		Attrs: attrs,
+		Type:     html.ElementNode,
+		Name:     pageBox.Tag,
+		Attrs:    attrs,
+		Children: children,
 	}
 }
 

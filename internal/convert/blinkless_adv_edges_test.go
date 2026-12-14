@@ -9,6 +9,8 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
+const advEdgeNone = "none"
+
 // Phase 102.4 advanced edges (rows 102.4.1-102.4.14). Upstream Blinkless at
 // 12057074894d implements the full store and paint in
 // internal/layout/declared_shapes.go, shapes_border_clip.go,

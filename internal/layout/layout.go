@@ -157,9 +157,9 @@ type Result struct {
 	Width  float64
 	Height float64
 
-	root    *box                      // element box tree, kept for Paint (Locations)
-	locNode map[*html.Node]*html.Node // bridge node -> local DOM node for Locations
-	boxes   []*box                    // flattened box list for repeated pagination updates
+	root        *box                               // element box tree, kept for Paint (Locations)
+	headingMeta map[*html.Node]headingBookmarkMeta // bridge heading/bookmark metadata for OutlineHeadings
+	boxes       []*box                             // flattened box list for repeated pagination updates
 
 	// flowPages indexes non-fixed operations by their current canvas page while
 	// pagination is settling. It is rebuilt when the display list is rewritten

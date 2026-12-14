@@ -114,6 +114,7 @@ func Apply(ctx context.Context, doc *html.Document, opts Options) (*Document, er
 		BaseURL:          "",
 		Fetch:            nil,
 		FontPaths:        nil,
+		PageBoxViewport:  nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("css: apply: %w", err)

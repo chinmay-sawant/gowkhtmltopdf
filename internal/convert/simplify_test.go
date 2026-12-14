@@ -251,7 +251,7 @@ func TestSubresourceFailureIsolation(t *testing.T) {
 		t.Error("body text missing after CSS/image failures")
 	}
 
-	if !strings.Contains(log.String(), "skipping <link") {
+	if !strings.Contains(log.String(), "warning:") || !strings.Contains(log.String(), "missing-no-such.css") {
 		t.Errorf("expected warning about missing stylesheet; log=%q", log.String())
 	}
 }
