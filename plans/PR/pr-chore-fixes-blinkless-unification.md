@@ -1,7 +1,7 @@
 ## Summary
 
 - This branch makes Blinkless the only layout engine behind the PDF output. The old local `internal/html`, `internal/css` and most of `internal/layout` code is deleted (about 151k lines out, 8k in).
-- It also fixes the CSS property demos and regenerates their screenshots and PDFs, then pins a newer Blinkless (`e3130fa`) and regenerates the fixture 56 samples.
+- It also fixes the CSS property demos and regenerates their screenshots and PDFs, then pins a newer Blinkless (`778ccf6`) and regenerates the fixture 56 samples.
 - Sibling PRs: see sibling PRs for blinkless, skialess, ownframe. This PR depends on them (see Merge order).
 
 ---
@@ -58,13 +58,21 @@ Net effect: `internal/layout` loses 387 files, `internal/css` 35 and `internal/h
 ### Pin and fixture 56 samples (2fa2cc13)
 
 - `2fa2cc13` chore(deps): pin blinkless e3130fa and regenerate fixture 56 samples
-- `go.mod` pins blinkless `v0.1.16-allocfix.3.0.20261214142953-e3130fa7b562` and skialess `v0.0.4-0.20261214101853-99d527251e81`.
+- `7f04a8a6` fix(ci): install a CJK font, race the packages that exist, pin blinkless b7afd3d
+- `7c979792` chore(deps): pin blinkless 778ccf6
+- `go.mod` pins blinkless `v0.1.16-allocfix.3.0.20261214154022-778ccf6cdacc` and skialess `v0.0.4-0.20261214101853-99d527251e81`.
 - The new blinkless brings the box-decoration-break slice (wrapped code spans' continuation lines now start at the margin, a 2.65pt shift), plus clip-path, overflow, shadow and rule fixes.
 - Regenerated 5 PDFs with the same commands as `make samples`: `output/fixture-56-architecture-diagram.pdf` and the copies under `output/pdf-1.7`, `pdf-1.7-compliance`, `pdf-2.0`, `pdf-2.0-compliance`. All 92 page-op mismatches were x or width shifts of fills, strokes and text. No content changed.
 - `documentation/compatibility-matrix.md`: the box-decoration-break row said "no visual effect" and "clone downgraded". That described the deleted local engine, so it is corrected.
 - Not regenerated: `output/python` and `output/validated` fixture 56 PDFs (other generators, no test reads them) and `documentation/blinkless-matrix.md` (generated copy that `scripts/blinkless-pdf.py` pins to an older blinkless commit).
 
 ---
+
+### CI fixes after the first push
+
+- The `test + lint` job failed in `TestPrintLineBreakTiersTail`. The test lays out kana, the CI runner has no CJK font, so every glyph was missing and the line never wrapped. The `test` and `race` jobs now install `fonts-droid-fallback` (`.github/workflows/ci.yml`), the face the golden and Type0 tests already read from `/usr/share/fonts/truetype/droid`.
+- The `race` job failed at setup: `RACE_PKGS` in the `Makefile` listed `./internal/layout`, which this PR deletes. It now lists `./internal/pdfpaint`. `AGENTS.md` names the same hot packages, so it is updated too.
+- Pin moved from `e3130fa` to blinkless `778ccf6`, which adds the hover paint-order fix and the text allocation fix (both are in the blinkless PR). Commits: `7f04a8a6` (CI fixes and the intermediate pin), `7c979792` (final pin).
 
 ## Impact
 
@@ -104,6 +112,7 @@ After the pin (all seen passing in this tree after regenerating fixtures):
 - [x] `make golden` exit 0
 - [x] `make claim-scan` clean
 - [x] `make lint` exit 0 (includes size-check and frontend lint)
+- [x] CI on `7c979792`: test + lint, race (hot packages), static build, c-shared build, python binding suite, frontend production build and the WASM adapter test all pass
 - [ ] `make run` wall time: not run
 - [ ] `make reference-metrics`: not run (detector surface unchanged)
 
