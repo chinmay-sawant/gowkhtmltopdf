@@ -118,49 +118,49 @@
       <tr>
         <td class="idx">458</td>
         <td class="prop"><code>padding-block-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>padding-block-start: 16px</code> space is added inside the box at the block start (the top in left-to-right text), so the word is pushed down and the dark box grows 16px taller at the top. The plain box has only the small base padding. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="desc">With <code>padding-block-start: 16px</code> space is added inside the box at the block start (the top in left-to-right text). The plain box keeps its 5px base padding on all sides. The top padding grows from 5px to 16px, adding 11px above the word. The dark box keeps the same top edge and extends 11px lower at the bottom because the word moves down inside it.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">block-start 16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-left:8px;padding-right:8px;padding-bottom:5px;font-size:8.5pt;padding-block-start:16px;">Pad</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">459</td>
         <td class="prop"><code>padding-bottom</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>padding-bottom: 16px</code> space is added inside the box at the bottom, so the word is pushed up and the dark box grows 16px taller at the bottom. The plain box has only the small base padding.</td>
+        <td class="desc">With <code>padding-bottom: 16px</code> space is added inside the box at the bottom. The plain box keeps its 5px base padding on all sides. The top padding is unchanged, so the word stays at the same height while the bottom edge extends 11px lower as the bottom padding grows from 5px to 16px. The extra space is at the bottom only.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">bottom 16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding-bottom:16px;">Pad</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">460</td>
         <td class="prop"><code>padding-inline</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>padding-inline: 18px</code> space is added inside the box at both inline sides (left and right in left-to-right text), so the word is pushed right and the dark box grows wider on both sides. The plain box has only the small base padding. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="desc">With <code>padding-inline: 18px</code> space is added inside the box at both inline sides (left and right in left-to-right text), so the word is pushed right and the dark box grows wider on both sides. The plain box has only the small base padding. In print the dark box is visibly larger than the plain one, with the extra space on the left and right.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">inline 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-top:5px;padding-bottom:5px;font-size:8.5pt;padding-inline:18px;">Pad</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">461</td>
         <td class="prop"><code>padding-inline-end</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>padding-inline-end: 18px</code> space is added inside the box at the inline end (the right side in left-to-right text), so the dark box stretches 18px wider to the right of the word while the word keeps its small left offset. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="desc">With <code>padding-inline-end: 18px</code> space is added inside the box at the inline end (the right side in left-to-right text). The right padding grows from the plain box's 8px base to 18px, so the dark box stretches 10px wider to the right of the word while the word keeps its small left offset. The extra space is on the right only.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">inline-end 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-top:5px;padding-bottom:5px;padding-left:8px;font-size:8.5pt;padding-inline-end:18px;">Pad</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">462</td>
         <td class="prop"><code>padding-inline-start</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>padding-inline-start: 18px</code> space is added inside the box at the inline start (the left side in left-to-right text), so the word is pushed 18px right inside the dark box and the box grows wider on the left. In print the dark box is visibly larger than the plain one, with the extra space on the sides named above.</td>
+        <td class="desc">With <code>padding-inline-start: 18px</code> space is added inside the box at the inline start (the left side in left-to-right text). The left padding grows from the plain box's 8px base to 18px, so the word is pushed 10px right inside the dark box and the box grows 10px wider, with the same left edge and the right edge 10px farther out. The extra space is on the left only.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">inline-start 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding-top:5px;padding-bottom:5px;padding-right:8px;font-size:8.5pt;padding-inline-start:18px;">Pad</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">463</td>
         <td class="prop"><code>padding-left</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>padding-left: 18px</code> space is added inside the box at the left, so the word is pushed 18px right inside the dark box and the box grows wider on the left.</td>
+        <td class="desc">With <code>padding-left: 18px</code> space is added inside the box at the left. The left padding grows from the plain box's 8px base to 18px, so the word is pushed 10px right inside the dark box and the box grows 10px wider, with the same left edge and the right edge 10px farther out.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">left 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding-left:18px;">Pad</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">464</td>
         <td class="prop"><code>padding-right</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>padding-right: 18px</code> space is added inside the box at the right, so the dark box stretches 18px wider to the right of the word while the word keeps its small left offset.</td>
+        <td class="desc">With <code>padding-right: 18px</code> space is added inside the box at the right. The right padding grows from the plain box's 8px base to 18px, so the dark box stretches 10px wider to the right of the word while the word keeps its small left offset.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">right 18px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding-right:18px;">Pad</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">465</td>
         <td class="prop"><code>padding-top</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>padding-top: 16px</code> space is added inside the box at the top, so the word is pushed 16px down inside the dark box and the box grows 16px taller at the top.</td>
+        <td class="desc">With <code>padding-top: 16px</code> space is added inside the box at the top. The top padding grows from the plain box's 5px base to 16px, adding 11px above the word. The dark box keeps the same top edge and extends 11px lower at the bottom because the word moves down inside it.</td>
         <td class="effect"><div class="pair"><div><span class="cap">plain</span><div style="display:inline-block;background:#dbeafe;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;">Pad</div></div><div><span class="cap">top 16px</span><div style="display:inline-block;background:#1f4b99;color:#fff;border:1px solid #1f4b99;padding:5px 8px;font-size:8.5pt;padding-top:16px;">Pad</div></div></div></td>
       </tr>
       <tr>
@@ -172,7 +172,7 @@
       <tr>
         <td class="idx">467</td>
         <td class="prop"><code>path-length</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>path-length: 100</code> on an SVG path, the author says the path is 100 units long no matter its real pixel length, so a dash pattern of 30 on and 70 off covers the first 30 percent of the line. The plain line on the left uses raw pixels, so the same pattern reaches only part way.</td>
+        <td class="desc">With <code>path-length: 100</code> on an SVG line, the author says the line is 100 units long no matter its real pixel length, so a dash pattern of 30 on and 70 off covers the first 30 percent of the line as one orange dash. The plain line on the left uses raw user units, so the same 30/70 pattern repeats and shows two blue dashes.</td>
         <td class="effect"><div class="pair"><div><span class="cap">raw pixels</span><svg width="100%" height="36" viewBox="0 0 200 36"><line x1="8" y1="18" x2="192" y2="18" stroke="#b8c0cc" stroke-width="9"/><line x1="8" y1="18" x2="192" y2="18" stroke="#1f4b99" stroke-width="9" stroke-dasharray="30 70"/></svg></div><div><span class="cap">path-length 100</span><svg width="100%" height="36" viewBox="0 0 200 36"><line x1="8" y1="18" x2="192" y2="18" stroke="#b8c0cc" stroke-width="9"/><line x1="8" y1="18" x2="192" y2="18" stroke="#e4572e" stroke-width="9" style="path-length:100;" stroke-dasharray="30 70"/></svg></div></div></td>
       </tr>
       <tr>

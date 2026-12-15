@@ -127,6 +127,10 @@
       font-size: 12pt; color: #1f4b99; margin: 0; padding: 4px 6px;
       background: #e8eef8; border-left: 4px solid #1f4b99;
     }
+    .p13-sub {
+      font-size: 10pt; margin: 2px 0 0 14px; padding: 2px 6px;
+      background: #f7f9fc; border-left: 4px solid #e4572e;
+    }
     .p13-border {
       height: 40px; border: 1px solid #b8c0cc; text-align: center;
       line-height: 40px; font-weight: bold; font-size: 9pt;
@@ -255,20 +259,20 @@
       <tr>
         <td class="idx">62</td>
         <td class="prop"><code>bookmark-label</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">Setting <code>bookmark-label: 'Chapter One'</code> defines the text of this heading's entry in the PDF viewer outline. Print note: the page shows the heading unchanged; the label only appears in the viewer's bookmark panel.</td>
-        <td class="effect"><div class="p13-heading" style="bookmark-level:1;bookmark-label:'Chapter One';">Chapter One</div></td>
+        <td class="desc">Setting <code>bookmark-label: 'Chapter One'</code> defines the text of this heading's entry in the PDF viewer outline. Print note: the page shows "Visible heading"; the label only appears in the viewer's bookmark panel.</td>
+        <td class="effect"><div class="p13-heading" style="bookmark-level:1;bookmark-label:'Chapter One';">Visible heading</div></td>
       </tr>
       <tr>
         <td class="idx">63</td>
         <td class="prop"><code>bookmark-level</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>bookmark-level: 2</code> files this heading under a level 1 heading in the PDF outline. Print note: the page shows the heading unchanged; the nesting only appears in the viewer's bookmark panel.</td>
-        <td class="effect"><div class="p13-heading" style="bookmark-level:2;">Chapter One</div></td>
+        <td class="desc"><code>bookmark-level: 2</code> files the second heading under the level 1 heading above it in the PDF outline. Print note: the page shows both headings; the nesting only appears in the viewer's bookmark panel.</td>
+        <td class="effect"><div class="p13-heading" style="bookmark-level:1;">Chapter Two</div><div class="p13-heading p13-sub" style="bookmark-level:2;">Section 2.1</div></td>
       </tr>
       <tr>
         <td class="idx">64</td>
         <td class="prop"><code>bookmark-state</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>bookmark-state: closed</code> makes this heading's outline entry start collapsed in the PDF viewer. Print note: the page shows the heading unchanged; the open or closed state only appears in the viewer's bookmark panel.</td>
-        <td class="effect"><div class="p13-heading" style="bookmark-level:1;bookmark-state:closed;">Chapter One</div></td>
+        <td class="desc"><code>bookmark-state: closed</code> makes this heading's outline entry start collapsed in the PDF viewer. Its level 2 child proves the collapsed parent has children to reveal. Print note: the page shows both headings; the open or closed state only appears in the viewer's bookmark panel.</td>
+        <td class="effect"><div class="p13-heading" style="bookmark-level:1;bookmark-state:closed;">Chapter Three</div><div class="p13-heading p13-sub" style="bookmark-level:2;">Section 3.1</div></td>
       </tr>
       <tr>
         <td class="idx">65</td>

@@ -421,9 +421,11 @@ func mapSemanticOps(b *box, targetElem *pdf.StructElem, ops []Op) {
 
 // readingFlowVisual reports whether a reading-flow value orders a
 // container's kids by visual placement instead of source order.
+// flex-flow is not visual: it follows the flex layout order, which is the
+// order-modified document order, not the geometric position of the items.
 func readingFlowVisual(flow string) bool {
 	switch flow {
-	case flexVisualKeyword, flexFlowProperty, "grid-rows", gridColumnsKeyword, gridOrderKeyword:
+	case flexVisualKeyword, "grid-rows", gridColumnsKeyword, gridOrderKeyword:
 		return true
 	default:
 		return false
@@ -486,7 +488,7 @@ func readingVisualLess(container, childA, childB *box, flow string) bool {
 	}
 
 	switch flow {
-	case flexVisualKeyword, flexFlowProperty:
+	case flexVisualKeyword:
 		if container != nil && container.style != nil &&
 			(container.style.FlexDirection == fxCol || container.style.FlexDirection == fxColRev) {
 			if cmp := inlineCmp(); cmp != 0 {
@@ -559,6 +561,12 @@ func readingChildLess(container, childA, childB *box, flow string, useOrder bool
 
 	switch {
 	case flow == sourceOrderKeyword || flow == fontVariantNormal:
+		return readingSourceLess(childA, childB)
+	case flow == flexFlowProperty:
+		if oa, ob := readingFlexOrderValue(childA), readingFlexOrderValue(childB); oa != ob {
+			return oa < ob
+		}
+
 		return readingSourceLess(childA, childB)
 	case readingFlowVisual(flow):
 		return readingVisualLess(container, childA, childB, flow)
@@ -651,11 +659,13 @@ func orderedStructureChildren(boxNode *box) []*box {
 		}
 	}
 
-	if !hasOrder && flow != sourceOrderKeyword && flow != fontVariantNormal && !readingFlowVisual(flow) {
+	if !hasOrder && flow != sourceOrderKeyword && flow != fontVariantNormal &&
+		flow != flexFlowProperty && !readingFlowVisual(flow) {
 		return boxNode.children
 	}
 
-	if !hasOrder && (flow == sourceOrderKeyword || flow == "normal") && readingTreeIsDOMOrder(boxNode.children) {
+	if !hasOrder && (flow == sourceOrderKeyword || flow == "normal" || flow == flexFlowProperty) &&
+		readingTreeIsDOMOrder(boxNode.children) {
 		return boxNode.children
 	}
 

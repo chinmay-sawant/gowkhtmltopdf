@@ -374,20 +374,16 @@ func TestPrintNavFootnotePolicy(t *testing.T) {
 	autoPage := notePage("auto")
 	blockPage := notePage("block")
 
-	// Batch 6: the collector and per-page area landed
-	// (internal/layout/footnote.go, footnote_area.go). In this A4
-	// fixture pagination snaps the floated note to page 2 before the
-	// area seam for every policy, and the call-line-in-zone fallback
-	// keeps it in-flow there; the discriminating policy behavior at a
-	// page boundary (whole block group in the destination area versus
-	// auto in-flow split) is pinned in blinkless_footnote_area_test.go.
-	if blockPage != 1 || autoPage != 1 {
-		t.Fatalf("footnote-policy auto/block place N1 on pages %d/%d, want 1/1 "+
-			"(snapped placement before the area seam)", autoPage, blockPage)
+	// Batch 6 plus split-back: at this page boundary auto and line
+	// pull the first note line back onto page one, while block keeps
+	// the whole note on page two.
+	if blockPage != 1 || autoPage != 0 {
+		t.Fatalf("footnote-policy auto/block place N1 on pages %d/%d, want 0/1 "+
+			"(auto first line on call page, block note whole on page two)", autoPage, blockPage)
 	}
 
-	if linePage := notePage("line"); linePage != 1 {
-		t.Fatalf("footnote-policy line: N1 on page %d, want 1 (same snapped placement as auto)", linePage)
+	if linePage := notePage("line"); linePage != 0 {
+		t.Fatalf("footnote-policy line: N1 on page %d, want 0 (first line split back)", linePage)
 	}
 }
 

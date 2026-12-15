@@ -9,6 +9,12 @@ run:
   timeout: 10m
   tests: true
 
+linters-settings:
+  gomoddirectives:
+    # The replace directives to ../blinkless and ../skialess are intentional
+    # local development wiring; allow local path replacements.
+    replace-local: true
+
 linters:
   enable-all: true
   disable:

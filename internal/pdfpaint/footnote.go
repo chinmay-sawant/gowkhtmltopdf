@@ -392,8 +392,23 @@ func applyFootnotePolicySplitBack(res *Result, items []footnoteItem, group footn
 		return
 	}
 
-	deltaY := -step
-	targetTop := res.Ops[start].Y + deltaY
+	// Target the previous page's last line slot: the baseline sits
+	// just above the page boundary by the first line's glyph descent.
+	// Pagination can leave extra lead between the box top and the
+	// first op baseline (snap-to-boundary moves following flow ops),
+	// so derive the shift from the live first op Y instead of one step.
+	descent := res.Ops[start].InkDescent
+	if descent <= 0 || descent > step {
+		descent = step
+	}
+
+	boundary := float64(firstPage) * contentH
+	targetTop := boundary - descent
+	deltaY := targetTop - res.Ops[start].Y
+
+	if deltaY >= -1e-9 {
+		return
+	}
 
 	for idx := range res.Ops {
 		if idx >= start && idx <= end {

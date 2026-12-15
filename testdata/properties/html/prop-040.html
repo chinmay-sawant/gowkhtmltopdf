@@ -182,8 +182,8 @@
       <tr>
         <td class="idx">505</td>
         <td class="prop"><code>ruby-merge</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>ruby-merge: merge</code> two ruby bases share one note. In print the single note "first second" sits above "aa" and "bb".</td>
-        <td class="effect"><div style="height:42px;border:1px solid #8899aa;background:#e8eef8;padding:6px 9px;font-size:11pt;ruby-merge:merge;"><ruby>aa<rt>first</rt></ruby><ruby>bb<rt>second</rt></ruby> pair</div></td>
+        <td class="desc">Both boxes have one ruby with two pairs and <code>ruby-overhang: spaces</code>: a narrow "i" with the wider note "wider", then a wide "WWW" with a tiny "!". Left, <code>ruby-merge: separate</code> sizes each column to its widest member, so the group is wide and the "|" marker sits far right. Right, <code>ruby-merge: merge</code> concatenates the notes as "wider!" over the combined bases and shares one span, so the group is narrower and the marker moves left.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">ruby-merge: separate</span><div style="height:50px;border:1px solid #8899aa;background:#e8eef8;padding:6px 9px;font-size:12pt;ruby-overhang:spaces;ruby-merge:separate;"><ruby>i<rt>wider</rt>WWW<rt>!</rt></ruby><span style="color:#e4572e;font-weight:700">|</span></div></div><div><span class="cap">ruby-merge: merge</span><div style="height:50px;border:1px solid #8899aa;background:#e8eef8;padding:6px 9px;font-size:12pt;ruby-overhang:spaces;ruby-merge:merge;"><ruby>i<rt>wider</rt>WWW<rt>!</rt></ruby><span style="color:#e4572e;font-weight:700">|</span></div></div></div></td>
       </tr>
     </tbody>
   </table>

@@ -40,32 +40,40 @@ too little for “A determination” (see `html/prop-026.html:162`).
 | 261, 262, 276, 277, 383 to 385 | Compare the SVG cutout, tile size, flood color, opacity and arrowheads in both formats. |
 | 269, 273, 280 | Look for C on the first row, F in the last column and B moving below A in the masonry grid. |
 | 278, 279, 485 | Follow the source text into its target. In 485, compare a split paragraph with one moved intact. |
+| 159 to 161, 207 | Compare actual PDF pages. Rows 159 and 160 show forced page breaks vs auto; row 161 shows a split card vs `break-inside: avoid`; row 207 shows the title copy in the blue `flow-from` region. |
+| 168, 480 | The PDF previews render with `--no-background` to show the `exact` fill beside the empty `economy` box (yellow for `color-adjust`, orange for `print-color-adjust`). |
 | 307, 308, 375 | Compare actual PDF pages. Row 307 shows the note and separator on page 1. Row 308 shows both pages and where the note splits. Row 375 shows the 32px margin at the top of page 2. |
-| 309 | Static renders show a support notice. The HTML exposes the two frames in browsers that accept the sizing declaration and the iframe selector. |
+| 309 | Compare the two live frames around the 60px document: `auto` keeps the 100px maximum width, while `content-width` shrinks to 60px plus the border. |
 | 311, 336, 603 | The PNG shows glyph rotation, image smoothing and reversed letters. The PDF preview lacks those contrasts. |
 | 357, 362, 363 | Compare the first word split, the distance between lines and the inset of the highlighted text. |
 | 360, 364 | Both sheets embed PDF previews. The right baseline drops to the red guide. This demonstrates the PDF engine only. |
-| 365, 483, 484 | Inspect link metadata or tab through the focusable items in the HTML. |
+| 365 | Compare the two SVG swatches: the right one turns orange through `link-parameters: param(--tone: #e4572e)`. Automated tests also check the anchor metadata and preserved `#payment` href. |
+| 483, 484 | Tab through the focusable items in the HTML, or run `node scripts/check_reading_order_focus.js` to check the focus order in Chrome: 1, 2, 3 and A, C, B. |
 | 406 | Compare the top of the 2 with the fixed red guide. |
 | 440 to 450 | Compare the orange strip at 0px and 12px on the specified edge. |
-| 479, 480, 587 | Scroll the anchor out of view, vary print settings or check font shaping. The static samples show no difference. |
+| 479 | The PNG shows the initial visible state. `TestProp038PositionVisibilityAnchorVisibleOffPage` checks that `position-visibility: anchor-visible` hides the target when the anchor moves off page. |
+| 587 | Vary print settings or check font shaping. The static sample shows no difference. |
 | 617, 619 | The 48px exclusion reserves 16px beyond the 32px blue box. Only the `none` sample deliberately overlaps it. |
 
 ## Refresh the embedded PDF previews
 
-Rows 307, 308, 360, 364 and 375 use small documents rendered by the PDF CLI.
-The labels identify the source page. The PNG renderer displays those page
-images without running pagination itself. To refresh them after a PDF change,
-run `make build` and `python3 scripts/property-pdf-previews.py` with PyMuPDF
-available, then regenerate the sheets below. The script checks page counts,
-separator placement, the words on each page and the minimum vertical shift
-before writing the HTML.
+Rows 159, 160, 161, 168, 207, 307, 308, 360, 364, 375 and 480 use small
+documents rendered by the PDF CLI. The labels identify the source page. The
+PNG renderer displays those page images without running pagination itself. To
+refresh them after a PDF change, run `make build` and
+`python3 scripts/property-pdf-previews.py` with PyMuPDF available, then
+regenerate the sheets below. Pass specific row numbers as arguments to refresh
+only those rows. The script checks page counts, page content, fill colors,
+separator placement and the minimum vertical shift before writing the HTML.
 
-For the browser checks, open sheet 38 and scroll the yellow anchor out of
-the small panel. Print with backgrounds off to compare the two orange fills.
-In sheet 39, focus the first numbered item and press Tab through the samples.
-The expected sequences are 1, 2, 3 and A, C, B. Sheet 24 needs a browser
-with responsive frame sizing to verify row 309.
+For the browser checks, open sheet 38 to see the initial visible state of row
+479; `TestProp038PositionVisibilityAnchorVisibleOffPage` verifies the hidden
+state when the anchor leaves the page. Row 480 embeds previews rendered with
+backgrounds off, showing `exact` keeping the orange fill and `economy` losing
+it. In sheet 39, run `node scripts/check_reading_order_focus.js` to open the
+HTML in headless Chrome and send real Tab presses. The expected sequences are
+1, 2, 3 for row 483 and A, C, B for row 484. Sheet 24 needs a browser with
+responsive frame sizing to verify row 309.
 
 ## Regenerate PDFs and screenshots
 
@@ -159,14 +167,15 @@ cannot hold, and several rows need CJK or bidi text.
 
 Still open, by design:
 - Label-only rows that need a page break, a region flow or a print driver to
-  show anything (for example margin-break, float-defer, widows, page,
-  print-color-adjust, the row-rule family).
+  show anything (for example margin-break, float-defer, widows, page, the
+  row-rule family).
 - Font rows that need a font with the right tables; Liberation Sans has no
   ligatures, small caps or alternates. `testdata/fonts` has a variable font
   that could replace it.
-- Engine gaps: hard-stop gradients paint flat, mask-border paints nothing, a double border side is dropped, preserve-3d drops its child, the
-  logical padding properties and word-spacing are not applied, counter-set runs
-  before the increment, and several overflow clips are not applied.
+- Engine gaps: hard-stop gradients paint flat, mask-border paints nothing,
+  preserve-3d drops its child, the logical padding properties and word-spacing
+  are not applied, counter-set runs before the increment, and several overflow
+  clips are not applied.
 
 ### Fourth round: weak demos
 
@@ -213,7 +222,7 @@ Known limit, left alone: the engine does not track declaration order between a p
 Demos rebuilt so the pair differs in print:
 
 - Row 153: `box-shadow-inset` is not a real property, so the pair now shows the real `box-shadow: inset` keyword against a normal shadow.
-- Row 168: `color-adjust` (old name of `print-color-adjust`) now compares `exact` with `economy`; both print the same fill.
+- Row 168: `color-adjust` (old name of `print-color-adjust`) compares `exact` with `economy` in embedded previews rendered with `--no-background`, so the exact fill shows and the economy box stays empty.
 - Row 189: pair of default against `column-rule-visibility-items: all`; the engine adds rules on the outer edges.
 - Row 504: `ruby-align: start` against `center`, with a larger font; the note moves.
 - Row 362: `line-height-step: 30px` against a plain 14px line height.
@@ -222,7 +231,7 @@ Demos rebuilt so the pair differs in print:
 
 Descriptions rewritten with a "Print note:" sentence (the demo cannot show a difference in a PDF, or the engine does not apply the property): rows 30, 31, 62 to 64, 134, 158 to 161, 169, 170, 175, 177, 193, 206, 207, 218, 254, 273, 275, 280, 307, 308, 356, 357, 359, 360, 363, 364, 365, 375, 432, 479, 480, 483 to 485, 529, 532, 610, 613, 615 to 619, 625 and 527. Rows 183 and 187 were mislabelled: the inset rule really is shorter, and the text now says so.
 
-Rows 159 to 161, 375, 432 and 610 need a real page edge. The engine did not break boxes inside multi-column boxes in a probe (`break-inside`, `break-before: column` made oversized or unchanged columns), so no in-cell demo was possible. Orphans and widows are parsed but not applied.
+Rows 375, 432 and 610 still need a real page edge. The engine did not break boxes inside multi-column boxes in a probe (`break-inside`, `break-before: column` made oversized or unchanged columns), so no in-cell demo was possible. Orphans and widows are parsed but not applied. Rows 159 to 161 and 207 now embed PDF page previews.
 
 ### 50-page visual validation pass
 
@@ -231,3 +240,20 @@ All 50 repackaged PNGs (all 625 rows) were inspected side by side against their 
 - Updated stale descriptions from before radial-gradient and `border-boundary` engine fixes (rows 3, 33, 36, 38, 42, 45 to 52, 91, 99, 258 to 260, 395, 523, 527).
 - Fixed swapped `flow-into` / `flow-from` wording (row 279) and added print notes where print differs from browser output (rows 153, 367).
 - Fixed visual overlap, clipping, and framing defects: `block-ellipsis` right padding (row 55), `bookmark-label` / `font-variant-numeric` / `ruby-merge` description wrapping (rows 62, 302, 505), `box-shadow-inset` caption clearance (row 153), `column-rule-visibility-items` stacked layout and padding (row 189), `mask-border-outset` top clearance (row 391), `object-fit` frame width (row 421), `offset-position` horizontal padding (row 428), `tab-size` sample length (row 554), and `text-wrap-mode` overflow visibility (row 595).
+
+### Batch 4 visual validation pass: rows 386 to 505
+
+Engine fixes and demo changes made after the sheet 31 to 40 review:
+
+- Row 387 `marker-start`: emulated `orient="auto-start-reverse"` before the canvas SVG parser, which adds 180 radians to every marker slot instead of reversing only the start marker. Start arrows now point outward and end arrows stay forward; the fixture markers were enlarged for readability.
+- Row 398 `mask-image`: the declaration now matches the description, `linear-gradient(90deg, #000, transparent 65%)`, so the mask reaches fully transparent at 65%.
+- Rows 402 and 403 `mask-repeat` and `mask-size`: the mask dot helper uses a solid blue background with no competing radial-gradient tile, so the 20px, 12px and 26px mask tiles show clean dots instead of fragmented crescents.
+- Row 422 `object-position`: block-flow replaced images now resolve percentage width and height against the immediate containing block, so `object-fit: cover` crops the left and right frames differently as intended.
+- Rows 424 to 427 and 429 motion paths: each dashed reference SVG maps 1:1 to the stage padding box and matches its `offset-path` coordinates. Row 425 anchor corners now land on the exact 50% path midpoint.
+- Rows 471 and 472 `place-items` and `place-self`: definite-height grids with default `align-content` stretch auto rows before applying item alignment, so both axes center vertically.
+- Row 478 `position-try-order`: the demo compares `normal` against `most-width` with two fallback candidates, placing the target right of the anchor normally and below it when `most-width` wins.
+- Row 479 `position-visibility`: uses the spec keyword `anchor-visible` and adds `TestProp038PositionVisibilityAnchorVisibleOffPage` for the hidden state when the anchor leaves the page.
+- Row 480 `print-color-adjust`: embeds `--no-background` PDF previews generated by `scripts/property-pdf-previews.py`, showing `exact` keeping its orange fill and `economy` losing it.
+- Rows 483 and 484 `reading-flow` and `reading-order`: `scripts/check_reading_order_focus.js` opens the sheet in Chrome 143 and verifies Tab focus order 1, 2, 3 and A, C, B. Engine tagging for `reading-flow: flex-flow` now follows flex order-modified document order instead of geometric position.
+- Row 505 `ruby-merge`: replaces the single unmerged example with side-by-side `separate` and `merge` boxes using annotations of different widths and a marker showing the merged group is narrower.
+- Corrected description and declaration accuracy in rows 452, 457, 458, 459, 461, 462, 463, 464, 465 and 467 (padding growth over base padding, single-edge wording, and `path-length` on SVG lines).

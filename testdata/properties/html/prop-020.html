@@ -218,11 +218,37 @@
       <tr>
         <td class="idx">254</td>
         <td class="prop"><code>fill-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>fill-break: clone</code> would repeat the background on every page fragment when the box breaks over a page. Print note: this cell does not break, so the box is plain. The PDF catalog lists this property as unsupported.</td>
+        <td class="desc">On multi-line SVG text with a vertical red to blue gradient, the default <code>fill-break: bounding-box</code> paints one gradient across both lines, so the second line starts already blue. With <code>fill-break: clone</code> the gradient restarts on each line, so the second line starts red again and ends blue. HTML boxes and single SVG shapes do not fragment, so the property only acts on fragmented SVG text. The PDF catalog lists this property as unsupported.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">fill-break: clone</span><div class="p051-box" style="fill-break:clone;">Fill cloned at break</div></div>
-            <div><span class="cap">plain</span><div class="p051-box">Plain box</div></div>
+            <div><span class="cap">bounding-box (default)</span>
+              <svg width="100%" height="68" viewBox="0 0 140 90">
+                <defs>
+                  <linearGradient id="fbg-bbox" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ff0000"/>
+                    <stop offset="1" stop-color="#0000ff"/>
+                  </linearGradient>
+                </defs>
+                <text x="8" y="32" font-size="26" font-family="Liberation Sans" fill="url(#fbg-bbox)">
+                  <tspan x="8">AAAA</tspan>
+                  <tspan x="8" dy="32">AAAA</tspan>
+                </text>
+              </svg>
+            </div>
+            <div><span class="cap">fill-break: clone</span>
+              <svg width="100%" height="68" viewBox="0 0 140 90">
+                <defs>
+                  <linearGradient id="fbg-clone" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ff0000"/>
+                    <stop offset="1" stop-color="#0000ff"/>
+                  </linearGradient>
+                </defs>
+                <text x="8" y="32" font-size="26" font-family="Liberation Sans" fill="url(#fbg-clone)" style="fill-break:clone;">
+                  <tspan x="8">AAAA</tspan>
+                  <tspan x="8" dy="32">AAAA</tspan>
+                </text>
+              </svg>
+            </div>
           </div>
         </td>
       </tr>
