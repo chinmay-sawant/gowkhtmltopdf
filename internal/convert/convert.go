@@ -509,6 +509,11 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 		return nil, nil //nolint:nilnil // skip is a valid (nil, nil) outcome handled by Run
 	}
 
+	chunkedState, handled, chunkErr := run.tryRenderObjectChunked(ctx, obj, idx, res, geom, media)
+	if handled || chunkErr != nil {
+		return chunkedState, chunkErr
+	}
+
 	blinkDoc, err := blinkhtml.Parse(res.Body)
 	if err != nil {
 		return nil, fmt.Errorf("object %d (%s): parse html: %w", idx+1, obj.Page, err)
@@ -517,7 +522,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 	resources := prepare.NewResourceContext(run.loader, res.Base, obj.Load)
 	fetchCache := &blinklessFetchCache{} //nolint:exhaustruct // cache starts empty and fills on demand
 
-	blinkInput := blinklessBodyInput{
+	blinkInput := blinklessBodyInput{ //nolint:exhaustruct // initStyled and scratch fields populated below when available
 		doc:        blinkDoc,
 		rawHTML:    res.Body,
 		baseURL:    res.Base,
@@ -550,6 +555,11 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 
 	if styledInit, cssErr := blinkcss.Apply(ctx, blinkDoc, initCSSOpts); cssErr == nil && styledInit != nil {
 		geom = applyCSSPageRules(geom, styledInit.PageRules())
+		blinkInput.initStyled = styledInit
+		blinkInput.initWidthPx = initW
+		blinkInput.initHeightPx = initH
+		blinkInput.initViewportW = initOpts.Width
+		blinkInput.initViewportH = initOpts.Height
 	}
 
 	registry := run.registry
@@ -629,6 +639,7 @@ func (run *runContext) renderObject(ctx context.Context, obj *settings.PdfObject
 			return layoutBodyViaBlinkless(ctx, blinkInput, options)
 		},
 	)
+	blinkInput.initStyled = nil
 
 	if err != nil {
 		return nil, fmt.Errorf("object %d (%s): %w", idx+1, obj.Page, err)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"strconv"
 	"strings"
 
@@ -31,6 +32,7 @@ type Content struct {
 	fontFiles   map[string]*Font  // resource name -> parsed font (embedded)
 	curFont     string            // active font from last SetFont
 	curSize     float64           // active font size from last SetFont
+	curLatin1   *[4]uint64        // cached Latin-1 rune bitset for curFont
 	fontStack   []fontState       // active font before each open Save
 	imageUses   map[string]string // resource name -> image or form XObject ref
 	imageRefs   map[string]*imageResource
@@ -46,9 +48,12 @@ type Content struct {
 }
 
 type imageResource struct {
-	ref    objRef // indirect object ref (allocated in AddJPEGImage/AddPNGImage)
-	width  int
-	height int
+	ref      objRef // indirect object ref (allocated in AddJPEGImage/AddPNGImage)
+	smaskRef objRef // optional soft-mask XObject ref for alpha PNGs
+	dedupKey imageDedupKey
+	hasKey   bool
+	width    int
+	height   int
 }
 
 type imageDedupKey struct {
@@ -78,15 +83,13 @@ var pdfBlendModes = map[string]string{ //nolint:gochecknoglobals // immutable CS
 
 const fontRuneInitialCapacity = 32
 
-// NewContent creates an empty content stream builder.
+// NewContent creates an empty content stream builder. Image and blend maps
+// stay nil until the first image or blend operator is emitted so text-only
+// pages avoid four empty map allocations each.
 func NewContent() *Content {
 	return &Content{ //nolint:exhaustruct // intentional zero-value fields
-		fontUses:   map[string]string{},
-		fontFiles:  map[string]*Font{},
-		imageUses:  map[string]string{},
-		imageRefs:  map[string]*imageResource{},
-		imageDedup: map[imageDedupKey]*imageResource{},
-		blendUses:  map[string]string{},
+		fontUses:  map[string]string{},
+		fontFiles: map[string]*Font{},
 	}
 }
 
@@ -109,9 +112,24 @@ func (c *Content) Grow(n int) { c.buf.Grow(n) }
 // Document.finalizeErr instead of silently writing an empty stream.
 func (c *Content) releaseBuffer() { c.buf = bytes.Buffer{} }
 
+const (
+	pdfNumFastScale = 1000
+	pdfNumFastMax   = 1e9
+	pdfNumIntLimit  = 1e15
+	pdfNumHalfGuard = 0.499999
+	pdfNumTens      = 10
+	pdfNumHundreds  = 100
+	latin1WordShift = 6
+	latin1BitMask   = 63
+)
+
 func appendPDFNum(dst []byte, val float64) []byte {
-	if val == float64(int(val)) {
+	if val == float64(int(val)) && val >= -pdfNumIntLimit && val <= pdfNumIntLimit {
 		return strconv.AppendInt(dst, int64(int(val)), pdfNumBase)
+	}
+
+	if fastDst, handled := appendPDFNumFast(dst, val); handled {
+		return fastDst
 	}
 
 	const float64Bits = 64
@@ -126,6 +144,62 @@ func appendPDFNum(dst []byte, val float64) []byte {
 	}
 
 	return dst
+}
+
+func appendPDFNumFast(dst []byte, val float64) ([]byte, bool) {
+	if val <= -pdfNumFastMax || val >= pdfNumFastMax {
+		return dst, false
+	}
+
+	scaled := val * pdfNumFastScale
+	rounded := math.RoundToEven(scaled)
+
+	diff := scaled - rounded
+	if diff < 0 {
+		diff = -diff
+	}
+
+	// Fall back near exact half-thousandths so binary-float rounding
+	// stays identical to strconv.AppendFloat.
+	if diff >= pdfNumHalfGuard {
+		return dst, false
+	}
+
+	return appendPDFScaledInt(dst, int64(rounded)), true
+}
+
+func appendPDFScaledInt(dst []byte, scaledVal int64) []byte {
+	if scaledVal == 0 {
+		return append(dst, '0')
+	}
+
+	if scaledVal < 0 {
+		dst = append(dst, '-')
+		scaledVal = -scaledVal
+	}
+
+	whole := scaledVal / pdfNumFastScale
+	frac := scaledVal % pdfNumFastScale
+	dst = strconv.AppendInt(dst, whole, pdfNumBase)
+
+	if frac == 0 {
+		return dst
+	}
+
+	dst = append(dst, '.')
+	digit1 := byte('0' + frac/pdfNumHundreds)
+	digit2 := byte('0' + (frac/pdfNumTens)%pdfNumTens)
+	digit3 := byte('0' + frac%pdfNumTens)
+
+	if digit3 != '0' {
+		return append(dst, digit1, digit2, digit3)
+	}
+
+	if digit2 != '0' {
+		return append(dst, digit1, digit2)
+	}
+
+	return append(dst, digit1)
 }
 
 // writePDFNums appends a short numeric operator directly into the content
@@ -204,6 +278,10 @@ func cloneFontMap(src map[string]*Font) map[string]*Font {
 }
 
 func cloneImageMap(src map[string]*imageResource) map[string]*imageResource {
+	if len(src) == 0 {
+		return nil
+	}
+
 	dst := make(map[string]*imageResource, len(src))
 
 	for name, res := range src {
@@ -224,6 +302,10 @@ func cloneImageDedupMap(
 	src map[imageDedupKey]*imageResource,
 	refs map[string]*imageResource,
 ) map[imageDedupKey]*imageResource {
+	if len(src) == 0 {
+		return nil
+	}
+
 	dst := make(map[imageDedupKey]*imageResource, len(src))
 
 	for key, resource := range src {
@@ -256,6 +338,7 @@ func (c *Content) Restore() {
 		c.fontStack = c.fontStack[:n-1]
 		c.curFont = prev.name
 		c.curSize = prev.size
+		c.curLatin1 = nil
 	}
 
 	c.buf.WriteString("Q\n")
@@ -504,6 +587,13 @@ func (c *Content) SetFont(name string, size float64) {
 
 	c.curFont = name
 	c.curSize = size
+
+	if c.doc != nil {
+		c.curLatin1 = c.doc.fontLatin1Bitset(name)
+	} else {
+		c.curLatin1 = nil
+	}
+
 	_ = c.buf.WriteByte('/')
 	c.buf.WriteString(name)
 	_ = c.buf.WriteByte(' ')
@@ -1187,6 +1277,12 @@ func (c *Content) textShowSimple(str string) {
 	out := c.buf.AvailableBuffer()
 	out = append(out, '(')
 
+	bits := c.curLatin1
+	if bits == nil && c.doc != nil {
+		bits = c.doc.fontLatin1Bitset(c.curFont)
+		c.curLatin1 = bits
+	}
+
 	for _, rVal := range str {
 		if rVal > maxLatin1Code {
 			rVal = winAnsiFold(rVal)
@@ -1196,7 +1292,11 @@ func (c *Content) textShowSimple(str string) {
 			rVal = '?'
 		}
 
-		c.recordFontRune(c.curFont, rVal)
+		if bits != nil {
+			code := uint(rVal)
+			bits[code>>latin1WordShift] |= 1 << (code & latin1BitMask)
+		}
+
 		out = appendPDFLiteralByte(out, byte(rVal))
 	}
 
@@ -1259,6 +1359,14 @@ func (c *Content) recordFontRune(name string, rVal rune) {
 		return
 	}
 
+	if rVal >= 0 && rVal <= maxLatin1Code {
+		bits := c.doc.fontLatin1Bitset(name)
+		code := uint(rVal)
+		bits[code>>latin1WordShift] |= 1 << (code & latin1BitMask)
+
+		return
+	}
+
 	if c.doc.fontRuneSet == nil {
 		c.doc.fontRuneSet = make(map[string]map[rune]struct{})
 	}
@@ -1295,7 +1403,7 @@ func (c *Content) fonts() (map[string]string, error) {
 		// Subset from the document-wide rune union when the document has
 		// been finalized (unionFontRunes): one subset per font, shared by
 		// every page, instead of a near-identical subset per page.
-		used := c.doc.fontRunes[name]
+		used := c.doc.fontRunesFor(name, face)
 
 		ref, err := c.doc.ensureFont(face, name, used)
 		if err != nil {

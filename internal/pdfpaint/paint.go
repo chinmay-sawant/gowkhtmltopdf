@@ -350,20 +350,23 @@ func PaintContext(ctx context.Context, doc *pdf.Document, res *Result, opts Pain
 
 	// Split rect ops at page boundaries first so sticky clamps the natural
 	// fragment geometry that will actually be painted (fixture-31).
-	splitCrossingRects(res, contentH)
+	splitChanged := splitCrossingRects(res, contentH)
 
 	// Drop row shells left behind when text snapped to the next page
 	// (fixture-31: empty white rows after Row 27 on page 1).
-	stripOrphanRowChrome(res, contentH)
-	stretchPaginatedChrome(res)
+	orphanChanged := stripOrphanRowChrome(res, contentH)
+	if splitChanged || orphanChanged {
+		stretchPaginatedChrome(res)
+	}
 
 	// Close open tops on table continuations after rowspan/vertical splits.
 	capTablePageBreaks(res, contentH)
 
 	// Print-scoped sticky: clamp the natural fragment without fixed-style
 	// continuation clones.
-	applyStickyPrint(res, contentH)
-	stretchPaginatedChrome(res)
+	if applyStickyPrint(res, contentH) {
+		stretchPaginatedChrome(res)
+	}
 
 	// Fixed background layers become per-page tiles only now, after every
 	// pagination shift has settled (background_fixed.go). Expansion

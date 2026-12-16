@@ -52,7 +52,7 @@ func (p *pageFlatePool) start() {
 // worker owns one compressor state for its lifetime.
 func (p *pageFlatePool) worker() {
 	state := &flateState{} //nolint:exhaustruct // intentional zero-value fields
-	state.zw, _ = zlib.NewWriterLevel(&state.buf, zlib.DefaultCompression)
+	state.zw, _ = zlib.NewWriterLevel(&state.buf, pdfFlateLevel)
 
 	for job := range p.jobs {
 		*job.out = state.compress(job.raw)
@@ -117,7 +117,13 @@ func flatePagesInParallel(pageCount int) bool {
 // workers and never holds a second compressed copy.
 func (d *Document) finalizePagesSerialFlate(pagesRef objRef) error {
 	for _, page := range d.pages {
-		stream := flateBytes(page.content.Bytes())
+		stream := page.precompressed
+		if stream == nil || page.content.buf.Len() > 0 {
+			stream = flateBytes(page.content.Bytes())
+		}
+
+		page.precompressed = nil
+
 		if err := d.finalizePage(page, pagesRef, stream); err != nil {
 			return err
 		}
@@ -146,12 +152,28 @@ func (d *Document) finalizePagesWindowed(pagesRef objRef) error {
 // compressed copies; each slot is cleared after finalizePage so the extra
 // reference dies before the next page is retained.
 func (d *Document) finalizeCompressedWindow(pagesRef objRef, pages []*Page) error {
-	raws := make([][]byte, len(pages))
+	raws := make([][]byte, 0, len(pages))
+	rawSlots := make([]int, 0, len(pages))
+	streams := make([][]byte, len(pages))
+
 	for index, page := range pages {
-		raws[index] = page.content.Bytes()
+		if page.precompressed != nil && page.content.buf.Len() == 0 {
+			streams[index] = page.precompressed
+			page.precompressed = nil
+
+			continue
+		}
+
+		raws = append(raws, page.content.Bytes())
+		rawSlots = append(rawSlots, index)
 	}
 
-	streams := retainedPageFlate.compress(raws)
+	if len(raws) > 0 {
+		compressed := retainedPageFlate.compress(raws)
+		for idx, slot := range rawSlots {
+			streams[slot] = compressed[idx]
+		}
+	}
 
 	for index, page := range pages {
 		if err := d.finalizePage(page, pagesRef, streams[index]); err != nil {
@@ -162,7 +184,6 @@ func (d *Document) finalizeCompressedWindow(pagesRef objRef, pages []*Page) erro
 		// window aliases so neither the raw backing array nor the extra
 		// compressed pointer stays live while later slots in this window
 		// finalize.
-		raws[index] = nil
 		streams[index] = nil
 	}
 

@@ -56,18 +56,28 @@ func (d *Document) ensureFont(fnt *Font, name string, used []rune) (objRef, erro
 
 	var type0 bool
 
-	if pre, ok := d.fontKeys[name]; ok && d.fontKeyFonts[name] == fnt {
-		key = pre
-		type0 = d.fontType0[name]
-	} else {
-		type0 = needsType0(used)
-		mode := 0
-
-		if type0 {
-			mode = 1
+	if len(d.faceKeys) > 0 {
+		fk := makeFontUnionKey(fnt, name)
+		if pre, ok := d.faceKeys[fk]; ok {
+			key = pre
+			type0 = d.faceType0[fk]
 		}
+	}
 
-		key = fmt.Sprintf("v%d|%x|%s|%s", mode, fnt.fingerprint, baseName, runesKey(used))
+	if key == "" {
+		if pre, ok := d.fontKeys[name]; ok && d.fontKeyFonts[name] == fnt {
+			key = pre
+			type0 = d.fontType0[name]
+		} else {
+			type0 = needsType0(used)
+			mode := 0
+
+			if type0 {
+				mode = 1
+			}
+
+			key = fmt.Sprintf("v%d|%x|%s|%s", mode, fnt.fingerprint, baseName, runesKey(used))
+		}
 	}
 
 	if ref, ok := d.fontCache[key]; ok {

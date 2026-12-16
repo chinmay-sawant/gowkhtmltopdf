@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
@@ -23,11 +24,83 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 	return ResultFromBlinklessCollected(display, nil)
 }
 
+// BlinklessBridgeScratch holds reusable backing slices for repeated bridged
+// chunk layouts on one worker goroutine. Callers must finish painting and
+// copying any retained metadata from the previous Result before reusing it.
+type BlinklessBridgeScratch struct {
+	ops      []Op
+	gridRuns []GridRun
+	gridSegs []GridSeg
+	fonts    map[any]*pdf.Font
+}
+
 // ResultFromBlinklessCollected is ResultFromBlinkless for a display laid out
 // with collector.Visit as Options.PaginationVisitor: the collector already
 // holds the bridged boxes, so the pagination metadata never exists as one
 // PrintBox per box. A nil collector builds one from display.Pagination.Boxes.
 func ResultFromBlinklessCollected(display *blinklayout.Display, collector *BlinklessCollector) (*Result, error) {
+	return ResultFromBlinklessWithScratch(display, collector, nil)
+}
+
+func (s *BlinklessBridgeScratch) allocSlices(
+	opCount, gridRunCount, gridSegCount int,
+) ([]Op, []GridRun, []GridSeg, map[any]*pdf.Font) {
+	if s == nil {
+		var (
+			gridRuns []GridRun
+			gridSegs []GridSeg
+		)
+
+		if gridRunCount > 0 {
+			gridRuns = make([]GridRun, gridRunCount)
+			gridSegs = make([]GridSeg, gridSegCount)
+		}
+
+		return make([]Op, opCount), gridRuns, gridSegs, make(map[any]*pdf.Font)
+	}
+
+	if s.fonts == nil {
+		s.fonts = make(map[any]*pdf.Font)
+	}
+
+	if cap(s.ops) < opCount {
+		s.ops = make([]Op, opCount)
+	} else {
+		s.ops = s.ops[:opCount]
+	}
+
+	var (
+		gridRuns []GridRun
+		gridSegs []GridSeg
+	)
+
+	if gridRunCount > 0 {
+		if cap(s.gridRuns) < gridRunCount {
+			s.gridRuns = make([]GridRun, gridRunCount)
+		} else {
+			s.gridRuns = s.gridRuns[:gridRunCount]
+		}
+
+		if cap(s.gridSegs) < gridSegCount {
+			s.gridSegs = make([]GridSeg, gridSegCount)
+		} else {
+			s.gridSegs = s.gridSegs[:gridSegCount]
+		}
+
+		gridRuns = s.gridRuns
+		gridSegs = s.gridSegs
+	}
+
+	return s.ops, gridRuns, gridSegs, s.fonts
+}
+
+// ResultFromBlinklessWithScratch is ResultFromBlinklessCollected reusing
+// caller-owned scratch backing arrays across independent chunks on one worker.
+func ResultFromBlinklessWithScratch(
+	display *blinklayout.Display,
+	collector *BlinklessCollector,
+	scratch *BlinklessBridgeScratch,
+) (*Result, error) {
 	if display == nil {
 		return nil, errNilBlinklessDisplay
 	}
@@ -37,12 +110,19 @@ func ResultFromBlinklessCollected(display *blinklayout.Display, collector *Blink
 		return nil, fmt.Errorf("layout: blinkless default font: %w", err)
 	}
 
-	fonts := make(map[any]*pdf.Font)
 	groups := make(map[*blinklayout.DisplayGroup]*BlendGroup)
 
-	ops := make([]Op, len(display.Ops))
+	// Pre-size one flat arena for all GridRun and GridSeg payloads instead of
+	// allocating a separate header and backing slice per table border op.
+	totalGridRuns, totalGridSegs := countBlinklessGridPayloads(display.Ops)
+	ops, gridRuns, gridSegs, fonts := scratch.allocSlices(len(display.Ops), totalGridRuns, totalGridSegs)
+	runIdx, segIdx := 0, 0
+
 	for i := range display.Ops {
-		ops[i] = convertBlinklessOp(&display.Ops[i], fonts, groups, defaultFont)
+		ops[i] = convertBlinklessOp(
+			&display.Ops[i], fonts, groups, defaultFont,
+			gridRuns, gridSegs, &runIdx, &segIdx,
+		)
 	}
 
 	res := &Result{ //nolint:exhaustruct // pagination fills the remaining fields below
@@ -79,11 +159,28 @@ func ResultFromBlinklessCollected(display *blinklayout.Display, collector *Blink
 	return res, nil
 }
 
+func countBlinklessGridPayloads(ops []blinklayout.DisplayOp) (int, int) {
+	runs, segs := 0, 0
+
+	for i := range ops {
+		if g := ops[i].Grid; g != nil && len(g.Segs) > 0 {
+			runs++
+			segs += len(g.Segs)
+		}
+	}
+
+	return runs, segs
+}
+
+//nolint:funlen // 1:1 field copy from blinklayout.DisplayOp to pdfpaint.Op
 func convertBlinklessOp(
 	src *blinklayout.DisplayOp,
 	fonts map[any]*pdf.Font,
 	groups map[*blinklayout.DisplayGroup]*BlendGroup,
 	defaultFont *pdf.Font,
+	gridRuns []GridRun,
+	gridSegs []GridSeg,
+	runIdx, segIdx *int,
 ) Op {
 	operation := Op{ //nolint:exhaustruct // Font, Grid and extra attach below
 		ID:                 src.ID,
@@ -132,7 +229,7 @@ func convertBlinklessOp(
 		operation.Font = resolveBlinklessFont(src.Font, fonts, defaultFont)
 	}
 
-	applyBlinklessGrid(&operation, src)
+	applyBlinklessGrid(&operation, src, gridRuns, gridSegs, runIdx, segIdx)
 
 	operation.bindEmptyExtra()
 	copyBlinklessExtra(&operation, src, groups)
@@ -143,12 +240,21 @@ func convertBlinklessOp(
 	return operation
 }
 
-func applyBlinklessGrid(operation *Op, src *blinklayout.DisplayOp) {
+func applyBlinklessGrid(
+	operation *Op,
+	src *blinklayout.DisplayOp,
+	gridRuns []GridRun,
+	gridSegs []GridSeg,
+	runIdx, segIdx *int,
+) {
 	if src.Grid == nil || len(src.Grid.Segs) == 0 {
 		return
 	}
 
-	segs := make([]GridSeg, len(src.Grid.Segs))
+	n := len(src.Grid.Segs)
+	start := *segIdx
+	segs := gridSegs[start : start+n : start+n]
+	*segIdx = start + n
 
 	for i, seg := range src.Grid.Segs {
 		segs[i] = GridSeg{
@@ -158,7 +264,10 @@ func applyBlinklessGrid(operation *Op, src *blinklayout.DisplayOp) {
 		}
 	}
 
-	operation.Grid = &GridRun{Segs: segs}
+	rIdx := *runIdx
+	*runIdx = rIdx + 1
+	gridRuns[rIdx].Segs = segs
+	operation.Grid = &gridRuns[rIdx]
 }
 
 func applyBlinklessTextWidth(operation *Op, src *blinklayout.DisplayOp) {
@@ -299,6 +408,42 @@ func convertBlinklessExtraKind(kind blinklayout.DisplayKind) OpKind {
 	}
 }
 
+type blinklessFontCacheKey struct {
+	src     any
+	dataLen int
+}
+
+//nolint:gochecknoglobals // immutable parsed pdf.Font cache keyed by Blinkless face handle
+var blinklessParsedFontCache sync.Map
+
+func lookupCachedBlinklessFont(src any, dataLen int) (*pdf.Font, bool) {
+	if !reflect.TypeOf(src).Comparable() {
+		return nil, false
+	}
+
+	shared, ok := blinklessParsedFontCache.Load(blinklessFontCacheKey{src: src, dataLen: dataLen})
+	if !ok {
+		return nil, false
+	}
+
+	fnt, typed := shared.(*pdf.Font)
+
+	return fnt, typed && fnt != nil
+}
+
+func storeCachedBlinklessFont(src any, dataLen int, parsed *pdf.Font) *pdf.Font {
+	if !reflect.TypeOf(src).Comparable() {
+		return parsed
+	}
+
+	actual, _ := blinklessParsedFontCache.LoadOrStore(blinklessFontCacheKey{src: src, dataLen: dataLen}, parsed)
+	if fnt, ok := actual.(*pdf.Font); ok && fnt != nil {
+		return fnt
+	}
+
+	return parsed
+}
+
 func resolveBlinklessFont(
 	src interface{ Bytes() []byte },
 	cache map[any]*pdf.Font,
@@ -313,6 +458,12 @@ func resolveBlinklessFont(
 		cache[src] = fallback
 
 		return fallback
+	}
+
+	if fnt, ok := lookupCachedBlinklessFont(src, len(data)); ok {
+		cache[src] = fnt
+
+		return fnt
 	}
 
 	parsed, err := pdf.ParseFontBytes(data)
@@ -332,6 +483,7 @@ func resolveBlinklessFont(
 		parsed.LoadNames()
 	}
 
+	parsed = storeCachedBlinklessFont(src, len(data), parsed)
 	cache[src] = parsed
 
 	return parsed
@@ -464,18 +616,73 @@ func mapBlinklessGroup(
 	return dst
 }
 
+const bridgeSlabSize = 256
+
 // BlinklessCollector turns Blinkless pagination boxes into bridged boxes one
 // at a time, so the 600-byte PrintBox for each box is never held for the whole
 // document. Pass Visit as blinklayout.Options.PaginationVisitor, then hand the
 // collector to ResultFromBlinklessCollected.
 type BlinklessCollector struct {
-	boxes   []*box
-	nodes   []*pdfdom.Node
-	links   []blinklessLink
-	thead   map[*box]bool
-	heads   []blinklessHeading
-	styles  map[blinklessStyleKey]*ResolvedStyle
-	visited int
+	boxes       []*box
+	nodes       []*pdfdom.Node
+	links       []blinklessLink
+	thead       map[*box]bool
+	heads       []blinklessHeading
+	styles      map[blinklessStyleKey]*ResolvedStyle
+	boxSlabs    []*[bridgeSlabSize]box
+	nodeSlabs   []*[bridgeSlabSize]pdfdom.Node
+	boxSlabIdx  int
+	boxPos      int
+	nodeSlabIdx int
+	nodePos     int
+	visited     int
+}
+
+// Reset prepares the collector for another independent chunk on the same
+// worker, reusing its box/node slabs and deduplicated ResolvedStyle map.
+func (c *BlinklessCollector) Reset() {
+	c.boxes = c.boxes[:0]
+	c.nodes = c.nodes[:0]
+	c.links = c.links[:0]
+	c.heads = c.heads[:0]
+	clear(c.thead)
+	c.boxSlabIdx = 0
+	c.boxPos = 0
+	c.nodeSlabIdx = 0
+	c.nodePos = 0
+	c.visited = 0
+}
+
+func (c *BlinklessCollector) allocBox() *box {
+	if c.boxSlabIdx >= len(c.boxSlabs) {
+		c.boxSlabs = append(c.boxSlabs, new([bridgeSlabSize]box))
+	}
+
+	slot := &c.boxSlabs[c.boxSlabIdx][c.boxPos]
+	c.boxPos++
+
+	if c.boxPos >= bridgeSlabSize {
+		c.boxSlabIdx++
+		c.boxPos = 0
+	}
+
+	return slot
+}
+
+func (c *BlinklessCollector) allocNode() *pdfdom.Node {
+	if c.nodeSlabIdx >= len(c.nodeSlabs) {
+		c.nodeSlabs = append(c.nodeSlabs, new([bridgeSlabSize]pdfdom.Node))
+	}
+
+	slot := &c.nodeSlabs[c.nodeSlabIdx][c.nodePos]
+	c.nodePos++
+
+	if c.nodePos >= bridgeSlabSize {
+		c.nodeSlabIdx++
+		c.nodePos = 0
+	}
+
+	return slot
 }
 
 // blinklessLink is what the parent-child pass needs from a PrintBox.
@@ -502,8 +709,8 @@ func (c *BlinklessCollector) Visit(meta *blinklayout.PaginationMeta, idx int, pa
 		panic(fmt.Sprintf("pdfpaint: pagination box %d visited out of order (have %d)", idx, len(c.boxes)))
 	}
 
-	domNode := blinklessBoxNode(pageBox)
-	boxNode := blinklessBridgeBox(meta, pageBox, idx, domNode, c.styles)
+	domNode := c.blinklessBoxNode(pageBox)
+	boxNode := c.blinklessBridgeBox(meta, pageBox, idx, domNode)
 
 	c.nodes = append(c.nodes, domNode)
 	c.boxes = append(c.boxes, boxNode)
@@ -562,7 +769,9 @@ func (c *BlinklessCollector) link() {
 		if edge.domIndex >= 0 {
 			parentNode := nodes[edge.parent]
 			for len(parentNode.Children) <= edge.domIndex {
-				parentNode.Children = append(parentNode.Children, &pdfdom.Node{}) //nolint:exhaustruct // inert filler node
+				filler := c.allocNode()
+				*filler = pdfdom.Node{} //nolint:exhaustruct // inert filler node
+				parentNode.Children = append(parentNode.Children, filler)
 			}
 
 			parentNode.Children[edge.domIndex] = nodes[idx]
@@ -649,7 +858,7 @@ func rowAllThead(row []*box, thead map[*box]bool) bool {
 	return true
 }
 
-func blinklessBoxNode(pageBox *blinklayout.PrintBox) *pdfdom.Node {
+func (c *BlinklessCollector) blinklessBoxNode(pageBox *blinklayout.PrintBox) *pdfdom.Node {
 	var attrs map[string]string
 
 	if pageBox.ID != "" || pageBox.Class != "" || pageBox.WKTarget != "" || len(pageBox.CopyAttrs) > 0 {
@@ -672,19 +881,25 @@ func blinklessBoxNode(pageBox *blinklayout.PrintBox) *pdfdom.Node {
 	}
 
 	var children []*pdfdom.Node
+
 	if pageBox.HeadingText != "" {
-		children = []*pdfdom.Node{{
+		textNode := c.allocNode()
+		*textNode = pdfdom.Node{ //nolint:exhaustruct // text leaf node
 			Type: pdfdom.TextNode,
 			Text: pageBox.HeadingText,
-		}}
+		}
+		children = []*pdfdom.Node{textNode}
 	}
 
-	return &pdfdom.Node{ //nolint:exhaustruct // synthetic bridge node
+	node := c.allocNode()
+	*node = pdfdom.Node{ //nolint:exhaustruct // synthetic bridge node
 		Type:     pdfdom.ElementNode,
 		Name:     pageBox.Tag,
 		Attrs:    attrs,
 		Children: children,
 	}
+
+	return node
 }
 
 func blinklessBoxKind(pageBox *blinklayout.PrintBox) boxKind {
@@ -700,16 +915,16 @@ func blinklessBoxKind(pageBox *blinklayout.PrintBox) boxKind {
 	return kind
 }
 
-func blinklessBridgeBox(
+func (c *BlinklessCollector) blinklessBridgeBox(
 	meta *blinklayout.PaginationMeta,
 	pageBox *blinklayout.PrintBox,
 	idx int,
 	domNode *pdfdom.Node,
-	styles map[blinklessStyleKey]*ResolvedStyle,
 ) *box {
-	boxNode := &box{ //nolint:exhaustruct // remaining box fields stay zero in the bridge
+	boxNode := c.allocBox()
+	*boxNode = box{ //nolint:exhaustruct // remaining box fields stay zero in the bridge
 		node:      domNode,
-		style:     sharedBlinklessBoxStyle(styles, meta, pageBox, idx),
+		style:     sharedBlinklessBoxStyle(c.styles, meta, pageBox, idx),
 		x:         pageBox.X,
 		y:         pageBox.Y,
 		w:         pageBox.W,
