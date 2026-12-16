@@ -132,14 +132,15 @@ Open these to check by eye: `testdata/properties/img/prop-042.png` (528), `prop-
 
 ## Diff stat by extension
 
-TABLE_PLACEHOLDER_1
-TABLE_PLACEHOLDER_2
-TABLE_PLACEHOLDER_3
-TABLE_PLACEHOLDER_4
-TABLE_PLACEHOLDER_5
-TABLE_PLACEHOLDER_6
-TABLE_PLACEHOLDER_7
-TABLE_PLACEHOLDER_8
-TABLE_PLACEHOLDER_9
-TABLE_PLACEHOLDER_10
-TABLE_PLACEHOLDER_11
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 16 | 716 | 39 |
+| `.html` | 29 | 327 | 128 |
+| `.js` | 1 | 180 | 0 |
+| `.md` | 6 | 205 | 31 |
+| `.mod` | 1 | 5 | 0 |
+| `.pdf` | 54 | Binary | Binary |
+| `.png` | 37 | Binary | Binary |
+| `.py` | 1 | 200 | 38 |
+| `.yml` | 1 | 6 | 0 |
+| **Total** | **146** | **1639** | **236** |
