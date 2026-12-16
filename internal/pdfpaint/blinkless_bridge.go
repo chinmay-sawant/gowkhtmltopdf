@@ -457,11 +457,13 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 	boxes := make([]*box, len(meta.Boxes))
 	nodes := make([]*pdfdom.Node, len(meta.Boxes))
 
+	styles := make(map[blinklessStyleKey]*ResolvedStyle)
+
 	for idx := range meta.Boxes {
 		pageBox := &meta.Boxes[idx]
 		domNode := blinklessBoxNode(pageBox)
 		nodes[idx] = domNode
-		boxes[idx] = blinklessBridgeBox(meta, pageBox, idx, domNode)
+		boxes[idx] = blinklessBridgeBox(meta, pageBox, idx, domNode, styles)
 	}
 
 	linkBlinklessBoxes(boxes, nodes, meta)
@@ -598,10 +600,11 @@ func blinklessBridgeBox(
 	pageBox *blinklayout.PrintBox,
 	idx int,
 	domNode *pdfdom.Node,
+	styles map[blinklessStyleKey]*ResolvedStyle,
 ) *box {
 	boxNode := &box{ //nolint:exhaustruct // remaining box fields stay zero in the bridge
 		node:      domNode,
-		style:     blinklessBoxStyle(meta, pageBox, idx),
+		style:     sharedBlinklessBoxStyle(styles, meta, pageBox, idx),
 		x:         pageBox.X,
 		y:         pageBox.Y,
 		w:         pageBox.W,
@@ -618,6 +621,65 @@ func blinklessBridgeBox(
 	}
 
 	return boxNode
+}
+
+// blinklessStyleKey holds every PrintBox field blinklessBoxStyle reads. Most
+// boxes in a long table repeat the same values, so equal keys share one
+// ResolvedStyle (about 6 KB) instead of each box owning a copy.
+type blinklessStyleKey struct {
+	Display, FlexWrap, Position, Overflow, Float, PageName string
+	BreakBefore, BreakAfter, BreakInside, MarginBreak      string
+	MarginTop, PaddingBottom, PaddingLeft, PaddingTop      float64
+	StyleHeight, StyleHeightPct                            float64
+	Orphans, Widows, FlexOrder                             int
+	ReadingFlow, FootnoteDisplay, FootnotePolicy           string
+	CopyInto, FlowFrom, ReadingOrder                       string
+	Fixed, Sticky, HasCalloutChrome, BorderBoxSizing       bool
+	StickyInsets                                           [4]float64
+	StickySet                                              [4]bool
+	BorderLeft, BorderTop, BorderBottom                    float64
+}
+
+// sharedBlinklessBoxStyle returns the style for pageBox, reusing an equal one
+// built earlier. Callers must clone before mutating a box's style. The root
+// box (idx 0) carries the root color scheme and is never shared.
+func sharedBlinklessBoxStyle(
+	styles map[blinklessStyleKey]*ResolvedStyle,
+	meta *blinklayout.PaginationMeta,
+	pageBox *blinklayout.PrintBox,
+	idx int,
+) *ResolvedStyle {
+	if idx == 0 {
+		return blinklessBoxStyle(meta, pageBox, idx)
+	}
+
+	key := blinklessStyleKey{
+		Display: pageBox.Display, FlexWrap: pageBox.FlexWrap, Position: pageBox.Position,
+		Overflow: pageBox.Overflow, Float: pageBox.Float, PageName: pageBox.PageName,
+		BreakBefore: pageBox.BreakBefore, BreakAfter: pageBox.BreakAfter,
+		BreakInside: pageBox.BreakInside, MarginBreak: pageBox.MarginBreak,
+		MarginTop: pageBox.MarginTop, PaddingBottom: pageBox.PaddingBottom,
+		PaddingLeft: pageBox.PaddingLeft, PaddingTop: pageBox.PaddingTop,
+		StyleHeight: pageBox.StyleHeight, StyleHeightPct: pageBox.StyleHeightPct,
+		Orphans: pageBox.Orphans, Widows: pageBox.Widows, FlexOrder: pageBox.FlexOrder,
+		ReadingFlow: pageBox.ReadingFlow, FootnoteDisplay: pageBox.FootnoteDisplay,
+		FootnotePolicy: pageBox.FootnotePolicy, CopyInto: pageBox.CopyInto,
+		FlowFrom: pageBox.FlowFrom, ReadingOrder: pageBox.ReadingOrder,
+		Fixed: pageBox.Fixed, Sticky: pageBox.Sticky,
+		HasCalloutChrome: pageBox.HasCalloutChrome, BorderBoxSizing: pageBox.BorderBoxSizing,
+		StickyInsets: pageBox.StickyInsets, StickySet: pageBox.StickySet,
+		BorderLeft: pageBox.BorderLeft, BorderTop: pageBox.BorderTop,
+		BorderBottom: pageBox.BorderBottom,
+	}
+
+	if sty, ok := styles[key]; ok {
+		return sty
+	}
+
+	sty := blinklessBoxStyle(meta, pageBox, idx)
+	styles[key] = sty
+
+	return sty
 }
 
 func blinklessBoxStyle(
@@ -803,6 +865,9 @@ func blinklessApplyBackdropBox(res *Result, boxNode *box) bool {
 		return false
 	}
 
+	// Styles can be shared between boxes: clone before mutating.
+	own := *boxNode.style
+	boxNode.style = &own
 	boxNode.style.BackdropFilter = group.BackdropFilter
 
 	if boxNode.style.FontSize <= 0 {

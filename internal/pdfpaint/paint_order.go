@@ -28,8 +28,13 @@ func PaintOrder(ops []Op) []int {
 // The stacking-context tree is rebuilt once from the full op list, so page
 // subsets order by the same nesting as the whole display list.
 func sortPaintIndices(ops []Op, idxs []int) {
-	order := buildStackOrder(ops)
+	sortPaintIndicesWith(buildStackOrder(ops), ops, idxs)
+}
 
+// sortPaintIndicesWith is sortPaintIndices with a prebuilt stacking order, so
+// a caller that sorts many subsets of one op list (one per page) builds the
+// order once instead of walking every op for each page.
+func sortPaintIndicesWith(order stackOrder, ops []Op, idxs []int) {
 	sort.SliceStable(idxs, func(i, j int) bool {
 		return paintOrderBefore(order, ops, idxs[i], idxs[j])
 	})

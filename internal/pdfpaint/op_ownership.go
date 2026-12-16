@@ -38,17 +38,25 @@ func opOwnedBy(oper *Op, boxNode *box, phase opOwnerPhase) bool {
 	}
 
 	if oper.Kind == OpGridRun {
-		owned := false
-
-		oper.forEachLine(func(line Op) {
-			if !owned && opOwnedBy(&line, boxNode, phase) {
-				owned = true
+		// Loop directly instead of through forEachLine: a closure call
+		// makes every expanded line escape to the heap.
+		for idx := range oper.Grid.Segs {
+			line := oper.Grid.asLine(oper, idx)
+			if opLineOwnedBy(&line, boxNode, phase) {
+				return true
 			}
-		})
+		}
 
-		return owned
+		return false
 	}
 
+	return opLineOwnedBy(oper, boxNode, phase)
+}
+
+// opLineOwnedBy is opOwnedBy for a single non-grid op. It is separate from
+// opOwnedBy so the grid loop does not recurse: recursion made each expanded
+// line escape to the heap.
+func opLineOwnedBy(oper *Op, boxNode *box, phase opOwnerPhase) bool {
 	switch oper.Kind {
 	case OpFillRect, OpStrokeRect:
 		return opOwnsBoxPaint(oper, boxNode, phase)

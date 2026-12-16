@@ -529,7 +529,8 @@ func paintPages(
 	// fixedIdx is page-independent and never mutated between pages, so apply
 	// the shared PaintOrder policy once instead of once per page.
 	fixedOrder := fixedIdx
-	sortPaintIndices(res.Ops, fixedOrder)
+	order := buildStackOrder(res.Ops)
+	sortPaintIndicesWith(order, res.Ops, fixedOrder)
 
 	fontNames := map[*pdf.Font]string{}
 	fontContent := map[string]*pdf.Content{}
@@ -558,7 +559,7 @@ func paintPages(
 		paintColorSchemeCanvas(child, page, opts.colorAdjust, isUA)
 
 		pageOrder = append(pageOrder[:0], idxs...)
-		sortPaintIndices(res.Ops, pageOrder)
+		sortPaintIndicesWith(order, res.Ops, pageOrder)
 
 		var groups groupStack
 		if hasGroups {
