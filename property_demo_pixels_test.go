@@ -18,12 +18,19 @@ import (
 func propPixels(t *testing.T, body string) image.Image {
 	t.Helper()
 
+	return propPixelsZoom(t, body, 0)
+}
+
+func propPixelsZoom(t *testing.T, body string, zoom float64) image.Image {
+	t.Helper()
+
 	allow := true
 	doc := &gowkhtmltopdf.ImageDocument{
 		Source: gowkhtmltopdf.HTML([]byte(
 			`<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">` + body)),
 		Width:           400,
 		Format:          "png",
+		Zoom:            zoom,
 		AllowLocalFiles: allow,
 		FontPaths:       []string{"testdata/fonts/implemented-audit"},
 	}
@@ -188,6 +195,21 @@ func TestPropDemoTextSpacing589And590(t *testing.T) {
 		trimmed, full := width(pair[0]), width(pair[1])
 		if trimmed >= full {
 			t.Errorf("%s: normal width %dpx should be narrower than %dpx", pair[2], trimmed, full)
+		}
+	}
+}
+
+// crispEdges must stay hard when the page is zoomed: the 1x raster is scaled
+// with nearest-neighbour sampling instead of being filtered.
+func TestPropDemoShapeRendering528AtZoom(t *testing.T) {
+	t.Parallel()
+
+	for _, zoom := range []float64{0.5, 1, 1.5, 2, 3} {
+		img := propPixelsZoom(t, `<svg width="120" height="64" viewBox="0 0 120 64">`+
+			`<polygon points="8,58 112,40 30,6" style="shape-rendering:crispEdges;fill:#1f4b99;"/></svg>`, zoom)
+
+		if n := partialPixels(img); n != 0 {
+			t.Errorf("zoom %v: crispEdges left %d blended pixels", zoom, n)
 		}
 	}
 }
