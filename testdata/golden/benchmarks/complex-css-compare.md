@@ -13,7 +13,7 @@ Median of three timed runs after one warmup; RSS is peak resident set (KiB).
 
 | Sheets | Gowk time | wkhtmltopdf time | Speedup | Gowk RSS | wkhtmltopdf RSS | Gowk pages | wkhtmltopdf pages |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 27 ms | 288 ms | 10.77x | 29,952 KiB | 46,404 KiB | 2 | 2 |
-| 10 | 49 ms | 386 ms | 7.87x | 44,544 KiB | 47,720 KiB | 10 | 10 |
-| 50 | 78 ms | 630 ms | 8.05x | 63,360 KiB | 53,284 KiB | 50 | 50 |
-| 100 | 122 ms | 911 ms | 7.44x | 66,532 KiB | 60,632 KiB | 100 | 100 |
+| 2 | 35 ms | 282 ms | 8.08x | 36,672 KiB | 47,412 KiB | 2 | 2 |
+| 10 | 91 ms | 354 ms | 3.89x | 44,736 KiB | 49,564 KiB | 10 | 10 |
+| 50 | 408 ms | 751 ms | 1.84x | 80,448 KiB | 58,756 KiB | 50 | 50 |
+| 100 | 884 ms | 1.302 s | 1.47x | 126,404 KiB | 70,272 KiB | 100 | 100 |

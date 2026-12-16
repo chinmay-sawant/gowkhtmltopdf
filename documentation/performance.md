@@ -3,16 +3,17 @@
 Numbers on this page are **labeled snapshots**, not a live SLA. Host, GOCACHE
 state, and the measured code revision all change wall time and RSS.
 
-**Current snapshot: 2026-12-16 CLI capture on 0.3.0.** Generic
+**Current snapshot: 2026-12-17 CLI capture on 0.3.0.** Generic
 `bin/gowkhtmltopdf` (`VERSION` 0.3.0 plus the `perf/improvements` changes,
 built against a local Blinkless checkout) measured against wkhtmltopdf
-0.12.6.1 (patched Qt), WeasyPrint 69.0, and Puppeteer/Chrome. gowk is faster
-than wkhtmltopdf at every tested size: 14 ms versus 252 ms at 2 pages
-(17.84x) and 896 ms versus 1.684 s at 500 pages (1.88x). Peak RSS is lower through
-50 pages and higher from 100 pages up: 259,392 KiB versus 123,404 KiB at 500
-pages. The 2026-09-13 capture on 0.2.6 was faster (3.00x) and lighter
-(80,448 KiB) at 500 pages; the 0.3.0 layout engine made large documents
-slower and heavier, and closing that gap is open work. The in-process, public
+0.12.6.1 (patched Qt), WeasyPrint 69.0, and Puppeteer/Chrome. On the report
+fixture gowk is faster and lighter than wkhtmltopdf at every tested size:
+14 ms versus 255 ms at 2 pages (18.14x) and 250 ms versus 1.664 s at 500 pages (6.65x),
+with 50,880 KiB versus 122,836 KiB peak RSS at 500 pages. That fixture is a stack of
+sections that each start on a new page, which the converter renders section by
+section; a continuously flowing document and the complex CSS fixture use the
+regular path and are slower and heavier (see
+[`documentation/benchmarks.md`](benchmarks.md)). The in-process, public
 library, image, and Python rows further down are the 2026-09-13 capture on
 0.2.6 and were not re-run on 0.3.0. The 2026-09-12 full capture, the
 2026-09-11 perf-time phase-7 capture, the 2026-09-11 perf-improve capture,
@@ -53,7 +54,7 @@ generic one was never a like-for-like fidelity or RSS guarantee.
 
 ---
 
-## Current CLI capture (2026-12-16)
+## Current CLI capture (2026-12-17)
 
 `make bench` on the 0.3.0 tree plus the `perf/improvements` changes, built
 against a local Blinkless checkout (`perf/improvements`) through a `go.work`
@@ -62,45 +63,43 @@ below: median of 3 timed process runs after one warmup, wall time via
 `/usr/bin/time`, peak RSS via `%M`, Puppeteer sampling the process tree. The
 three engine tables share the same gowk column.
 
-### CLI vs wkhtmltopdf (2026-12-16, cold full-process runs)
+### CLI vs wkhtmltopdf (2026-12-17, cold full-process runs)
 
 Source: [`cli-compare.md`](../testdata/golden/benchmarks/cli-compare.md).
 
 | Pages | gowk time | wkhtmltopdf time | Speedup | gowk RSS | wkhtmltopdf RSS | gowk PDF | wkhtmltopdf PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 14 ms | 252 ms | 17.84x | 24,576 KiB | 44,828 KiB | 34,247 B | 18,486 B |
-| 5 | 20 ms | 262 ms | 12.91x | 28,608 KiB | 45,284 KiB | 42,888 B | 30,584 B |
-| 10 | 29 ms | 272 ms | 9.43x | 32,184 KiB | 45,796 KiB | 57,406 B | 50,994 B |
-| 20 | 44 ms | 303 ms | 6.91x | 35,136 KiB | 47,512 KiB | 85,044 B | 90,742 B |
-| 50 | 91 ms | 388 ms | 4.27x | 48,384 KiB | 52,152 KiB | 168,499 B | 210,678 B |
-| 100 | 174 ms | 538 ms | 3.10x | 71,424 KiB | 59,292 KiB | 308,201 B | 411,260 B |
-| 200 | 341 ms | 809 ms | 2.38x | 117,504 KiB | 74,596 KiB | 587,500 B | 816,285 B |
-| 250 | 447 ms | 975 ms | 2.18x | 149,568 KiB | 81,716 KiB | 727,119 B | 1,019,315 B |
-| 500 | 896 ms | 1.684 s | 1.88x | 259,392 KiB | 123,404 KiB | 1,429,732 B | 2,036,776 B |
+| 2 | 14 ms | 255 ms | 18.14x | 25,152 KiB | 44,832 KiB | 34,247 B | 18,486 B |
+| 5 | 16 ms | 266 ms | 16.82x | 29,568 KiB | 45,144 KiB | 42,888 B | 30,584 B |
+| 10 | 20 ms | 275 ms | 13.64x | 31,488 KiB | 46,032 KiB | 57,406 B | 50,994 B |
+| 20 | 25 ms | 303 ms | 12.16x | 34,752 KiB | 47,460 KiB | 85,044 B | 90,742 B |
+| 50 | 38 ms | 387 ms | 10.25x | 39,744 KiB | 52,040 KiB | 168,499 B | 210,678 B |
+| 100 | 59 ms | 517 ms | 8.73x | 41,856 KiB | 59,492 KiB | 308,201 B | 411,260 B |
+| 200 | 106 ms | 805 ms | 7.59x | 44,736 KiB | 74,316 KiB | 587,500 B | 816,285 B |
+| 250 | 129 ms | 957 ms | 7.41x | 46,272 KiB | 81,648 KiB | 727,119 B | 1,019,315 B |
+| 500 | 250 ms | 1.664 s | 6.65x | 50,880 KiB | 122,836 KiB | 1,429,732 B | 2,036,776 B |
 
-gowkhtmltopdf is faster than wkhtmltopdf at every tested size. Peak RSS is
-lower through 50 pages and higher from 100 pages up. The 2026-09-13
-capture below (0.2.6) had gowk lighter at every size.
+gowkhtmltopdf is faster and uses less peak RSS than wkhtmltopdf at every tested size on this fixture. It renders each page-break section separately; see the scope note in [`documentation/benchmarks.md`](benchmarks.md).
 
-### External engines (2026-12-16, cold full-process runs, 2 / 10 / 50 / 100 pages)
+### External engines (2026-12-17, cold full-process runs, 2 / 10 / 50 / 100 pages)
 
 #### WeasyPrint 69.0
 
 | Pages | gowk time | WeasyPrint time | Speedup | gowk RSS | WeasyPrint RSS | gowk PDF | WeasyPrint PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 14 ms | 579 ms | 41.34x | 24,576 KiB | 81,896 KiB | 34,247 B | 15,584 B |
-| 10 | 29 ms | 1.315 s | 45.36x | 32,184 KiB | 111,440 KiB | 57,406 B | 45,174 B |
-| 50 | 91 ms | 4.975 s | 54.67x | 48,384 KiB | 252,488 KiB | 168,499 B | 190,545 B |
-| 100 | 174 ms | 9.936 s | 57.10x | 71,424 KiB | 427,716 KiB | 308,201 B | 372,868 B |
+| 2 | 14 ms | 577 ms | 41.19x | 25,152 KiB | 81,664 KiB | 34,247 B | 15,585 B |
+| 10 | 20 ms | 1.301 s | 65.07x | 31,488 KiB | 111,116 KiB | 57,406 B | 45,175 B |
+| 50 | 38 ms | 4.969 s | 130.76x | 39,744 KiB | 252,848 KiB | 168,499 B | 190,547 B |
+| 100 | 59 ms | 9.892 s | 167.66x | 41,856 KiB | 428,396 KiB | 308,201 B | 372,867 B |
 
 #### Puppeteer / Chrome
 
 | Pages | gowk time | Puppeteer time | Speedup | gowk RSS | Puppeteer RSS | gowk PDF | Puppeteer PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 14 ms | 1.413 s | 100.94x | 24,576 KiB | 941,748 KiB | 34,247 B | 134,319 B |
-| 10 | 29 ms | 1.462 s | 50.40x | 32,184 KiB | 1,019,244 KiB | 57,406 B | 450,799 B |
-| 50 | 91 ms | 1.720 s | 18.90x | 48,384 KiB | 1,112,556 KiB | 168,499 B | 1,981,892 B |
-| 100 | 174 ms | 2.126 s | 12.22x | 71,424 KiB | 1,229,612 KiB | 308,201 B | 3,936,067 B |
+| 2 | 14 ms | 1.407 s | 100.48x | 25,152 KiB | 944,196 KiB | 34,247 B | 134,319 B |
+| 10 | 20 ms | 1.453 s | 72.65x | 31,488 KiB | 1,012,196 KiB | 57,406 B | 450,799 B |
+| 50 | 38 ms | 1.722 s | 45.31x | 39,744 KiB | 1,111,176 KiB | 168,499 B | 1,981,892 B |
+| 100 | 59 ms | 2.054 s | 34.81x | 41,856 KiB | 1,237,204 KiB | 308,201 B | 3,936,067 B |
 
 Puppeteer RSS is the peak process-tree reading for the Node driver plus
 headless Chrome, not a single-process `%M` value.

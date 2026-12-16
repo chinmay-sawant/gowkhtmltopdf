@@ -15,7 +15,7 @@ weasyprint RSS is the peak of the weasyprint CLI process from `%M`; gowkhtmltopd
 
 | Pages | Gowk time | WeasyPrint time | Speedup | Gowk RSS | WeasyPrint RSS | Gowk PDF bytes | WeasyPrint PDF bytes |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 14 ms | 579 ms | 41.34x | 24,576 KiB | 81,896 KiB | 34,247 | 15,584 |
-| 10 | 29 ms | 1.315 s | 45.36x | 32,184 KiB | 111,440 KiB | 57,406 | 45,174 |
-| 50 | 91 ms | 4.975 s | 54.67x | 48,384 KiB | 252,488 KiB | 168,499 | 190,545 |
-| 100 | 174 ms | 9.936 s | 57.10x | 71,424 KiB | 427,716 KiB | 308,201 | 372,868 |
+| 2 | 14 ms | 577 ms | 41.19x | 25,152 KiB | 81,664 KiB | 34,247 | 15,585 |
+| 10 | 20 ms | 1.301 s | 65.07x | 31,488 KiB | 111,116 KiB | 57,406 | 45,175 |
+| 50 | 38 ms | 4.969 s | 130.76x | 39,744 KiB | 252,848 KiB | 168,499 | 190,547 |
+| 100 | 59 ms | 9.892 s | 167.66x | 41,856 KiB | 428,396 KiB | 308,201 | 372,867 |

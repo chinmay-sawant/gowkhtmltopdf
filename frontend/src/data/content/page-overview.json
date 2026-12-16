@@ -76,12 +76,12 @@
    "type": "stats",
    "items": [
     {
-     "value": "17.8x",
-     "label": "faster than wkhtmltopdf at 2 pages (2026-12-16 capture)"
+     "value": "18.1x",
+     "label": "faster than wkhtmltopdf at 2 pages (2026-12-17 capture)"
     },
     {
-     "value": "1.88x",
-     "label": "faster than wkhtmltopdf at 500 pages (2026-12-16 capture)"
+     "value": "6.65x",
+     "label": "faster than wkhtmltopdf at 500 pages (2026-12-17 capture)"
     },
     {
      "value": "14 ms",

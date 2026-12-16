@@ -110,14 +110,26 @@ func TestChunkStreamReportMatchesWholeDocument(t *testing.T) {
 	}
 }
 
-func TestChunkStreamComplexCSSHandled(t *testing.T) {
+// TestChunkStreamComplexCSSFallsBack pins that the complex CSS benchmark page
+// stays on the single-document path. Its stylesheet has selectors such as
+// .kpi:nth-child(1) and :is(td, th):first-child that verifyChunkSafety
+// rejects, and when that check was widened locally the chunked output of this
+// page differed visibly from the single-document output (the SVG sparkline and
+// gradient images landed in the wrong places), so the fallback is the correct
+// result until the chunk path renders it identically.
+func TestChunkStreamComplexCSSFallsBack(t *testing.T) {
 	t.Parallel()
 
 	rawHTML := renderTemplateForChunkTest(t, "complex-css.html.tmpl", 6, 8)
 
 	scanned, ok := scanChunkableDocument(rawHTML)
-	if !ok || !verifyChunkSafety(scanned) {
-		t.Fatalf("expected complex-css.html.tmpl to be chunk-safe (scan=%v)", ok)
+	if !ok {
+		t.Fatal("expected complex-css.html.tmpl to scan as a stack of body sections")
+	}
+
+	if verifyChunkSafety(scanned) {
+		t.Fatal("complex-css.html.tmpl is now chunk-safe: compare its chunked and single-document " +
+			"output page by page before relying on the chunk path for it")
 	}
 
 	global := settings.DefaultPdfGlobal()
@@ -151,15 +163,11 @@ func TestChunkStreamComplexCSSHandled(t *testing.T) {
 		loader: ldr,
 	}
 
-	st, handled, err := run.tryRenderObjectChunked(
+	_, handled, err := run.tryRenderObjectChunked(
 		t.Context(), &obj, 0, &load.Resource{Body: rawHTML}, geom, mediaPrint,
 	)
-	if err != nil || !handled || st == nil {
-		t.Fatalf("tryRenderObjectChunked: handled=%v err=%v", handled, err)
-	}
-
-	if run.doc.PageCount() != 6 {
-		t.Fatalf("pages = %d, want 6", run.doc.PageCount())
+	if err != nil || handled {
+		t.Fatalf("tryRenderObjectChunked: handled=%v err=%v, want a clean fallback", handled, err)
 	}
 }
 

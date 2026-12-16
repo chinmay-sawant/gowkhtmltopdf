@@ -22,7 +22,7 @@
 // capture, and the 2026-08-19 full 0.2.4 matrices below.
 
 export const SNAPSHOT = {
-  date: '2026-12-16',
+  date: '2026-12-17',
   host: 'Linux amd64, 13th Gen Intel Core i7-13700HX (WSL2, 24 CPUs)',
   go: 'go1.26.12',
   gowk: 'gowkhtmltopdf 0.3.0 generic CLI (perf/improvements branch, local Blinkless checkout), freshly built',
@@ -33,15 +33,15 @@ export const SNAPSHOT = {
 }
 
 export const CLI_ROWS = [
-  { pages: 2, gowkMs: 14, wkMs: 252, speedup: 17.84, gowkRss: 24576, wkRss: 44828, gowkBytes: 34247, wkBytes: 18486 },
-  { pages: 5, gowkMs: 20, wkMs: 262, speedup: 12.91, gowkRss: 28608, wkRss: 45284, gowkBytes: 42888, wkBytes: 30584 },
-  { pages: 10, gowkMs: 29, wkMs: 272, speedup: 9.43, gowkRss: 32184, wkRss: 45796, gowkBytes: 57406, wkBytes: 50994 },
-  { pages: 20, gowkMs: 44, wkMs: 303, speedup: 6.91, gowkRss: 35136, wkRss: 47512, gowkBytes: 85044, wkBytes: 90742 },
-  { pages: 50, gowkMs: 91, wkMs: 388, speedup: 4.27, gowkRss: 48384, wkRss: 52152, gowkBytes: 168499, wkBytes: 210678 },
-  { pages: 100, gowkMs: 174, wkMs: 538, speedup: 3.10, gowkRss: 71424, wkRss: 59292, gowkBytes: 308201, wkBytes: 411260 },
-  { pages: 200, gowkMs: 341, wkMs: 809, speedup: 2.38, gowkRss: 117504, wkRss: 74596, gowkBytes: 587500, wkBytes: 816285 },
-  { pages: 250, gowkMs: 447, wkMs: 975, speedup: 2.18, gowkRss: 149568, wkRss: 81716, gowkBytes: 727119, wkBytes: 1019315 },
-  { pages: 500, gowkMs: 896, wkMs: 1684, speedup: 1.88, gowkRss: 259392, wkRss: 123404, gowkBytes: 1429732, wkBytes: 2036776 },
+  { pages: 2, gowkMs: 14, wkMs: 255, speedup: 18.14, gowkRss: 25152, wkRss: 44832, gowkBytes: 34247, wkBytes: 18486 },
+  { pages: 5, gowkMs: 16, wkMs: 266, speedup: 16.82, gowkRss: 29568, wkRss: 45144, gowkBytes: 42888, wkBytes: 30584 },
+  { pages: 10, gowkMs: 20, wkMs: 275, speedup: 13.64, gowkRss: 31488, wkRss: 46032, gowkBytes: 57406, wkBytes: 50994 },
+  { pages: 20, gowkMs: 25, wkMs: 303, speedup: 12.16, gowkRss: 34752, wkRss: 47460, gowkBytes: 85044, wkBytes: 90742 },
+  { pages: 50, gowkMs: 38, wkMs: 387, speedup: 10.25, gowkRss: 39744, wkRss: 52040, gowkBytes: 168499, wkBytes: 210678 },
+  { pages: 100, gowkMs: 59, wkMs: 517, speedup: 8.73, gowkRss: 41856, wkRss: 59492, gowkBytes: 308201, wkBytes: 411260 },
+  { pages: 200, gowkMs: 106, wkMs: 805, speedup: 7.59, gowkRss: 44736, wkRss: 74316, gowkBytes: 587500, wkBytes: 816285 },
+  { pages: 250, gowkMs: 129, wkMs: 957, speedup: 7.41, gowkRss: 46272, wkRss: 81648, gowkBytes: 727119, wkBytes: 1019315 },
+  { pages: 500, gowkMs: 250, wkMs: 1664, speedup: 6.65, gowkRss: 50880, wkRss: 122836, gowkBytes: 1429732, wkBytes: 2036776 },
 ]
 
 // 2026-09-13 capture on the 0.2.6 release tree, kept so the page can show the
@@ -60,17 +60,17 @@ export const PREVIOUS_CLI_ROWS = [
 ]
 
 export const WEASYPRINT_ROWS = [
-  { pages: 2, gowkMs: 14, engineMs: 579, speedup: 41.34, gowkRss: 24576, engineRss: 81896, gowkBytes: 34247, engineBytes: 15584 },
-  { pages: 10, gowkMs: 29, engineMs: 1315, speedup: 45.36, gowkRss: 32184, engineRss: 111440, gowkBytes: 57406, engineBytes: 45174 },
-  { pages: 50, gowkMs: 91, engineMs: 4975, speedup: 54.67, gowkRss: 48384, engineRss: 252488, gowkBytes: 168499, engineBytes: 190545 },
-  { pages: 100, gowkMs: 174, engineMs: 9936, speedup: 57.10, gowkRss: 71424, engineRss: 427716, gowkBytes: 308201, engineBytes: 372868 },
+  { pages: 2, gowkMs: 14, engineMs: 577, speedup: 41.19, gowkRss: 25152, engineRss: 81664, gowkBytes: 34247, engineBytes: 15585 },
+  { pages: 10, gowkMs: 20, engineMs: 1301, speedup: 65.07, gowkRss: 31488, engineRss: 111116, gowkBytes: 57406, engineBytes: 45175 },
+  { pages: 50, gowkMs: 38, engineMs: 4969, speedup: 130.76, gowkRss: 39744, engineRss: 252848, gowkBytes: 168499, engineBytes: 190547 },
+  { pages: 100, gowkMs: 59, engineMs: 9892, speedup: 167.66, gowkRss: 41856, engineRss: 428396, gowkBytes: 308201, engineBytes: 372867 },
 ]
 
 export const PUPPETEER_ROWS = [
-  { pages: 2, gowkMs: 14, engineMs: 1413, speedup: 100.94, gowkRss: 24576, engineRss: 941748, gowkBytes: 34247, engineBytes: 134319 },
-  { pages: 10, gowkMs: 29, engineMs: 1462, speedup: 50.40, gowkRss: 32184, engineRss: 1019244, gowkBytes: 57406, engineBytes: 450799 },
-  { pages: 50, gowkMs: 91, engineMs: 1720, speedup: 18.90, gowkRss: 48384, engineRss: 1112556, gowkBytes: 168499, engineBytes: 1981892 },
-  { pages: 100, gowkMs: 174, engineMs: 2126, speedup: 12.22, gowkRss: 71424, engineRss: 1229612, gowkBytes: 308201, engineBytes: 3936067 },
+  { pages: 2, gowkMs: 14, engineMs: 1407, speedup: 100.48, gowkRss: 25152, engineRss: 944196, gowkBytes: 34247, engineBytes: 134319 },
+  { pages: 10, gowkMs: 20, engineMs: 1453, speedup: 72.65, gowkRss: 31488, engineRss: 1012196, gowkBytes: 57406, engineBytes: 450799 },
+  { pages: 50, gowkMs: 38, engineMs: 1722, speedup: 45.31, gowkRss: 39744, engineRss: 1111176, gowkBytes: 168499, engineBytes: 1981892 },
+  { pages: 100, gowkMs: 59, engineMs: 2054, speedup: 34.81, gowkRss: 41856, engineRss: 1237204, gowkBytes: 308201, engineBytes: 3936067 },
 ]
 
 export const HISTORY_DATE = '2026-08-19'
@@ -302,6 +302,15 @@ export function formatBytes(n) {
 export function formatSpeedup(n) {
   return `${n.toFixed(2)}x`
 }
+
+// Complex CSS fixture (templates/complex-css.html.tmpl), same capture. Not chunk-safe, so
+// these rows show the regular converter path.
+export const COMPLEX_CSS_ROWS = [
+  { sheets: 2, gowkMs: 35, wkMs: 282, speedup: 8.08, gowkRss: 36672, wkRss: 47412 },
+  { sheets: 10, gowkMs: 91, wkMs: 354, speedup: 3.89, gowkRss: 44736, wkRss: 49564 },
+  { sheets: 50, gowkMs: 408, wkMs: 751, speedup: 1.84, gowkRss: 80448, wkRss: 58756 },
+  { sheets: 100, gowkMs: 884, wkMs: 1302, speedup: 1.47, gowkRss: 126404, wkRss: 70272 },
+]
 
 // First page count at which gowk's peak RSS is above wkhtmltopdf's, or null
 // when it is lower (or even) at every tested size.

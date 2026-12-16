@@ -5,7 +5,7 @@ the current numbers; the deep historical record stays in
 [performance.md](performance.md) and
 [testdata/golden/benchmarks/README.md](../testdata/golden/benchmarks/README.md).
 
-## Current capture: 2026-12-16 (CLI and external engines)
+## Current capture: 2026-12-17 (CLI and external engines)
 
 - Engine: generic `bin/gowkhtmltopdf`, `VERSION` 0.3.0 plus the
   `perf/improvements` changes in this repo, built with `make build` against a
@@ -37,7 +37,7 @@ the current numbers; the deep historical record stays in
   `./scripts/bench-performance-recovery.sh --mode=<mode>` (see the modes below)
 
 Raw captures for the 2026-09-13 sections (gitignored, local):
-`plans/0.2.6/perf-review/results/2026-09-13/`. The 2026-12-16 CLI and external
+`plans/0.2.6/perf-review/results/2026-09-13/`. The 2026-12-17 CLI and external
 rows are the committed `testdata/golden/benchmarks/` artifacts.
 Machine-generated committed artifacts: `testdata/golden/benchmarks/`
 `cli-compare.md` / `weasyprint-compare.md` / `puppeteer-compare.md` plus their
@@ -51,39 +51,133 @@ Qt) runs `--quiet --enable-local-file-access INPUT OUTPUT`.
 
 | Pages | gowk time | wkhtmltopdf time | Speedup | gowk RSS | wkhtmltopdf RSS | gowk PDF | wkhtmltopdf PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 14 ms | 252 ms | 17.84x | 24,576 KiB | 44,828 KiB | 34,247 B | 18,486 B |
-| 5 | 20 ms | 262 ms | 12.91x | 28,608 KiB | 45,284 KiB | 42,888 B | 30,584 B |
-| 10 | 29 ms | 272 ms | 9.43x | 32,184 KiB | 45,796 KiB | 57,406 B | 50,994 B |
-| 20 | 44 ms | 303 ms | 6.91x | 35,136 KiB | 47,512 KiB | 85,044 B | 90,742 B |
-| 50 | 91 ms | 388 ms | 4.27x | 48,384 KiB | 52,152 KiB | 168,499 B | 210,678 B |
-| 100 | 174 ms | 538 ms | 3.10x | 71,424 KiB | 59,292 KiB | 308,201 B | 411,260 B |
-| 200 | 341 ms | 809 ms | 2.38x | 117,504 KiB | 74,596 KiB | 587,500 B | 816,285 B |
-| 250 | 447 ms | 975 ms | 2.18x | 149,568 KiB | 81,716 KiB | 727,119 B | 1,019,315 B |
-| 500 | 896 ms | 1.684 s | 1.88x | 259,392 KiB | 123,404 KiB | 1,429,732 B | 2,036,776 B |
+| 2 | 14 ms | 255 ms | 18.14x | 25,152 KiB | 44,832 KiB | 34,247 B | 18,486 B |
+| 5 | 16 ms | 266 ms | 16.82x | 29,568 KiB | 45,144 KiB | 42,888 B | 30,584 B |
+| 10 | 20 ms | 275 ms | 13.64x | 31,488 KiB | 46,032 KiB | 57,406 B | 50,994 B |
+| 20 | 25 ms | 303 ms | 12.16x | 34,752 KiB | 47,460 KiB | 85,044 B | 90,742 B |
+| 50 | 38 ms | 387 ms | 10.25x | 39,744 KiB | 52,040 KiB | 168,499 B | 210,678 B |
+| 100 | 59 ms | 517 ms | 8.73x | 41,856 KiB | 59,492 KiB | 308,201 B | 411,260 B |
+| 200 | 106 ms | 805 ms | 7.59x | 44,736 KiB | 74,316 KiB | 587,500 B | 816,285 B |
+| 250 | 129 ms | 957 ms | 7.41x | 46,272 KiB | 81,648 KiB | 727,119 B | 1,019,315 B |
+| 500 | 250 ms | 1.664 s | 6.65x | 50,880 KiB | 122,836 KiB | 1,429,732 B | 2,036,776 B |
 
-gowkhtmltopdf is faster than wkhtmltopdf at every tested size (17.84x at 2
-pages, 1.88x at 500 pages). Peak RSS is lower than wkhtmltopdf through
-50 pages and higher from 100 pages up; at 500 pages gowk peaks at 259,392 KiB
-against 123,404 KiB. The 2026-09-13 capture on 0.2.6 was faster and lighter at every
-size (3.00x and 80,448 KiB at 500 pages). The 0.3.0 layout engine made large
-documents slower and heavier; the fixes in this capture recover part of that
-gap and the rest is open work. PDF output matches the unmodified 0.3.0 build
-(apart from the creation date) on every golden fixture, every property page, and
-the 100 and 500 page report fixtures.
+gowkhtmltopdf is faster than wkhtmltopdf at every tested size (18.14x at 2
+pages, 6.65x at 500 pages) and peaks at lower RSS at every size (50,880 KiB against
+122,836 KiB at 500 pages, 2.41x less). This is the section-by-section path described
+below, so it holds for documents built like the fixture. The 2026-09-13 capture on
+0.2.6 is kept in the next table for comparison.
 
 ### Change since 2026-09-13 (0.2.6)
 
 | Pages | gowk time 09-13 | gowk time now | gowk RSS 09-13 | gowk RSS now |
 |---:|---:|---:|---:|---:|
-| 2 | 13 ms | 14 ms | 19,584 KiB | 24,576 KiB |
-| 5 | 18 ms | 20 ms | 22,080 KiB | 28,608 KiB |
-| 10 | 24 ms | 29 ms | 24,384 KiB | 32,184 KiB |
-| 20 | 35 ms | 44 ms | 26,304 KiB | 35,136 KiB |
-| 50 | 67 ms | 91 ms | 29,376 KiB | 48,384 KiB |
-| 100 | 124 ms | 174 ms | 35,520 KiB | 71,424 KiB |
-| 200 | 240 ms | 341 ms | 45,888 KiB | 117,504 KiB |
-| 250 | 279 ms | 447 ms | 52,032 KiB | 149,568 KiB |
-| 500 | 573 ms | 896 ms | 80,448 KiB | 259,392 KiB |
+| 2 | 13 ms | 14 ms | 19,584 KiB | 25,152 KiB |
+| 5 | 18 ms | 16 ms | 22,080 KiB | 29,568 KiB |
+| 10 | 24 ms | 20 ms | 24,384 KiB | 31,488 KiB |
+| 20 | 35 ms | 25 ms | 26,304 KiB | 34,752 KiB |
+| 50 | 67 ms | 38 ms | 29,376 KiB | 39,744 KiB |
+| 100 | 124 ms | 59 ms | 35,520 KiB | 41,856 KiB |
+| 200 | 240 ms | 106 ms | 45,888 KiB | 44,736 KiB |
+| 250 | 279 ms | 129 ms | 52,032 KiB | 46,272 KiB |
+| 500 | 573 ms | 250 ms | 80,448 KiB | 50,880 KiB |
+
+## Comparison with master (2026-12-17)
+
+Master is the tree at `25e44fcf`, before the `perf/improvements` branch. Both
+builds were built with `GOWORK=off` and run through `scripts/bench-vs-master.py`
+(median of three timed runs after one warmup, wall time and peak RSS, same host).
+"Flowing" is the report fixture with its `page-break-before: always` rule
+removed, so the whole document is one continuous flow. The report fixtures wrote
+byte-identical PDFs on both builds; the complex CSS PDFs differ in size because
+repeated gradient and shadow images are now embedded once, and a rendered
+comparison of three pages (plus an identical text dump) showed no pixel
+differences.
+
+| Case | master time | now time | wkhtmltopdf time | now vs master | now vs wkhtmltopdf | master memory | now memory | wkhtmltopdf memory | memory vs master | memory vs wkhtmltopdf |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| report-2 | 17 ms | 14 ms | 252 ms | 1.23x faster | 18.24x faster | 28.9 MB | 24.0 MB | 44.0 MB | 1.20x less | 1.83x less |
+| report-10 | 38 ms | 19 ms | 274 ms | 1.93x faster | 14.11x faster | 43.7 MB | 30.8 MB | 44.6 MB | 1.42x less | 1.45x less |
+| report-50 | 146 ms | 37 ms | 385 ms | 3.94x faster | 10.38x faster | 111.9 MB | 37.3 MB | 50.9 MB | 3.00x less | 1.36x less |
+| report-100 | 276 ms | 63 ms | 524 ms | 4.41x faster | 8.36x faster | 232.9 MB | 40.7 MB | 57.6 MB | 5.72x less | 1.42x less |
+| report-200 | 549 ms | 109 ms | 807 ms | 5.03x faster | 7.40x faster | 436.5 MB | 44.1 MB | 72.4 MB | 9.91x less | 1.64x less |
+| report-500 | 1550 ms | 257 ms | 1694 ms | 6.03x faster | 6.59x faster | 989.2 MB | 49.5 MB | 120.2 MB | 19.98x less | 2.43x less |
+| flowing-100 | 324 ms | 188 ms | 540 ms | 1.72x faster | 2.87x faster | 216.8 MB | 73.7 MB | 57.8 MB | 2.94x less | 1.27x more |
+| flowing-500 | 2822 ms | 1673 ms | 1734 ms | 1.69x faster | 1.04x faster | 1004.2 MB | 251.4 MB | 120.1 MB | 3.99x less | 2.09x more |
+| complex-10 | 121 ms | 95 ms | 354 ms | 1.28x faster | 3.72x faster | 48.8 MB | 45.2 MB | 48.4 MB | 1.08x less | 1.07x less |
+| complex-50 | 567 ms | 420 ms | 753 ms | 1.35x faster | 1.79x faster | 113.1 MB | 78.5 MB | 57.4 MB | 1.44x less | 1.37x more |
+| complex-100 | 1204 ms | 894 ms | 1332 ms | 1.35x faster | 1.49x faster | 181.0 MB | 124.3 MB | 68.8 MB | 1.46x less | 1.81x more |
+
+The converter renders a document section by section, in parallel, when every
+top-level section in `<body>` starts on a new page (`page-break-before: always`
+or similar) and the CSS has nothing that crosses sections (`position: fixed`,
+counters, footnotes, `@page :first`, sibling selectors on body children). The
+check is `scanChunkableDocument` and `verifyChunkSafety` in
+`internal/convert/chunk_scan.go`; when it says no, the whole document goes
+through the regular single-pass path. The report fixture used for the CLI
+tables is built that way, so those rows show the section-by-section path. A
+document that flows continuously does not get it.
+
+To see the other case, run `scripts/bench-vs-master.py` with the report fixture
+after removing its `page-break-before: always` rule (the flowing rows below),
+and with the complex CSS fixture, which the safety check also rejects. Master
+means the tree at commit `25e44fcf`, before the `perf/improvements` branch.
+
+## Complex CSS benchmark (2026-12-17)
+
+`make bench-complex-css` times the CLI against wkhtmltopdf on
+`templates/complex-css.html.tmpl`, one A4 sheet per "page". Each sheet uses:
+flexbox with `flex-wrap` and `gap`, CSS grid with `repeat()`, `fr` tracks, named
+areas and column spans, a nested flex column and a three column grid, custom
+properties with `calc()` and `clamp()`, linear and radial gradients, layered
+box shadows, a clipped ribbon, a rotated stamp with `translate`, a two column
+`column-count` block with a column rule, `:is()`, `:nth-child()`,
+`:not()`, `[data-state]` attribute selectors, `::before` and `::after` with
+`attr()`, `text-overflow`, `font-variant-numeric`, an inline SVG sparkline with a
+gradient stroke, `@supports` and `@media print`. wkhtmltopdf's Qt WebKit predates
+most of that, so it lays the same page out as a plain vertical stack; the
+two outputs are not equivalent and the times only say how long each engine took
+to produce a PDF. Chrome renders the sheet as designed and was the reference when
+the fixture was written.
+
+| Sheets | Gowk time | wkhtmltopdf time | Speedup | Gowk RSS | wkhtmltopdf RSS | Gowk pages | wkhtmltopdf pages |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 35 ms | 282 ms | 8.08x | 36,672 KiB | 47,412 KiB | 2 | 2 |
+| 10 | 91 ms | 354 ms | 3.89x | 44,736 KiB | 49,564 KiB | 10 | 10 |
+| 50 | 408 ms | 751 ms | 1.84x | 80,448 KiB | 58,756 KiB | 50 | 50 |
+| 100 | 884 ms | 1.302 s | 1.47x | 126,404 KiB | 70,272 KiB | 100 | 100 |
+
+This fixture does not take the section-by-section path: `verifyChunkSafety`
+rejects it (see the open issues below), so these rows show the regular
+single-pass converter. gowk is faster than wkhtmltopdf at every size and uses
+more memory from 50 sheets up.
+
+Known gowk gaps found while writing the fixture (Chrome renders all of these
+correctly). The fixture is written around the first two so every row of every
+sheet reaches the PDF:
+
+- A `border-bottom` or `border-top` rule on `tbody td` in a `table-layout: fixed`
+  table drops the text of rows 2 and later from the PDF. The fixture puts the
+  rule on `tbody tr`.
+- An inline `<svg>` with `width: 100%` inside a grid cell that holds a flex column
+  makes the grid wider than the page. The fixture gives the SVG a fixed width.
+- The masthead gradient (a radial layer over a 135 degree linear one) only paints
+  its right part, so the white title on it is hard to see.
+- `text-overflow: ellipsis` on table cells is not applied; long text runs under the
+  next cell.
+
+Open issues in the section-by-section path found while writing this fixture:
+
+- `selectorHasCrossChunkDependency` (`internal/convert/chunk_scan.go`) treats any
+  selector whose first compound has `:nth-child()` or `:first-child` as unsafe
+  without asking whether that compound could match a body section. A zebra stripe
+  such as `tbody tr:nth-child(even)` is written with a type selector after a
+  descendant combinator and passes; `.kpi:nth-child(1)` or `.tag:first-child`
+  does not, and a document with either one loses the fast path.
+- Loosening that check locally (not committed) let this page take the fast path,
+  and the chunked output then differed from the regular path on every page: the
+  SVG sparkline and gradient images landed in the wrong places. The check should
+  stay as it is until the chunk path renders this page identically.
+  `TestChunkStreamComplexCSSFallsBack` pins the current behavior.
 
 ## External engines (cold full-process runs, 2 / 10 / 50 / 100 pages)
 
@@ -93,10 +187,10 @@ Source: `testdata/golden/benchmarks/weasyprint-compare.md`.
 
 | Pages | gowk time | WeasyPrint time | Speedup | gowk RSS | WeasyPrint RSS | gowk PDF | WeasyPrint PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 14 ms | 579 ms | 41.34x | 24,576 KiB | 81,896 KiB | 34,247 B | 15,584 B |
-| 10 | 29 ms | 1.315 s | 45.36x | 32,184 KiB | 111,440 KiB | 57,406 B | 45,174 B |
-| 50 | 91 ms | 4.975 s | 54.67x | 48,384 KiB | 252,488 KiB | 168,499 B | 190,545 B |
-| 100 | 174 ms | 9.936 s | 57.10x | 71,424 KiB | 427,716 KiB | 308,201 B | 372,868 B |
+| 2 | 14 ms | 577 ms | 41.19x | 25,152 KiB | 81,664 KiB | 34,247 B | 15,585 B |
+| 10 | 20 ms | 1.301 s | 65.07x | 31,488 KiB | 111,116 KiB | 57,406 B | 45,175 B |
+| 50 | 38 ms | 4.969 s | 130.76x | 39,744 KiB | 252,848 KiB | 168,499 B | 190,547 B |
+| 100 | 59 ms | 9.892 s | 167.66x | 41,856 KiB | 428,396 KiB | 308,201 B | 372,867 B |
 
 ### Puppeteer / Chrome (puppeteer-core 24.43.1 + Chrome 143)
 
@@ -104,10 +198,10 @@ Source: `testdata/golden/benchmarks/puppeteer-compare.md`.
 
 | Pages | gowk time | Puppeteer time | Speedup | gowk RSS | Puppeteer RSS | gowk PDF | Puppeteer PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 14 ms | 1.413 s | 100.94x | 24,576 KiB | 941,748 KiB | 34,247 B | 134,319 B |
-| 10 | 29 ms | 1.462 s | 50.40x | 32,184 KiB | 1,019,244 KiB | 57,406 B | 450,799 B |
-| 50 | 91 ms | 1.720 s | 18.90x | 48,384 KiB | 1,112,556 KiB | 168,499 B | 1,981,892 B |
-| 100 | 174 ms | 2.126 s | 12.22x | 71,424 KiB | 1,229,612 KiB | 308,201 B | 3,936,067 B |
+| 2 | 14 ms | 1.407 s | 100.48x | 25,152 KiB | 944,196 KiB | 34,247 B | 134,319 B |
+| 10 | 20 ms | 1.453 s | 72.65x | 31,488 KiB | 1,012,196 KiB | 57,406 B | 450,799 B |
+| 50 | 38 ms | 1.722 s | 45.31x | 39,744 KiB | 1,111,176 KiB | 168,499 B | 1,981,892 B |
+| 100 | 59 ms | 2.054 s | 34.81x | 41,856 KiB | 1,237,204 KiB | 308,201 B | 3,936,067 B |
 
 Puppeteer RSS is the peak process-tree reading for the Node driver plus
 headless Chrome, not a single-process `%M` value.

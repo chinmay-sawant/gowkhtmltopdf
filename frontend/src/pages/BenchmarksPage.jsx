@@ -21,6 +21,7 @@ import {
   LIBRARY_IMAGE_HISTORY,
   LIBRARY_PDF,
   LIBRARY_PDF_HISTORY,
+  COMPLEX_CSS_ROWS,
   PREVIOUS_CLI_ROWS,
   PUPPETEER_ROWS,
   RSS_CROSSOVER_PAGES,
@@ -316,6 +317,37 @@ function CompareTable({ activeFilter }) {
   )
 }
 
+function ComplexCssTable() {
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Sheets</th>
+            <th scope="col">gowk time</th>
+            <th scope="col">wkhtmltopdf time</th>
+            <th scope="col">Speedup</th>
+            <th scope="col">gowk RSS</th>
+            <th scope="col">wkhtmltopdf RSS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {COMPLEX_CSS_ROWS.map((row) => (
+            <tr key={row.sheets}>
+              <th scope="row">{row.sheets}</th>
+              <td>{formatMs(row.gowkMs)}</td>
+              <td>{formatMs(row.wkMs)}</td>
+              <td>{formatSpeedup(row.speedup)}</td>
+              <td>{formatKiB(row.gowkRss)}</td>
+              <td>{formatKiB(row.wkRss)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 function ChangeSinceTable() {
   const previous = new Map(PREVIOUS_CLI_ROWS.map((row) => [row.pages, row]))
 
@@ -476,9 +508,10 @@ export default function BenchmarksPage() {
           <p className="lede">
             The current generic <code>gowkhtmltopdf</code> binary was timed against the installed
             wkhtmltopdf {SNAPSHOT.wkhtml.replace('wkhtmltopdf ', '')} on the same report fixture.
-            It was faster at every tested size, 2 through 500 pages. Peak RSS was lower for small
-            documents and is higher from {RSS_CROSSOVER_PAGES} pages up (see the memory note below).
-            The public Go library removes the process boundary altogether.
+            It was faster at every tested size, 2 through 500 pages{RSS_CROSSOVER_PAGES === null ? ', and its peak RSS was lower at every size' : ''}.
+            That fixture puts each section on a new page, which the converter renders section by
+            section; documents that flow continuously and the complex CSS fixture below use a slower
+            path. The public Go library removes the process boundary altogether.
           </p>
         </div>
         <div className="bench-hero-stats" aria-label="Headline comparison">
@@ -579,13 +612,33 @@ export default function BenchmarksPage() {
           <summary>Change since the 2026-09-13 capture (0.2.6)</summary>
           <div className="bench-details-body">
             <p className="section-aside">
-              The 0.3.0 layout engine is slower and uses more memory than 0.2.6 on large documents.
-              The current numbers include fixes that recovered part of that gap; the 2026-09-13
-              column is the earlier 0.2.6 release capture.
+              The 2026-09-13 columns are the 0.2.6 release capture. The 0.3.0 layout engine first
+              made large documents slower and heavier than that; the current build has since passed
+              it on this fixture.
             </p>
             <ChangeSinceTable />
           </div>
         </details>
+      </section>
+
+      <section className="bench-section" aria-labelledby="bench-complex-heading">
+        <div className="section-heading-row">
+          <div>
+            <h2 id="bench-complex-heading">Complex CSS</h2>
+            <p className="lede">
+              One A4 sheet per row with flex wrap, grid areas, custom properties, gradients, a clip
+              path, a rotated stamp, two column text and an inline SVG. wkhtmltopdf lays the same page
+              out as a plain stack, so the outputs are not equivalent; the times show how long each
+              engine takes to produce a PDF.
+            </p>
+          </div>
+        </div>
+        <ComplexCssTable />
+        <p className="section-aside bench-explanation">
+          This fixture uses the regular converter path. gowk is faster at every size and uses more
+          memory from 50 sheets up. Four known gowk gaps found while writing it are listed in the
+          benchmark notes.
+        </p>
       </section>
 
       <section className="bench-section" aria-labelledby="bench-external-heading">
@@ -615,15 +668,16 @@ export default function BenchmarksPage() {
         </div>
         <div className="callout-body">
           <span className="callout-kicker">How to read memory</span>
-          <h3 className="callout-title">Faster at every size; lighter only for smaller documents.</h3>
+          <h3 className="callout-title">The report fixture is the best case; flowing documents are heavier.</h3>
           <p>
-            On this generic CLI path, gowkhtmltopdf beats wkhtmltopdf on wall time at every tested
-            size. Peak RSS is lower for the smaller documents and higher from {RSS_CROSSOVER_PAGES}{' '}
-            pages up: at {LARGE_ROW.pages} pages gowk peaks at {formatKiB(LARGE_ROW.gowkRss)} against{' '}
-            {formatKiB(LARGE_ROW.wkRss)} for wkhtmltopdf. The {LARGE_ROW.pages}-page PDF is still
-            smaller ({formatPdfSize(LARGE_ROW.gowkBytes)} vs {formatPdfSize(LARGE_ROW.wkBytes)}). The{' '}
-            2026-09-13 capture on 0.2.6 had gowk lighter at every size; the table above shows how
-            the 0.3.0 layout engine changed that, and closing the gap is open work.
+            On the report fixture gowkhtmltopdf beats wkhtmltopdf on wall time and peak RSS at
+            every tested size: at {LARGE_ROW.pages} pages gowk peaks at {formatKiB(LARGE_ROW.gowkRss)}{' '}
+            against {formatKiB(LARGE_ROW.wkRss)} for wkhtmltopdf, and the PDF is smaller (
+            {formatPdfSize(LARGE_ROW.gowkBytes)} vs {formatPdfSize(LARGE_ROW.wkBytes)}). The
+            fixture starts every section on a new page, so the converter lays the sections out
+            separately and writes each page as it finishes. A document that flows continuously
+            takes the regular path: a 500 page flowing report ran about as fast as wkhtmltopdf and
+            used about twice its memory. The complex CSS table shows the same pattern.
           </p>
         </div>
       </aside>
