@@ -5,59 +5,56 @@
     {
       "type": "hero",
       "title": "Labeled snapshots, not an SLA",
-      "lede": "The 2026-09-13 capture shows the generic CLI faster and at lower peak RSS than wkhtmltopdf 0.12.6.1 at every tested report size, from 19.68x at 2 pages to 3.00x at 500 pages. The same capture carries full 2 to 500 page matrices: the internal generic path converts 500 pages in 539.33 ms at 111.43 MB B/op, the public library PDF in 554.56 ms at 113.09 MB B/op, the public image path encodes 500 tiles in 33.51 ms, and the Python bindings measure 504.93 ms at 500 pages. The 2026-09-12 and 2026-09-11 captures and the 2026-08-19 0.2.4 rows stay on the page, each labeled historical. The concurrent-layout prototype was rejected (5.4% paired gain against a 15% floor) and left unwired. Open the Benchmarks page for the visual comparison."
-    },
-    {
-      "type": "stats",
+      "lede": "The 2026-12-16 capture on 0.3.0 shows the generic CLI faster than wkhtmltopdf 0.12.6.1 at every tested report size, from 17.84x at 2 pages to 1.88x at 500 pages. Peak RSS is lower for smaller documents and higher from 100 pages up. The 2026-09-13 capture on 0.2.6 was faster (3.00x at 500 pages) and lighter at every size; the 0.3.0 layout engine made large documents slower and heavier, and part of that gap is recovered here. The in-process, public library, and Python matrices below are the 2026-09-13 capture and were not re-run on 0.3.0. The 2026-09-12 and 2026-09-11 captures and the 2026-08-19 0.2.4 rows stay on the page, each labeled historical. The concurrent-layout prototype was rejected (5.4% paired gain against a 15% floor) and left unwired. Open the Benchmarks page for the visual comparison.",
       "items": [
-        { "value": "19.68x", "label": "faster at 2 pages (13 ms vs 258 ms)" },
-        { "value": "11.65x", "label": "faster at 10 pages (24 ms vs 279 ms)" },
-        { "value": "4.30x", "label": "faster at 100 pages (124 ms vs 532 ms)" },
-        { "value": "3.00x", "label": "faster at 500 pages (573 ms vs 1.718 s)" }
+        { "value": "17.84x", "label": "faster at 2 pages (14 ms vs 252 ms)" },
+        { "value": "9.43x", "label": "faster at 10 pages (29 ms vs 272 ms)" },
+        { "value": "3.10x", "label": "faster at 100 pages (174 ms vs 538 ms)" },
+        { "value": "1.88x", "label": "faster at 500 pages (896 ms vs 1.684 s)" }
       ]
     },
     {
       "type": "table",
-      "heading": "Direct CLI vs wkhtmltopdf (2026-09-13 capture)",
+      "heading": "Direct CLI vs wkhtmltopdf (2026-12-16 capture)",
       "headers": ["Pages", "gowk time", "wkhtml time", "Speedup", "gowk RSS", "wkhtml RSS"],
       "rows": [
-        ["2", "13 ms", "258 ms", "19.68x", "19,584 KiB", "44,528 KiB"],
-        ["5", "18 ms", "269 ms", "14.68x", "22,080 KiB", "44,784 KiB"],
-        ["10", "24 ms", "279 ms", "11.65x", "24,384 KiB", "45,888 KiB"],
-        ["20", "35 ms", "310 ms", "8.75x", "26,304 KiB", "47,300 KiB"],
-        ["50", "67 ms", "393 ms", "5.84x", "29,376 KiB", "51,652 KiB"],
-        ["100", "124 ms", "532 ms", "4.29x", "35,520 KiB", "59,172 KiB"],
-        ["200", "240 ms", "814 ms", "3.40x", "45,888 KiB", "74,356 KiB"],
-        ["250", "279 ms", "973 ms", "3.49x", "52,032 KiB", "81,632 KiB"],
-        ["500", "573 ms", "1.718 s", "3.00x", "80,448 KiB", "123,068 KiB"]
+        ["2", "14 ms", "252 ms", "17.84x", "24,576 KiB", "44,828 KiB"],
+        ["5", "20 ms", "262 ms", "12.91x", "28,608 KiB", "45,284 KiB"],
+        ["10", "29 ms", "272 ms", "9.43x", "32,184 KiB", "45,796 KiB"],
+        ["20", "44 ms", "303 ms", "6.91x", "35,136 KiB", "47,512 KiB"],
+        ["50", "91 ms", "388 ms", "4.27x", "48,384 KiB", "52,152 KiB"],
+        ["100", "174 ms", "538 ms", "3.10x", "71,424 KiB", "59,292 KiB"],
+        ["200", "341 ms", "809 ms", "2.38x", "117,504 KiB", "74,596 KiB"],
+        ["250", "447 ms", "975 ms", "2.18x", "149,568 KiB", "81,716 KiB"],
+        ["500", "896 ms", "1.684 s", "1.88x", "259,392 KiB", "123,404 KiB"]
       ]
     },
     {
       "type": "callout",
       "variant": "info",
-      "title": "Faster and lower RSS at every tested size",
-      "body": "The 2026-09-13 capture has gowkhtmltopdf faster and at lower peak RSS than wkhtmltopdf at every size from 2 to 500 pages, including 500 pages (80,448 KiB versus 123,068 KiB). The older reading that gowk RSS was higher from 100 pages on comes from an earlier capture and is historical."
+      "title": "Faster at every tested size; lighter only for smaller documents",
+      "body": "The 2026-12-16 capture has gowkhtmltopdf faster than wkhtmltopdf at every size from 2 to 500 pages. Peak RSS is lower through 50 pages and higher from 100 pages: at 500 pages gowk peaks at 259,392 KiB against 123,404 KiB. The 2026-09-13 capture on 0.2.6 had gowk lighter at every size (80,448 KiB versus 123,068 KiB at 500 pages); closing that gap is open work."
     },
     {
       "type": "table",
-      "heading": "Direct CLI vs WeasyPrint (2026-09-13)",
+      "heading": "Direct CLI vs WeasyPrint (2026-12-16)",
       "headers": ["Pages", "gowk time", "WeasyPrint time", "Speedup", "gowk RSS", "WeasyPrint RSS"],
       "rows": [
-        ["2", "13 ms", "639 ms", "49.18x", "19,584 KiB", "81,744 KiB"],
-        ["10", "24 ms", "1.435 s", "59.78x", "24,384 KiB", "110,976 KiB"],
-        ["50", "67 ms", "5.496 s", "82.03x", "29,376 KiB", "251,804 KiB"],
-        ["100", "124 ms", "10.953 s", "88.33x", "35,520 KiB", "427,372 KiB"]
+        ["2", "14 ms", "579 ms", "41.34x", "24,576 KiB", "81,896 KiB"],
+        ["10", "29 ms", "1.315 s", "45.36x", "32,184 KiB", "111,440 KiB"],
+        ["50", "91 ms", "4.975 s", "54.67x", "48,384 KiB", "252,488 KiB"],
+        ["100", "174 ms", "9.936 s", "57.10x", "71,424 KiB", "427,716 KiB"]
       ]
     },
     {
       "type": "table",
-      "heading": "Direct CLI vs Puppeteer / Chrome (2026-09-13)",
+      "heading": "Direct CLI vs Puppeteer / Chrome (2026-12-16)",
       "headers": ["Pages", "gowk time", "Puppeteer time", "Speedup", "gowk RSS", "Puppeteer RSS"],
       "rows": [
-        ["2", "13 ms", "1.452 s", "111.73x", "19,584 KiB", "942,964 KiB"],
-        ["10", "24 ms", "1.479 s", "61.63x", "24,384 KiB", "1,022,844 KiB"],
-        ["50", "67 ms", "1.785 s", "26.65x", "29,376 KiB", "1,114,080 KiB"],
-        ["100", "124 ms", "2.158 s", "17.40x", "35,520 KiB", "1,241,028 KiB"]
+        ["2", "14 ms", "1.413 s", "100.94x", "24,576 KiB", "941,748 KiB"],
+        ["10", "29 ms", "1.462 s", "50.40x", "32,184 KiB", "1,019,244 KiB"],
+        ["50", "91 ms", "1.720 s", "18.90x", "48,384 KiB", "1,112,556 KiB"],
+        ["100", "174 ms", "2.126 s", "12.22x", "71,424 KiB", "1,229,612 KiB"]
       ]
     },
     {
@@ -259,7 +256,7 @@
       "type": "callout",
       "variant": "info",
       "title": "Generic CLI, not the island-era path",
-      "body": "The 2026-09-13 CLI comparison rows are the generic convert path against wkhtmltopdf 0.12.6.1 with patched Qt; the gowk-only cli-rss table is the same binary measured without the comparison engine. The current in-process, public PDF, public image, bench-engine, and Python rows come from the full ascending matrices in the 2026-09-13 capture, one fresh 1x process per round and the median of three rounds (Python rows are warm medians of 10 timed iterations); B/op and allocs/op are the median-time sample's raw values, never averages. The 2-page B/op rows include the one-time default-font work (about 4.0 MB on the internal path), so they are not like-for-like with the 2026-08-19 multi-iteration matrix. CLI cells are the median of three timed process runs after one warmup. Peak RSS is /usr/bin/time %M and is never mixed with B/op. Do not compare these RSS numbers to older island-era CLI snapshots."
+      "body": "The 2026-12-16 CLI comparison rows are the generic convert path against wkhtmltopdf 0.12.6.1 with patched Qt; the gowk-only cli-rss table is the same binary measured without the comparison engine. The current in-process, public PDF, public image, bench-engine, and Python rows come from the full ascending matrices in the 2026-09-13 capture, one fresh 1x process per round and the median of three rounds (Python rows are warm medians of 10 timed iterations); B/op and allocs/op are the median-time sample's raw values, never averages. The 2-page B/op rows include the one-time default-font work (about 4.0 MB on the internal path), so they are not like-for-like with the 2026-08-19 multi-iteration matrix. CLI cells are the median of three timed process runs after one warmup. Peak RSS is /usr/bin/time %M and is never mixed with B/op. Do not compare these RSS numbers to older island-era CLI snapshots."
     },
     {
       "type": "table",
@@ -324,8 +321,8 @@
       "heading": "What the numbers mean",
       "items": [
         "CLI comparison is process wall time plus peak RSS for freshly built gowkhtmltopdf versus the installed comparison tool. Puppeteer RSS is the peak process-tree reading for the Node driver plus headless Chrome, not a single-process /usr/bin/time %M value.",
-        "The current matrices come from the 2026-09-13 capture on the 0.2.6 release tree (VERSION 0.2.6), built with make build. CLI, WeasyPrint, and Puppeteer rows are cold full-process runs, the median of 3 timed runs after one warmup, and all three engine tables share the same gowk CLI column from the capture's make bench-cli-compare run; internal, public PDF, and public image rows are one fresh 1x process per round, median of three rounds, with B/op and allocs/op taken from the median-time sample and never averaged. The make bench-engine workloads and the Python bindings were captured in the same run; Python rows are warm medians of 10 timed iterations.",
-        "The 2026-09-13 capture has gowkhtmltopdf faster and at lower peak RSS than wkhtmltopdf at every tested size, including 500 pages (80,448 KiB versus 123,068 KiB). The older reading that gowk RSS was higher from 100 pages on belongs to an earlier capture and is historical.",
+        "The CLI, WeasyPrint, and Puppeteer matrices come from the 2026-12-16 make bench capture on the 0.3.0 tree plus the perf/improvements changes, built against a local Blinkless checkout through a go.work file. Those rows are cold full-process runs, the median of 3 timed runs after one warmup, and all three engine tables share the same gowk CLI column. The internal, public PDF, public image, bench-engine, and Python matrices come from the 2026-09-13 capture on the 0.2.6 release tree (VERSION 0.2.6) and were not re-run on 0.3.0; internal, public PDF, and public image rows are one fresh 1x process per round, median of three rounds, with B/op and allocs/op taken from the median-time sample and never averaged. The make bench-engine workloads and the Python bindings were captured in that same 2026-09-13 run; Python rows are warm medians of 10 timed iterations.",
+        "The 2026-12-16 capture has gowkhtmltopdf faster than wkhtmltopdf at every tested size. Peak RSS is higher than wkhtmltopdf from 100 pages up (259,392 KiB versus 123,404 KiB at 500 pages). The 2026-09-13 capture on 0.2.6 had gowk lighter at every size; that earlier reading is the previous release, not the current converter.",
         "Historical: the 2026-09-11 perf-time closure window ran slower on wall time than the phase-6 capture 15 minutes earlier (733.48 ms versus 576.33 ms at 500 pages) with identical production source hashes and identical B/op. The 2.13x result is the phase-6 row; the closure rows are kept alongside it rather than replaced.",
         "The image writer trades about 50% more lossless PNG bytes for roughly 2x faster encoding; decoded pixels and dimensions are unchanged. The current 2026-09-13 rows are 16.86 ms / 141,917 B at 250 tiles and 33.51 ms / 282,749 B at 500 tiles; tile counts are the benchmark's requested output tiles, 1024 px wide.",
         "The concurrent-layout prototype (5.4% paired gain against a 15% floor) is rejected for shipping and has no production caller.",

@@ -5,13 +5,18 @@ the current numbers; the deep historical record stays in
 [performance.md](performance.md) and
 [testdata/golden/benchmarks/README.md](../testdata/golden/benchmarks/README.md).
 
-## Current capture: 2026-09-13
+## Current capture: 2026-12-16 (CLI and external engines)
 
-- Engine: generic `bin/gowkhtmltopdf`, `VERSION` 0.2.6 (release tree
-  `8aab63a`, `chore/review-026`), built with `make build`
+- Engine: generic `bin/gowkhtmltopdf`, `VERSION` 0.3.0 plus the
+  `perf/improvements` changes in this repo, built with `make build` against a
+  local Blinkless checkout (`perf/improvements`) through a `go.work` file, so
+  the numbers include Blinkless changes that are not in a released version
+- Not re-run: the in-process, public library, image, Python, relative, and
+  `cli-rss` sections below are the 2026-09-13 capture on the 0.2.6 release tree
+  (`8aab63a`) and are labeled as such
 - Host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, 13th Gen Intel Core
   i7-13700HX (24 CPUs), 7.6 GiB RAM
-- Toolchain: `go version go1.26.4 linux/amd64`
+- Toolchain: `go version go1.26.12 linux/amd64`
 - Fixture: `testdata/golden/benchmarks/templates/report.html.tmpl`
   (20 invoice rows per requested page), sha256 `e3b5387b...`
 - CLI and external rows: cold full-process runs, median of 3 timed runs after
@@ -31,7 +36,9 @@ the current numbers; the deep historical record stays in
   `make python-benchmarks`, and
   `./scripts/bench-performance-recovery.sh --mode=<mode>` (see the modes below)
 
-Raw captures (gitignored, local): `plans/0.2.6/perf-review/results/2026-09-13/`.
+Raw captures for the 2026-09-13 sections (gitignored, local):
+`plans/0.2.6/perf-review/results/2026-09-13/`. The 2026-12-16 CLI and external
+rows are the committed `testdata/golden/benchmarks/` artifacts.
 Machine-generated committed artifacts: `testdata/golden/benchmarks/`
 `cli-compare.md` / `weasyprint-compare.md` / `puppeteer-compare.md` plus their
 `-results.csv` siblings.
@@ -44,21 +51,39 @@ Qt) runs `--quiet --enable-local-file-access INPUT OUTPUT`.
 
 | Pages | gowk time | wkhtmltopdf time | Speedup | gowk RSS | wkhtmltopdf RSS | gowk PDF | wkhtmltopdf PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 13 ms | 258 ms | 19.68x | 19,584 KiB | 44,528 KiB | 34,210 B | 18,486 B |
-| 5 | 18 ms | 269 ms | 14.68x | 22,080 KiB | 44,784 KiB | 42,795 B | 30,584 B |
-| 10 | 24 ms | 279 ms | 11.65x | 24,384 KiB | 45,888 KiB | 57,239 B | 50,994 B |
-| 20 | 35 ms | 310 ms | 8.75x | 26,304 KiB | 47,300 KiB | 84,680 B | 90,742 B |
-| 50 | 67 ms | 393 ms | 5.84x | 29,376 KiB | 51,652 KiB | 167,525 B | 210,678 B |
-| 100 | 124 ms | 532 ms | 4.30x | 35,520 KiB | 59,172 KiB | 306,321 B | 411,260 B |
-| 200 | 240 ms | 814 ms | 3.39x | 45,888 KiB | 74,356 KiB | 583,670 B | 816,285 B |
-| 250 | 279 ms | 973 ms | 3.49x | 52,032 KiB | 81,632 KiB | 722,322 B | 1,019,315 B |
-| 500 | 573 ms | 1.718 s | 3.00x | 80,448 KiB | 123,068 KiB | 1,420,537 B | 2,036,776 B |
+| 2 | 14 ms | 252 ms | 17.84x | 24,576 KiB | 44,828 KiB | 34,247 B | 18,486 B |
+| 5 | 20 ms | 262 ms | 12.91x | 28,608 KiB | 45,284 KiB | 42,888 B | 30,584 B |
+| 10 | 29 ms | 272 ms | 9.43x | 32,184 KiB | 45,796 KiB | 57,406 B | 50,994 B |
+| 20 | 44 ms | 303 ms | 6.91x | 35,136 KiB | 47,512 KiB | 85,044 B | 90,742 B |
+| 50 | 91 ms | 388 ms | 4.27x | 48,384 KiB | 52,152 KiB | 168,499 B | 210,678 B |
+| 100 | 174 ms | 538 ms | 3.10x | 71,424 KiB | 59,292 KiB | 308,201 B | 411,260 B |
+| 200 | 341 ms | 809 ms | 2.38x | 117,504 KiB | 74,596 KiB | 587,500 B | 816,285 B |
+| 250 | 447 ms | 975 ms | 2.18x | 149,568 KiB | 81,716 KiB | 727,119 B | 1,019,315 B |
+| 500 | 896 ms | 1.684 s | 1.88x | 259,392 KiB | 123,404 KiB | 1,429,732 B | 2,036,776 B |
 
-gowkhtmltopdf is faster and uses less peak RSS at every tested size, including
-500 pages. Against the 2026-09-12 capture the 2-page speedup moved from 18.50x
-to 19.68x and the 5-page from 14.37x to 14.68x; the larger sizes are flat
-within host-window noise (4.30x at 100 pages, 3.00x at 500 pages). This
-supersedes the older claim that gowk RSS was higher from 100 pages on.
+gowkhtmltopdf is faster than wkhtmltopdf at every tested size (17.84x at 2
+pages, 1.88x at 500 pages). Peak RSS is lower than wkhtmltopdf through
+50 pages and higher from 100 pages up; at 500 pages gowk peaks at 259,392 KiB
+against 123,404 KiB. The 2026-09-13 capture on 0.2.6 was faster and lighter at every
+size (3.00x and 80,448 KiB at 500 pages). The 0.3.0 layout engine made large
+documents slower and heavier; the fixes in this capture recover part of that
+gap and the rest is open work. PDF output matches the unmodified 0.3.0 build
+(apart from the creation date) on every golden fixture, every property page, and
+the 100 and 500 page report fixtures.
+
+### Change since 2026-09-13 (0.2.6)
+
+| Pages | gowk time 09-13 | gowk time now | gowk RSS 09-13 | gowk RSS now |
+|---:|---:|---:|---:|---:|
+| 2 | 13 ms | 14 ms | 19,584 KiB | 24,576 KiB |
+| 5 | 18 ms | 20 ms | 22,080 KiB | 28,608 KiB |
+| 10 | 24 ms | 29 ms | 24,384 KiB | 32,184 KiB |
+| 20 | 35 ms | 44 ms | 26,304 KiB | 35,136 KiB |
+| 50 | 67 ms | 91 ms | 29,376 KiB | 48,384 KiB |
+| 100 | 124 ms | 174 ms | 35,520 KiB | 71,424 KiB |
+| 200 | 240 ms | 341 ms | 45,888 KiB | 117,504 KiB |
+| 250 | 279 ms | 447 ms | 52,032 KiB | 149,568 KiB |
+| 500 | 573 ms | 896 ms | 80,448 KiB | 259,392 KiB |
 
 ## External engines (cold full-process runs, 2 / 10 / 50 / 100 pages)
 
@@ -68,10 +93,10 @@ Source: `testdata/golden/benchmarks/weasyprint-compare.md`.
 
 | Pages | gowk time | WeasyPrint time | Speedup | gowk RSS | WeasyPrint RSS | gowk PDF | WeasyPrint PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 13 ms | 639 ms | 49.18x | 19,584 KiB | 81,744 KiB | 34,210 B | 15,584 B |
-| 10 | 24 ms | 1.435 s | 59.78x | 24,384 KiB | 110,976 KiB | 57,239 B | 45,174 B |
-| 50 | 67 ms | 5.496 s | 82.04x | 29,376 KiB | 251,804 KiB | 167,525 B | 190,544 B |
-| 100 | 124 ms | 10.953 s | 88.33x | 35,520 KiB | 427,372 KiB | 306,321 B | 372,868 B |
+| 2 | 14 ms | 579 ms | 41.34x | 24,576 KiB | 81,896 KiB | 34,247 B | 15,584 B |
+| 10 | 29 ms | 1.315 s | 45.36x | 32,184 KiB | 111,440 KiB | 57,406 B | 45,174 B |
+| 50 | 91 ms | 4.975 s | 54.67x | 48,384 KiB | 252,488 KiB | 168,499 B | 190,545 B |
+| 100 | 174 ms | 9.936 s | 57.10x | 71,424 KiB | 427,716 KiB | 308,201 B | 372,868 B |
 
 ### Puppeteer / Chrome (puppeteer-core 24.43.1 + Chrome 143)
 
@@ -79,15 +104,15 @@ Source: `testdata/golden/benchmarks/puppeteer-compare.md`.
 
 | Pages | gowk time | Puppeteer time | Speedup | gowk RSS | Puppeteer RSS | gowk PDF | Puppeteer PDF |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 13 ms | 1.452 s | 111.73x | 19,584 KiB | 942,964 KiB | 34,210 B | 134,319 B |
-| 10 | 24 ms | 1.479 s | 61.63x | 24,384 KiB | 1,022,844 KiB | 57,239 B | 450,799 B |
-| 50 | 67 ms | 1.785 s | 26.65x | 29,376 KiB | 1,114,080 KiB | 167,525 B | 1,981,892 B |
-| 100 | 124 ms | 2.158 s | 17.40x | 35,520 KiB | 1,241,028 KiB | 306,321 B | 3,936,067 B |
+| 2 | 14 ms | 1.413 s | 100.94x | 24,576 KiB | 941,748 KiB | 34,247 B | 134,319 B |
+| 10 | 29 ms | 1.462 s | 50.40x | 32,184 KiB | 1,019,244 KiB | 57,406 B | 450,799 B |
+| 50 | 91 ms | 1.720 s | 18.90x | 48,384 KiB | 1,112,556 KiB | 168,499 B | 1,981,892 B |
+| 100 | 174 ms | 2.126 s | 12.22x | 71,424 KiB | 1,229,612 KiB | 308,201 B | 3,936,067 B |
 
 Puppeteer RSS is the peak process-tree reading for the Node driver plus
 headless Chrome, not a single-process `%M` value.
 
-## In-process engine (internal, generic path; 2 pages cold, later rows warm)
+## In-process engine (internal, generic path; 2 pages cold, later rows warm; 2026-09-13 capture on 0.2.6, not re-run)
 
 Full ascending warm matrix in one process per round; the 2-page row is the
 first conversion in its process and carries the one-time font load. Median of
@@ -119,7 +144,7 @@ standalone recovery matrix above. Cells are time / B/op / allocs.
 | Web-fetch image tiles | 10.51 ms / 2.82 MB / 1,661 | 11.44 ms / 3.10 MB / 2,120 | 38.03 ms / 6.93 MB / 5,261 | 38.44 ms / 11.54 MB / 19,929 |
 | Inline image tiles | 10.96 ms / 5.85 MB / 1,247 | 9.10 ms / 2.93 MB / 1,619 | 40.20 ms / 20.92 MB / 4,746 | 35.79 ms / 11.82 MB / 19,416 |
 
-## Public Go library (`Document.WritePDF`; 2 pages cold, later rows warm)
+## Public Go library (`Document.WritePDF`; 2 pages cold, later rows warm; 2026-09-13 capture on 0.2.6, not re-run)
 
 The public API runs directly, without a CLI process or disk HTML. The rows
 below come from the `public-pdf` recovery mode (the same `BenchmarkLibraryPDF`
@@ -139,7 +164,7 @@ run measures the same benchmark warm at `-benchtime=10x`; its 500-page row is
 | 250 | 267.34 ms | 57.33 MB | 344,028 |
 | 500 | 554.56 ms | 113.09 MB | 687,420 |
 
-## Public Go library image (`ImageDocument.WriteImage`; 2 pages cold, later rows warm)
+## Public Go library image (`ImageDocument.WriteImage`; 2 pages cold, later rows warm; 2026-09-13 capture on 0.2.6, not re-run)
 
 Tile counts are the benchmark's requested output tiles, 1024 px wide. The PNG
 writer is lossless with filter-none level-2 compression; 250 tiles encode to
@@ -157,7 +182,7 @@ writer is lossless with filter-none level-2 compression; 250 tiles encode to
 | 250 | 16.86 ms | 6.38 MB | 7,179 |
 | 500 | 33.51 ms | 9.92 MB | 13,705 |
 
-## Public Python library (`make python-benchmarks`; warm medians)
+## Public Python library (`make python-benchmarks`; warm medians; 2026-09-13 capture on 0.2.6, not re-run)
 
 The opt-in c-shared Python bindings on the same fixture and page data:
 `Document.pdf()` for PDF and `ImageDocument.image()` for PNG tiles. One warmup
@@ -178,7 +203,7 @@ in-process engine, so the rows land close to the public Go library: 3.52 ms at
 | 250 | 246.38 ms | 250 | 15.65 ms |
 | 500 | 504.93 ms | 500 | 31.66 ms |
 
-## Library rows relative to the wkhtmltopdf CLI (indicative)
+## Library rows relative to the wkhtmltopdf CLI (indicative; 2026-09-13 capture on 0.2.6, not re-run)
 
 The library paths do not launch a process, so these ratios are not exactly
 like-for-like: the wkhtmltopdf value includes process startup while the
@@ -197,7 +222,7 @@ library value is the in-process conversion. Both sides are from the same
 | 250 | 973 ms | 267.34 ms | 3.64x | 262.21 ms | 3.71x |
 | 500 | 1.718 s | 554.56 ms | 3.10x | 539.33 ms | 3.19x |
 
-## CLI process, gowk only (`cli-rss`; cold full-process runs)
+## CLI process, gowk only (`cli-rss`; cold full-process runs; 2026-09-13 capture on 0.2.6, not re-run)
 
 `/usr/bin/time %e` at 10 ms resolution, so the small sizes quantize. The CLI
 comparison table above is the vs-wkhtmltopdf view; this is the gowk-only
@@ -214,6 +239,26 @@ cross-check. Median of 3 timed runs after one warmup.
 | 200 | 240 ms | 45,696 KiB |
 | 250 | 290 ms | 51,264 KiB |
 | 500 | 570 ms | 79,296 KiB |
+
+## Public Go library on 0.3.0 (`make bench-lib`, 2026-12-16)
+
+`make bench-lib` runs `Document.WritePDF` ten times per size
+(`-benchtime=10x`), so its method differs from the 2026-09-13 single-run rows
+above and the two are not like-for-like. It is listed because it shows what the
+0.3.0 library path allocates: at 500 pages 433.62 MB per call and 1,343,461
+allocations, against 113.09 MB and 687.4K allocations in the 2026-09-13 rows.
+
+| Pages | Time | B/op | allocs/op |
+|---:|---:|---:|---:|
+| 2 | 4.48 ms | 2.72 MB | 6,722 |
+| 5 | 7.98 ms | 4.60 MB | 14,246 |
+| 10 | 14.96 ms | 8.76 MB | 26,689 |
+| 20 | 30.29 ms | 16.75 MB | 51,323 |
+| 50 | 72.16 ms | 41.62 MB | 126,281 |
+| 100 | 144.48 ms | 84.68 MB | 251,332 |
+| 200 | 315.21 ms | 176.19 MB | 527,393 |
+| 250 | 399.18 ms | 219.08 MB | 665,549 |
+| 500 | 849.74 ms | 433.62 MB | 1,343,461 |
 
 ## Historical captures
 

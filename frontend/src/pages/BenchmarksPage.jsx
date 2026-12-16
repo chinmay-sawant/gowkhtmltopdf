@@ -21,7 +21,9 @@ import {
   LIBRARY_IMAGE_HISTORY,
   LIBRARY_PDF,
   LIBRARY_PDF_HISTORY,
+  PREVIOUS_CLI_ROWS,
   PUPPETEER_ROWS,
+  RSS_CROSSOVER_PAGES,
   PYTHON_LIBRARY_IMAGE,
   PYTHON_LIBRARY_PDF,
   SNAPSHOT,
@@ -49,6 +51,8 @@ const METRIC_VIEWS = [
 ]
 
 const ENGINE_SUMMARY_PAGES = [2, 10, 50, 100]
+
+const LARGE_ROW = CLI_ROWS[CLI_ROWS.length - 1]
 
 function formatPdfSize(n) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)} MB`
@@ -312,6 +316,41 @@ function CompareTable({ activeFilter }) {
   )
 }
 
+function ChangeSinceTable() {
+  const previous = new Map(PREVIOUS_CLI_ROWS.map((row) => [row.pages, row]))
+
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Pages</th>
+            <th scope="col">gowk time, 2026-09-13</th>
+            <th scope="col">gowk time, now</th>
+            <th scope="col">gowk RSS, 2026-09-13</th>
+            <th scope="col">gowk RSS, now</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CLI_ROWS.map((row) => {
+            const before = previous.get(row.pages)
+            if (!before) return null
+            return (
+              <tr key={row.pages}>
+                <th scope="row">{row.pages}</th>
+                <td>{formatMs(before.gowkMs)}</td>
+                <td>{formatMs(row.gowkMs)}</td>
+                <td>{formatMb(before.gowkRss)}</td>
+                <td>{formatMb(row.gowkRss)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 function InprocTable({ heading, rows, unit }) {
   const hasCost = rows.every((row) => row.mb !== undefined && row.allocs !== undefined)
   return (
@@ -437,8 +476,9 @@ export default function BenchmarksPage() {
           <p className="lede">
             The current generic <code>gowkhtmltopdf</code> binary was timed against the installed
             wkhtmltopdf {SNAPSHOT.wkhtml.replace('wkhtmltopdf ', '')} on the same report fixture.
-            It was faster and used less peak RSS at every tested size, 2 through 500 pages. The
-            public Go library removes the process boundary altogether.
+            It was faster at every tested size, 2 through 500 pages. Peak RSS was lower for small
+            documents and is higher from {RSS_CROSSOVER_PAGES} pages up (see the memory note below).
+            The public Go library removes the process boundary altogether.
           </p>
         </div>
         <div className="bench-hero-stats" aria-label="Headline comparison">
@@ -456,7 +496,7 @@ export default function BenchmarksPage() {
           </div>
           <div>
             <strong>~{LIBRARY_HEADLINE.displayMultiplier}x</strong>
-            <span>2 pages · public Go library vs wkhtmltopdf CLI</span>
+            <span>2 pages · public Go library vs wkhtmltopdf CLI (2026-09-13 capture)</span>
           </div>
         </div>
       </section>
@@ -534,6 +574,18 @@ export default function BenchmarksPage() {
             <CompareTable activeFilter={activeFilter} />
           </div>
         </details>
+
+        <details className="bench-details">
+          <summary>Change since the 2026-09-13 capture (0.2.6)</summary>
+          <div className="bench-details-body">
+            <p className="section-aside">
+              The 0.3.0 layout engine is slower and uses more memory than 0.2.6 on large documents.
+              The current numbers include fixes that recovered part of that gap; the 2026-09-13
+              column is the earlier 0.2.6 release capture.
+            </p>
+            <ChangeSinceTable />
+          </div>
+        </details>
       </section>
 
       <section className="bench-section" aria-labelledby="bench-external-heading">
@@ -563,12 +615,15 @@ export default function BenchmarksPage() {
         </div>
         <div className="callout-body">
           <span className="callout-kicker">How to read memory</span>
-          <h3 className="callout-title">Faster and lighter at every size.</h3>
+          <h3 className="callout-title">Faster at every size; lighter only for smaller documents.</h3>
           <p>
-            On this generic CLI path, gowkhtmltopdf beats wkhtmltopdf on wall time and uses less
-            peak RSS at every tested size, including 500 pages (80,448 KiB vs 123,068 KiB). The
-            500-page PDF is also smaller (1.42 MB vs 2.04 MB). Earlier captures that showed higher
-            gowk RSS from 100 pages on are historical and do not describe the current converter.
+            On this generic CLI path, gowkhtmltopdf beats wkhtmltopdf on wall time at every tested
+            size. Peak RSS is lower for the smaller documents and higher from {RSS_CROSSOVER_PAGES}{' '}
+            pages up: at {LARGE_ROW.pages} pages gowk peaks at {formatKiB(LARGE_ROW.gowkRss)} against{' '}
+            {formatKiB(LARGE_ROW.wkRss)} for wkhtmltopdf. The {LARGE_ROW.pages}-page PDF is still
+            smaller ({formatPdfSize(LARGE_ROW.gowkBytes)} vs {formatPdfSize(LARGE_ROW.wkBytes)}). The{' '}
+            2026-09-13 capture on 0.2.6 had gowk lighter at every size; the table above shows how
+            the 0.3.0 layout engine changed that, and closing the gap is open work.
           </p>
         </div>
       </aside>
@@ -595,7 +650,7 @@ make bench-lib`}</code>
 
         <details className="bench-details">
           <summary>
-            In-process engine and Go library ({CURRENT_CAPTURE.date} capture) with B/op and
+            In-process engine and Go library ({CURRENT_CAPTURE.date} capture on 0.2.6, not re-run) with B/op and
             allocs/op
           </summary>
           <div className="bench-details-body">
