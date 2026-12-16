@@ -107,11 +107,15 @@ func layoutBodyViaBlinkless(
 		zoom = 1
 	}
 
+	collector := layout.NewBlinklessCollector()
+
 	layoutOpts := blinklayout.Options{ //nolint:exhaustruct // RetainState/CullWindow stay zero
 		Zoom:              zoom,
 		NoBackground:      !opts.Background,
 		Images:            opts.Images,
 		IncludePagination: true,
+		SkipBoxes:         true,
+		PaginationVisitor: collector.Visit,
 		// Print product keeps the 1.2 ratio for line-height:normal.
 		NormalLineHeightRatio: blinkNormalLineHeightRatio,
 	}
@@ -123,7 +127,7 @@ func layoutBodyViaBlinkless(
 
 	defer display.Release()
 
-	bridged, err := layout.ResultFromBlinkless(display)
+	bridged, err := layout.ResultFromBlinklessCollected(display, collector)
 	if err != nil {
 		return nil, fmt.Errorf("blinkless bridge display: %w", err)
 	}

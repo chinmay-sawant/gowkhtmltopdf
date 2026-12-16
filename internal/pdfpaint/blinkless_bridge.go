@@ -20,6 +20,14 @@ var errNilBlinklessDisplay = errors.New("layout: nil blinkless display")
 // Paint / PaintContext. Font faces are parsed once per unique Blinkless font
 // handle so internal/pdf embeds the exact faces Blinkless shaped against.
 func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
+	return ResultFromBlinklessCollected(display, nil)
+}
+
+// ResultFromBlinklessCollected is ResultFromBlinkless for a display laid out
+// with collector.Visit as Options.PaginationVisitor: the collector already
+// holds the bridged boxes, so the pagination metadata never exists as one
+// PrintBox per box. A nil collector builds one from display.Pagination.Boxes.
+func ResultFromBlinklessCollected(display *blinklayout.Display, collector *BlinklessCollector) (*Result, error) {
 	if display == nil {
 		return nil, errNilBlinklessDisplay
 	}
@@ -44,7 +52,14 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 	}
 
 	if display.Pagination != nil {
-		res.root, res.boxes = rebuildBlinklessBoxTree(display.Pagination)
+		if collector == nil {
+			collector = NewBlinklessCollector()
+			for idx := range display.Pagination.Boxes {
+				collector.Visit(display.Pagination, idx, &display.Pagination.Boxes[idx])
+			}
+		}
+
+		res.root, res.boxes = collector.finish()
 
 		// Legacy Result.Height is the natural laid-out height (root box
 		// bottom), not the canvas height: Display.Height is raised to the
@@ -58,7 +73,7 @@ func ResultFromBlinkless(display *blinklayout.Display) (*Result, error) {
 		applyBlinklessMasks(res, groups)
 		applyBlinklessAnchorVisible(res, display)
 		applyBlinklessBackdropFilters(res)
-		recordBlinklessHeadingMeta(res, display.Pagination)
+		collector.recordHeadingMeta(res)
 	}
 
 	return res, nil
@@ -449,27 +464,131 @@ func mapBlinklessGroup(
 	return dst
 }
 
-func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
-	if meta == nil || len(meta.Boxes) == 0 {
+// BlinklessCollector turns Blinkless pagination boxes into bridged boxes one
+// at a time, so the 600-byte PrintBox for each box is never held for the whole
+// document. Pass Visit as blinklayout.Options.PaginationVisitor, then hand the
+// collector to ResultFromBlinklessCollected.
+type BlinklessCollector struct {
+	boxes   []*box
+	nodes   []*pdfdom.Node
+	links   []blinklessLink
+	thead   map[*box]bool
+	heads   []blinklessHeading
+	styles  map[blinklessStyleKey]*ResolvedStyle
+	visited int
+}
+
+// blinklessLink is what the parent-child pass needs from a PrintBox.
+type blinklessLink struct {
+	parent, domIndex int
+}
+
+// blinklessHeading is a heading or bookmark box found while collecting.
+type blinklessHeading struct {
+	idx  int
+	meta headingBookmarkMeta
+}
+
+// NewBlinklessCollector returns an empty collector.
+func NewBlinklessCollector() *BlinklessCollector {
+	//nolint:exhaustruct // the slices grow on Visit
+	return &BlinklessCollector{styles: make(map[blinklessStyleKey]*ResolvedStyle)}
+}
+
+// Visit bridges one pagination box. Blinkless calls it in preorder with the
+// box's index and reuses pageBox afterwards, so Visit copies what it keeps.
+func (c *BlinklessCollector) Visit(meta *blinklayout.PaginationMeta, idx int, pageBox *blinklayout.PrintBox) {
+	if idx != len(c.boxes) {
+		panic(fmt.Sprintf("pdfpaint: pagination box %d visited out of order (have %d)", idx, len(c.boxes)))
+	}
+
+	domNode := blinklessBoxNode(pageBox)
+	boxNode := blinklessBridgeBox(meta, pageBox, idx, domNode, c.styles)
+
+	c.nodes = append(c.nodes, domNode)
+	c.boxes = append(c.boxes, boxNode)
+	c.links = append(c.links, blinklessLink{parent: pageBox.ParentIndex, domIndex: pageBox.DOMIndex})
+
+	if pageBox.IsThead || strings.EqualFold(pageBox.Tag, "th") {
+		if c.thead == nil {
+			c.thead = make(map[*box]bool)
+		}
+
+		c.thead[boxNode] = true
+	}
+
+	if isBlinklessHeadingBox(pageBox) {
+		c.heads = append(c.heads, blinklessHeading{idx: idx, meta: headingBookmarkMeta{
+			tag:      pageBox.Tag,
+			text:     pageBox.HeadingText,
+			level:    pageBox.BookmarkLevel,
+			levelSet: pageBox.BookmarkLevelSet,
+			label:    pageBox.BookmarkLabel,
+			labelSet: pageBox.BookmarkLabelSet,
+			open:     !pageBox.BookmarkStateClosed,
+		}})
+	}
+
+	c.visited++
+}
+
+// finish links the collected boxes into a tree and applies table headers. It
+// returns the root and the boxes in preorder, or nil, nil when none were seen.
+func (c *BlinklessCollector) finish() (*box, []*box) {
+	if len(c.boxes) == 0 {
 		return nil, nil
 	}
 
-	boxes := make([]*box, len(meta.Boxes))
-	nodes := make([]*pdfdom.Node, len(meta.Boxes))
+	c.link()
+	applyBlinklessTableHeaders(c.boxes, c.thead)
 
-	styles := make(map[blinklessStyleKey]*ResolvedStyle)
+	return c.boxes[0], c.boxes
+}
 
-	for idx := range meta.Boxes {
-		pageBox := &meta.Boxes[idx]
-		domNode := blinklessBoxNode(pageBox)
-		nodes[idx] = domNode
-		boxes[idx] = blinklessBridgeBox(meta, pageBox, idx, domNode, styles)
+func (c *BlinklessCollector) link() {
+	boxes, nodes := c.boxes, c.nodes
+
+	for idx, edge := range c.links {
+		if edge.parent < 0 || edge.parent >= len(boxes) {
+			continue
+		}
+
+		parent := boxes[edge.parent]
+		parent.children = append(parent.children, boxes[idx])
+		nodes[idx].Parent = nodes[edge.parent]
+
+		// Reading order needs each node's DOM sibling index; holes are
+		// filled with inert nodes so index comparisons stay valid.
+		if edge.domIndex >= 0 {
+			parentNode := nodes[edge.parent]
+			for len(parentNode.Children) <= edge.domIndex {
+				parentNode.Children = append(parentNode.Children, &pdfdom.Node{}) //nolint:exhaustruct // inert filler node
+			}
+
+			parentNode.Children[edge.domIndex] = nodes[idx]
+		}
+	}
+}
+
+// recordHeadingMeta stores heading and bookmark metadata on res, keyed by the
+// bridged DOM node.
+func (c *BlinklessCollector) recordHeadingMeta(res *Result) {
+	if res == nil || len(c.boxes) != len(res.boxes) {
+		return
 	}
 
-	linkBlinklessBoxes(boxes, nodes, meta)
-	applyBlinklessTableHeaders(boxes, meta)
+	for _, head := range c.heads {
+		boxNode := res.boxes[head.idx]
+		if boxNode == nil || boxNode.node == nil {
+			continue
+		}
 
-	return boxes[0], boxes
+		if res.headingMeta == nil {
+			res.headingMeta = make(map[*pdfdom.Node]headingBookmarkMeta)
+		}
+
+		res.headingMeta[boxNode.node] = head.meta
+	}
 }
 
 // applyBlinklessTableHeaders fills the legacy rows/headerRows fields on
@@ -477,9 +596,7 @@ func rebuildBlinklessBoxTree(meta *blinklayout.PaginationMeta) (*box, []*box) {
 // repeatTableHeaders can clone header rows onto continuation pages. A
 // leading all-th row counts too, mirroring the legacy resolveHeaderRows
 // fallback for tables without an explicit thead.
-func applyBlinklessTableHeaders(boxes []*box, meta *blinklayout.PaginationMeta) {
-	thead := blinklessTheadCells(boxes, meta)
-
+func applyBlinklessTableHeaders(boxes []*box, thead map[*box]bool) {
 	for _, tbl := range boxes {
 		if tbl == nil || tbl.kind != boxKindTable {
 			continue
@@ -490,18 +607,6 @@ func applyBlinklessTableHeaders(boxes []*box, meta *blinklayout.PaginationMeta) 
 			tbl.headerRows = hdr
 		}
 	}
-}
-
-func blinklessTheadCells(boxes []*box, meta *blinklayout.PaginationMeta) map[*box]bool {
-	thead := make(map[*box]bool, len(boxes))
-
-	for idx := range boxes {
-		if meta.Boxes[idx].IsThead || strings.EqualFold(meta.Boxes[idx].Tag, "th") {
-			thead[boxes[idx]] = true
-		}
-	}
-
-	return thead
 }
 
 // bridgeTableHeaderRows returns the grouped cell rows and the leading
@@ -755,29 +860,6 @@ func applyBlinklessBoxChrome(sty *ResolvedStyle, pageBox *blinklayout.PrintBox) 
 
 	sty.BorderLeft.Width, sty.BorderTop.Width = pageBox.BorderLeft, pageBox.BorderTop
 	sty.BorderBottom.Width = pageBox.BorderBottom
-}
-
-func linkBlinklessBoxes(boxes []*box, nodes []*pdfdom.Node, meta *blinklayout.PaginationMeta) {
-	for idx := range meta.Boxes {
-		pageBox := &meta.Boxes[idx]
-
-		if pageBox.ParentIndex >= 0 && pageBox.ParentIndex < len(boxes) {
-			parent := boxes[pageBox.ParentIndex]
-			parent.children = append(parent.children, boxes[idx])
-			nodes[idx].Parent = nodes[pageBox.ParentIndex]
-
-			// Reading order needs each node's DOM sibling index; holes are
-			// filled with inert nodes so index comparisons stay valid.
-			if pageBox.DOMIndex >= 0 {
-				parentNode := nodes[pageBox.ParentIndex]
-				for len(parentNode.Children) <= pageBox.DOMIndex {
-					parentNode.Children = append(parentNode.Children, &pdfdom.Node{}) //nolint:exhaustruct // inert filler node
-				}
-
-				parentNode.Children[pageBox.DOMIndex] = nodes[idx]
-			}
-		}
-	}
 }
 
 func blinklessSoftMask(src *blinklayout.MaskDescriptor) *pdf.SoftMask {
