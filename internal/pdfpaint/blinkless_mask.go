@@ -100,7 +100,7 @@ func applyBlinklessPlacedMask(
 	dst *BlendGroup,
 	owner *box,
 ) {
-	spec := blinklessMaskSpec(src.Mask)
+	spec := blinklessMaskSpec(src.Mask, src.MaskBorder != nil)
 	if spec == nil {
 		return
 	}
@@ -113,7 +113,7 @@ func applyBlinklessPlacedMask(
 }
 
 // blinklessMaskSpec rebuilds the placement spec from a Blinkless descriptor.
-func blinklessMaskSpec(desc *blinklayout.MaskDescriptor) *maskPlacementSpec {
+func blinklessMaskSpec(desc *blinklayout.MaskDescriptor, hasBorder bool) *maskPlacementSpec {
 	spec := &maskPlacementSpec{ //nolint:exhaustruct // declared size unused after layout
 		fontSize:  maskPositionFontSize,
 		declaredW: -1,
@@ -139,6 +139,12 @@ func blinklessMaskSpec(desc *blinklayout.MaskDescriptor) *maskPlacementSpec {
 			origin:    src.Origin,
 			clip:      src.Clip,
 			gradient:  isGradientFunc(src.Source),
+		}
+
+		// Blinkless appends the composed mask-border frame as the last
+		// layer; paint its raster bytes, not the bare gradient source.
+		if hasBorder && i == len(desc.Layers)-1 && len(src.ImageBytes) > 0 {
+			layer.gradient = false
 		}
 
 		if src.Preprocessed {

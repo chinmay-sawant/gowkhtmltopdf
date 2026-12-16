@@ -144,8 +144,8 @@
       <tr>
         <td class="idx">412</td>
         <td class="prop"><code>max-size</code><div class="meta">PDF catalog: implemented (extension) · Blinkless: implemented</div></td>
-        <td class="desc">With <code>max-size: 150px 38px</code> the box can grow no wider than 150px and no taller than 38px. In print the capped box stops at 38px tall and its last line is cut at the bottom edge, while the uncapped box beside it grows to hold all of its text.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">uncapped</span><div class="m83box">Both caps together limit width and height here.</div></div><div><span class="cap">150px 38px</span><div class="m83box" style="max-size:150px 38px;line-height:1.2;">Both caps together limit width and height here.</div></div></div></td>
+        <td class="desc">With <code>max-size: 150px 38px</code> the box can grow no wider than 150px and no taller than 38px. In print the capped box stops at 150px wide and 38px tall and wraps its text to fit, while the uncapped box above it fills the cell to hold all of its text.</td>
+        <td class="effect"><div class="pair" style="flex-direction:column;align-items:stretch;"><div><span class="cap">uncapped</span><div class="m83box">Both caps together limit width and height here.</div></div><div><span class="cap">150px 38px</span><div class="m83box" style="max-size:150px 38px;line-height:1.2;">Both caps together limit width and height here.</div></div></div></td>
       </tr>
       <tr>
         <td class="idx">413</td>
