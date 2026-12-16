@@ -52,7 +52,9 @@ too little for “A determination” (see `html/prop-026.html:162`).
 | 406 | Compare the top of the 2 with the fixed red guide. |
 | 440 to 450 | Compare the orange strip at 0px and 12px on the specified edge. |
 | 479 | The PNG shows the initial visible state. `TestProp038PositionVisibilityAnchorVisibleOffPage` checks that `position-visibility: anchor-visible` hides the target when the anchor moves off page. |
-| 587 | Vary print settings or check font shaping. The static sample shows no difference. |
+| 528 | The PNG renderer ignores `crispEdges`. The PDF raster path honours it (`TestCrispEdgesHasNoPartialAlpha`). |
+| 580, 587, 539 | `property_demo_pixels_test.go` checks that triangle marks differ from circle marks, that the two `text-rendering` hints change pixels, and that `stroke-dash-justify: stretch` changes the dash pattern. |
+| 589, 590 | The demos use `trim-both` against `space-all` or `none`. Only the PDF applies it: on a left-aligned line the first glyph moves 8pt left. Trimming between adjacent brackets (`normal`) is not implemented. |
 | 617, 619 | The 48px exclusion reserves 16px beyond the 32px blue box. Only the `none` sample deliberately overlaps it. |
 
 ## Refresh the embedded PDF previews

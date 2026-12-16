@@ -181,8 +181,8 @@
       <tr>
         <td class="idx">589</td>
         <td class="prop"><code>text-spacing</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc">With <code>text-spacing: normal</code> the engine trims half an em between adjacent fullwidth brackets and stops. With <code>none</code> they keep full width. In print the bracket pair on the left sits tighter than on the right.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:11pt;white-space:nowrap;text-spacing:normal;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div><div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:11pt;white-space:nowrap;text-spacing:none;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div></div></td>
+        <td class="desc">With <code>text-spacing: trim-both</code> a fullwidth bracket at the start or end of a line hangs half its width outside the line. With <code>none</code> the brackets keep full width. In the PDF the trimmed line is a bracket-half narrower, so its centered position shifts. On a left-aligned line the first glyph moves 8pt left. The PNG renderer does not apply this property and draws both alike.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">trim-both</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:11pt;white-space:nowrap;text-spacing:trim-both;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div><div><span class="cap">none</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-family:'Gowk Features';font-size:11pt;white-space:nowrap;text-spacing:none;">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;ABC</div></div></div></td>
       </tr>
     </tbody>
   </table>
