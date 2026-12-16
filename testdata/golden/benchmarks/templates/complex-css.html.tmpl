@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<!-- complex-css.html.tmpl: modern-CSS benchmark report (flex, grid, variables, gradients) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Complex CSS benchmark</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --brand: hsl(212 62% 29%);
+      --accent: #0f766e;
+      --muted: rgba(23, 32, 51, 0.62);
+      --line: #cbd5e1;
+      --gap: 3mm;
+      --radius: 2.5mm;
+    }
+    body {
+      color: var(--ink);
+      font-family: sans-serif;
+      font-size: 9pt;
+      margin: 0;
+    }
+    .sheet {
+      page-break-before: always;
+      page-break-inside: avoid;
+      position: relative;
+      padding: 2mm 0;
+    }
+    .sheet.first { page-break-before: auto; }
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--gap);
+      padding: 4mm 5mm;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--brand), var(--accent));
+      box-shadow: 0 1mm 3mm rgba(23, 32, 51, 0.25);
+      color: #fff;
+    }
+    .masthead h1 {
+      margin: 0;
+      font-size: clamp(12pt, 3vw, 16pt);
+      letter-spacing: 0.02em;
+    }
+    .masthead .tag {
+      padding: 1mm 3mm;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 0.3mm solid rgba(255, 255, 255, 0.55);
+      font-size: 8pt;
+      text-transform: uppercase;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--gap);
+      margin: var(--gap) 0;
+    }
+    .kpi {
+      padding: 3mm;
+      border: 0.3mm solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, #f1f5f9);
+    }
+    .kpi b { display: block; font-size: 14pt; color: var(--brand); }
+    .kpi span { color: var(--muted); font-size: 7.5pt; }
+    .layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      grid-template-areas: "main side";
+      gap: var(--gap);
+    }
+    .main { grid-area: main; }
+    .side {
+      grid-area: side;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+    }
+    .note {
+      padding: 2.5mm;
+      border-left: 1.2mm solid var(--accent);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      background: #f0fdfa;
+      width: calc(100% - 6mm);
+    }
+    .note::before {
+      content: "Note";
+      display: block;
+      font-weight: bold;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 7pt;
+    }
+    table { border-collapse: collapse; width: 100%; }
+    thead th {
+      background: var(--brand);
+      color: #fff;
+      text-align: left;
+      padding: 1.5mm 2mm;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:not(:last-child) td { border-bottom: 0.2mm solid var(--line); }
+    td { padding: 1.4mm 2mm; }
+    td.amount { text-align: right; font-weight: bold; }
+    td.status::before {
+      content: "";
+      display: inline-block;
+      width: 2mm;
+      height: 2mm;
+      margin-right: 1.5mm;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .stamp {
+      position: absolute;
+      top: 18mm;
+      right: 8mm;
+      padding: 1mm 4mm;
+      border: 0.6mm solid rgba(190, 18, 60, 0.7);
+      border-radius: 1.5mm;
+      color: rgba(190, 18, 60, 0.7);
+      font-weight: bold;
+      transform: rotate(-12deg);
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+{{range .Pages}}
+  <section class="sheet{{if .First}} first{{end}}">
+    <div class="masthead">
+      <h1>Operations summary, sheet {{.Number}}</h1>
+      <span class="tag">Quarterly close</span>
+    </div>
+    <div class="stamp">REVIEWED</div>
+    <div class="kpis">
+      <div class="kpi"><b>{{.Number}}4.2%</b><span>Utilisation</span></div>
+      <div class="kpi"><b>{{.Number}}18</b><span>Open tickets</span></div>
+      <div class="kpi"><b>$ {{.Number}}.9k</b><span>Billed</span></div>
+      <div class="kpi"><b>99.{{.Number}}%</b><span>Uptime</span></div>
+    </div>
+    <div class="layout">
+      <div class="main">
+        <table>
+          <thead><tr><th>Line</th><th>SKU</th><th>Description</th><th>Status</th><th>Amount</th></tr></thead>
+          <tbody>
+          {{range .Rows}}
+            <tr><td>{{.Number}}</td><td>{{.SKU}}</td><td>{{.Description}}</td><td class="status">Paid</td><td class="amount">{{.Amount}}</td></tr>
+          {{end}}
+          </tbody>
+        </table>
+      </div>
+      <div class="side">
+        <div class="note">Figures are rolled up per sheet and include adjustments.</div>
+        <div class="note">Flex and grid layout, custom properties, gradients and transforms are used on every sheet.</div>
+      </div>
+    </div>
+  </section>
+{{end}}
+</body>
+</html>
