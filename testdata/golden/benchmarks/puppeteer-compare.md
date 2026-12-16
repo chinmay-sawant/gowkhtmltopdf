@@ -15,7 +15,7 @@ Puppeteer RSS is the peak process-tree RSS (node driver + headless Chrome childr
 
 | Pages | Gowk time | Puppeteer time | Speedup | Gowk RSS | Puppeteer RSS | Gowk PDF bytes | Puppeteer PDF bytes |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 | 16 ms | 1.430 s | 89.38x | 25,728 KiB | 937,832 KiB | 34,247 | 134,319 |
-| 10 | 30 ms | 1.470 s | 49.01x | 32,448 KiB | 1,015,656 KiB | 57,406 | 450,799 |
-| 50 | 102 ms | 1.743 s | 17.09x | 62,208 KiB | 1,113,452 KiB | 168,499 | 1,981,892 |
-| 100 | 192 ms | 2.140 s | 11.15x | 93,696 KiB | 1,240,732 KiB | 308,201 | 3,936,067 |
+| 2 | 14 ms | 1.413 s | 100.94x | 24,576 KiB | 941,748 KiB | 34,247 | 134,319 |
+| 10 | 29 ms | 1.462 s | 50.40x | 32,184 KiB | 1,019,244 KiB | 57,406 | 450,799 |
+| 50 | 91 ms | 1.720 s | 18.90x | 48,384 KiB | 1,112,556 KiB | 168,499 | 1,981,892 |
+| 100 | 174 ms | 2.126 s | 12.22x | 71,424 KiB | 1,229,612 KiB | 308,201 | 3,936,067 |
