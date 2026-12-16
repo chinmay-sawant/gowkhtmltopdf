@@ -811,7 +811,7 @@ updating the module to refresh these tables and the [eligible properties](eligib
 | `appearance` | Interactive controls and navigation | intentionally ignored | unsupported |
 | `caret-color` | Interactive controls and navigation | intentionally ignored | unsupported |
 | `cursor` | Interactive controls and navigation | intentionally ignored | unsupported |
-| `page` | Candidate | intentionally ignored | implemented |
+| `page` | Candidate | implemented | implemented |
 | `pointer-events` | Interactive controls and navigation | intentionally ignored | unsupported |
 | `resize` | Interactive controls and navigation | intentionally ignored | unsupported |
 | `touch-action` | Interactive controls and navigation | intentionally ignored | unsupported |

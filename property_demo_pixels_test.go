@@ -2,7 +2,6 @@ package gowkhtmltopdf_test
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"image"
 	"image/png"
@@ -14,24 +13,22 @@ import (
 // Pixel-level checks behind the pending rows of the CSS property demo
 // sheets (testdata/properties). Each helper renders a small snippet with the
 // image engine and measures it, so a visual "looks the same" doubt becomes a
-// number. shape-rendering (528), text-spacing (589) and text-spacing-trim
-// (590) are not here: the image engine ignores them, and their PDF-path
-// proofs live in internal/convert (TestPrintSVGPaintShapeRendering and the
-// text-spacing tests).
+// number.
 
 func propPixels(t *testing.T, body string) image.Image {
 	t.Helper()
 
 	allow := true
 	doc := &gowkhtmltopdf.ImageDocument{
-		Source:          gowkhtmltopdf.HTML([]byte(`<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">` + body)),
+		Source: gowkhtmltopdf.HTML([]byte(
+			`<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">` + body)),
 		Width:           400,
 		Format:          "png",
 		AllowLocalFiles: allow,
 		FontPaths:       []string{"testdata/fonts/implemented-audit"},
 	}
 
-	raw, err := doc.Image(context.Background())
+	raw, err := doc.Image(t.Context())
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
@@ -90,8 +87,11 @@ func pixBytes(img image.Image) []byte {
 }
 
 func TestPropDemoTextEmphasis580(t *testing.T) {
+	t.Parallel()
+
 	mark := func(style string) image.Image {
-		return propPixels(t, `<div style="font-size:40px;line-height:80px;padding-left:10px"><span style="text-emphasis-style:`+style+`">Mm</span></div>`)
+		return propPixels(t, `<div style="font-size:40px;line-height:80px;padding-left:10px">`+
+			`<span style="text-emphasis-style:`+style+`">Mm</span></div>`)
 	}
 	tri, dot := mark("filled triangle"), mark("filled circle")
 	t.Logf("triangle box=%v circle box=%v", inkBox(tri), inkBox(dot))
@@ -102,6 +102,8 @@ func TestPropDemoTextEmphasis580(t *testing.T) {
 }
 
 func TestPropDemoTextRendering587(t *testing.T) {
+	t.Parallel()
+
 	r := func(v string) image.Image {
 		return propPixels(t, `<div style="font-size:22px;text-rendering:`+v+`">ffi office</div>`)
 	}
@@ -111,13 +113,81 @@ func TestPropDemoTextRendering587(t *testing.T) {
 }
 
 func TestPropDemoDashJustify539(t *testing.T) {
+	t.Parallel()
+
 	r := func(extra string) image.Image {
-		return propPixels(t, `<svg width="120" height="38" viewBox="0 0 120 38"><rect x="10" y="7" width="100" height="24" style="`+extra+`stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg>`)
+		return propPixels(t, `<svg width="120" height="38" viewBox="0 0 120 38">`+
+			`<rect x="10" y="7" width="100" height="24" style="`+extra+
+			`stroke:#1f4b99;stroke-width:3;stroke-dasharray:7 4;fill:none;"/></svg>`)
 	}
 	stretch, plain := r("stroke-dash-justify:stretch;"), r("")
 	t.Logf("identical=%v", samePixels(stretch, plain))
 
 	if samePixels(stretch, plain) {
 		t.Error("stroke-dash-justify:stretch left the dash pattern unchanged")
+	}
+}
+
+// partialPixels counts blended pixels: those more than 12 levels away from
+// both white and the solid fill, so colour rounding does not count.
+func partialPixels(img image.Image) int {
+	near := func(v uint32, want int) bool {
+		d := int(v>>8) - want
+		if d < 0 {
+			d = -d
+		}
+
+		return d <= 12
+	}
+
+	n := 0
+	b := img.Bounds()
+
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, _ := img.At(x, y).RGBA()
+			white := near(r, 255) && near(g, 255) && near(bl, 255)
+			solid := near(r, 0x1f) && near(g, 0x4b) && near(bl, 0x99)
+
+			if !white && !solid {
+				n++
+			}
+		}
+	}
+
+	return n
+}
+
+func TestPropDemoShapeRendering528(t *testing.T) {
+	t.Parallel()
+
+	tri := func(mode string) image.Image {
+		return propPixels(t, `<svg width="120" height="64" viewBox="0 0 120 64">`+
+			`<polygon points="8,58 112,40 30,6" style="shape-rendering:`+mode+`;fill:#1f4b99;"/></svg>`)
+	}
+
+	crisp, smooth := partialPixels(tri("crispEdges")), partialPixels(tri("geometricPrecision"))
+	if crisp != 0 || smooth < 20 {
+		t.Errorf("crispEdges partial pixels = %d (want 0), geometricPrecision = %d (want many)", crisp, smooth)
+	}
+}
+
+func TestPropDemoTextSpacing589And590(t *testing.T) {
+	t.Parallel()
+
+	const font = `font-family:'Gowk Features';font-size:22px;white-space:nowrap;`
+
+	width := func(decl string) int {
+		return inkBox(propPixels(t, `<div style="`+font+decl+`">&#12300;&#20013;&#12301;&#12300;&#25991;&#12301;</div>`)).Dx()
+	}
+
+	for _, pair := range [][3]string{
+		{"text-spacing:normal", "text-spacing:none", "text-spacing"},
+		{"text-spacing-trim:normal", "text-spacing-trim:space-all", "text-spacing-trim"},
+	} {
+		trimmed, full := width(pair[0]), width(pair[1])
+		if trimmed >= full {
+			t.Errorf("%s: normal width %dpx should be narrower than %dpx", pair[2], trimmed, full)
+		}
 	}
 }

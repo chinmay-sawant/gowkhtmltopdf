@@ -250,7 +250,7 @@
       <tr>
         <td class="idx">528</td>
         <td class="prop"><code>shape-rendering</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>shape-rendering: crispEdges</code> the shape is drawn with hard pixel edges and no smoothing. With <code>geometricPrecision</code> the edges are smooth. The PDF raster path does this: <code>TestCrispEdgesHasNoPartialAlpha</code> checks that the crisp image has no partly transparent pixels. The PNG renderer ignores the property, so both triangles look the same here.</td>
+        <td class="desc">With <code>shape-rendering: crispEdges</code> the shape is drawn with hard pixel edges and no smoothing. With <code>geometricPrecision</code> the edges are smooth. The left triangle has stair-stepped edges with no blended pixels and the right one is smooth. The PNG renderer and the PDF raster path both do this.</td>
         <td class="effect">
           <div class="pair">
             <div><span class="cap">crispEdges</span><div class="p106-svg"><svg width="100%" height="64" viewBox="0 0 120 64" xmlns="http://www.w3.org/2000/svg"><polygon points="8,58 112,40 30,6" style="shape-rendering:crispEdges;fill:#1f4b99;"/></svg></div></div>

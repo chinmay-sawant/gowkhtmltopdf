@@ -632,4 +632,4 @@ The [Blinkless matrix](blinkless-matrix.md) tracks support separately.
 | `y` | unsupported | implemented |
 | `z-index` | implemented | implemented |
 | `zoom` | partial | implemented |
-| `page` | implemented | intentionally ignored |
+| `page` | implemented | implemented |

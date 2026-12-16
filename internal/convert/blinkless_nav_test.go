@@ -692,19 +692,20 @@ func TestPrintNavReadingFlow(t *testing.T) {
 
 	const container = `.c{display:flex;flex-direction:row-reverse}`
 
+	// MCIDs are allocated in paint order, and row-reverse paints BBB first,
+	// so AAA carries MCID 1. Source order lists AAA then BBB: [1 0]. A
+	// visual flex reading-flow reverses the structure kids: [0 1].
 	control := navStructMCIDOrder(navUAPDF(t, container+`.c{reading-flow:source-order}`, body))
-	if !navEqualInts(control, []int{0, 1}) {
-		t.Skipf("99.3.7 setup open: source-order structure MCID order = %v, want [0 1]", control)
+	if !navEqualInts(control, []int{1, 0}) {
+		t.Fatalf("source-order structure MCID order = %v, want [1 0]", control)
 	}
 
 	t.Run("flex-visual", func(t *testing.T) {
 		t.Parallel()
 
 		got := navStructMCIDOrder(navUAPDF(t, container+`.c{reading-flow:flex-visual}`, body))
-		if !navEqualInts(got, []int{1, 0}) {
-			t.Skipf("99.3.7 open: reading-flow:flex-visual structure MCID order = %v, want [1 0]; "+
-				"ReadingFlow is stored (internal/layout/style.go) but tagging.go "+
-				"walkBoxForStructure does not reorder kids by reading-flow", got)
+		if !navEqualInts(got, []int{0, 1}) {
+			t.Errorf("reading-flow:flex-visual structure MCID order = %v, want [0 1]", got)
 		}
 	})
 
@@ -714,11 +715,8 @@ func TestPrintNavReadingFlow(t *testing.T) {
 		got := navStructMCIDOrder(navUAPDF(t,
 			container+`.c{reading-flow:flex-visual;reading-flow:reverse}`, body))
 
-		if !navEqualInts(got, []int{1, 0}) {
-			t.Skipf("99.3.7 malformed open: flex-visual then reverse gives MCID order %v, want [1 0]; "+
-				"the cascade gate keeps flex-visual (validNavCascadeValue in "+
-				"internal/layout/style_nav_props.go) but tagging.go "+
-				"walkBoxForStructure has no reading-flow consumer", got)
+		if !navEqualInts(got, []int{0, 1}) {
+			t.Errorf("flex-visual then reverse gives MCID order %v, want flex-visual [0 1]", got)
 		}
 	})
 }

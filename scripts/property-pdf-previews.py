@@ -208,20 +208,43 @@ def render_size(folder, value):
                 f'alt="A4 {value} PDF page" src="data:image/png;base64,{data}"></div>')
 
 
+def render_named_page(folder, value):
+    """Row 625: the same box on the default page and on the named page cover."""
+    source, pdf = folder / "sample.html", folder / "sample.pdf"
+    source.write_text('<!doctype html><style>@page { size:108px 90px; margin:4px }'
+                      '@page cover { margin:30px }'
+                      'body{margin:0;font:14px "Liberation Sans";color:#12263f}</style>'
+                      f'<div style="page:{value}">Named</div>')
+    subprocess.run(["bin/gowkhtmltopdf", "--allow-local-files", "--font-path",
+                    "testdata/fonts/implemented-audit", "-o", pdf, source], check=True)
+    with fitz.open(pdf) as doc:
+        left = doc[0].search_for("Named")[0].x0
+        want_cover = value == "cover"
+        if len(doc) != 1 or (left > 15) != want_cover:
+            raise ValueError(f"page:{value} put the text at x={left:.1f}pt")
+        pixels = doc[0].get_pixmap(matrix=fitz.Matrix(8 / 3, 8 / 3))
+        data = base64.b64encode(pixels.tobytes("png")).decode()
+        return (f'<div><span class="cap">page: {value} · x={left:.0f}pt</span>'
+                f'<img width="{pixels.width // 2}" height="{pixels.height // 2}" '
+                'style="display:block;border:1px solid #94a3b8;margin-bottom:4px;" '
+                f'alt="page {value}, PDF page" src="data:image/png;base64,{data}"></div>')
+
+
 def main():
     cases = [(13, 159, "auto", "page"), (13, 168, "exact", "economy"), (13, 160, "auto", "page"),
              (13, 161, "auto", "avoid"), (16, 207, "none", "regions element"),
              (24, 307, "inline", "block"), (24, 308, "line", "block"),
              (28, 360, "match-parent", "create"), (29, 364, "none", "baseline"),
              (30, 375, "discard", "keep"), (38, 480, "exact", "economy"),
-             (42, 529, "portrait", "landscape")]
+             (42, 529, "portrait", "landscape"), (50, 625, "auto", "cover")]
     requested = {int(arg) for arg in sys.argv[1:]} if len(sys.argv) > 1 else None
     if requested:
         cases = [case for case in cases if case[1] in requested]
     with tempfile.TemporaryDirectory() as tmp:
         for sheet, row, left, right in cases:
-            if row == 529:
-                first, second, a, b = render_size(Path(tmp), left), render_size(Path(tmp), right), 0, 0
+            if row in (529, 625):
+                make = render_size if row == 529 else render_named_page
+                first, second, a, b = make(Path(tmp), left), make(Path(tmp), right), 0, 0
             else:
                 first, a = render(Path(tmp), row, left)
                 second, b = render(Path(tmp), row, right)

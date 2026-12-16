@@ -48,13 +48,13 @@ too little for “A determination” (see `html/prop-026.html:162`).
 | 357, 362, 363 | Compare the first word split, the distance between lines and the inset of the highlighted text. |
 | 360, 364 | Both sheets embed PDF previews. The right baseline drops to the red guide. This demonstrates the PDF engine only. |
 | 365 | Compare the two SVG swatches: the right one turns orange through `link-parameters: param(--tone: #e4572e)`. Automated tests also check the anchor metadata and preserved `#payment` href. |
-| 483, 484 | Tab through the focusable items in the HTML, or run `node scripts/check_reading_order_focus.js` to check the focus order in Chrome: 1, 2, 3 and A, C, B. |
+| 483, 484 | `TestPrintNavReadingFlow` checks the PDF structure order for 483. Tab through the focusable items in the HTML, or run `node scripts/check_reading_order_focus.js` to check the focus order in Chrome: 1, 2, 3 and A, C, B. |
 | 406 | Compare the top of the 2 with the fixed red guide. |
 | 440 to 450 | Compare the orange strip at 0px and 12px on the specified edge. |
 | 479 | The PNG shows the initial visible state. `TestProp038PositionVisibilityAnchorVisibleOffPage` checks that `position-visibility: anchor-visible` hides the target when the anchor moves off page. |
-| 528 | The PNG renderer ignores `crispEdges`. The PDF raster path honours it (`TestCrispEdgesHasNoPartialAlpha`). |
+| 528 | Both the PNG renderer and the PDF raster path honour `crispEdges`: the left triangle has no blended pixels. |
 | 580, 587, 539 | `property_demo_pixels_test.go` checks that triangle marks differ from circle marks, that the two `text-rendering` hints change pixels, and that `stroke-dash-justify: stretch` changes the dash pattern. |
-| 589, 590 | The demos use `trim-both` against `space-all` or `none`. Only the PDF applies it: on a left-aligned line the first glyph moves 8pt left. Trimming between adjacent brackets (`normal`) is not implemented. |
+| 589, 590 | With `normal`, the `」「` pair closes up by half an em in both the PNG and the PDF. `trim-both` also hangs a bracket at a line edge. |
 | 617, 619 | The 48px exclusion reserves 16px beyond the 32px blue box. Only the `none` sample deliberately overlaps it. |
 
 ## Refresh the embedded PDF previews
