@@ -187,19 +187,44 @@ def render(folder, row, value):
         return "<div>" + "".join(parts) + "</div>", top
 
 
+def render_size(folder, value):
+    """Row 529: the same page as A4 portrait and A4 landscape."""
+    source, pdf = folder / "sample.html", folder / "sample.pdf"
+    source.write_text(f'<!doctype html><style>@page {{ size:A4 {value}; margin:0 }}'
+                      'body{margin:0;font:40px "Liberation Sans";color:#12263f}</style>'
+                      '<div style="padding:20px">Page</div>')
+    subprocess.run(["bin/gowkhtmltopdf", "--allow-local-files", "--font-path",
+                    "testdata/fonts/implemented-audit", "-o", pdf, source], check=True)
+    with fitz.open(pdf) as doc:
+        rect = doc[0].rect
+        if len(doc) != 1 or (rect.width > rect.height) != (value == "landscape"):
+            raise ValueError(f"size: A4 {value} gave a {rect.width:.0f}x{rect.height:.0f}pt page")
+        scale = 96 / max(rect.width, rect.height)
+        pixels = doc[0].get_pixmap(matrix=fitz.Matrix(2 * scale, 2 * scale))
+        data = base64.b64encode(pixels.tobytes("png")).decode()
+        return (f'<div><span class="cap">{value} · {rect.width:.0f}x{rect.height:.0f}pt</span>'
+                f'<img width="{pixels.width // 2}" height="{pixels.height // 2}" '
+                'style="display:block;border:1px solid #94a3b8;margin-bottom:4px;" '
+                f'alt="A4 {value} PDF page" src="data:image/png;base64,{data}"></div>')
+
+
 def main():
     cases = [(13, 159, "auto", "page"), (13, 168, "exact", "economy"), (13, 160, "auto", "page"),
              (13, 161, "auto", "avoid"), (16, 207, "none", "regions element"),
              (24, 307, "inline", "block"), (24, 308, "line", "block"),
              (28, 360, "match-parent", "create"), (29, 364, "none", "baseline"),
-             (30, 375, "discard", "keep"), (38, 480, "exact", "economy")]
+             (30, 375, "discard", "keep"), (38, 480, "exact", "economy"),
+             (42, 529, "portrait", "landscape")]
     requested = {int(arg) for arg in sys.argv[1:]} if len(sys.argv) > 1 else None
     if requested:
         cases = [case for case in cases if case[1] in requested]
     with tempfile.TemporaryDirectory() as tmp:
         for sheet, row, left, right in cases:
-            first, a = render(Path(tmp), row, left)
-            second, b = render(Path(tmp), row, right)
+            if row == 529:
+                first, second, a, b = render_size(Path(tmp), left), render_size(Path(tmp), right), 0, 0
+            else:
+                first, a = render(Path(tmp), row, left)
+                second, b = render(Path(tmp), row, right)
             minimum_shift = {307: 15, 308: 10, 360: 12, 364: 12, 375: 23.9}
             if row in minimum_shift:
                 if b - a < minimum_shift[row]:

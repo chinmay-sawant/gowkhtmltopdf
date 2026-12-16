@@ -134,8 +134,7 @@ func sjvRewriteAttrs(attrs []emulateAttr, matrix canvas.Matrix) ([]emulateAttr, 
 		width, wOK := sbLength(raw)
 
 		if has && wOK && scale > 0 && math.Abs(scale-1) > 1e-9 {
-			attrs = append(append([]emulateAttr(nil), attrs...),
-				emulateAttr{name: sjvWidth, value: strconv.FormatFloat(width/scale, 'f', -1, 64)})
+			attrs = sjvSetWidth(attrs, strconv.FormatFloat(width/scale, 'f', -1, 64))
 			changed = true
 		}
 	}
@@ -152,6 +151,35 @@ func sjvRewriteAttrs(attrs []emulateAttr, matrix canvas.Matrix) ([]emulateAttr, 
 	}
 
 	return attrs, changed
+}
+
+// sjvSetWidth states the stroke width so it wins over an authored one. An
+// inline style beats a presentation attribute, so the value is appended
+// to the style attribute when one exists.
+func sjvSetWidth(attrs []emulateAttr, value string) []emulateAttr {
+	out := append([]emulateAttr(nil), attrs...)
+
+	for i := range out {
+		if strings.EqualFold(out[i].name, sjvWidth) {
+			out[i].value = value
+		}
+	}
+
+	for i := range out {
+		if strings.EqualFold(out[i].name, "style") {
+			out[i].value = strings.TrimRight(strings.TrimSpace(out[i].value), ";") + ";" + sjvWidth + ":" + value
+
+			return out
+		}
+	}
+
+	for i := range out {
+		if strings.EqualFold(out[i].name, sjvWidth) {
+			return out
+		}
+	}
+
+	return append(out, emulateAttr{name: sjvWidth, value: value})
 }
 
 // svgWantsCrisp reports whether any element asks for crispEdges.
