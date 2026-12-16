@@ -157,8 +157,8 @@
       <tr>
         <td class="idx">532</td>
         <td class="prop"><code>string-set</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>string-set: chapter content(text)</code> copies the heading text into a named string that a page margin box can print as a running header. Print note: this demo has no margin box that uses the string, so no header appears.</td>
-        <td class="effect"><div class="p107-string" style="string-set:chapter content(text);">Chapter heading text</div></td>
+        <td class="desc"><code>string-set: chapter content(text)</code> copies the heading text into a named string. A later <code>content: string(chapter)</code> reads it back. The second line below is empty text with a <code>::before</code> rule that prints the string, so it repeats the heading. A page-margin running header built on <code>string()</code> is not painted by the engine yet.</td>
+        <td class="effect"><style>.p107-use::before{content:"Used: " string(chapter);}</style><div class="p107-string" style="string-set:chapter content(text);">Chapter heading text</div><div class="p107-string p107-use"></div></td>
       </tr>
       <tr>
         <td class="idx">533</td>
@@ -218,11 +218,11 @@
       <tr>
         <td class="idx">538</td>
         <td class="prop"><code>stroke-dash-corner</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>stroke-dash-corner: 6px</code> a dash that ends within 6px of a corner is stretched over it. The dash pattern here is 9 on, 7 off, which leaves the top left corner bare by default. In this screenshot the left outline has a dash running round that corner, and the default on the right leaves it open.</td>
+        <td class="desc">With <code>stroke-dash-corner: 6px</code> a dash that ends within 6px of a corner is stretched over it. The outline is an open line that runs along the top and down the right side. The dash pattern is 9 on, 7 off, so the last dash on the top stops 2px short of the top right corner and the default leaves that corner open. In this screenshot the left sample has a dash bent round the top right corner, and the default on the right has a gap there.</td>
         <td class="effect">
           <div class="pair">
-            <div><span class="cap">6px</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke-dash-corner:6px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:9 7;fill:none;"/></svg></div></div>
-            <div><span class="cap">default</span><div class="p108-svg"><svg width="100%" height="38" viewBox="0 0 120 38" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="7" width="100" height="24" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:9 7;fill:none;"/></svg></div></div>
+            <div><span class="cap">6px</span><div class="p108-svg"><svg width="100" height="38" viewBox="0 0 100 38" xmlns="http://www.w3.org/2000/svg"><polyline points="8,8 51,8 51,34" style="stroke-dash-corner:6px;stroke:#1f4b99;stroke-width:3;stroke-dasharray:9 7;fill:none;"/></svg></div></div>
+            <div><span class="cap">default</span><div class="p108-svg"><svg width="100" height="38" viewBox="0 0 100 38" xmlns="http://www.w3.org/2000/svg"><polyline points="8,8 51,8 51,34" style="stroke:#1f4b99;stroke-width:3;stroke-dasharray:9 7;fill:none;"/></svg></div></div>
           </div>
         </td>
       </tr>

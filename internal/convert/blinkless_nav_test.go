@@ -374,20 +374,16 @@ func TestPrintNavFootnotePolicy(t *testing.T) {
 	autoPage := notePage("auto")
 	blockPage := notePage("block")
 
-	// Batch 6: the collector and per-page area landed
-	// (internal/layout/footnote.go, footnote_area.go). In this A4
-	// fixture pagination snaps the floated note to page 2 before the
-	// area seam for every policy, and the call-line-in-zone fallback
-	// keeps it in-flow there; the discriminating policy behavior at a
-	// page boundary (whole block group in the destination area versus
-	// auto in-flow split) is pinned in blinkless_footnote_area_test.go.
-	if blockPage != 1 || autoPage != 1 {
-		t.Fatalf("footnote-policy auto/block place N1 on pages %d/%d, want 1/1 "+
-			"(snapped placement before the area seam)", autoPage, blockPage)
+	// Batch 6 plus split-back: at this page boundary auto and line
+	// pull the first note line back onto page one, while block keeps
+	// the whole note on page two.
+	if blockPage != 1 || autoPage != 0 {
+		t.Fatalf("footnote-policy auto/block place N1 on pages %d/%d, want 0/1 "+
+			"(auto first line on call page, block note whole on page two)", autoPage, blockPage)
 	}
 
-	if linePage := notePage("line"); linePage != 1 {
-		t.Fatalf("footnote-policy line: N1 on page %d, want 1 (same snapped placement as auto)", linePage)
+	if linePage := notePage("line"); linePage != 0 {
+		t.Fatalf("footnote-policy line: N1 on page %d, want 0 (first line split back)", linePage)
 	}
 }
 
@@ -696,19 +692,20 @@ func TestPrintNavReadingFlow(t *testing.T) {
 
 	const container = `.c{display:flex;flex-direction:row-reverse}`
 
+	// MCIDs are allocated in paint order, and row-reverse paints BBB first,
+	// so AAA carries MCID 1. Source order lists AAA then BBB: [1 0]. A
+	// visual flex reading-flow reverses the structure kids: [0 1].
 	control := navStructMCIDOrder(navUAPDF(t, container+`.c{reading-flow:source-order}`, body))
-	if !navEqualInts(control, []int{0, 1}) {
-		t.Skipf("99.3.7 setup open: source-order structure MCID order = %v, want [0 1]", control)
+	if !navEqualInts(control, []int{1, 0}) {
+		t.Fatalf("source-order structure MCID order = %v, want [1 0]", control)
 	}
 
 	t.Run("flex-visual", func(t *testing.T) {
 		t.Parallel()
 
 		got := navStructMCIDOrder(navUAPDF(t, container+`.c{reading-flow:flex-visual}`, body))
-		if !navEqualInts(got, []int{1, 0}) {
-			t.Skipf("99.3.7 open: reading-flow:flex-visual structure MCID order = %v, want [1 0]; "+
-				"ReadingFlow is stored (internal/layout/style.go) but tagging.go "+
-				"walkBoxForStructure does not reorder kids by reading-flow", got)
+		if !navEqualInts(got, []int{0, 1}) {
+			t.Errorf("reading-flow:flex-visual structure MCID order = %v, want [0 1]", got)
 		}
 	})
 
@@ -718,11 +715,8 @@ func TestPrintNavReadingFlow(t *testing.T) {
 		got := navStructMCIDOrder(navUAPDF(t,
 			container+`.c{reading-flow:flex-visual;reading-flow:reverse}`, body))
 
-		if !navEqualInts(got, []int{1, 0}) {
-			t.Skipf("99.3.7 malformed open: flex-visual then reverse gives MCID order %v, want [1 0]; "+
-				"the cascade gate keeps flex-visual (validNavCascadeValue in "+
-				"internal/layout/style_nav_props.go) but tagging.go "+
-				"walkBoxForStructure has no reading-flow consumer", got)
+		if !navEqualInts(got, []int{0, 1}) {
+			t.Errorf("flex-visual then reverse gives MCID order %v, want flex-visual [0 1]", got)
 		}
 	})
 }

@@ -570,8 +570,23 @@ func TestPrintReadingOrderFlow(t *testing.T) {
 		control := readingUAPDF(t, container+`.c{reading-flow:source-order}`, twoParas)
 
 		readingWantReadingOrder(t, "flex-flow source-order control", control, tokens, []string{"AAAPara", "BBBPara"})
+		// Chrome 143: flex-flow follows the flex layout order (order-modified
+		// document order), so column-reverse still reads AAA then BBB even
+		// though AAA is placed below BBB visually.
 		readingWantReadingOrderRel(t, "flex-flow column-reverse", control,
-			readingUAPDF(t, container+`.c{reading-flow:flex-flow}`, twoParas), tokens, []string{"BBBPara", "AAAPara"})
+			readingUAPDF(t, container+`.c{reading-flow:flex-flow}`, twoParas), tokens, []string{"AAAPara", "BBBPara"})
+	})
+
+	t.Run("flex-flow-uses-flex-order", func(t *testing.T) {
+		t.Parallel()
+
+		body := `<div class="c"><p class="b">AAAPara</p><p>BBBPara</p></div>`
+		container := `.c{display:flex;flex-direction:row-reverse}.b{order:-1}`
+		control := readingUAPDF(t, container+`.c{reading-flow:source-order}`, body)
+
+		readingWantReadingOrder(t, "flex-flow order control", control, tokens, []string{"AAAPara", "BBBPara"})
+		readingWantReadingOrderRel(t, "flex-flow flex order", control,
+			readingUAPDF(t, container+`.c{reading-flow:flex-flow}`, body), tokens, []string{"AAAPara", "BBBPara"})
 	})
 
 	readingCheckOrderGrid(t, twoParas, tokens)

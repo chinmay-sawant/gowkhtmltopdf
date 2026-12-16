@@ -316,3 +316,36 @@ func rubyMathOps(t *testing.T, body string) *pdf.PageOps {
 
 	return ops
 }
+
+// TestPrintFrameSizingContentWidth60px proves frame-sizing:content-width on
+// an opted-in 60px embedded document shrinks the frame from the 100px
+// max-width auto box to 60px plus the 1px border, in the PDF pipeline.
+func TestPrintFrameSizingContentWidth60px(t *testing.T) {
+	t.Parallel()
+
+	optedIn := `<meta name="responsive-embedded-sizing"><body style="margin:0">` +
+		`<div style="width:60px;background:#dbeafe">60px</div>`
+	body := func(srcdoc, decl string) string {
+		return `<iframe srcdoc='` + srcdoc + `' style="width:auto;max-width:100px;height:36px;` +
+			`border:1px solid #1f4b99;background:red;` + decl + `"></iframe>`
+	}
+
+	wAuto, hAuto := frameMathIframeFill(t, "",
+		body(optedIn, "frame-sizing:auto"))
+	wContent, hContent := frameMathIframeFill(t, "",
+		body(optedIn, "frame-sizing:content-width"))
+	wUnopted, _ := frameMathIframeFill(t, "",
+		body(`<body style="margin:0"><div style="width:60px">60px</div>`, "frame-sizing:content-width"))
+
+	if !tableNear(wAuto, 76.5) || !tableNear(hAuto, 28.5) {
+		t.Errorf("auto frame = %gx%g, want 76.5x28.5 (100px max-width plus border)", wAuto, hAuto)
+	}
+
+	if !tableNear(wContent, 46.5) || !tableNear(hContent, 28.5) {
+		t.Errorf("content-width frame = %gx%g, want 46.5x28.5 (60px content plus border)", wContent, hContent)
+	}
+
+	if !tableNear(wUnopted, 76.5) {
+		t.Errorf("non-opted content-width frame width = %g, want auto 76.5", wUnopted)
+	}
+}

@@ -5,7 +5,7 @@ Source paths and tests refer to Blinkless. See [PDF eligibility](blinkless-pdf.m
 
 ## 2. Supported CSS properties
 
-The catalog in `testdata/css/catalog/properties.json` (schema v2) is the authoritative property record. Measured 2026-12-04: 785 rows - 777 implemented, 0 partial, 0 unsupported, 8 intentionally ignored. The pinned upstream inventory is webref `ed/css` revision `1f2ec8f74a80c14066b4c7d6822cee59f69fa03b` (821 properties: 671 draft, 70 vendor, 52 svg, 28 browser-ui). Regenerate the tables below with `python3 scripts/css-catalog-map.py --matrix`; `make catalog-check` fails on drift between the catalog and the code. Rows scoped to `blinkless+ownframe` have sampled runtime evidence in OwnFrame; Blinkless supplies their CSS metadata.
+The catalog in `testdata/css/catalog/properties.json` (schema v2) is the authoritative property record. Measured 2026-12-04: 785 rows - 778 implemented, 0 partial, 0 unsupported, 7 intentionally ignored. The pinned upstream inventory is webref `ed/css` revision `1f2ec8f74a80c14066b4c7d6822cee59f69fa03b` (821 properties: 671 draft, 70 vendor, 52 svg, 28 browser-ui). Regenerate the tables below with `python3 scripts/css-catalog-map.py --matrix`; `make catalog-check` fails on drift between the catalog and the code. Rows scoped to `blinkless+ownframe` have sampled runtime evidence in OwnFrame; Blinkless supplies their CSS metadata.
 
 Statuses describe the stated layout pipeline scope, not browsers:
 
@@ -16,7 +16,7 @@ Statuses describe the stated layout pipeline scope, not browsers:
 
 An implemented status is not a browser-parity or parser-conformance claim. Rendering comparisons and HTML parsing carry separate evidence in `plans/v0.0.1/html-css-json-compatibility-checklist.md`.
 
-### 2.1 Implemented (777)
+### 2.1 Implemented (778)
 
 | Property | Accepted values | Source | Behavior tests |
 |---|---|---|---|
@@ -551,6 +551,7 @@ An implemented status is not a browser-parity or parser-conformance claim. Rende
 | `padding-left` | <padding-width> \| inherit | `internal/layout/style_properties.go` | `TestPaddingBorderBox`, `TestBehaviorPaddingLeftOffsetsContent` |
 | `padding-right` | <padding-width> \| inherit | `internal/layout/style_properties.go` | `TestPaddingBorderBox` |
 | `padding-top` | <padding-width> \| inherit | `internal/layout/style_properties.go` | `TestCascadeEngineSupportsPropertyValues`, `TestPaddingBorderBox`, `TestBehaviorPaddingTopOffsetsContent` |
+| `page` | auto \| <custom-ident> | `internal/layout/style_properties.go` | `TestPageNameInherits`, `TestDisplayListIncludePagination` |
 | `paint-order` | normal \| [ fill \|\| stroke \|\| markers ] | `internal/layout/svg_presentation_paint.go`, `internal/svg/present.go`, `internal/layout/style_paint_props.go`, `internal/layout/layout_svg.go`, `internal/layout/style.go` | `TestBehaviorSvgPresentPaintOrder`, `TestEmulateShapeLength` |
 | `path-length` | none \| <number> [0,inf] | `internal/layout/svg_presentation_paint.go`, `internal/svg/present.go`, `internal/layout/style_paint_props.go`, `internal/layout/layout_svg.go`, `internal/layout/style.go` | `TestBehaviorSvgPresentPathLength`, `TestEmulateShapeLength` |
 | `pause` | <'pause-before'> <'pause-after'>? | `internal/layout/declared_fields.go`, `internal/layout/declared_style.go`, `internal/layout/style.go`, `internal/layout/placed.go`, `layout/layout.go`, `internal/layout/declared_speech.go` | `TestDeclaredSpeechGrammar`, `TestDeclaredSpeechShorthands`, `TestDeclaredSpeechInheritance` |
@@ -808,14 +809,13 @@ An implemented status is not a browser-parity or parser-conformance claim. Rende
 | Property | Named missing behavior |
 |---|---|
 
-### 2.4 Intentionally ignored (8)
+### 2.4 Intentionally ignored (7)
 
 | Property | Reason |
 |---|---|
 | `appearance` | Print engine has no pointer, caret, or form chrome; declaration is ignored by design (print-noop). |
 | `caret-color` | Print engine has no pointer, caret, or form chrome; declaration is ignored by design (print-noop). |
 | `cursor` | Print engine has no pointer, caret, or form chrome; declaration is ignored by design (print-noop). |
-| `page` | Engine returns a continuous display list with no paged renderer; named pages only select among @page rules at page breaks, so the declaration is ignored by design (paged-media noop). |
 | `pointer-events` | Print engine has no pointer, caret, or form chrome; declaration is ignored by design (print-noop). |
 | `resize` | Print engine has no pointer, caret, or form chrome; declaration is ignored by design (print-noop). |
 | `touch-action` | Print engine has no pointer, caret, or form chrome; declaration is ignored by design (print-noop). |

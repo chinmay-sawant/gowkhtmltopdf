@@ -179,7 +179,7 @@
         <td class="prop"><code>font-synthesis-small-caps</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>font-synthesis-small-caps: none</code> the engine must not fake small caps when the font has no small cap face. Both boxes use <code>font-variant-caps: small-caps</code>. In print the left box shows lower case letters replaced by capitals, and the right box keeps the mixed case as typed, so the two boxes differ.</td>
         <td class="effect">
-          <div class="pair">
+          <div class="pair stack">
             <div><span class="cap">small caps</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-caps: small-caps;">Small Caps Text</div></div>
             <div><span class="cap">no synthesis</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant-caps: small-caps;font-synthesis-small-caps: none;">Small Caps Text</div></div>
           </div>
@@ -212,7 +212,7 @@
         <td class="prop"><code>font-variant</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
         <td class="desc">With <code>font-variant: small-caps</code> the shorthand turns on small capital forms, so lower case letters show as smaller capitals next to full height capitals. Compare with normal text on the left.</td>
         <td class="effect">
-          <div class="pair">
+          <div class="pair stack">
             <div><span class="cap">normal</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;">Variant Text AB</div></div>
             <div><span class="cap">small-caps</span><div style="height:38px;background:#eef2f8;text-align:center;line-height:38px;font-size:13pt;font-variant: small-caps;">Variant Text AB</div></div>
           </div>

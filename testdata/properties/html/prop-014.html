@@ -128,8 +128,35 @@
       <tr>
         <td class="idx">170</td>
         <td class="prop"><code>color-interpolation-filters</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>color-interpolation-filters: linearRGB</code> is an SVG property: it changes the color space that SVG filter effects calculate in. Print note: it only acts inside an SVG filter, so this HTML box looks the same.</td>
-        <td class="effect"><div class="p34-box" style="background: linear-gradient(90deg, #e4572e, #f2b705); color: #ffffff; color-interpolation-filters: linearRGB;">filter color label</div></td>
+        <td class="desc"><code>color-interpolation-filters</code> selects the color space SVG filter primitives calculate in. Both rectangles use the same blue source and diffuse lighting filter: <code>sRGB</code> computes in gamma space and gives a darker result, while <code>linearRGB</code> computes in linear light and gives a noticeably brighter result. The property also affects CSS filter functions on rendered layers.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">sRGB</span>
+              <svg width="100%" height="52" viewBox="0 0 120 70">
+                <defs>
+                  <filter id="cf-srgb" x="0" y="0" width="1" height="1">
+                    <feDiffuseLighting in="SourceGraphic" lighting-color="#ff8040" diffuseConstant="1" style="color-interpolation-filters:sRGB">
+                      <feDistantLight azimuth="45" elevation="30"/>
+                    </feDiffuseLighting>
+                  </filter>
+                </defs>
+                <rect x="10" y="10" width="100" height="50" fill="#3b82f6" filter="url(#cf-srgb)"/>
+              </svg>
+            </div>
+            <div><span class="cap">linearRGB</span>
+              <svg width="100%" height="52" viewBox="0 0 120 70">
+                <defs>
+                  <filter id="cf-linear" x="0" y="0" width="1" height="1">
+                    <feDiffuseLighting in="SourceGraphic" lighting-color="#ff8040" diffuseConstant="1" style="color-interpolation-filters:linearRGB">
+                      <feDistantLight azimuth="45" elevation="30"/>
+                    </feDiffuseLighting>
+                  </filter>
+                </defs>
+                <rect x="10" y="10" width="100" height="50" fill="#3b82f6" filter="url(#cf-linear)"/>
+              </svg>
+            </div>
+          </div>
+        </td>
       </tr>
       <tr>
         <td class="idx">171</td>
@@ -158,8 +185,27 @@
       <tr>
         <td class="idx">175</td>
         <td class="prop"><code>column-height</code><div class="meta">PDF catalog: implemented · Blinkless: implemented</div></td>
-        <td class="desc"><code>column-height: 40px</code> asks a multi-column box to make its columns about 40px tall and fill in extra columns if the content needs them. Print note: in this demo the text splits into two columns, so the box looks like plain two-column text.</td>
-        <td class="effect"><div class="p35-frame" style="height: 70px;"><div class="p35-text" style="column-count: 2; column-gap: 10px; column-height: 40px;">River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="desc"><code>column-height</code> caps how tall each column may grow: with <code>column-height: 30px</code> and two columns, three 10px lines fit per column and the next columns wrap into a second row below. The left box leaves <code>column-height: auto</code>, so its two columns fill the available height before wrapping.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">auto</span>
+              <div class="p35-frame" style="height: 96px; overflow: visible;">
+                <div class="p35-text" style="column-count: 2; column-gap: 8px; column-fill: auto; font-size: 7.5pt; line-height: 10px;">
+                  <p style="margin: 0;">Line 1</p><p style="margin: 0;">Line 2</p><p style="margin: 0;">Line 3</p><p style="margin: 0;">Line 4</p>
+                  <p style="margin: 0;">Line 5</p><p style="margin: 0;">Line 6</p><p style="margin: 0;">Line 7</p><p style="margin: 0;">Line 8</p>
+                </div>
+              </div>
+            </div>
+            <div><span class="cap">30px, wrap</span>
+              <div class="p35-frame" style="height: 96px; overflow: visible;">
+                <div class="p35-text" style="column-count: 2; column-gap: 8px; column-fill: auto; column-height: 30px; column-wrap: wrap; font-size: 7.5pt; line-height: 10px;">
+                  <p style="margin: 0;">Line 1</p><p style="margin: 0;">Line 2</p><p style="margin: 0;">Line 3</p><p style="margin: 0;">Line 4</p>
+                  <p style="margin: 0;">Line 5</p><p style="margin: 0;">Line 6</p><p style="margin: 0;">Line 7</p><p style="margin: 0;">Line 8</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </td>
       </tr>
       <tr>
         <td class="idx">176</td>
@@ -170,8 +216,35 @@
       <tr>
         <td class="idx">177</td>
         <td class="prop"><code>column-rule-break</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>column-rule-break: avoid</code> tells the vertical rule between columns not to break where the box breaks over a page edge. Print note: this cell never reaches a page edge, so a single unbroken rule shows with or without it.</td>
-        <td class="effect"><div class="p36-frame"><div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #64748b; column-rule-break: avoid;">Rule break label. River maps show old channels near the mill. Fields, lanes and bridges follow the water.</div></div></td>
+        <td class="desc"><code>column-rule-break</code> controls whether a column rule crosses a spanning element. With the initial <code>normal</code> value the centre rule stops above and below the <code>column-span: all</code> heading, leaving its band clear. With <code>intersection</code> the rule continues through the spanning band as one vertical line. Accepted values are <code>none</code>, <code>normal</code> and <code>intersection</code>.</td>
+        <td class="effect">
+          <div class="pair stack">
+            <div><span class="cap">normal</span>
+              <div class="p36-frame">
+                <div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #1f4b99; font-size: 8pt; line-height: 11px;">
+                  <p style="margin: 0;">A1</p>
+                  <p style="margin: 0;">B1<br>B2<br>B3</p>
+                  <h4 style="column-span: all; margin: 0; font-size: 8pt; line-height: 11px; text-align: left;">Spanning heading</h4>
+                  <p style="margin: 0;">C1<br>C2</p>
+                  <p style="margin: 0;">D1</p>
+                  <p style="margin: 0;">E1<br>E2<br>E3</p>
+                </div>
+              </div>
+            </div>
+            <div><span class="cap">intersection</span>
+              <div class="p36-frame">
+                <div class="p36-text" style="column-count: 2; column-gap: 14px; column-rule: 2px solid #1f4b99; column-rule-break: intersection; font-size: 8pt; line-height: 11px;">
+                  <p style="margin: 0;">A1</p>
+                  <p style="margin: 0;">B1<br>B2<br>B3</p>
+                  <h4 style="column-span: all; margin: 0; font-size: 8pt; line-height: 11px; text-align: left;">Spanning heading</h4>
+                  <p style="margin: 0;">C1<br>C2</p>
+                  <p style="margin: 0;">D1</p>
+                  <p style="margin: 0;">E1<br>E2<br>E3</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </td>
       </tr>
       <tr>
         <td class="idx">178</td>

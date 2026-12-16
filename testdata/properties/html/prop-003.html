@@ -104,10 +104,27 @@
       background: #1f4b99; color: #fff; font-weight: bold;
       padding: 6px 8px; font-size: 11pt;
     }
-    .p6-anchored {
-      display: inline-block; border: 2px dashed #1f4b99; background: #dbeafe;
-      padding: 4px 8px; font-size: 8.5pt;
+    .anchor-stage {
+      position: relative; height: 54px; border: 1px solid #b8c0cc;
+      background: #e8eef8; margin-top: 2px;
     }
+    .anchor-box {
+      position: absolute; top: 7px; height: 20px; border: 1px dashed #1f4b99;
+      background: #dbeafe; color: #103a7a; text-align: center;
+      font-size: 6.5pt; line-height: 18px;
+    }
+    .anchor-target {
+      position: absolute; width: 42px; height: 17px; background: #e4572e;
+      color: #fff; text-align: center; font-size: 6.5pt; line-height: 17px;
+    }
+    .anchor-flow-stage { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0 0 5px; }
+    .anchor-flow {
+      width: 40px; height: 18px; border: 1px dashed #1f4b99;
+      background: #dbeafe; color: #103a7a; text-align: center;
+      font-size: 6.5pt; line-height: 16px;
+    }
+    .anchor-wrap { display: flex; }
+    .anchor-scope { anchor-scope: --scoped; }
     /* From prop-007 */
     .p7-scope {
       border: 2px dashed #1f4b99; background: #dbeafe; padding: 6px 8px; font-size: 8.5pt;
@@ -151,7 +168,7 @@
     }
     .p8-dots {
       height: 40px; border: 3px dashed #12263f; padding: 6px; font-size: 8pt;
-      background-color: #dbeafe;
+      background-color: #93c5fd;
       background-image: radial-gradient(circle, #1f4b99 3px, transparent 4px);
       background-repeat: repeat;
     }
@@ -212,14 +229,46 @@
       <tr>
         <td class="idx">30</td>
         <td class="prop"><code>anchor-name</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>anchor-name: --panel</code> gives this box a name that other boxes can position themselves against with <code>position-anchor</code>. Print note: the name alone paints nothing, so the box looks the same with or without it.</td>
-        <td class="effect"><div class="p6-anchored" style="anchor-name:--panel;">anchor: --panel</div></td>
+        <td class="desc"><code>anchor-name: --panel</code> gives the anchor box a name. In the left stage the target's <code>position-anchor: --missing</code> finds no name, so the target stays at its own offset beside the anchor. In the right stage the anchor is named <code>--panel</code>, it resolves, and the target sits centered just below the anchor.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">no anchor-name</span>
+              <div class="anchor-stage">
+                <div class="anchor-box" style="left:8px;width:64px;">anchor</div>
+                <div class="anchor-target" style="left:62px;top:8px;position-anchor:--missing;position-area:bottom;">target</div>
+              </div>
+            </div>
+            <div><span class="cap">anchor-name: --panel</span>
+              <div class="anchor-stage">
+                <div class="anchor-box" style="left:8px;width:64px;anchor-name:--panel;">anchor</div>
+                <div class="anchor-target" style="position-anchor:--panel;position-area:bottom;">target</div>
+              </div>
+            </div>
+          </div>
+        </td>
       </tr>
       <tr>
         <td class="idx">31</td>
         <td class="prop"><code>anchor-scope</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc"><code>anchor-scope: --panel</code> limits where the name <code>--panel</code> can be found: only anchors inside this box count. Print note: it only changes which anchor a lookup finds, never a pixel, so the box looks the same.</td>
-        <td class="effect"><div class="p7-scope" style="anchor-scope:--panel;">scope for --panel <span style="display:inline-block;margin:2px 0 0 8px;border:1px solid #e4572e;padding:1px 4px;">anchor inside</span></div></td>
+        <td class="desc"><code>anchor-scope: --scoped</code> limits the named anchor to targets inside its scope wrapper. Each stage has an outer and an inner anchor with the same name. Without the scope (left) the target binds the later inner anchor; with the scope wrapper around the inner anchor (right), that anchor is hidden from the target outside it, so the target binds the outer anchor instead.</td>
+        <td class="effect">
+          <div class="pair">
+            <div><span class="cap">no scope</span>
+              <div class="anchor-stage anchor-flow-stage" style="height:46px;">
+                <div class="anchor-flow" style="anchor-name:--free;">outer</div>
+                <div class="anchor-wrap"><div class="anchor-flow" style="anchor-name:--free;">inner</div></div>
+                <div class="anchor-target" style="width:40px;height:16px;line-height:16px;position-anchor:--free;position-area:bottom;">target</div>
+              </div>
+            </div>
+            <div><span class="cap">anchor-scope: --scoped</span>
+              <div class="anchor-stage anchor-flow-stage" style="height:46px;">
+                <div class="anchor-flow" style="anchor-name:--scoped;">outer</div>
+                <div class="anchor-wrap anchor-scope"><div class="anchor-flow" style="anchor-name:--scoped;">inner</div></div>
+                <div class="anchor-target" style="width:40px;height:16px;line-height:16px;position-anchor:--scoped;position-area:bottom;">target</div>
+              </div>
+            </div>
+          </div>
+        </td>
       </tr>
       <tr>
         <td class="idx">32</td>

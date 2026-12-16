@@ -899,3 +899,26 @@ func TestPrintTextSpacingWordSpaceTransform(t *testing.T) {
 		spacingCheckSeparatorBesideBreak(t)
 	})
 }
+
+// text-spacing-trim: normal closes up two adjacent fullwidth marks in the
+// PDF as well: the probe after a 」「 pair sits half an em further left than
+// under space-all, and the text-spacing shorthand gives the same result.
+func TestPrintTextSpacingTrimNormalAdjacent(t *testing.T) {
+	t.Parallel()
+
+	const base = "p{margin:0;font-size:16pt}" + probeRules
+
+	const body = `<p>「a」「b」` + probeSpan + `</p>`
+
+	spaced := probeX(t, base+"p{text-spacing-trim:space-all}", body)
+	normal := probeX(t, base+"p{text-spacing-trim:normal}", body)
+	short := probeX(t, base+"p{text-spacing:normal}", body)
+
+	if d := spaced - normal; math.Abs(d-8) > 0.5 {
+		t.Errorf("normal trimmed %.2fpt, want about 8pt (half of 16pt)", d)
+	}
+
+	if math.Abs(short-normal) > 0.01 {
+		t.Errorf("text-spacing:normal X=%.2f, want %.2f", short, normal)
+	}
+}
