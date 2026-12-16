@@ -638,15 +638,16 @@ func pageTopStubBounds(
 // on a page with no overlapping text/bullet/image ink. Page-break snaps move
 // the text but leave the previous row's trailing fill / the snapped row's
 // background behind, which reads as empty rows (fixture-31 after Row 27).
-func stripOrphanRowChrome(res *Result, contentH float64) {
+func stripOrphanRowChrome(res *Result, contentH float64) bool {
 	if res == nil || contentH <= 0 || len(res.Ops) == 0 {
-		return
+		return false
 	}
 
 	pageOps := pageIndexedOps(res, contentH)
 
 	stickyTargets := stickySectionChromeTargets(res.root)
 	flexItems := flexItemBoxes(res.root)
+	changed := len(stickyTargets) > 0
 
 	for page := range pageOps {
 		pageTop := float64(page) * contentH
@@ -659,6 +660,8 @@ func stripOrphanRowChrome(res *Result, contentH float64) {
 
 		if stripOrphanRows(res, pageOps[page], pageTop, pageBot, lastInkBot, flexItems) {
 			tightenLastRowChrome(res, pageOps[page], pageTop, pageBot, lastInkBot, flexItems)
+
+			changed = true
 		}
 		// Pull section washes / borders up to the last row chrome / ink so grey
 		// does not pad an empty band to the page bottom (fixture-31 page 1).
@@ -670,7 +673,9 @@ func stripOrphanRowChrome(res *Result, contentH float64) {
 			continue
 		}
 
-		clipSectionTrailingBand(res, pageOps[page], pageTop, pageBot, contentBot)
+		if clipSectionTrailingBand(res, pageOps[page], pageTop, pageBot, contentBot) {
+			changed = true
+		}
 		// A sticky containing block may begin on this page and continue onto
 		// the next one. Its page fragment must still end at the last real row;
 		// otherwise the unsplit section wash fills the unused page tail.
@@ -678,6 +683,8 @@ func stripOrphanRowChrome(res *Result, contentH float64) {
 	}
 
 	closePageLeadingSectionChromeWithTargets(res, contentH, stickyTargets)
+
+	return changed
 }
 
 // pageIndexedOps buckets non-fixed ops by their canvas page with the shared
@@ -982,34 +989,48 @@ func extendSectionContentBot(paintOp *Op, contentBot float64) float64 {
 
 // clipSectionTrailingBand trims section-colored washes/borders that extend
 // into the empty tail of the page.
-func clipSectionTrailingBand(res *Result, idxs []int, pageTop, pageBot, contentBot float64) {
+func clipSectionTrailingBand(res *Result, idxs []int, pageTop, pageBot, contentBot float64) bool {
+	changed := false
+
 	for _, i := range idxs {
 		paintOp := &res.Ops[i]
 		if paintOp.StickyID != 0 || !opInPageBand(paintOp, pageTop, pageBot) {
 			continue
 		}
 
-		clipTrailingBandOp(res, paintOp, pageTop, pageBot, contentBot)
+		if clipTrailingBandOp(res, paintOp, pageTop, pageBot, contentBot) {
+			changed = true
+		}
 	}
+
+	return changed
 }
 
 // clipTrailingBandOp trims one trailing continuation-fragment wash or border
 // to contentBot. Identity is the op ID plus page-top / overflow geometry, not
 // a fixture-named RGB range.
-func clipTrailingBandOp(res *Result, paintOp *Op, pageTop, pageBot, contentBot float64) {
+func clipTrailingBandOp(res *Result, paintOp *Op, pageTop, pageBot, contentBot float64) bool {
 	switch paintOp.Kind {
 	case OpFillRect:
 		if isTrailingContinuationWash(res, paintOp, pageTop, pageBot, contentBot) {
 			paintOp.H = contentBot - paintOp.Y
+
+			return true
 		}
 	case OpLine:
 		if isTrailingContinuationBorder(res, paintOp, pageTop, pageBot, contentBot) {
 			paintOp.H = contentBot - paintOp.Y
+
+			return true
 		} else if isTrailingContinuationRule(res, paintOp, pageBot, contentBot) {
 			paintOp.Y = contentBot
+
+			return true
 		}
 	case OpStrokeRect, OpGridRun, OpText, OpImage, OpLinkURI, OpBullet, OpUnknown, opKindNoop:
 	}
+
+	return false
 }
 
 // isTrailingContinuationWash reports a continuation-fragment wash that begins

@@ -133,35 +133,45 @@ pdf_bytes = convert_html_to_pdf(
 
 ## Performance
 
-**Current snapshot (2026-09-13):** generic `bin/gowkhtmltopdf` (`VERSION`
-0.2.6, release tree `8aab63a`) versus installed **wkhtmltopdf 0.12.6.1
-(patched Qt)** on Linux amd64 (WSL2), 13th Gen Intel Core i7-13700HX. Same
-report fixture (20 invoice rows per requested page), median of three timed
-process runs after one warmup.
+**Current snapshot (2026-12-17):** generic `bin/gowkhtmltopdf` (`VERSION`
+0.3.0 plus the `perf/improvements` changes, built against a local Blinkless
+checkout) versus installed **wkhtmltopdf 0.12.6.1 (patched Qt)** on Linux
+amd64 (WSL2), 13th Gen Intel Core i7-13700HX. Same report fixture (20 invoice
+rows per requested page, each page group on its own sheet), median of three
+timed process runs after one warmup.
 
 | Pages | gowkhtmltopdf | wkhtmltopdf | Faster by |
 |------:|--------------:|------------:|----------:|
-| 2 | 13 ms | 258 ms | **19.68x** |
-| 10 | 24 ms | 279 ms | **11.65x** |
-| 100 | 124 ms | 532 ms | **4.30x** |
-| 500 | 573 ms | 1.718 s | **3.00x** |
+| 2 | 14 ms | 255 ms | **18.14x** |
+| 10 | 20 ms | 275 ms | **13.64x** |
+| 100 | 59 ms | 517 ms | **8.73x** |
+| 500 | 250 ms | 1.664 s | **6.65x** |
 
-Faster at every tested size. Gowk also used less peak RSS at every tested
-size in this capture, including 500 pages (80,448 KiB versus 123,068 KiB).
+Faster and lighter at every tested size on this fixture: at 500 pages gowk
+takes 250 ms against 1.664 s and peaks at 50,880 KiB against 122,836 KiB
+(2.41x less). That result depends on the document shape. The converter lays
+out sections that each start on a new page in parallel and drops each page as
+it is written, which keeps memory flat; a document that flows continuously uses
+the regular path, where a 500 page flowing report ran about as fast as
+wkhtmltopdf (1.06x) and used about 2x its memory. Details, the comparison with
+the previous build, and the complex CSS benchmark are in
+[`documentation/benchmarks.md`](documentation/benchmarks.md).
 
 Same host, same fixture family against other engines (default external
 matrix: 2 / 10 / 50 / 100 pages):
 
 | Pages | vs WeasyPrint | vs Puppeteer / Chrome |
 |------:|--------------:|----------------------:|
-| 2 | **49.18x** | **111.73x** |
-| 10 | **59.78x** | **61.63x** |
-| 50 | **82.04x** | **26.65x** |
-| 100 | **88.33x** | **17.40x** |
+| 2 | **41.19x** | **100.48x** |
+| 10 | **65.07x** | **72.65x** |
+| 50 | **130.76x** | **45.31x** |
+| 100 | **167.66x** | **34.81x** |
 
-The public Go library (`Document.WritePDF`) measures 5.50 ms at 2 pages (about
-47x against the same capture's 258 ms wkhtmltopdf baseline) and 554.56 ms at
-500 pages; the Python bindings measure 3.52 ms and 504.93 ms (warm medians).
+The public Go library (`Document.WritePDF`) measured 5.50 ms at 2 pages (about
+47x against the 2026-09-13 capture's 258 ms wkhtmltopdf baseline) and 554.56 ms
+at 500 pages; the Python bindings measured 3.52 ms and 504.93 ms (warm
+medians). Those library and Python rows are from the 2026-09-13 capture on
+0.2.6 and were not re-run on 0.3.0.
 
 Full matrices, RSS, PDF sizes, internal-engine and public-library
 `go test -bench` rows, and historical snapshots:

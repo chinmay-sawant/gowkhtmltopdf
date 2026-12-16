@@ -146,7 +146,7 @@ func timeCLIMedian(
 	tb.Helper()
 
 	warmup := timeCLIOnce(tb, bin, htmlFile, outPDF)
-	if warmup.pages != wantPages {
+	if wantPages > 0 && warmup.pages != wantPages {
 		tb.Fatalf("%s warmup pages = %d, want %d", bin, warmup.pages, wantPages)
 	}
 
@@ -163,7 +163,7 @@ func timeCLIMedian(
 		elapsed[i] = sample.elapsed
 		rss[i] = sample.rssKiB
 
-		if sample.pages != wantPages {
+		if wantPages > 0 && sample.pages != wantPages {
 			tb.Fatalf("%s pages = %d, want %d", bin, sample.pages, wantPages)
 		}
 	}

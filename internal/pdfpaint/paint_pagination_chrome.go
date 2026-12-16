@@ -5,7 +5,7 @@ import (
 	"math"
 )
 
-func calculateChromeInkBottom(res *Result, boxNode *box, oldBottom float64, owners map[int]*box) (float64, bool) {
+func calculateChromeInkBottom(res *Result, boxNode *box, oldBottom float64, owners chromeOwnerIndex) (float64, bool) {
 	inkBottom := boxNode.y
 	hasInk := false
 
@@ -13,7 +13,7 @@ func calculateChromeInkBottom(res *Result, boxNode *box, oldBottom float64, owne
 		// An op that paints a later sibling's chrome is not this box's ink:
 		// the swallowed op range would otherwise count a sibling rail as
 		// content at the document bottom and inflate this box.
-		if owner := owners[idx]; owner != nil && owner != boxNode {
+		if owner := owners.of(idx); owner != nil && owner != boxNode {
 			continue
 		}
 
@@ -133,14 +133,14 @@ func foreignFrameRail(operation *Op, boxNode *box) bool {
 // the bottom border. A rule outside the box's vertical span by more than the
 // bottom-match slack is another box's frame chrome in a widened op range,
 // never this box's own edge (fixture-33).
-func frameRuleIndices(ops []Op, boxNode *box, owners map[int]*box) (int, int) {
+func frameRuleIndices(ops []Op, boxNode *box, owners chromeOwnerIndex) (int, int) {
 	topIdx, bottomIdx := -1, -1
 	topY, bottomY := math.Inf(1), math.Inf(-1)
 
 	for idx := boxNode.opStart; idx <= boxNode.opEnd && idx < len(ops); idx++ {
 		// A sibling stacked on this box's edge paints a coincident rule that
 		// ownFrameRuleShape cannot tell apart; the owners map can.
-		if owner := owners[idx]; owner != nil && owner != boxNode {
+		if owner := owners.of(idx); owner != nil && owner != boxNode {
 			continue
 		}
 
@@ -166,7 +166,7 @@ func frameRuleIndices(ops []Op, boxNode *box, owners map[int]*box) (int, int) {
 // box rect when a pagination shift left them displaced. The rules and the
 // rails then read as one frame around the box instead of a frame floating
 // over the content.
-func realignOwnFrameRules(ops []Op, boxNode *box, owners map[int]*box) {
+func realignOwnFrameRules(ops []Op, boxNode *box, owners chromeOwnerIndex) {
 	if boxNode == nil || boxNode.style == nil || boxNode.opStart < 0 ||
 		boxNode.opStart > boxNode.opEnd || boxNode.opEnd >= len(ops) {
 		return
@@ -212,7 +212,7 @@ func realignOwnFrameRules(ops []Op, boxNode *box, owners map[int]*box) {
 	}
 }
 
-func isBoxChromeEligible(res *Result, boxNode *box, owners map[int]*box) bool {
+func isBoxChromeEligible(res *Result, boxNode *box, owners chromeOwnerIndex) bool {
 	if boxNode.opStart < 0 || boxNode.opStart > boxNode.opEnd || boxNode.opEnd >= len(res.Ops) || boxNode.height <= 0 {
 		return false
 	}
@@ -255,9 +255,9 @@ func hasDefiniteHeight(boxNode *box) bool {
 // chromeContentDisplaced reports ink below oldBottom that starts at or under
 // the box bottom (pagination displaced it) rather than natural overflow that
 // starts inside the box. A definite-height box may grow only for the former.
-func chromeContentDisplaced(res *Result, boxNode *box, oldBottom float64, owners map[int]*box) bool {
+func chromeContentDisplaced(res *Result, boxNode *box, oldBottom float64, owners chromeOwnerIndex) bool {
 	for idx := boxNode.opStart; idx <= boxNode.opEnd && idx < len(res.Ops); idx++ {
-		if owner := owners[idx]; owner != nil && owner != boxNode {
+		if owner := owners.of(idx); owner != nil && owner != boxNode {
 			continue
 		}
 
@@ -289,7 +289,7 @@ func chromeContentDisplaced(res *Result, boxNode *box, oldBottom float64, owners
 	return false
 }
 
-func stretchBoxChrome(res *Result, boxNode *box, owners map[int]*box) {
+func stretchBoxChrome(res *Result, boxNode *box, owners chromeOwnerIndex) {
 	if !isBoxChromeEligible(res, boxNode, owners) {
 		return
 	}
@@ -320,12 +320,27 @@ func stretchBoxChrome(res *Result, boxNode *box, owners map[int]*box) {
 	}
 }
 
+// chromeOwnerIndex holds, per op index, the box whose chrome that op paints
+// (nil when none). A slice replaces the earlier map: op indices are dense, so
+// lookups skip hashing and the build does not grow a map.
+type chromeOwnerIndex []*box
+
+// of returns the owner of op idx, or nil for an index outside the ops the
+// index was built from.
+func (owners chromeOwnerIndex) of(idx int) *box {
+	if idx < 0 || idx >= len(owners) {
+		return nil
+	}
+
+	return owners[idx]
+}
+
 // chromeOpOwners maps each op index to the box whose chrome that op paints.
 // Later boxes in document order win a coincident-edge tie, so a sibling
 // stacked on this box's bottom edge claims its own border op even though the
 // earlier box's op range contains it.
-func chromeOpOwners(root *box, ops []Op) map[int]*box {
-	owners := make(map[int]*box)
+func chromeOpOwners(root *box, ops []Op) chromeOwnerIndex {
+	owners := make(chromeOwnerIndex, len(ops))
 
 	var walk func(*box)
 	walk = func(boxNode *box) {
@@ -416,7 +431,7 @@ func lastInFlowChildBottom(boxNode *box) float64 {
 }
 
 //nolint:wsl // border ownership checks are intentionally explicit
-func hasOwnVerticalChrome(ops []Op, boxNode *box, owners map[int]*box) bool {
+func hasOwnVerticalChrome(ops []Op, boxNode *box, owners chromeOwnerIndex) bool {
 	if boxNode == nil || boxNode.style == nil {
 		return false
 	}
@@ -436,7 +451,7 @@ func hasOwnVerticalChrome(ops []Op, boxNode *box, owners map[int]*box) bool {
 			return
 		}
 
-		if owner := owners[opIdx]; owner != nil && owner != boxNode {
+		if owner := owners.of(opIdx); owner != nil && owner != boxNode {
 			return
 		}
 
@@ -449,7 +464,7 @@ func hasOwnVerticalChrome(ops []Op, boxNode *box, owners map[int]*box) bool {
 }
 
 //nolint:cyclop,wsl // fragment collection deliberately mirrors paint ownership
-func normalizeOwnVerticalChrome(ops []Op, boxNode *box, owners map[int]*box) {
+func normalizeOwnVerticalChrome(ops []Op, boxNode *box, owners chromeOwnerIndex) {
 	if boxNode == nil || boxNode.style == nil {
 		return
 	}
@@ -466,7 +481,7 @@ func normalizeOwnVerticalChrome(ops []Op, boxNode *box, owners map[int]*box) {
 	refs := make([]lineRef, 0, 4) //nolint:mnd
 
 	forEachLineIndex(ops, boxNode.opStart, boxNode.opEnd, func(opIdx, segIdx int) {
-		if owner := owners[opIdx]; owner != nil && owner != boxNode {
+		if owner := owners.of(opIdx); owner != nil && owner != boxNode {
 			return
 		}
 
@@ -694,13 +709,13 @@ const strippedHorizontalRowHeight = 40.0
 // border rules after the orphan-row strip zeroed their stroke width
 // (paint_pagination_seal.go stripOrphanRowOp). Without the stroke the edge
 // line paints nothing, so the box reads as borderless.
-func restoreStrippedHorizontalChrome(ops []Op, boxNode *box, owners map[int]*box) {
+func restoreStrippedHorizontalChrome(ops []Op, boxNode *box, owners chromeOwnerIndex) {
 	if boxNode == nil || boxNode.style == nil || boxNode.height <= strippedHorizontalRowHeight {
 		return
 	}
 
 	for idx := boxNode.opStart; idx <= boxNode.opEnd && idx < len(ops); idx++ {
-		if owner := owners[idx]; owner != nil && owner != boxNode {
+		if owner := owners.of(idx); owner != nil && owner != boxNode {
 			continue
 		}
 
@@ -740,9 +755,9 @@ func ownStrippedHorizontalSide(boxNode *box, paintOp *Op) *border {
 
 // boxBorderScale recovers the engine's CSS-to-device scale from any surviving
 // border op on the box, so a restored stroke matches its authored side width.
-func boxBorderScale(ops []Op, boxNode *box, owners map[int]*box) float64 {
+func boxBorderScale(ops []Op, boxNode *box, owners chromeOwnerIndex) float64 {
 	for idx := boxNode.opStart; idx <= boxNode.opEnd && idx < len(ops); idx++ {
-		if owner := owners[idx]; owner != nil && owner != boxNode {
+		if owner := owners.of(idx); owner != nil && owner != boxNode {
 			continue
 		}
 

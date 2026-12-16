@@ -1,9 +1,15 @@
 // Benchmark data for the Benchmarks page.
 //
-// Current capture: 2026-09-13 full-matrix capture on the 0.2.6 release tree
-// (VERSION 0.2.6). CLI and external rows are cold full-process runs: median of
-// three timed runs after one warmup. All three engine tables share the same
-// gowk CLI column from the capture's make bench-cli-compare run. In-process
+// CLI and external-engine rows (CLI_ROWS, WEASYPRINT_ROWS, PUPPETEER_ROWS):
+// 2026-12-16 make bench capture on the 0.3.0 tree plus the perf/improvements
+// changes (built against the local Blinkless perf/improvements checkout via a
+// go.work file). Cold full-process runs: median of three timed runs after one
+// warmup. All three engine tables share the same gowk CLI column. The
+// 2026-09-13 CLI rows on the 0.2.6 tree stay as PREVIOUS_CLI_ROWS.
+//
+// Everything else below (in-process, public library, Python) is the
+// 2026-09-13 full-matrix capture on the 0.2.6 release tree
+// (VERSION 0.2.6) and was not re-run for 0.3.0. In-process
 // rows: median of three fresh-process -benchtime=1x -count=1 rounds; B/op and
 // allocs/op are the median-time sample's raw values, never averages; the
 // 2-page row is cold (first conversion in its process) and later rows are warm.
@@ -16,10 +22,10 @@
 // capture, and the 2026-08-19 full 0.2.4 matrices below.
 
 export const SNAPSHOT = {
-  date: '2026-09-13',
+  date: '2026-12-17',
   host: 'Linux amd64, 13th Gen Intel Core i7-13700HX (WSL2, 24 CPUs)',
-  go: 'go1.26.4',
-  gowk: 'gowkhtmltopdf 0.2.6 generic CLI, freshly built',
+  go: 'go1.26.12',
+  gowk: 'gowkhtmltopdf 0.3.0 generic CLI (perf/improvements branch, local Blinkless checkout), freshly built',
   wkhtml: 'wkhtmltopdf 0.12.6.1 (with patched qt)',
   flags: '--quiet --allow-local-files -o OUTPUT INPUT',
   method: 'median of 3 timed process runs after 1 warmup',
@@ -27,6 +33,21 @@ export const SNAPSHOT = {
 }
 
 export const CLI_ROWS = [
+  { pages: 2, gowkMs: 14, wkMs: 255, speedup: 18.14, gowkRss: 25152, wkRss: 44832, gowkBytes: 34247, wkBytes: 18486 },
+  { pages: 5, gowkMs: 16, wkMs: 266, speedup: 16.82, gowkRss: 29568, wkRss: 45144, gowkBytes: 42888, wkBytes: 30584 },
+  { pages: 10, gowkMs: 20, wkMs: 275, speedup: 13.64, gowkRss: 31488, wkRss: 46032, gowkBytes: 57406, wkBytes: 50994 },
+  { pages: 20, gowkMs: 25, wkMs: 303, speedup: 12.16, gowkRss: 34752, wkRss: 47460, gowkBytes: 85044, wkBytes: 90742 },
+  { pages: 50, gowkMs: 38, wkMs: 387, speedup: 10.25, gowkRss: 39744, wkRss: 52040, gowkBytes: 168499, wkBytes: 210678 },
+  { pages: 100, gowkMs: 59, wkMs: 517, speedup: 8.73, gowkRss: 41856, wkRss: 59492, gowkBytes: 308201, wkBytes: 411260 },
+  { pages: 200, gowkMs: 106, wkMs: 805, speedup: 7.59, gowkRss: 44736, wkRss: 74316, gowkBytes: 587500, wkBytes: 816285 },
+  { pages: 250, gowkMs: 129, wkMs: 957, speedup: 7.41, gowkRss: 46272, wkRss: 81648, gowkBytes: 727119, wkBytes: 1019315 },
+  { pages: 500, gowkMs: 250, wkMs: 1664, speedup: 6.65, gowkRss: 50880, wkRss: 122836, gowkBytes: 1429732, wkBytes: 2036776 },
+]
+
+// 2026-09-13 capture on the 0.2.6 release tree, kept so the page can show the
+// change since then and so the 2026-09-13 library and in-process rows keep a
+// same-capture wkhtmltopdf baseline.
+export const PREVIOUS_CLI_ROWS = [
   { pages: 2, gowkMs: 13, wkMs: 258, speedup: 19.68, gowkRss: 19584, wkRss: 44528, gowkBytes: 34210, wkBytes: 18486 },
   { pages: 5, gowkMs: 18, wkMs: 269, speedup: 14.68, gowkRss: 22080, wkRss: 44784, gowkBytes: 42795, wkBytes: 30584 },
   { pages: 10, gowkMs: 24, wkMs: 279, speedup: 11.65, gowkRss: 24384, wkRss: 45888, gowkBytes: 57239, wkBytes: 50994 },
@@ -39,21 +60,23 @@ export const CLI_ROWS = [
 ]
 
 export const WEASYPRINT_ROWS = [
-  { pages: 2, gowkMs: 13, engineMs: 639, speedup: 49.18, gowkRss: 19584, engineRss: 81744, gowkBytes: 34210, engineBytes: 15584 },
-  { pages: 10, gowkMs: 24, engineMs: 1435, speedup: 59.78, gowkRss: 24384, engineRss: 110976, gowkBytes: 57239, engineBytes: 45174 },
-  { pages: 50, gowkMs: 67, engineMs: 5496, speedup: 82.04, gowkRss: 29376, engineRss: 251804, gowkBytes: 167525, engineBytes: 190544 },
-  { pages: 100, gowkMs: 124, engineMs: 10953, speedup: 88.33, gowkRss: 35520, engineRss: 427372, gowkBytes: 306321, engineBytes: 372868 },
+  { pages: 2, gowkMs: 14, engineMs: 577, speedup: 41.19, gowkRss: 25152, engineRss: 81664, gowkBytes: 34247, engineBytes: 15585 },
+  { pages: 10, gowkMs: 20, engineMs: 1301, speedup: 65.07, gowkRss: 31488, engineRss: 111116, gowkBytes: 57406, engineBytes: 45175 },
+  { pages: 50, gowkMs: 38, engineMs: 4969, speedup: 130.76, gowkRss: 39744, engineRss: 252848, gowkBytes: 168499, engineBytes: 190547 },
+  { pages: 100, gowkMs: 59, engineMs: 9892, speedup: 167.66, gowkRss: 41856, engineRss: 428396, gowkBytes: 308201, engineBytes: 372867 },
 ]
 
 export const PUPPETEER_ROWS = [
-  { pages: 2, gowkMs: 13, engineMs: 1452, speedup: 111.73, gowkRss: 19584, engineRss: 942964, gowkBytes: 34210, engineBytes: 134319 },
-  { pages: 10, gowkMs: 24, engineMs: 1479, speedup: 61.63, gowkRss: 24384, engineRss: 1022844, gowkBytes: 57239, engineBytes: 450799 },
-  { pages: 50, gowkMs: 67, engineMs: 1785, speedup: 26.65, gowkRss: 29376, engineRss: 1114080, gowkBytes: 167525, engineBytes: 1981892 },
-  { pages: 100, gowkMs: 124, engineMs: 2158, speedup: 17.4, gowkRss: 35520, engineRss: 1241028, gowkBytes: 306321, engineBytes: 3936067 },
+  { pages: 2, gowkMs: 14, engineMs: 1407, speedup: 100.48, gowkRss: 25152, engineRss: 944196, gowkBytes: 34247, engineBytes: 134319 },
+  { pages: 10, gowkMs: 20, engineMs: 1453, speedup: 72.65, gowkRss: 31488, engineRss: 1012196, gowkBytes: 57406, engineBytes: 450799 },
+  { pages: 50, gowkMs: 38, engineMs: 1722, speedup: 45.31, gowkRss: 39744, engineRss: 1111176, gowkBytes: 168499, engineBytes: 1981892 },
+  { pages: 100, gowkMs: 59, engineMs: 2054, speedup: 34.81, gowkRss: 41856, engineRss: 1237204, gowkBytes: 308201, engineBytes: 3936067 },
 ]
 
 export const HISTORY_DATE = '2026-08-19'
 
+// The in-process, public library, and Python rows. Not re-run on the 0.3.0
+// tree; the CLI rows above carry their own 2026-12-16 date in SNAPSHOT.
 export const CURRENT_CAPTURE = {
   date: '2026-09-13',
   label: 'full-matrix capture',
@@ -253,7 +276,7 @@ export function externalSpeedup(row) {
   return row.speedup ?? row.engineMs / row.gowkMs
 }
 
-export function relativeMultiplier(row, baselineRows = CLI_ROWS) {
+export function relativeMultiplier(row, baselineRows = PREVIOUS_CLI_ROWS) {
   const baseline = baselineRows.find((item) => item.pages === row.n)
   return row.multiplier ?? (baseline ? baseline.wkMs / row.ms : null)
 }
@@ -280,6 +303,19 @@ export function formatSpeedup(n) {
   return `${n.toFixed(2)}x`
 }
 
+// Complex CSS fixture (templates/complex-css.html.tmpl), same capture. Not chunk-safe, so
+// these rows show the regular converter path.
+export const COMPLEX_CSS_ROWS = [
+  { sheets: 2, gowkMs: 35, wkMs: 282, speedup: 8.08, gowkRss: 36672, wkRss: 47412 },
+  { sheets: 10, gowkMs: 91, wkMs: 354, speedup: 3.89, gowkRss: 44736, wkRss: 49564 },
+  { sheets: 50, gowkMs: 408, wkMs: 751, speedup: 1.84, gowkRss: 80448, wkRss: 58756 },
+  { sheets: 100, gowkMs: 884, wkMs: 1302, speedup: 1.47, gowkRss: 126404, wkRss: 70272 },
+]
+
+// First page count at which gowk's peak RSS is above wkhtmltopdf's, or null
+// when it is lower (or even) at every tested size.
+export const RSS_CROSSOVER_PAGES = CLI_ROWS.find((row) => row.gowkRss > row.wkRss * 1.02)?.pages ?? null
+
 export function formatRssDelta(row) {
   const delta = rssDelta(row)
   if (Math.abs(delta) < 0.02) return 'about even'
@@ -305,7 +341,7 @@ export const LIBRARY_2P_MS = 5.5
 export const LIBRARY_HEADLINE = {
   pages: LIBRARY_PDF[0].n,
   ms: LIBRARY_2P_MS,
-  wkMs: CLI_ROWS[0].wkMs,
-  multiplier: CLI_ROWS[0].wkMs / LIBRARY_2P_MS,
-  displayMultiplier: Math.round(CLI_ROWS[0].wkMs / LIBRARY_2P_MS / 10) * 10,
+  wkMs: PREVIOUS_CLI_ROWS[0].wkMs,
+  multiplier: PREVIOUS_CLI_ROWS[0].wkMs / LIBRARY_2P_MS,
+  displayMultiplier: Math.round(PREVIOUS_CLI_ROWS[0].wkMs / LIBRARY_2P_MS / 10) * 10,
 }

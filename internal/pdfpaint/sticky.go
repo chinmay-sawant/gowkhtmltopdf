@@ -24,16 +24,21 @@ func (b *box) hasStickyInset() bool {
 // or to a nearest overflow scrollport at scroll offset 0. It deliberately
 // does not clone paint ops onto continuation pages: print sticky is scoped to
 // the element's natural fragment and must not behave like position:fixed.
-func applyStickyPrint(res *Result, contentH float64) {
+func applyStickyPrint(res *Result, contentH float64) bool {
 	if res == nil || res.root == nil || contentH <= 0 {
-		return
+		return false
 	}
 
 	stickies := collectStickyBoxes(res.root, res.Width, res.Height)
+	if len(stickies) == 0 {
+		return false
+	}
 
 	for _, b := range stickies {
 		applyOneSticky(res, b, contentH)
 	}
+
+	return true
 }
 
 func collectStickyBoxes(root *box, resWidth, resHeight float64) []*box {

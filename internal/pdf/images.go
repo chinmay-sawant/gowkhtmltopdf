@@ -213,9 +213,8 @@ func (c *Content) addJPEGImage(name string, posX, posY, drawW, drawH float64, da
 
 	c.doc.setDict(ref, imageDict.String())
 	c.doc.setStream(ref, data)
-	c.imageRefs[name] = &imageResource{ref: ref, width: width, height: height}
-	c.imageUses[name] = ref.String()
-	c.imageDedup[key] = c.imageRefs[name]
+	res := &imageResource{ref: ref, smaskRef: 0, dedupKey: key, hasKey: true, width: width, height: height}
+	c.storeImageResource(name, key, res)
 	c.Save()
 	c.Transform(drawW, 0, 0, drawH, posX, posY)
 	c.buf.WriteString("/")
@@ -350,19 +349,29 @@ func (c *Content) addPNGImage(
 	data []byte,
 	interpolate uint8,
 ) error {
+	if len(data) > maxEmbeddedEncodedBytes {
+		return fmt.Errorf(
+			"%w: %d bytes, limit %d",
+			errImageEncodedTooLarge,
+			len(data),
+			maxEmbeddedEncodedBytes,
+		)
+	}
+
+	grayscale := c.doc != nil && c.doc.grayscale
+	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale, interpolate: interpolate}
+
+	if c.drawDedupedImage(key, name, posX, posY, drawWidth, drawHeight) ||
+		c.drawSharedPNGImage(key, name, posX, posY, drawWidth, drawHeight, interpolate) {
+		return nil
+	}
+
 	img, bounds, err := decodePNGImage(data)
 	if err != nil {
 		return err
 	}
 
 	width, height := bounds.Dx(), bounds.Dy()
-	grayscale := c.doc != nil && c.doc.grayscale
-	key := imageDedupKey{digest: sha256.Sum256(data), grayscale: grayscale, interpolate: interpolate}
-
-	if c.drawDedupedImage(key, name, posX, posY, drawWidth, drawHeight) {
-		return nil
-	}
-
 	rgba, hasAlpha := renderImagePixels(img, bounds, grayscale)
 
 	var mask []byte // 8-bit alpha, 0 = transparent
@@ -372,16 +381,39 @@ func (c *Content) addPNGImage(
 	}
 
 	name = c.uniqueImageName(name)
-	c.emitPNGXObject(name, width, height, rgba, mask, hasAlpha, interpolate)
+	res, encoded := c.emitPNGXObject(width, height, rgba, mask, hasAlpha, interpolate, key)
 
-	if c.imageDedup == nil {
-		c.imageDedup = map[imageDedupKey]*imageResource{}
+	if c.doc != nil && c.doc.sharedImages != nil {
+		c.doc.sharedImages.storePNG(key, c.doc.useCompression, encoded)
 	}
 
-	c.imageDedup[key] = c.imageRefs[name]
+	c.storeImageResource(name, key, res)
 	c.drawImageResource(name, posX, posY, drawWidth, drawHeight)
 
 	return nil
+}
+
+func (c *Content) drawSharedPNGImage(
+	key imageDedupKey,
+	name string,
+	posX, posY, drawWidth, drawHeight float64,
+	interpolate uint8,
+) bool {
+	if c.doc == nil || c.doc.sharedImages == nil {
+		return false
+	}
+
+	entry, ok := c.doc.sharedImages.loadPNG(key, c.doc.useCompression)
+	if !ok {
+		return false
+	}
+
+	name = c.uniqueImageName(name)
+	res := c.emitPreencodedPNGXObject(entry, interpolate, key)
+	c.storeImageResource(name, key, res)
+	c.drawImageResource(name, posX, posY, drawWidth, drawHeight)
+
+	return true
 }
 
 // decodePNGImage decodes and validates one PNG within the embedded-image
@@ -426,6 +458,32 @@ func decodePNGImage(data []byte) (image.Image, image.Rectangle, error) {
 	return img, bounds, nil
 }
 
+func (c *Content) storeImageResource(name string, key imageDedupKey, res *imageResource) {
+	if c.imageRefs == nil {
+		c.imageRefs = map[string]*imageResource{}
+	}
+
+	if c.imageUses == nil {
+		c.imageUses = map[string]string{}
+	}
+
+	if c.imageDedup == nil {
+		c.imageDedup = map[imageDedupKey]*imageResource{}
+	}
+
+	c.imageRefs[name] = res
+	c.imageUses[name] = res.ref.String()
+	c.imageDedup[key] = res
+
+	if c.doc != nil {
+		if c.doc.imageDedup == nil {
+			c.doc.imageDedup = map[imageDedupKey]*imageResource{}
+		}
+
+		c.doc.imageDedup[key] = res
+	}
+}
+
 // drawDedupedImage registers name as an alias of an already-embedded
 // image resource and paints it when key matches a deduplicated embed.
 // It reports whether the image was deduplicated (and painted).
@@ -433,13 +491,16 @@ func (c *Content) drawDedupedImage(
 	key imageDedupKey, name string, posX, posY, drawWidth, drawHeight float64,
 ) bool {
 	resource, found := c.imageDedup[key]
+	if !found && c.doc != nil && c.doc.imageDedup != nil {
+		resource, found = c.doc.imageDedup[key]
+	}
+
 	if !found {
 		return false
 	}
 
 	name = c.uniqueImageName(name)
-	c.imageRefs[name] = resource
-	c.imageUses[name] = resource.ref.String()
+	c.storeImageResource(name, key, resource)
 	c.drawImageResource(name, posX, posY, drawWidth, drawHeight)
 
 	return true
@@ -455,44 +516,86 @@ func (c *Content) drawImageResource(name string, posX, posY, drawWidth, drawHeig
 }
 
 // emitPNGXObject builds the Flate RGB XObject (plus alpha soft-mask) and
-// registers it on the content stream.
-func (c *Content) emitPNGXObject(name string, width, height int, rgba, mask []byte, hasAlpha bool, interpolate uint8) {
+// returns its resource entry alongside the compressed payload for optional
+// cross-chunk sharing.
+func (c *Content) emitPNGXObject(
+	width, height int,
+	rgba, mask []byte,
+	hasAlpha bool,
+	interpolate uint8,
+	key imageDedupKey,
+) (*imageResource, cachedPNGXObject) {
 	raw := rgba
+	compressed := c.doc.useCompression
+
+	if compressed {
+		raw = flateBytes(raw)
+	}
+
+	var mVal []byte
+	if hasAlpha {
+		mVal = flateBytes(mask)
+	}
+
+	entry := cachedPNGXObject{
+		width:      width,
+		height:     height,
+		rgb:        raw,
+		mask:       mVal,
+		hasAlpha:   hasAlpha,
+		compressed: compressed,
+	}
+
+	return c.emitPreencodedPNGXObject(entry, interpolate, key), entry
+}
+
+func (c *Content) emitPreencodedPNGXObject(
+	entry cachedPNGXObject,
+	interpolate uint8,
+	key imageDedupKey,
+) *imageResource {
 	dct := dict{}.add("/Type", "/XObject").
 		add("/Subtype", "/Image").
-		add("/Width", strconv.Itoa(width)).
-		add("/Height", strconv.Itoa(height)).
+		add("/Width", strconv.Itoa(entry.width)).
+		add("/Height", strconv.Itoa(entry.height)).
 		add("/ColorSpace", "/DeviceRGB").
 		add("/BitsPerComponent", "8")
 
 	dct = addInterpolateFlag(dct, interpolate)
 
-	if c.doc.useCompression {
-		raw = flateBytes(raw)
+	if entry.compressed {
 		dct = dct.add("/Filter", "/FlateDecode")
 	}
 
-	if hasAlpha {
-		mVal := flateBytes(mask)
-		maskRef := c.doc.newObject()
+	var maskRef objRef
+
+	if entry.hasAlpha {
+		maskRef = c.doc.newObject()
 		c.doc.setDict(maskRef, dict{}.add("/Type", "/XObject").
 			add("/Subtype", "/Image").
-			add("/Width", strconv.Itoa(width)).
-			add("/Height", strconv.Itoa(height)).
+			add("/Width", strconv.Itoa(entry.width)).
+			add("/Height", strconv.Itoa(entry.height)).
 			add("/ColorSpace", "/DeviceGray").
 			add("/BitsPerComponent", "8").
 			add("/Filter", "/FlateDecode").
-			add("/Length", strconv.Itoa(len(mVal))).String())
-		c.doc.setStream(maskRef, mVal)
+			add("/Length", strconv.Itoa(len(entry.mask))).String())
+		c.doc.setStream(maskRef, entry.mask)
 		dct = dct.add("/SMask", maskRef.String())
 	}
 
-	dct = dct.add("/Length", strconv.Itoa(len(raw)))
+	dct = dct.add("/Length", strconv.Itoa(len(entry.rgb)))
 	ref := c.doc.newObject()
 	c.doc.setDict(ref, dct.String())
-	c.doc.setStream(ref, raw)
-	c.imageRefs[name] = &imageResource{ref: ref, width: width, height: height}
-	c.imageUses[name] = ref.String()
+	c.doc.setStream(ref, entry.rgb)
+
+	return &imageResource{
+		ref:      ref,
+		smaskRef: maskRef,
+		dedupKey: key,
+		hasKey:   true,
+		width:    entry.width,
+		height:   entry.height,
+	}
 }
 
 // storeRGBAPixel folds one premultiplied 16-bit sample tuple into the RGB

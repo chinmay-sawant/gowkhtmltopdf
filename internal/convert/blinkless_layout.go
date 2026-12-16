@@ -59,16 +59,49 @@ func (c *blinklessFetchCache) put(rawURL string, body []byte) {
 // blinklessBodyInput bundles the prepared document inputs needed to lay out a
 // PDF body through Blinkless as the single HTML + CSS + layout engine.
 type blinklessBodyInput struct {
-	doc        *blinkhtml.Document
-	rawHTML    []byte
-	baseURL    string
-	resources  prepare.ResourceContext
-	fetchCache *blinklessFetchCache
-	fontPaths  []string
-	media      string
-	globalWeb  settings.Web
-	objWeb     settings.Web
-	log        io.Writer
+	doc           *blinkhtml.Document
+	rawHTML       []byte
+	baseURL       string
+	resources     prepare.ResourceContext
+	fetchCache    *blinklessFetchCache
+	fontPaths     []string
+	media         string
+	globalWeb     settings.Web
+	objWeb        settings.Web
+	log           io.Writer
+	initStyled    *blinkcss.Document
+	initWidthPx   int
+	initHeightPx  int
+	initViewportW float64
+	initViewportH float64
+	collector     *layout.BlinklessCollector
+	bridgeScratch *layout.BlinklessBridgeScratch
+}
+
+func resolveBlinklessStyled(
+	ctx context.Context,
+	doc *blinkhtml.Document,
+	input blinklessBodyInput,
+	opts layout.Options,
+) (*blinkcss.Document, error) {
+	widthPx, heightPx := blinklessViewportPx(opts)
+
+	if input.initStyled != nil &&
+		widthPx == input.initWidthPx && heightPx == input.initHeightPx &&
+		math.Abs(opts.Width-input.initViewportW) < 1e-6 &&
+		math.Abs(opts.Height-input.initViewportH) < 1e-6 {
+		return input.initStyled, nil
+	}
+
+	extra := buildConvertBlinkExtraSheets(input)
+	cssOpts := blinklessCSSOptions(input, opts, widthPx, heightPx, extra)
+
+	styled, err := blinkcss.Apply(ctx, doc, cssOpts)
+	if err != nil {
+		return nil, fmt.Errorf("blinkless css apply: %w", err)
+	}
+
+	return styled, nil
 }
 
 // layoutBodyViaBlinkless parses (when input.doc is nil), cascades, and lays
@@ -89,14 +122,9 @@ func layoutBodyViaBlinkless(
 		}
 	}
 
-	widthPx, heightPx := blinklessViewportPx(opts)
-
-	extra := buildConvertBlinkExtraSheets(input)
-	cssOpts := blinklessCSSOptions(input, opts, widthPx, heightPx, extra)
-
-	styled, err := blinkcss.Apply(ctx, doc, cssOpts)
+	styled, err := resolveBlinklessStyled(ctx, doc, input, opts)
 	if err != nil {
-		return nil, fmt.Errorf("blinkless css apply: %w", err)
+		return nil, err
 	}
 
 	// Lock zoom to 1 when opts.Zoom is unset so convert.layoutBody keeps sole
@@ -107,11 +135,20 @@ func layoutBodyViaBlinkless(
 		zoom = 1
 	}
 
+	collector := input.collector
+	if collector != nil {
+		collector.Reset()
+	} else {
+		collector = layout.NewBlinklessCollector()
+	}
+
 	layoutOpts := blinklayout.Options{ //nolint:exhaustruct // RetainState/CullWindow stay zero
 		Zoom:              zoom,
 		NoBackground:      !opts.Background,
 		Images:            opts.Images,
 		IncludePagination: true,
+		SkipBoxes:         true,
+		PaginationVisitor: collector.Visit,
 		// Print product keeps the 1.2 ratio for line-height:normal.
 		NormalLineHeightRatio: blinkNormalLineHeightRatio,
 	}
@@ -123,7 +160,7 @@ func layoutBodyViaBlinkless(
 
 	defer display.Release()
 
-	bridged, err := layout.ResultFromBlinkless(display)
+	bridged, err := layout.ResultFromBlinklessWithScratch(display, collector, input.bridgeScratch)
 	if err != nil {
 		return nil, fmt.Errorf("blinkless bridge display: %w", err)
 	}

@@ -93,6 +93,8 @@ func blinkDisplay(ctx context.Context, styled pubstate.Styled, options Options) 
 		NoBackground:          false,
 		NormalLineHeightRatio: 0,
 		IncludePagination:     false,
+		SkipBoxes:             false,
+		PaginationVisitor:     nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("layout: place: %w", err)

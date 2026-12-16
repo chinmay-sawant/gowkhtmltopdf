@@ -30,38 +30,6 @@ type OutlineHeading struct {
 	X, Y, W, H float64
 }
 
-func recordBlinklessHeadingMeta(res *Result, meta *blinklayout.PaginationMeta) {
-	if res == nil || meta == nil || len(meta.Boxes) != len(res.boxes) {
-		return
-	}
-
-	for idx := range meta.Boxes {
-		pageBox := &meta.Boxes[idx]
-		if !isBlinklessHeadingBox(pageBox) {
-			continue
-		}
-
-		boxNode := res.boxes[idx]
-		if boxNode == nil || boxNode.node == nil {
-			continue
-		}
-
-		if res.headingMeta == nil {
-			res.headingMeta = make(map[*pdfdom.Node]headingBookmarkMeta)
-		}
-
-		res.headingMeta[boxNode.node] = headingBookmarkMeta{
-			tag:      pageBox.Tag,
-			text:     pageBox.HeadingText,
-			level:    pageBox.BookmarkLevel,
-			levelSet: pageBox.BookmarkLevelSet,
-			label:    pageBox.BookmarkLabel,
-			labelSet: pageBox.BookmarkLabelSet,
-			open:     !pageBox.BookmarkStateClosed,
-		}
-	}
-}
-
 func isBlinklessHeadingBox(pageBox *blinklayout.PrintBox) bool {
 	if pageBox.BookmarkLevelSet {
 		return true

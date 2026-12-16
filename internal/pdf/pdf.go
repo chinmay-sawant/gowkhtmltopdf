@@ -143,22 +143,30 @@ type Document struct {
 	pendingSoftMasks  []pendingSoftMask // CSS soft-mask forms buffered until finalize (see finalizeSoftMasks)
 	outlineRoot       *Outline
 	fontCache         map[string]objRef // subset key -> font dict ref
+	fontLatin1        map[string]*[4]uint64
 	fontRuneSet       map[string]map[rune]struct{}
 	fontRunes         map[string][]rune // font resource name -> document-wide rune union (finalize-time)
 	fontKeys          map[string]string // font resource name -> precomputed subset cache key
 	fontKeyFonts      map[string]*Font  // font resource name -> the face the precomputed key belongs to
 	fontFaces         map[string]*Font  // font resource name -> font face (registered during painting)
 	fontType0         map[string]bool   // font resource name -> precomputed needsType0(union)
-	catalogRef        objRef            // set by finalize
-	infoRef           objRef            // set by finalize
-	metadataRef       objRef            // set by finalize
-	iccRef            objRef            // set by finalize (PDF/A-3, PDF/A-4 sRGB)
-	grayIccRef        objRef            // set by finalize (PDF/A-4 Gray)
-	outputIntentRef   objRef            // set by finalize (PDF/A-3, PDF/A-4)
-	namespaceRef      objRef            // set by finalizeStructure (PDF/UA-2)
-	structTreeRootRef objRef            // set by finalizeStructure
-	parentTreeRef     objRef            // set by finalizeStructure
-	parentTreeNextKey int               // set by finalizeStructure
+	faceLatin1        map[fontUnionKey]*[4]uint64
+	faceRuneSet       map[fontUnionKey]map[rune]struct{}
+	faceRunes         map[fontUnionKey][]rune
+	faceKeys          map[fontUnionKey]string
+	faceType0         map[fontUnionKey]bool
+	imageDedup        map[imageDedupKey]*imageResource
+	sharedImages      *SharedImageCache
+	catalogRef        objRef // set by finalize
+	infoRef           objRef // set by finalize
+	metadataRef       objRef // set by finalize
+	iccRef            objRef // set by finalize (PDF/A-3, PDF/A-4 sRGB)
+	grayIccRef        objRef // set by finalize (PDF/A-4 Gray)
+	outputIntentRef   objRef // set by finalize (PDF/A-3, PDF/A-4)
+	namespaceRef      objRef // set by finalizeStructure (PDF/UA-2)
+	structTreeRootRef objRef // set by finalizeStructure
+	parentTreeRef     objRef // set by finalizeStructure
+	parentTreeNextKey int    // set by finalizeStructure
 	structTreeRoot    *StructTreeRoot
 	namedDests        []namedDestEntry // dual page+/SD destinations for PDF/UA-2
 	lang              string           // document language (default "en-US")
@@ -205,6 +213,20 @@ func (d *Document) recordFontFace(name string, f *Font) {
 	}
 
 	d.fontFaces[name] = f
+}
+
+func (d *Document) fontLatin1Bitset(name string) *[4]uint64 {
+	if d.fontLatin1 == nil {
+		d.fontLatin1 = map[string]*[4]uint64{}
+	}
+
+	bits := d.fontLatin1[name]
+	if bits == nil {
+		bits = new([4]uint64)
+		d.fontLatin1[name] = bits
+	}
+
+	return bits
 }
 
 // NewDocument creates an empty PDF document with the default PDF 1.4 policy.
@@ -308,6 +330,7 @@ type Page struct {
 	height           float64
 	content          *Content
 	contentRef       objRef
+	precompressed    []byte // optional worker-compressed page stream (valid when content.buf is empty)
 	annots           []annotation
 	mcids            []*StructElem
 	structParents    int
@@ -434,6 +457,11 @@ func (d *Document) DuplicatePage(idx int) (*Page, error) {
 	src := d.pages[idx]
 	clonedPage := d.AddPage(src.width, src.height)
 	clonedPage.content = cloneContent(src.content)
+
+	if len(src.precompressed) > 0 {
+		clonedPage.precompressed = append([]byte(nil), src.precompressed...)
+	}
+
 	clonedPage.annots = append([]annotation(nil), src.annots...)
 
 	for i := range clonedPage.annots {
@@ -978,35 +1006,32 @@ func (d *Document) failFinalize(err error) error {
 // content streams were painted. Keeping one set on Document avoids retaining
 // a duplicate rune slice on every page until finalization.
 func (d *Document) unionFontRunes() {
-	if len(d.fontRuneSet) == 0 {
+	d.buildFaceRunes()
+
+	if len(d.fontRuneSet) == 0 && len(d.fontLatin1) == 0 {
 		return
 	}
 
-	d.fontRunes = make(map[string][]rune, len(d.fontRuneSet))
-	d.fontKeys = make(map[string]string, len(d.fontRuneSet))
-	d.fontKeyFonts = make(map[string]*Font, len(d.fontRuneSet))
-	d.fontType0 = make(map[string]bool, len(d.fontRuneSet))
+	namesSet := make(map[string]struct{}, len(d.fontRuneSet)+len(d.fontLatin1))
+	for name := range d.fontRuneSet {
+		namesSet[name] = struct{}{}
+	}
 
-	for _, name := range sortedStringKeys(d.fontRuneSet) {
-		used := d.fontRuneSet[name]
-		runes := make([]rune, 0, len(used))
+	for name := range d.fontLatin1 {
+		namesSet[name] = struct{}{}
+	}
 
-		for rVal := range used {
-			runes = append(runes, rVal)
-		}
+	names := sortedStringKeys(namesSet)
+	d.fontRunes = make(map[string][]rune, len(names))
+	d.fontKeys = make(map[string]string, len(names))
+	d.fontKeyFonts = make(map[string]*Font, len(names))
+	d.fontType0 = make(map[string]bool, len(names))
 
-		sort.Slice(runes, func(i, j int) bool { return runes[i] < runes[j] })
+	for _, name := range names {
+		runes := collectSortedRunes(d.fontLatin1[name], d.fontRuneSet[name])
 		d.fontRunes[name] = runes
 
-		fnt := d.fontFaces[name]
-		if fnt == nil {
-			for _, page := range d.pages {
-				if fnt = page.content.fontFiles[name]; fnt != nil {
-					break
-				}
-			}
-		}
-
+		fnt := d.resolveFontFace(name)
 		if fnt == nil {
 			continue
 		}
@@ -1029,6 +1054,20 @@ func (d *Document) unionFontRunes() {
 		d.fontKeyFonts[name] = fnt
 		d.fontKeys[name] = fmt.Sprintf("v%d|%x|%s|%s", mode, fnt.fingerprint, baseName, runesKey(runes))
 	}
+}
+
+func (d *Document) resolveFontFace(name string) *Font {
+	if fnt := d.fontFaces[name]; fnt != nil {
+		return fnt
+	}
+
+	for _, page := range d.pages {
+		if fnt := page.content.fontFiles[name]; fnt != nil {
+			return fnt
+		}
+	}
+
+	return nil
 }
 
 // finalizeForms materializes the transparency-group Form XObjects buffered by
@@ -1800,13 +1839,16 @@ var flateSerial atomic.Pointer[flateState]
 // Single-page documents and non-page streams (fonts, images, ICC) stay on
 // this serial path; multi-page documents use the retained worker set in
 // flate_parallel.go.
-const maxRetainedFlateBufferSize = 16 * 1024 * 1024 // 16 MiB max retention
+const (
+	maxRetainedFlateBufferSize = 16 * 1024 * 1024 // 16 MiB max retention
+	pdfFlateLevel              = zlib.DefaultCompression
+)
 
 func flateBytes(raw []byte) []byte {
 	state := flateSerial.Swap(nil)
 	if state == nil {
 		state = &flateState{} //nolint:exhaustruct // intentional zero-value fields
-		state.zw, _ = zlib.NewWriterLevel(&state.buf, zlib.DefaultCompression)
+		state.zw, _ = zlib.NewWriterLevel(&state.buf, pdfFlateLevel)
 	}
 
 	res := state.compress(raw)

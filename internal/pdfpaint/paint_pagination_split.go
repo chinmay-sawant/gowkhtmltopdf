@@ -12,10 +12,12 @@ func isSplittable(op *Op) bool {
 type opSpan struct{ start, end int }
 
 //nolint:cyclop // per-op page math plus fragment clone/remap bookkeeping
-func splitCrossingRects(res *Result, contentH float64) {
+func splitCrossingRects(res *Result, contentH float64) bool {
 	if res == nil || contentH <= 0 {
-		return
+		return false
 	}
+
+	opsBefore := len(res.Ops)
 
 	// Footnote display/policy consumer (internal/layout/footnote.go):
 	// one census pass, no-op without float: footnote boxes. Runs before
@@ -52,7 +54,7 @@ func splitCrossingRects(res *Result, contentH float64) {
 	}
 
 	if crossings == 0 {
-		return
+		return len(res.Ops) != opsBefore
 	}
 
 	spans := make([]opSpan, len(res.Ops))
@@ -75,6 +77,8 @@ func splitCrossingRects(res *Result, contentH float64) {
 
 	res.Ops = out
 	remapBoxOpRanges(res.root, spans)
+
+	return true
 }
 
 // assignOpIDs gives legacy/test-constructed operations an identity, keeping

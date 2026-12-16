@@ -1,4 +1,4 @@
-.PHONY: test test-unit test-quick test-serial test-race lint lint-frontend size-check build wasm wasm-test fmt golden golden-update samples samples-python screenshots weasyprint clean claim-scan bench bench-engine bench-lib bench-inprocess bench-cli-compare c-shared bindings-clean check-versions python-binding-test python-benchmarks python-api chrome-cases-pdf run
+.PHONY: test test-unit test-quick test-serial test-race lint lint-frontend size-check build wasm wasm-test fmt golden golden-update samples samples-python screenshots weasyprint clean claim-scan bench bench-engine bench-lib bench-inprocess bench-cli-compare bench-complex-css c-shared bindings-clean check-versions python-binding-test python-benchmarks python-api chrome-cases-pdf run
 # Pure-Go runtime: the standard library plus the allowlisted direct modules
 # below. No cgo, browser, or native converter process is required.
 # Direct third-party requires must stay ⊆ {
@@ -345,6 +345,12 @@ bench-lib:
 bench-cli-compare: build
 	GOWKHTMLTOPDF_CLI_COMPARE=1 go test ./internal/convert \
 		-run '^TestCompareWithWkhtmltopdfBinary$$' -count=1 -timeout 20m -v
+
+# Modern-CSS page (flex gap, grid, variables, gradients) against wkhtmltopdf.
+# Writes testdata/golden/benchmarks/complex-css-compare*.
+bench-complex-css: build
+	GOWKHTMLTOPDF_CLI_COMPARE=1 go test ./internal/convert \
+		-run '^TestCompareComplexCSSWithWkhtmltopdfBinary$$' -count=1 -timeout 20m -v
 
 clean:
 	rm -rf testdata/golden/out

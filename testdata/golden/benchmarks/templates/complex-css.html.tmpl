@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!-- complex-css.html.tmpl: modern-CSS benchmark report (flex wrap, nested grid, multi-column, SVG, selectors).
+     Written around two open gowkhtmltopdf bugs, see documentation/benchmarks.md: the SVG has an explicit width
+     (width: 100% overflows the page) and the row rules sit on tr (a border on tbody td drops rows 2 to 8). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Complex CSS benchmark</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --brand: hsl(212 62% 29%);
+      --accent: #0f766e;
+      --warn: #b45309;
+      --muted: rgba(23, 32, 51, 0.62);
+      --line: #cbd5e1;
+      --gap: 2.5mm;
+      --radius: 2.5mm;
+      --pad: calc(var(--gap) + 0.5mm);
+    }
+    @page { size: A4; margin: 10mm; }
+    body { color: var(--ink); font-family: sans-serif; font-size: 8.5pt; margin: 0; }
+    .sheet { page-break-before: always; page-break-inside: avoid; position: relative; padding: 1mm 0; }
+    .sheet.first { page-break-before: auto; }
+
+    .masthead {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: var(--gap); padding: var(--pad) 5mm; border-radius: var(--radius) 8mm var(--radius) 8mm;
+      background:
+        radial-gradient(circle at 92% 20%, rgba(255, 255, 255, 0.28), transparent 38%),
+        linear-gradient(135deg, var(--brand), var(--accent));
+      box-shadow: 0 1mm 3mm rgba(23, 32, 51, 0.25), 0 0 0 0.3mm rgba(23, 32, 51, 0.15);
+      color: #fff;
+    }
+    .masthead h1 { margin: 0; font-size: clamp(12pt, 3vw, 16pt); letter-spacing: 0.02em; }
+    .masthead .tags { display: flex; gap: 1.5mm; }
+    .tag {
+      padding: 0.8mm 3mm; border-radius: 999px; background: rgba(255, 255, 255, 0.18);
+      border: 0.3mm solid rgba(255, 255, 255, 0.55); font-size: 7.5pt; text-transform: uppercase;
+    }
+    .tag:first-child { background: rgba(255, 255, 255, 0.34); }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--gap); margin: var(--gap) 0;
+    }
+    .kpi {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 1mm;
+      padding: 2.5mm; border: 0.3mm solid var(--line); border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, #f1f5f9);
+    }
+    .kpi:nth-child(1) { grid-column: span 2; background: linear-gradient(90deg, #ecfeff, #fff); }
+    .kpi b { font-size: 13pt; color: var(--brand); font-variant-numeric: tabular-nums; }
+    .kpi span { color: var(--muted); font-size: 7pt; }
+    .meter { height: 1.6mm; border-radius: 1mm; background: #e2e8f0; overflow: hidden; }
+    .meter i {
+      display: block; height: 100%; width: calc(var(--pct) * 1%);
+      background: linear-gradient(90deg, var(--accent), var(--brand));
+    }
+
+    .layout {
+      display: grid; grid-template-columns: 2.2fr 1fr; grid-template-rows: auto auto;
+      grid-template-areas: "main side" "foot foot"; gap: var(--gap);
+    }
+    .main { grid-area: main; min-width: 0; }
+    .side { grid-area: side; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+    .foot {
+      grid-area: foot; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--gap);
+      align-items: stretch;
+    }
+    .foot > * { border: 0.3mm dashed var(--line); border-radius: var(--radius); padding: 2mm; }
+
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+    thead th { background: var(--brand); color: #fff; text-align: left; padding: 1.3mm 2mm; }
+    td:first-child, th:first-child { width: 8mm; }
+    :is(td, th) { vertical-align: middle; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr { border-bottom: 0.2mm solid var(--line); }
+    .tag:not(:first-child) { opacity: 0.9; }
+    td { padding: 1.2mm 2mm; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    td.amount { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
+    td.status::before {
+      content: ""; display: inline-block; width: 1.8mm; height: 1.8mm; margin-right: 1.4mm;
+      border-radius: 50%; background: var(--accent);
+    }
+    tr[data-state="late"] td.status::before { background: var(--warn); }
+    tr[data-state="late"] td.amount { color: var(--warn); }
+    td.sku::after { content: " /" attr(data-rev); color: var(--muted); font-size: 6.5pt; }
+
+    .note {
+      padding: 2.2mm; border-left: 1.2mm solid var(--accent);
+      border-radius: 0 var(--radius) var(--radius) 0; background: #f0fdfa;
+    }
+    .note::before {
+      content: "Note"; display: block; font-weight: bold; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 0.08em; font-size: 6.5pt;
+    }
+    .prose { column-count: 2; column-gap: 4mm; column-rule: 0.2mm solid var(--line); font-size: 7.5pt; text-align: justify; }
+    .spark { width: 40mm; height: 12mm; display: block; }
+    .ribbon {
+      position: absolute; top: 0; right: 6mm; padding: 1mm 4mm 3mm; background: var(--warn); color: #fff;
+      font-size: 7pt; font-weight: bold; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+    }
+    .stamp {
+      position: absolute; top: 21mm; right: 8mm; padding: 1mm 4mm; border: 0.6mm double rgba(190, 18, 60, 0.7);
+      border-radius: 1.5mm; color: rgba(190, 18, 60, 0.7); font-weight: bold;
+      transform: rotate(-12deg) translate(-1mm, 0); opacity: 0.85; z-index: 2;
+    }
+    @supports (display: grid) { .kpi { outline: 0.2mm solid rgba(15, 118, 110, 0.12); } }
+    @media print { .sheet { box-decoration-break: clone; } }
+  </style>
+</head>
+<body>
+{{range .Pages}}
+  <section class="sheet{{if .First}} first{{end}}">
+    <div class="ribbon">DRAFT</div>
+    <div class="masthead">
+      <h1>Operations summary, sheet {{.Number}}</h1>
+      <div class="tags"><span class="tag">Quarterly close</span><span class="tag">Region EU</span></div>
+    </div>
+    <div class="stamp">REVIEWED</div>
+    <div class="kpis">
+      <div class="kpi"><b>{{.Number}}4.2%</b><span>Utilisation</span><div class="meter"><i style="--pct: 74"></i></div></div>
+      <div class="kpi"><b>{{.Number}}18</b><span>Open tickets</span></div>
+      <div class="kpi"><b>$ {{.Number}}.9k</b><span>Billed</span></div>
+      <div class="kpi"><b>99.{{.Number}}%</b><span>Uptime</span><div class="meter"><i style="--pct: 99"></i></div></div>
+    </div>
+    <div class="layout">
+      <div class="main">
+        <table>
+          <thead><tr><th>#</th><th>SKU</th><th>Description</th><th>Status</th><th>Amount</th></tr></thead>
+          <tbody>
+          {{range .Rows}}
+            <tr{{if eq (printf "%d" .Quantity) "7"}} data-state="late"{{end}}><td>{{.Number}}</td><td class="sku" data-rev="{{.Quantity}}">{{.SKU}}</td><td>{{.Description}}</td><td class="status">{{if eq (printf "%d" .Quantity) "7"}}Late{{else}}Paid{{end}}</td><td class="amount">{{.Amount}}</td></tr>
+          {{end}}
+          </tbody>
+        </table>
+      </div>
+      <div class="side">
+        <div class="note">Figures are rolled up per sheet and include adjustments.</div>
+        <div class="note">Rows marked late carry an amber marker and amount.</div>
+        <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none">
+          <defs><linearGradient id="g{{.Number}}" x1="0" x2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
+          <polyline points="0,20 12,14 25,17 38,8 50,12 63,5 75,9 88,3 100,6" fill="none" stroke="url(#g{{.Number}})" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="foot">
+        <div class="prose">Flex wrap, nested grid, multi-column text, custom properties, gradients, clip paths, transforms and attribute selectors are all used on every sheet so the layout engine does real work for each page.</div>
+        <div class="note">Second review required for amounts above the monthly threshold.</div>
+        <div class="note">Archive copy retained for seven years under the retention schedule.</div>
+      </div>
+    </div>
+  </section>
+{{end}}
+</body>
+</html>
