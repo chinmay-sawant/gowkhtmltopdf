@@ -137,10 +137,10 @@ Open these to check by eye: `testdata/properties/img/prop-042.png` (528), `prop-
 | `.go` | 16 | 716 | 39 |
 | `.html` | 29 | 327 | 128 |
 | `.js` | 1 | 180 | 0 |
-| `.md` | 6 | 205 | 31 |
+| `.md` | 6 | 206 | 31 |
 | `.mod` | 1 | 5 | 0 |
 | `.pdf` | 54 | Binary | Binary |
 | `.png` | 37 | Binary | Binary |
 | `.py` | 1 | 200 | 38 |
 | `.yml` | 1 | 6 | 0 |
-| **Total** | **146** | **1639** | **236** |
+| **Total** | **146** | **1640** | **236** |
