@@ -170,8 +170,8 @@
       <tr class="src-prop-079">
         <td class="idx">393</td>
         <td class="prop"><code>mask-border-slice</code><div class="meta">PDF catalog: unsupported · Blinkless: implemented</div></td>
-        <td class="desc">With <code>mask-border-slice: 34</code> the source is cut 34 units in from each edge, so the top and bottom slices overlap, the middle band is empty, and only the corners and the top and bottom bars are left. The <code>12</code> box keeps the full frame with corners and sides. The whole box is masked: only the frame pieces show, and the middle is hidden because the slice has no fill.</td>
-        <td class="effect"><div class="pair"><div><span class="cap">slice 12</span><div class="m79box" style="mask-border-slice:12;">Slice</div></div><div><span class="cap">slice 34</span><div class="m79box" style="mask-border-slice:34;">Slice</div></div></div></td>
+        <td class="desc">The slice sets how far in from each edge the mask source is cut. With <code>mask-border-slice: 12</code> the frame keeps small corners and a wide top and bottom bar. With <code>24</code> each corner takes a larger part of the source, so the corner pieces grow and the top and bottom bars shrink to the short stretch between them. If the two side slices added up to more than the source width, the middle would be empty and only the corners would show. The middle of the box stays hidden in both samples because the slice has no fill.</td>
+        <td class="effect"><div class="pair"><div><span class="cap">slice 12</span><div class="m79box" style="mask-border-slice:12;">Slice</div></div><div><span class="cap">slice 24</span><div class="m79box" style="mask-border-slice:24;">Slice</div></div></div></td>
       </tr>
       <tr class="src-prop-079">
         <td class="idx">394</td>
