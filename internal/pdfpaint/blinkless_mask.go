@@ -126,8 +126,8 @@ func blinklessMaskSpec(desc *blinklayout.MaskDescriptor, hasBorder bool) *maskPl
 		},
 	}
 
-	for i := range desc.Layers {
-		src := &desc.Layers[i]
+	for idx := range desc.Layers {
+		src := &desc.Layers[idx]
 
 		layer := maskPlaceLayer{ //nolint:exhaustruct // image filled on decode
 			source:    src.Source,
@@ -143,7 +143,7 @@ func blinklessMaskSpec(desc *blinklayout.MaskDescriptor, hasBorder bool) *maskPl
 
 		// Blinkless appends the composed mask-border frame as the last
 		// layer; paint its raster bytes, not the bare gradient source.
-		if hasBorder && i == len(desc.Layers)-1 && len(src.ImageBytes) > 0 {
+		if hasBorder && idx == len(desc.Layers)-1 && len(src.ImageBytes) > 0 {
 			layer.gradient = false
 		}
 
