@@ -2,7 +2,10 @@
 
 One demo per CSS property, grouped 12 to 13 properties per HTML file on a tall
 single-column page (210mm by 580mm) so each file screenshots cleanly on a single
-page. 625 properties, 50 files.
+page. 625 properties, 50 files, plus `html/prop-051.html` (rows 626 to 632: `appearance`,
+`caret-color`, `cursor`, `pointer-events`, `resize`, `touch-action`, `user-select`).
+That extra sheet is a host-export check: it shows the value the engine exported for each
+property, because a drawing list has no pointer, caret or form chrome to paint.
 
 - Source list: `documentation/eligible-matrix.md` (625 eligible properties, in order).
 - HTML data: `html/prop-001.html` to `html/prop-050.html`. Files 1 to 25 hold 13
