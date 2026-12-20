@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!--
+  prop-051 - separate property demo file 51 (7 properties).
+  Properties 626-632: appearance, caret-color, cursor, pointer-events, resize, touch-action, user-select.
+  These seven were "intentionally ignored" in the Blinkless catalog; they are now stored for the host and
+  exported as Box.Declared. Each readout below is the value the engine exported when this sheet was built.
+  Style follows prop-001 to prop-050. Render: see ../README.md in testdata/properties.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CSS property demos 626-632: appearance to user-select</title>
+  <style>
+    @page { size: 210mm 580mm; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Sans", "Liberation Serif", "Liberation Mono", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      color: #1a1f24;
+      margin: 0;
+      padding: 0;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid #1f4b99;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    header.masthead .titles h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      color: #1f4b99;
+    }
+    header.masthead .titles p { margin: 0; font-size: 8.5pt; color: #445; }
+    .needle {
+      display: inline-block;
+      background: #1f4b99;
+      color: #fff;
+      font-weight: normal;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      margin: 8px 0 12px;
+    }
+    table.audit {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.audit th, table.audit td {
+      border: 1px solid #b8c0cc;
+      vertical-align: top;
+      padding: 6px 7px;
+    }
+    table.audit th {
+      background: #e8eef8;
+      font-size: 8.5pt;
+      text-align: left;
+    }
+    table.audit tr:nth-child(even) td { background: #f7f9fc; }
+    td.idx, th.idx { width: 36px; text-align: right; color: #667; font-size: 8pt; padding: 6px 4px; }
+    td.prop { width: 22%; }
+    td.prop code {
+      font-family: "Liberation Mono", monospace;
+      font-size: 8.5pt;
+      color: #103a7a;
+      font-weight: normal;
+    }
+    td.prop .meta { font-size: 7.5pt; color: #667; margin-top: 2px; }
+    td.desc { width: 38%; font-size: 8.5pt; }
+    td.effect { width: 34%; }
+    .pair { display: flex; gap: 6px; }
+    .pair > div { flex: 1; }
+    .pair.stack { display: block; }
+    .pair.stack > div { margin-bottom: 6px; }
+    .cap { font-size: 7pt; color: #64748b; display: block; margin-bottom: 2px; font-family: "Liberation Mono", monospace; }
+    footer.note {
+      margin-top: 14px;
+      font-size: 8pt;
+      color: #556;
+      border-top: 1px solid #ccd;
+      padding-top: 6px;
+    }
+    .smp { margin-bottom: 7px; }
+    .smp .box { border: 1px solid #b8c0cc; background: #fff; padding: 4px 6px; font-size: 8.5pt; }
+    .smp .box .kid { margin-top: 3px; padding: 2px 5px; background: #eef3fb; border: 1px dashed #9db4d8; font-size: 8pt; }
+    .out { display: block; font-family: "Liberation Mono", monospace; font-size: 7.5pt; margin-top: 2px; color: #334; }
+    .out b { color: #0b6b2e; font-weight: normal; }
+    .out.rej b { color: #a3262a; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="titles">
+      <h1>CSS property demos 626 to 632</h1>
+      <p>Separate property data · file 51 · 7 properties in this file · font-family "Liberation Sans"</p>
+    </div>
+  </header>
+
+  <div class="needle">PROPERTY-DEMO-051</div>
+  <p style="font-size:8.5pt;margin:0 0 10px 0;">
+    These seven properties are about the pointer, the text cursor and form controls, which a drawing list does not have.
+    So the pixels of each sample are ordinary on purpose. What the engine does is check the value, put it in one fixed
+    spelling, and hand it to the host as <code>Box.Declared</code>. Under every sample, the green line is the value
+    the engine exported, read back from the engine when this sheet was built. A red line means the engine rejected the
+    value and exported nothing, which is correct for the rows marked rejected.
+    Generate with <code>--font-path testdata/fonts/implemented-audit</code>.
+  </p>
+
+  <table class="audit">
+    <thead>
+      <tr>
+        <th class="idx">#</th>
+        <th>Property</th>
+        <th>What it should do</th>
+        <th>Effect (live)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="idx">626</td>
+        <td class="prop"><code>appearance</code><div class="meta">Blinkless: implemented (stored for the host)</div></td>
+        <td class="desc">With <code>appearance: none</code> a control drops its native look and <code>auto</code> keeps it. A drawing list has no other native control chrome, so the two buttons below paint the same. For a checkbox or radio the native box, tick and dot are a widget the engine paints, so <code>none</code> removes them and only your own border and background remain, while the range thumb stays, as in Chrome. The engine checks the keyword and exports it so a host that draws real controls can react. <code>bogus</code> is not a keyword and must be rejected.</td>
+        <td class="effect"><div class="smp"><span class="cap">appearance: none</span><button id="a1" style="appearance:none;padding:3px 10px;font-size:8.5pt;">Button</button><span class="out">exports <b>appearance = none</b></span></div><div class="smp"><span class="cap">appearance: AUTO</span><button id="a2" style="appearance:AUTO;padding:3px 10px;font-size:8.5pt;">Button</button><span class="out">exports <b>appearance = auto</b></span></div><div class="smp"><span class="cap">checkbox, appearance: auto (native box)</span><input id="a4" type="checkbox" checked style="appearance:auto;"> <input id="a4r" type="radio" checked style="appearance:auto;"><span class="out">exports <b>appearance = auto</b></span></div><div class="smp"><span class="cap">checkbox, appearance: none (native box gone)</span><input id="a5" type="checkbox" checked style="appearance:none;border:1px solid #1f4b99;width:13px;height:13px;"> <input id="a5r" type="radio" checked style="appearance:none;border:1px solid #1f4b99;width:13px;height:13px;border-radius:7px;"><span class="out">exports <b>appearance = none</b></span></div><div class="smp"><span class="cap">appearance: bogus</span><div id="a3" class="box" style="appearance:bogus;">rejected</div><span class="out rej">exports <b>nothing (rejected, appearance not exported)</b></span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">627</td>
+        <td class="prop"><code>caret-color</code><div class="meta">Blinkless: implemented (stored for the host)</div></td>
+        <td class="desc"><code>caret-color</code> sets the color of the text cursor in an editable box, or <code>auto</code> to follow the text color. Nothing is painted for it here, because the page is not being edited. The engine accepts one color or a pair, and exports the value; ownframe paints the bar caret in the first color, and the second is for a block caret it does not draw. A word that is not a color must be rejected.</td>
+        <td class="effect"><div class="smp"><span class="cap">caret-color: #e4572e</span><input id="b1" value="edit me" style="caret-color:#e4572e;font-size:8.5pt;width:120px;height:22px;padding:2px 5px;"><span class="out">exports <b>caret-color = #e4572e</b></span></div><div class="smp"><span class="cap">caret-color: red blue (pair)</span><input id="b4" value="edit me" style="caret-color:red blue;font-size:8.5pt;width:120px;height:22px;padding:2px 5px;"><span class="out">exports <b>caret-color = red blue</b></span></div><div class="smp"><span class="cap">caret-color: auto</span><input id="b2" value="edit me" style="caret-color:auto;font-size:8.5pt;width:120px;height:22px;padding:2px 5px;"><span class="out">exports <b>caret-color = auto</b></span></div><div class="smp"><span class="cap">caret-color: notacolor</span><input id="b3" value="edit me" style="caret-color:notacolor;font-size:8.5pt;width:120px;height:22px;padding:2px 5px;"><span class="out rej">exports <b>nothing (rejected, caret-color not exported)</b></span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">628</td>
+        <td class="prop"><code>cursor</code><div class="meta">Blinkless: implemented (stored for the host)</div></td>
+        <td class="desc"><code>cursor</code> picks the pointer shape over a box: a list of images with an optional hotspot, ending in a keyword. It inherits, so the dashed child below reports the parent's cursor even though it declares none. <code>hand</code> is an old Internet Explorer word, not CSS, and must be rejected.</td>
+        <td class="effect"><div class="smp"><span class="cap">cursor: pointer, child inherits</span><div id="c1" class="box" style="cursor:pointer;">parent<div id="c1k" class="kid">child (no cursor declared)</div></div><span class="out">exports <b>cursor = pointer</b></span><span class="out">exports <b>cursor = pointer</b></span></div><div class="smp"><span class="cap">cursor: url(hand.png) 4 4, grab</span><div id="c2" class="box" style="cursor:url(hand.png) 4 4, grab;">image cursor with hotspot</div><span class="out">exports <b>cursor = url(hand.png) 4 4, grab</b></span></div><div class="smp"><span class="cap">cursor: hand</span><div id="c3" class="box" style="cursor:hand;">rejected</div><span class="out rej">exports <b>nothing (rejected, cursor not exported)</b></span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">629</td>
+        <td class="prop"><code>pointer-events</code><div class="meta">Blinkless: implemented (stored for the host)</div></td>
+        <td class="desc"><code>pointer-events: none</code> makes a box invisible to the pointer, so clicks go to what is under it. The property inherits, and a child can switch back with <code>auto</code>. The first sample shows both: the parent is <code>none</code> and the child overrides it. The second child declares nothing and inherits <code>none</code>.</td>
+        <td class="effect"><div class="smp"><span class="cap">parent none, child auto</span><div id="d1" class="box" style="pointer-events:none;">parent<div id="d1k" class="kid" style="pointer-events:auto;">child: auto</div></div><span class="out">exports <b>pointer-events = none</b></span><span class="out">exports <b>pointer-events = auto</b></span></div><div class="smp"><span class="cap">child declares nothing</span><div id="d2" class="box" style="pointer-events:none;">parent<div id="d2k" class="kid">child (inherits)</div></div><span class="out">exports <b>pointer-events = none</b></span></div><div class="smp"><span class="cap">pointer-events: sometimes</span><div id="d3" class="box" style="pointer-events:sometimes;">rejected</div><span class="out rej">exports <b>nothing (rejected, pointer-events not exported)</b></span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">630</td>
+        <td class="prop"><code>resize</code><div class="meta">Blinkless: implemented (stored for the host)</div></td>
+        <td class="desc"><code>resize</code> says whether a person can drag the corner of a box to change its size, and along which axis. A browser draws a small grip for it; a drawing list has no such chrome, so the boxes below look ordinary. The engine exports the keyword. <code>diagonal</code> is not a keyword and must be rejected.</td>
+        <td class="effect"><div class="smp"><span class="cap">resize: vertical (textarea)</span><textarea id="e1" style="resize:vertical;width:150px;height:34px;font-size:8.5pt;">notes</textarea><span class="out">exports <b>resize = vertical</b></span></div><div class="smp"><span class="cap">resize: both (overflow auto)</span><div id="e2" class="box" style="resize:both;overflow:auto;height:34px;">drag to resize</div><span class="out">exports <b>resize = both</b></span></div><div class="smp"><span class="cap">resize: diagonal</span><div id="e3" class="box" style="resize:diagonal;overflow:auto;">rejected</div><span class="out rej">exports <b>nothing (rejected, resize not exported)</b></span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">631</td>
+        <td class="prop"><code>touch-action</code><div class="meta">Blinkless: implemented (stored for the host)</div></td>
+        <td class="desc"><code>touch-action</code> lists the touch gestures a box handles itself: <code>auto</code>, <code>none</code>, <code>manipulation</code>, or one horizontal pan, one vertical pan and <code>pinch-zoom</code> in any order. The engine puts them in one fixed order, so the reversed sample below reads back as <code>pan-y pinch-zoom</code>. Two horizontal pans together are not valid and must be rejected.</td>
+        <td class="effect"><div class="smp"><span class="cap">touch-action: pinch-zoom pan-y</span><div id="f1" class="box" style="touch-action:pinch-zoom pan-y;">reversed order in the source</div><span class="out">exports <b>touch-action = pan-y pinch-zoom</b></span></div><div class="smp"><span class="cap">touch-action: none</span><div id="f2" class="box" style="touch-action:none;">no touch gestures</div><span class="out">exports <b>touch-action = none</b></span></div><div class="smp"><span class="cap">touch-action: pan-x pan-left</span><div id="f3" class="box" style="touch-action:pan-x pan-left;">rejected</div><span class="out rej">exports <b>nothing (rejected, touch-action not exported)</b></span></div></td>
+      </tr>
+      <tr>
+        <td class="idx">632</td>
+        <td class="prop"><code>user-select</code><div class="meta">Blinkless: implemented (stored for the host)</div></td>
+        <td class="desc"><code>user-select</code> controls whether text can be highlighted: <code>none</code> blocks it, <code>all</code> selects the whole box in one click. It does not inherit, so the dashed child of a <code>none</code> parent reports nothing. <code>element</code> is not a keyword and must be rejected.</td>
+        <td class="effect"><div class="smp"><span class="cap">user-select: none, child checked</span><div id="g1" class="box" style="user-select:none;">parent<div id="g1k" class="kid">child (not inherited)</div></div><span class="out">exports <b>user-select = none</b></span><span class="out">exports <b>nothing (not inherited, as expected)</b></span></div><div class="smp"><span class="cap">user-select: all</span><div id="g2" class="box" style="user-select:all;">select the whole line in one click</div><span class="out">exports <b>user-select = all</b></span></div><div class="smp"><span class="cap">user-select: element</span><div id="g3" class="box" style="user-select:element;">rejected</div><span class="out rej">exports <b>nothing (rejected, user-select not exported)</b></span></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="note">
+    File 51 in testdata/properties. Properties 626-632, the seven that the Blinkless catalog used to list as intentionally ignored.
+    Screenshot: testdata/properties/img/prop-051.png. Regeneration steps are in ../README.md.
+  </footer>
+</body>
+</html>
