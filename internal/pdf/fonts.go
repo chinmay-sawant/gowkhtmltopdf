@@ -73,6 +73,7 @@ type Font struct {
 	// derive from (locality) and disappear with it (bounds): the go-text
 	// face and the reverse cmap are built at most once each.
 	gotOnce  sync.Once
+	shapeMu  sync.Mutex   // serializes go-text shaping on the shared face (cmap cache is not goroutine-safe)
 	gotFace  *gtfont.Face // parsed go-text face (nil on failure)
 	revOnce  sync.Once
 	rev      map[uint16]rune

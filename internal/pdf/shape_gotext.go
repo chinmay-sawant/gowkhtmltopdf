@@ -116,6 +116,11 @@ func ShapeGlyphsWithFeaturesLanguage(
 		return nil, false
 	}
 
+	// go-text lazily fills a per-face cmap cache while shaping, so two
+	// goroutines shaping with one shared Font race. Serialize per Font.
+	fnt.shapeMu.Lock()
+	defer fnt.shapeMu.Unlock()
+
 	seg, segOK := segmenterPool.Get().(*shaping.Segmenter)
 	if !segOK {
 		return nil, false
@@ -322,6 +327,11 @@ func tryShapeOpenType(str string, fnt *Font, features []shaping.FontFeature, lan
 
 	rev := fnt.reverseCmap()
 	text := []rune(str)
+
+	// go-text lazily fills a per-face cmap cache while shaping, so two
+	// goroutines shaping with one shared Font race. Serialize per Font.
+	fnt.shapeMu.Lock()
+	defer fnt.shapeMu.Unlock()
 
 	seg, segOK := segmenterPool.Get().(*shaping.Segmenter)
 	if !segOK {
