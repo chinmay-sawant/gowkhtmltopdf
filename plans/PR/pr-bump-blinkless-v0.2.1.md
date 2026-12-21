@@ -22,6 +22,11 @@ None. Follow-up to #103 and #104.
 
 ## Diff stat by extension
 
-__TABLE__
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.md` | 1 | 27 | 0 |
+| `.mod` | 1 | 1 | 1 |
+| `.sum` | 1 | 2 | 2 |
+| **Total** | **3** | **30** | **3** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
