@@ -45,6 +45,14 @@ None.
 
 ## Diff stat by extension
 
-STAT
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 1 | 3 | 3 |
+| `.html` | 1 | 1 | 1 |
+| `.js` | 6 | 11 | 11 |
+| `.json` | 2 | 4 | 4 |
+| `.jsx` | 2 | 4 | 4 |
+| `.md` | 11 | 129 | 13 |
+| **Total** | **23** | **152** | **36** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
