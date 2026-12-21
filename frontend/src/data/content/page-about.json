@@ -12,8 +12,8 @@
    "heading": "Status at a glance",
    "items": [
     {
-     "title": "v0.3.0",
-     "body": "The current release stamp (`VERSION`) is 0.3.0. v0.3.0 unified HTML parsing, CSS cascade, layout, and bitmap rasterization onto Blinkless (`blinkless v0.2.0`) and Skialess (`skialess v0.1.0`), expanded verified static-PDF CSS coverage to 625 eligible properties, exposed public `html`/`css`/`layout` packages with `layout.DisplayList`, fixed Windows local file loading (#88), and added a 65-PDF visual regression suite. 0.2.6 shipped the opt-in browser WASM adapter for inline HTML PDF, PNG, and JPEG previews. 0.2.5 shipped the in-process Python bindings on PyPI and the frozen C ABI v1 they run on (`bindings/c`, exported by an opt-in `make c-shared` build; native Go builds stay `CGO_ENABLED=0`). Default output is unclaimed PDF 1.4 with opt-in `--pdf-version` 1.7 / 2.0 and `--pdf-profile` (PDF/A-3a, PDF/A-4, PDF/UA-1, PDF/UA-2)."
+     "title": "v0.3.1",
+     "body": "The current release stamp (`VERSION`) is 0.3.1. v0.3.1 renders page-separated sections in parallel, fixes a font shaping race between parallel conversions, repairs CSS property demos, and requires `blinkless v0.2.1`. v0.3.0 unified HTML parsing, CSS cascade, layout, and bitmap rasterization onto Blinkless (`blinkless v0.2.0`) and Skialess (`skialess v0.1.0`), expanded verified static-PDF CSS coverage to 625 eligible properties, exposed public `html`/`css`/`layout` packages with `layout.DisplayList`, fixed Windows local file loading (#88), and added a 65-PDF visual regression suite. 0.2.6 shipped the opt-in browser WASM adapter for inline HTML PDF, PNG, and JPEG previews. 0.2.5 shipped the in-process Python bindings on PyPI and the frozen C ABI v1 they run on (`bindings/c`, exported by an opt-in `make c-shared` build; native Go builds stay `CGO_ENABLED=0`). Default output is unclaimed PDF 1.4 with opt-in `--pdf-version` 1.7 / 2.0 and `--pdf-profile` (PDF/A-3a, PDF/A-4, PDF/UA-1, PDF/UA-2)."
     },
     {
      "title": "Repeatable layout",

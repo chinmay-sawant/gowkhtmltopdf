@@ -1,5 +1,11 @@
 # Layout engine & line breaking
 
+> **Out of date since 0.3.0:** `internal/html`, `internal/css`, and
+> `internal/layout` were removed. Parsing, cascade, and layout now live in the
+> [`blinkless`](https://github.com/chinmay-sawant/blinkless) module, and PDF
+> pagination and painting in `internal/pdfpaint`. See the
+> [current package map](../architecture.md).
+
 ## 1. Responsibility & position in the pipeline
 
 `internal/layout` is the **style-resolution + formatting engine** of

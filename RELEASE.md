@@ -32,7 +32,7 @@ plus `__init__.py`, `CHANGELOG.md`. Then run `make check-versions`.
   `make python-binding-test`, published to PyPI on `v*` tags via
   `publish-pypi.yml`.
 
-## Browser artifact for 0.2.6
+## Browser artifact
 
 - The browser WASM adapter converts inline HTML to PDF, PNG, and JPEG
   previews. The release workflow publishes the version-stamped

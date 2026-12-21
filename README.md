@@ -22,7 +22,7 @@ shaping), [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
 rasterization), and [`andybalholm/brotli`](https://github.com/andybalholm/brotli).
 The product is HTML templates and documents, not Chrome visual parity.
 
-**Status:** **v0.3.0** (current release). Unified onto Blinkless and Skialess
+**Status:** **v0.3.1** (current release). Unified onto Blinkless and Skialess
 with 625 verified static-PDF CSS properties, public `html`/`css`/`layout`
 packages (including `layout.DisplayList`), the native Document API, explicit
 CLI grammar, and opt-in PDF 1.7 / 2.0 and PDF/A + PDF/UA profiles.
@@ -30,6 +30,28 @@ CLI grammar, and opt-in PDF 1.7 / 2.0 and PDF/A + PDF/UA profiles.
 
 > **Note on `master`:** `master` tracks active development and may be broken
 > at times. For a stable build, use the [latest tagged release](https://github.com/chinmay-sawant/gowkhtmltopdf/releases).
+
+## Recent releases
+
+**0.3.1** (2026-12-22):
+
+- Documents whose top-level sections each start on a new page now render
+  section by section in parallel. See [Performance](#performance).
+- Fixed a race when parallel conversions shape text with the same cached font.
+- Fixed several CSS property demos, `vector-effect: non-scaling-stroke` with an
+  inline stroke width, and gradient `mask-border` frames.
+- Now requires `blinkless v0.2.1`.
+
+**0.3.0** (2026-12-15):
+
+- HTML parsing, CSS cascade, and layout moved to Blinkless, and rasterization
+  to Skialess.
+- 625 static-PDF CSS properties verified with control-versus-changed PDFs.
+- New public `html`, `css`, and `layout` packages, including
+  `layout.DisplayList`.
+- Fixed local file access on Windows.
+
+Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ## What it is for
 
@@ -47,7 +69,14 @@ CLI grammar, and opt-in PDF 1.7 / 2.0 and PDF/A + PDF/UA profiles.
 
 ## Quick start
 
-Requires Go 1.26+.
+Requires Go 1.26+. Install the released CLIs:
+
+```sh
+go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltopdf@v0.3.1
+go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltoimage@v0.3.1
+```
+
+Or build from a checkout:
 
 ```sh
 make build
@@ -80,7 +109,7 @@ Browser build and preview: [wasm.md](documentation/wasm.md).
 | [documentation/fonts.md](documentation/fonts.md) | Bundled faces, `--font-path`, `@font-face` |
 | [documentation/samples.md](documentation/samples.md) | Golden fixtures and `output/` |
 | [documentation/performance.md](documentation/performance.md) | Benchmarks and how to measure |
-| [documentation/benchmarks.md](documentation/benchmarks.md) | Consolidated current benchmark capture (2026-09-13) |
+| [documentation/benchmarks.md](documentation/benchmarks.md) | Consolidated current benchmark capture (2026-12-17) |
 | [testdata/golden/benchmarks/README.md](testdata/golden/benchmarks/README.md) | Current CLI vs wkhtmltopdf snapshot |
 | [documentation/deferred.md](documentation/deferred.md) | Deferred features and next gates |
 | [documentation/THREAT-MODEL.md](documentation/THREAT-MODEL.md) | Security / ACL / network policy |
@@ -138,7 +167,8 @@ pdf_bytes = convert_html_to_pdf(
 checkout) versus installed **wkhtmltopdf 0.12.6.1 (patched Qt)** on Linux
 amd64 (WSL2), 13th Gen Intel Core i7-13700HX. Same report fixture (20 invoice
 rows per requested page, each page group on its own sheet), median of three
-timed process runs after one warmup.
+timed process runs after one warmup. The `perf/improvements` changes shipped in
+0.3.1; the capture has not been re-run on the released build.
 
 | Pages | gowkhtmltopdf | wkhtmltopdf | Faster by |
 |------:|--------------:|------------:|----------:|
@@ -171,7 +201,7 @@ The public Go library (`Document.WritePDF`) measured 5.50 ms at 2 pages (about
 47x against the 2026-09-13 capture's 258 ms wkhtmltopdf baseline) and 554.56 ms
 at 500 pages; the Python bindings measured 3.52 ms and 504.93 ms (warm
 medians). Those library and Python rows are from the 2026-09-13 capture on
-0.2.6 and were not re-run on 0.3.0.
+0.2.6 and have not been re-run since.
 
 Full matrices, RSS, PDF sizes, internal-engine and public-library
 `go test -bench` rows, and historical snapshots:
