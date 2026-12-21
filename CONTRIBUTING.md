@@ -88,9 +88,8 @@ Issue templates: [`skills/PR/ISSUE_TEMPLATE.md`](skills/PR/ISSUE_TEMPLATE.md).
 |---------|---------|
 | CLI / flags | `internal/cli`, `cmd/gowkhtmltopdf` |
 | Load / HTTP / ACL | `internal/load` |
-| HTML parse | `internal/html` |
-| CSS cascade | `internal/css` |
-| Layout, floats, tables, pagination | `internal/layout` |
+| HTML parse, CSS cascade, layout | external [`blinkless`](https://github.com/chinmay-sawant/blinkless) module |
+| PDF pagination and painting | `internal/pdfpaint` |
 | PDF write / fonts / images | `internal/pdf` |
 | Image mode | `internal/imageout` |
 | End-to-end convert | `internal/convert` |
@@ -108,13 +107,13 @@ They do not paginate and they do not write a PDF.
 ### Required for layout/print changes
 
 ```sh
-go test ./internal/layout/ -count=1
+go test ./internal/pdfpaint/ -count=1
 go test ./internal/convert/ -run 'TestGoldenCorpus' -count=1
 make lint
 ```
 
 Add or extend unit tests next to the code you touch
-(e.g. `internal/layout/*_test.go`). Prefer **regression tests** that fail
+(e.g. `internal/pdfpaint/*_test.go`). Prefer **regression tests** that fail
 before the fix for pagination, tables, floats, and avoid-packing bugs.
 
 ### Visual QA (layout regressions)

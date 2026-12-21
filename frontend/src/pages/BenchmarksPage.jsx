@@ -442,7 +442,7 @@ function HardwareGrid() {
       <div className="bench-spec-item">
         <span className="bench-spec-label">gowkhtmltopdf Engine</span>
         <span className="bench-spec-value">
-          <code>CGO_ENABLED=0</code> Pure-Go generic binary (VERSION 0.2.6, go1.26.4), zero native C
+          <code>CGO_ENABLED=0</code> Pure-Go generic binary (VERSION 0.3.0 plus perf/improvements, go1.26.12), zero native C
           bindings
         </span>
       </div>

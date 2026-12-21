@@ -16,6 +16,13 @@ explicit `Content` sources and writer-first methods. The former `Converter`,
 dotted settings, and typed request wrappers are removed from the root package;
 the dotted settings shown in engine tables below are internal only.
 
+> **Out of date since 0.3.0:** `internal/html`, `internal/css`, and
+> `internal/layout` were removed. Parsing, cascade, and layout now live in the
+> [`blinkless`](https://github.com/chinmay-sawant/blinkless) module, and PDF
+> pagination and painting in `internal/pdfpaint`. References to the old
+> packages in these notes are historical. The current package map is in
+> [../architecture.md](../architecture.md).
+
 ---
 
 ## 1. The system at a glance

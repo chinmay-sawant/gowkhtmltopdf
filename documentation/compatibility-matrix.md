@@ -9,6 +9,10 @@
 See the [Blinkless matrix](blinkless-matrix.md) and [PDF eligibility breakdown](blinkless-pdf.md)
 for the separate upstream inventory. Blinkless test results describe its drawing list.
 
+> **Evidence paths:** citations of `internal/html`, `internal/css`, and
+> `internal/layout` point at code removed in 0.3.0. Those stages now live in the
+> `blinkless` module and `internal/pdfpaint`.
+
 This document is the **contract** the layout engine is allowed to implement.
 Anything not listed here is *unsupported*; unsupported input must degrade
 gracefully (ignored declaration / skipped node / documented error), never
