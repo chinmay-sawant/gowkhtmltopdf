@@ -6,6 +6,23 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
+## 0.3.1 (2026-12-22)
+
+### Fixed
+
+- **Shaping race on shared fonts ([#104](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/104)):** `Font` now holds a mutex across go-text shaping in `internal/pdf`. Parallel conversions that share one cached face no longer race on go-text's lazy cmap cache. The new `shape_race_test.go` fails under `-race` without the lock.
+- **Property demo sheets ([#99](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/99), [#101](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/101)):** repaired wrong demos, fixed `vector-effect: non-scaling-stroke` when the stroke width comes from an inline `style`, painted gradient `mask-border` frames, and regenerated the 50 demo PDFs and PNGs.
+
+### Changed
+
+- **Faster long documents ([#100](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/100)):** documents whose top-level sections each start on a new page render section by section in parallel. At 500 report pages the CLI takes 250 ms and 50,880 KiB, against 573 ms and 80 MB on 0.2.6.
+- `go.mod` now requires `github.com/chinmay-sawant/blinkless v0.2.1` ([#103](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/103), [#105](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/105)).
+- Bumped `VERSION`, `internal/cli.Version`, `bindings/c/include/gowkhtmltopdf.h`, and `bindings/python` (`pyproject.toml`, `__init__.py`, tests) to `0.3.1`, and rebuilt the browser WASM asset with `wasmVersion=0.3.1`.
+
+### Added
+
+- Demo sheet 51 for the seven UI properties `appearance`, `caret-color`, `cursor`, `pointer-events`, `resize`, `touch-action`, and `user-select` ([#102](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/102)).
+
 ## 0.3.0 (2026-12-15)
 
 ### Added
