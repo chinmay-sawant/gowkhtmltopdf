@@ -62,6 +62,17 @@ Vertical text now stays inside its line box, and multi-column text reads in orde
 
 ## Diff stat by extension
 
-X
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 2 | 65 | 4 |
+| `.html` | 1 | 1 | 1 |
+| `.js` | 6 | 6 | 6 |
+| `.md` | 2 | 69 | 0 |
+| `.mod` | 1 | 1 | 1 |
+| `.pdf` | 6 | Binary | Binary |
+| `.png` | 6 | Binary | Binary |
+| `.sum` | 1 | 2 | 0 |
+| `.webp` | 6 | Binary | Binary |
+| **Total** | **31** | **144** | **12** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
