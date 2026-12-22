@@ -22,7 +22,7 @@ func TestOutputFixture17CoverAndContent(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Annual Report 2024",
 		194.338, 672.717, 22, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 2, "1. Letter to the shareholders",
-		28.346, 798.415, 16, "LiberationSans-Bold", headingBlue)
+		28.346, 787.708, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsStrokeSegment(t, committed, 1,
 		191.423, 630.244, 403.857, 630.244, headingBlue, 3)
 

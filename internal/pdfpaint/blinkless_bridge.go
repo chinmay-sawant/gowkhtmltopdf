@@ -995,6 +995,9 @@ func (c *BlinklessCollector) blinklessBridgeBox(
 		stickyBottomSet: pageBox.StickySet[2], stickyLeftSet: pageBox.StickySet[3],
 		opStart: pageBox.OpStart,
 		opEnd:   pageBox.OpEnd,
+
+		bgRepaint: pageBox.RepaintBackground,
+		bgHeight:  pageBox.H,
 	}
 
 	return boxNode
@@ -1304,6 +1307,7 @@ func copyBlinklessTextExtra(operation *Op, src *blinklayout.DisplayOp) {
 		extra := operation.detachedExtraCopy()
 		extra.TextStrokeWidth = width
 		extra.TextStrokeColor = color
+		extra.TextStrokeClear = 1 - src.TextStrokeAlpha()
 		operation.opExtra = extra
 	}
 

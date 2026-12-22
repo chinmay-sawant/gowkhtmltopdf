@@ -19,7 +19,7 @@ func TestOutputFixture30OrphansHeuristic(t *testing.T) {
 	assertOpsTextRun(t, committed, 2, "ORPHAN-HEADING-BODY",
 		28.346, 361.419, 11, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 3, "Trailing page-two prose. Marker ORPHAN-TRAIL-05.",
-		28.346, 680.041, 10, "LiberationSans-Regular", body)
+		28.346, 671.052, 10, "LiberationSans-Regular", body)
 
 	assertFixtureOpsShape(t, committed, 3, 82, 0, 0, 0, [4]float64{0, 0, 595.28, 841.89})
 }

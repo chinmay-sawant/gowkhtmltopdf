@@ -1,6 +1,9 @@
 package pdfpaint
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // Boxes without side borders (body, a section with only a background) take no
 // part in the rail repair in paint_pagination_chrome.go, so they kept their
@@ -18,6 +21,7 @@ func recordNaturalOverflow(res *Result) {
 		}
 
 		if growsWithContent(boxNode) {
+			boxNode.escaped = appendEscapingFloats(nil, boxNode, boxNode.y+boxNode.height)
 			boxNode.naturalOverflow = contentOverflow(res.Ops, boxNode)
 		}
 
@@ -36,6 +40,28 @@ func growsWithContent(boxNode *box) bool {
 		!hasDefiniteHeight(boxNode) && !isTableElement(boxNode.node.Name) && !boxInsideTable(boxNode)
 }
 
+// appendEscapingFloats collects the floats under boxNode that reach below
+// bottom. The box does not contain them, so it must not grow when one of them
+// moves to a later page.
+func appendEscapingFloats(dst []*box, boxNode *box, bottom float64) []*box {
+	for _, child := range boxNode.children {
+		if child == nil {
+			continue
+		}
+
+		floated := child.style != nil && (child.style.Float == floatLeft || child.style.Float == floatRight)
+		if floated && child.y+child.height > bottom+layoutCoordEpsilon {
+			dst = append(dst, child)
+
+			continue
+		}
+
+		dst = appendEscapingFloats(dst, child, bottom)
+	}
+
+	return dst
+}
+
 // contentOverflow is how far the lowest child box or text reaches below the
 // box bottom. It is negative when bottom padding is left over. Rects are not
 // counted: the box's own background ends on its bottom and would hide that.
@@ -44,12 +70,19 @@ func contentOverflow(ops []Op, boxNode *box) float64 {
 
 	for idx := max(boxNode.opStart, 0); idx <= boxNode.opEnd && idx < len(ops); idx++ {
 		operation := &ops[idx]
-		if (operation.Kind == OpText || operation.Kind == OpBullet) && !operation.Fixed && !operation.Positioned {
+		if (operation.Kind == OpText || operation.Kind == OpBullet) && !operation.Fixed && !operation.Positioned &&
+			!inBoxOps(boxNode.escaped, idx) {
 			bottom = math.Max(bottom, opInkBottom(*operation))
 		}
 	}
 
 	return bottom - (boxNode.y + boxNode.height)
+}
+
+func inBoxOps(boxes []*box, idx int) bool {
+	return slices.ContainsFunc(boxes, func(boxNode *box) bool {
+		return idx >= boxNode.opStart && idx <= boxNode.opEnd
+	})
 }
 
 // stretchBorderlessBox grows a box by the overflow pagination added and pulls

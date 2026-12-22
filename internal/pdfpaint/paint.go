@@ -1639,7 +1639,7 @@ func drawText(
 ) {
 	clipX, clipY, clipW, clipH, clipped := paintOp.textClip()
 	if !clipped {
-		drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
+		drawFlatTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
 		drawTextFillImage(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
 
 		return
@@ -1650,8 +1650,26 @@ func drawText(
 	chld.Save()
 	chld.Rect(pdfX, pdfY, clipW, clipH)
 	chld.Clip()
-	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
+	drawFlatTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
 	drawTextFillImage(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
+	chld.Restore()
+}
+
+// drawFlatTextRun paints the run in its flat color. A gradient underlay or an
+// outline with an alpha of its own replaces the op's constant alpha.
+func drawFlatTextRun(
+	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
+) {
+	fillAlpha, strokeAlpha, separate := textPaintAlphas(paintOp)
+	if !separate {
+		drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
+
+		return
+	}
+
+	chld.Save()
+	chld.SetPaintAlpha(fillAlpha, strokeAlpha)
+	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
 	chld.Restore()
 }
 

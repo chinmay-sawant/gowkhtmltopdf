@@ -26,7 +26,7 @@ func TestOutputFixture03MultiPageInvoice(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Account Statement - Q2 2024",
 		34.346, 787.708, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 2, "1. Summary",
-		34.339, 802.197, 12, "LiberationSans-Bold", headingBlue)
+		34.339, 792.250, 12, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 3, "2. Transactions",
 		34.346, 792.223, 12, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 4, "3. Notes",

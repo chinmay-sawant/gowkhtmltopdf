@@ -21,6 +21,9 @@ type TextFill struct {
 	Image      []byte
 	ImgW, ImgH int
 	X, Y, W, H float64
+	// FlatClear is 1 minus the alpha of the run color painted underneath, so
+	// 0 is opaque. The gradient itself is faded by element opacity only.
+	FlatClear float64
 }
 
 // TextFillImageValue returns the fill-image gradient payload of a text op,

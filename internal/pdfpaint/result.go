@@ -561,6 +561,13 @@ type box struct {
 	// naturalOverflow is the content overflow below the box before pagination
 	// moved anything (recordNaturalOverflow).
 	naturalOverflow float64
+	// escaped are the floats that hung below the box before pagination.
+	escaped []*box
+
+	// bgRepaint lays the background images out again; bgHeight is the box
+	// height they are painted for. Nil without background images.
+	bgRepaint repaintFunc
+	bgHeight  float64
 
 	// rowSpacing is the used vertical border-spacing between rows of a table box.
 	rowSpacing float64

@@ -24,9 +24,9 @@ func TestOutputFixture12Lists(t *testing.T) {
 		28.346, 799.343, 15, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1,
 		"IT landscape inventory (owners, SLAs, sunset dates).",
-		70.295, 716.282, 9.5, "LiberationSans-Regular", bodyColor)
+		70.295, 717.780, 9.5, "LiberationSans-Regular", bodyColor)
 	assertOpsTextRun(t, committed, 1, "1.",
-		37.495, 604.759, 10, "LiberationSans-Regular", bodyColor)
+		37.495, 607.755, 10, "LiberationSans-Regular", bodyColor)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",
