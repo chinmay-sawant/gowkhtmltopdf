@@ -16,5 +16,6 @@ func copyBlinklessTextFill(operation *Op, src *blinklayout.DisplayOp) {
 	operation.detachExtra().TextFill = &TextFill{
 		Image: data, ImgW: width, ImgH: height,
 		X: img.X - src.X, Y: img.Y - src.Y, W: img.W, H: img.H,
+		FlatClear: 1 - src.TextFlatAlpha(),
 	}
 }

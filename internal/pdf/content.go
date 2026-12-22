@@ -39,6 +39,7 @@ type Content struct {
 	imageDedup  map[imageDedupKey]*imageResource
 	opacity     float64            // 0 disables the shared /opacity state
 	alphaUses   map[string]float64 // group-buffer resource name -> /CA //ca value
+	strokeUses  map[string]float64 // alphaUses names whose /CA differs from /ca
 	blendUses   map[string]string  // resource name -> PDF blend mode name
 	softMasks   map[string]objRef  // sm resource name -> soft-mask /G form ref (lazy)
 	softMaskSeq int                // next sm resource suffix
@@ -257,6 +258,7 @@ func cloneContent(cur *Content) *Content {
 		imageDedup:  cloneImageDedupMap(cur.imageDedup, imageRefs),
 		opacity:     cur.opacity,
 		alphaUses:   maps.Clone(cur.alphaUses),
+		strokeUses:  maps.Clone(cur.strokeUses),
 		blendUses:   cloneStringMap(cur.blendUses),
 		softMasks:   maps.Clone(cur.softMasks),
 		softMaskSeq: cur.softMaskSeq,
@@ -1460,12 +1462,16 @@ func (c *Content) extGState() string {
 	alphaNames := sortedStringKeys(c.alphaUses)
 	for _, resourceName := range alphaNames {
 		alpha := c.alphaUses[resourceName]
+		strokeAlpha, separate := c.strokeUses[resourceName]
+		if !separate {
+			strokeAlpha = alpha
+		}
 		out = append(out, sep...)
 		sep = " "
 		out = append(out, '/')
 		out = append(out, resourceName...)
 		out = append(out, " << /CA "...)
-		out = appendPDFNum(out, alpha)
+		out = appendPDFNum(out, strokeAlpha)
 		out = append(out, " /ca "...)
 		out = appendPDFNum(out, alpha)
 		out = append(out, " >>"...)

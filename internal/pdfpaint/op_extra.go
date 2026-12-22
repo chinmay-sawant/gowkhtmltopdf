@@ -38,6 +38,8 @@ type opExtra struct {
 	// this width and a stroking color set to TextStrokeColor.
 	TextStrokeWidth float64
 	TextStrokeColor [3]float64
+	// TextStrokeClear is 1 minus the outline alpha, so 0 is opaque.
+	TextStrokeClear float64
 	// TextFill carries a fill-image gradient painted through the glyphs of
 	// a text op (text_fill_image.go). Nil on ordinary text ops.
 	TextFill *TextFill

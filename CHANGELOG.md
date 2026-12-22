@@ -22,6 +22,9 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- Transparent and translucent text no longer prints solid, including the black run under gradient text.
+- Gradient and image backgrounds now cover boxes whose content pagination pushes to a later page, and a float that already hangs below its parent no longer stretches it when moved.
+- Margin fixes from the updated blinkless engine: table margins apply; first-child top margins pass through their parent; empty blocks and blocks before floats collapse as in browsers; negative margins combine as CSS says.
 - Backgrounds of boxes without side borders (body, sections) now cover content that pagination pushes further down.
 - Text that crosses an `overflow:hidden` edge is cut at the box edge in PDF output instead of painting across the border.
 - Links and underlines in vertical text follow their words across a page break and no longer add blank pages.

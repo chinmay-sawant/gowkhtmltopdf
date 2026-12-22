@@ -3,6 +3,7 @@ package pdfpaint
 
 import (
 	"math"
+	"slices"
 )
 
 func calculateChromeInkBottom(res *Result, boxNode *box, oldBottom float64, owners chromeOwnerIndex) (float64, bool) {
@@ -22,7 +23,8 @@ func calculateChromeInkBottom(res *Result, boxNode *box, oldBottom float64, owne
 		// shift can leave the rule away from the box edge, opOwnedBy then
 		// fails, and the rule would inflate the box height below its content.
 		if opOwnedBy(&operation, boxNode, opOwnerChrome) || operation.Positioned ||
-			ownFrameRuleShape(&operation, boxNode) || foreignFrameRail(&operation, boxNode) {
+			ownFrameRuleShape(&operation, boxNode) || foreignFrameRail(&operation, boxNode) ||
+			inBoxOps(boxNode.escaped, idx) {
 			continue
 		}
 
@@ -390,6 +392,7 @@ func stretchPaginatedChrome(res *Result) {
 	}
 
 	walk(res.root)
+	repaintGrownBackgrounds(res)
 }
 
 func boxIsFloatOrFigure(boxNode *box) bool {
@@ -416,7 +419,7 @@ func lastInFlowChildBottom(boxNode *box) float64 {
 	bottom := 0.0
 
 	for _, child := range boxNode.children {
-		if child == nil {
+		if child == nil || slices.Contains(boxNode.escaped, child) {
 			continue
 		}
 
