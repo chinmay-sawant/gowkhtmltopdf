@@ -495,7 +495,7 @@ constructs, but it is the enforcement point for several security rules:
   margin band is clipped; no independent multi-page HF (hf.go:209 comment).
 - **Fonts**: only the embedded Liberation Sans for general text; `@font-face`
   is loaded by the blinkless engine: WOFF1/TTF/OTF, plus WOFF2 from local
-  files and `data:` URLs. EOT, network WOFF2 and other `data:` fonts are
+  files, `data:` URLs and `http(s)`. EOT and other `data:` fonts are
   refused with warnings. See [../fonts.md](../fonts.md).
 - **Controlled-report scope**: per [../deferred.md](../deferred.md) and the
   fidelity tiers in [../fidelity.md](../fidelity.md) (Tier 1 closed, Tier 2

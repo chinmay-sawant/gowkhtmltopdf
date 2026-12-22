@@ -68,7 +68,7 @@ var textExemptions = map[string][]textExemption{ //nolint:gochecknoglobals // im
 	"fixture-61-implemented-props-b.html": {
 		{
 			reason: "clipped on purpose: fixed-height overflow:hidden boxes and line-clamp demos",
-			words:  []string{"span.", "clamped", "away"},
+			words:  []string{"clamped", "away"},
 		},
 	},
 	"fixture-64-next-72-props.html": {

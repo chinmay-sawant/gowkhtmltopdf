@@ -50,8 +50,8 @@ operator asks.
 | `--font-path DIR` | Scan `DIR` and children to **depth 2** for `.ttf` / `.otf`; repeatable |
 | `--use-system-fonts` | Also scan common OS font directories (e.g. `/usr/share/fonts`). Skips proprietary Windows/corefont trees |
 
-`pdf.ScanFontDirs` reads `.ttf` and `.otf` only. **CFF / `OTTO` OpenType is
-rejected** (TrueType outlines only). A file that fails `ParseTTF` is skipped.
+`pdf.ScanFontDirs` reads `.ttf`, `.otf` and `.woff2`. **A raw CFF / `OTTO`
+`.otf` is rejected** (CFF is converted only inside WOFF2). A file that fails `ParseTTF` is skipped.
 
 Example (CJK / Hangul):
 
@@ -84,8 +84,8 @@ image** paths.
 
 | `src` | Behavior |
 |-------|----------|
-| WOFF2 from a local file or a `data:` URL | Decoded to SFNT, then `ParseTTF` (TrueType outlines only). One document may decode at most 128 MiB of `@font-face` bytes |
-| Network WOFF2, `.eot` | **Refused** with a warning. The text falls back to a bundled face |
+| WOFF2 from a local file, a `data:` URL or `http(s)` | Decoded to SFNT, then `ParseTTF` (CFF outlines are converted to TrueType). One document may decode at most 128 MiB of `@font-face` bytes |
+| `.eot` | **Refused** with a warning. The text falls back to a bundled face |
 | `data:` TTF, OTF, WOFF1 | **Refused** with a warning |
 | `https://` / `http://` TTF, OTF, WOFF1 | **Fetched** via `Fetch` → `load.FetchSub` — **same ACL, network policy, timeout, and body cap** as CSS/images |
 | Local `url(...ttf\|otf\|woff)` | Fetched under `--allow-local-files` / `--allow` |
@@ -112,7 +112,7 @@ Identity-H. **There is no CGO HarfBuzz.**
   reordering).
 - **CJK (Han / kana / Hangul)** works when a capable TTF is on the font
   path. `writing-mode: vertical-rl` / `vertical-lr` are **partial**: each line of text is turned a quarter turn to read top to bottom and sits at the right (`rl`) or left (`lr`) edge, and a block of text breaks into columns at the box height (or the page content height). Block children still stack downward, not side by side.
-  `sideways-rl` / `sideways-lr` render horizontally.
+  `sideways-rl` lays out like `vertical-rl`; `sideways-lr` reads bottom to top.
   Per-grapheme-cluster vertical metrics and a dedicated vertical CJK face are
   also missing.
 - **IPA / uncommon Unicode:** when the CSS `font-family` face and Liberation

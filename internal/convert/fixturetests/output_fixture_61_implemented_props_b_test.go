@@ -23,5 +23,5 @@ func TestOutputFixture61ImplementedPropsB(t *testing.T) {
 		34.016, 71.543, 8, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 102.0 / 255})
 	assertOpsImageBox(t, committed, 1, 34.016, 776.374, 90, 27)
 
-	assertFixtureOpsShape(t, committed, 8, 984, 4363, 517, 8, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 8, 985, 4363, 517, 8, [4]float64{0, 0, 595.28, 841.89})
 }
