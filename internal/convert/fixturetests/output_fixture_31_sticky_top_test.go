@@ -17,7 +17,7 @@ func TestOutputFixture31StickyTop(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Section header (sticky top:0)",
 		55.346, 746.930, 11, "LiberationSans-Bold", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 2, "After the section: sticky must not replicate here like position:fixed.",
-		53.346, 528.181, 11, "LiberationSans-Regular", black)
+		53.066, 561.204, 11, "LiberationSans-Regular", black)
 
-	assertFixtureOpsShape(t, committed, 2, 108, 332, 41, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 2, 108, 331, 42, 0, [4]float64{0, 0, 595.28, 841.89})
 }

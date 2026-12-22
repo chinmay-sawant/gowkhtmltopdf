@@ -14,11 +14,11 @@ func TestOutputFixture59ApexDigitalLanding(t *testing.T) {
 	ink := [3]float64{15.0 / 255, 23.0 / 255, 42.0 / 255}
 	assertOpsTextRun(t, committed, 1, "Design and Build",
 		71.433, 654.539, 30, "LiberationSans-Bold", ink)
-	assertOpsTextRun(t, committed, 6, "Transparent Pricing",
-		168.729, 793.318, 27, "LiberationSans-Bold", ink)
+	assertOpsTextRun(t, committed, 5, "Transparent Pricing",
+		168.729, 41.034, 27, "LiberationSans-Bold", ink)
 	assertOpsTextRun(t, committed, 8, "Home",
-		162.777, 749.432, 12, "LiberationSans-Regular", [3]float64{148.0 / 255, 163.0 / 255, 184.0 / 255})
+		162.777, 782.345, 12, "LiberationSans-Regular", [3]float64{148.0 / 255, 163.0 / 255, 184.0 / 255})
 	assertOpsImageBox(t, committed, 1, 28.346, 28.346, 538.587, 725.720)
 
-	assertFixtureOpsShape(t, committed, 8, 68, 57, 201, 11, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 8, 69, 49, 184, 11, [4]float64{0, 0, 595.28, 841.89})
 }

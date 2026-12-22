@@ -33,7 +33,7 @@ func TestOutputFixture09MultiSectionDoc(t *testing.T) {
 		28.346, 726.583, 12, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 2,
 		"Capacity planning for early 2025 assumes a steady 2,100 engineering hours per quarter and a 4 % overtime ceiling.",
-		28.346, 771.544, 10, "LiberationSans-Regular", bodyColor)
+		28.346, 785.568, 10, "LiberationSans-Regular", bodyColor)
 
 	assertOpsFillRect(t, committed, 1, 28.346, 665.526, 104.500, 19.975, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,

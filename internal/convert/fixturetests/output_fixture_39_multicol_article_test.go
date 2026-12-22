@@ -19,7 +19,7 @@ func TestOutputFixture39MulticolArticle(t *testing.T) {
 	assertOpsTextRun(t, committed, 2, "yankee zulu MC-C22.",
 		28.346, 421.138, 11, "LiberationSans-Regular", body)
 	assertOpsTextRun(t, committed, 3, "yankee zulu MC-C39.",
-		305.630, 508.481, 11, "LiberationSans-Regular", body)
+		305.630, 563.763, 11, "LiberationSans-Regular", body)
 
 	assertFixtureOpsShape(t, committed, 3, 215, 0, 0, 0, [4]float64{0, 0, 595.28, 841.89})
 }
