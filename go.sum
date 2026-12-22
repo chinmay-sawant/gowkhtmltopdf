@@ -38,6 +38,8 @@ github.com/chinmay-sawant/blinkless v0.2.2-0.20261222075513-108e0af3fccc h1:4EAO
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261222075513-108e0af3fccc/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261222082202-e1a719c33436 h1:lUNf7VX48l55yS6SwZjjLMI+R6sfeEuBZQcTmglJOk8=
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261222082202-e1a719c33436/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
+github.com/chinmay-sawant/blinkless v0.2.2-0.20261222093710-5a023d672a4d h1:XDmscdpslap3SHiPRPNZZP4dcPgj/7fMcd1mkp7uego=
+github.com/chinmay-sawant/blinkless v0.2.2-0.20261222093710-5a023d672a4d/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261216152203-34081b5729eb h1:fTHRVEYWwLPCSLur8P/PJeeafWZe71bXLRP5wFl7yJc=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261216152203-34081b5729eb/go.mod h1:stlMH1RelN874luhOBQcROssN6jhic1JtgoCga6efmo=
 github.com/go-fonts/latin-modern v0.3.3 h1:g2xNgI8yzdNzIVm+qvbMryB6yGPe0pSMss8QT3QwlJ0=

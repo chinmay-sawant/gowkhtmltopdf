@@ -34,6 +34,14 @@ binaries at build time (see README "Versioning").
 - A `--header-html`, `--footer-html` or other header/footer flag placed after a page flag such as `--zoom` or `--allow-local-files` was not applied to the `--toc` page.
 - `--load-error-handling skip` now warns when it leaves out a header or footer, and a header or footer that fails to load is fetched and reported once, not once per page.
 - Repeated warnings are written once per PDF conversion, and a failed stylesheet or font fetch writes one line instead of two.
+- Vertical text in a box taller than a page was cut at the page foot. Its columns now continue on the next page (between words, or between CJK characters), in table cells too, the box background and border carry on, and what follows moves down.
+- Text after a table with a repeating header or footer could sit up to about 15pt lower than it should, and text after some multi-page tables now moves up by a few points.
+- Lines of a spanning or very tall table cell could print over the repeated header or footer at a page edge.
+- A line whose baseline fell just under a page edge was drawn partly in the top margin. It now moves down onto the page.
+- Collapsed table borders disappeared after the first page of a row taller than a page.
+- In a table with a `<thead>`, `<th>` or `<tfoot>`, the room of an empty spacer row such as `<tr style="height:40px">` moved to the bottom of the table.
+- Rows of a table with a `<thead>` or `<tfoot>` and no borders were squeezed together. They keep the spacing they were laid out with.
+- Height and width on `table`, `tr` and `td`, spacer rows, and `writing-mode` set directly on a `<td>` now size the table (through the updated blinkless engine).
 - Header and footer HTML files rendered the page body when the page was inline HTML. They now load their own file, and the library returns an error if that file is not allowed.
 
 ### Changed

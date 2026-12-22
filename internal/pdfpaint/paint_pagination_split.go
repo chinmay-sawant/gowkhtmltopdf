@@ -39,7 +39,7 @@ func splitCrossingRects(res *Result, contentH float64) bool {
 
 	for idx := range res.Ops {
 		paintOp := &res.Ops[idx]
-		if paintOp.Fixed || !isSplittable(paintOp) || paintOp.H <= 0 {
+		if paintOp.Fixed || !isSplittable(paintOp) && paintOp.Grid == nil || paintOp.H <= 0 {
 			continue
 		}
 
@@ -64,6 +64,13 @@ func splitCrossingRects(res *Result, contentH float64) bool {
 		paintOp := res.Ops[idx]
 		start := len(out)
 
+		if paintOp.Grid != nil && crossesPage(&paintOp, contentH) {
+			out = appendGridFragments(out, paintOp, contentH)
+			spans[idx] = opSpan{start: start, end: len(out) - 1}
+
+			continue
+		}
+
 		if paintOp.Fixed || !isSplittable(&paintOp) || paintOp.H <= 0 {
 			out = append(out, paintOp)
 			spans[idx] = opSpan{start: start, end: len(out) - 1}
@@ -79,6 +86,29 @@ func splitCrossingRects(res *Result, contentH float64) bool {
 	remapBoxOpRanges(res.root, spans)
 
 	return true
+}
+
+// crossesPage reports an op reaching past the foot of the page it starts on.
+func crossesPage(paintOp *Op, contentH float64) bool {
+	page, ok := checkedFlowPageOfY(paintOp.Y+1e-6, contentH)
+
+	return ok && !paintOp.Fixed && paintOp.Y+paintOp.H > float64(page+1)*contentH+1e-9
+}
+
+// appendGridFragments turns a grid run crossing a page into its lines, each
+// split like any other rule, so every page keeps its own part of the borders.
+func appendGridFragments(dst []Op, run Op, contentH float64) []Op {
+	run.forEachLine(func(line Op) {
+		if line.H <= 0 {
+			dst = append(dst, line)
+
+			return
+		}
+
+		dst = appendOpFragments(dst, line, contentH)
+	})
+
+	return dst
 }
 
 // assignOpIDs gives legacy/test-constructed operations an identity, keeping
