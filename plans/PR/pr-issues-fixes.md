@@ -69,7 +69,7 @@ Fixes backgrounds that stop short at page breaks, clipped text, links and underl
 
 | Extension | Files | Insertions | Deletions |
 | --- | ---: | ---: | ---: |
-| `.go` | 15 | 621 | 31 |
+| `.go` | 34 | 650 | 60 |
 | `.html` | 1 | 1 | 1 |
 | `.js` | 7 | 6 | 6 |
 | `.md` | 2 | 89 | 0 |
@@ -78,6 +78,6 @@ Fixes backgrounds that stop short at page breaks, clipped text, links and underl
 | `.png` | 547 | Binary | Binary |
 | `.sum` | 1 | 2 | 0 |
 | `.webp` | 489 | Binary | Binary |
-| **Total** | **1096** | **720** | **39** |
+| **Total** | **1115** | **749** | **68** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
