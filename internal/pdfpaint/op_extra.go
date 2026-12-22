@@ -34,6 +34,9 @@ type opExtra struct {
 	// UprightText marks a vertical run whose glyphs stand upright
 	// (paint_upright_text.go).
 	UprightText bool
+	// VerticalForm reports a rune of an upright run that Font draws with its
+	// vertical glyph; nil for other runs.
+	VerticalForm func(rune) bool
 	// TextStrokeWidth and TextStrokeColor carry the -webkit-text-stroke
 	// glyph outline of a text op: width in points, color already resolved
 	// against the fill at emit time (text_stroke.go withTextStroke). Zero
