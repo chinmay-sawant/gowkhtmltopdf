@@ -219,7 +219,8 @@ func isBoxChromeEligible(res *Result, boxNode *box, owners chromeOwnerIndex) boo
 		return false
 	}
 
-	if boxInsideTable(boxNode) || !hasOwnVerticalChrome(res.Ops, boxNode, owners) {
+	// A cell of a table built from divs has no table tag around it.
+	if boxNode.kind == boxKindCell || boxInsideTable(boxNode) || !hasOwnVerticalChrome(res.Ops, boxNode, owners) {
 		return false
 	}
 

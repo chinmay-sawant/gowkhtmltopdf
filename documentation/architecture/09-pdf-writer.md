@@ -163,7 +163,7 @@ writer does not expose a partially synchronized concurrency contract.
 | `(f) GlyphID / Advance / AdvanceInPoints / GlyphAdvancePoints` | `fonts.go:530-684` | Rune → glyph id, advances in font units and points — the shared metrics surface for layout and both output sinks |
 | `(f) LoadNames / FamilyNames` | `fonts.go:550/541` | Name-table decode (NameIDs 1/4/6/16, UTF-16BE); fills `PostScriptName` from ID 4/6 when empty |
 | `(f) GlyphContours / FlattenContour` | `glyph.go:15/291` | Outline decoding used by the image rasterizer (`ttfraster`), not the PDF writer |
-| `ParseFontBytes` | `woff.go:41` | Dispatch: TTF/OTF unchanged, WOFF1 → `DecodeWOFF`, WOFF2 → explicit error (no Brotli in the allowlist) |
+| `ParseFontBytes` | `woff.go:41` | Dispatch: TTF/OTF unchanged, WOFF1 → `DecodeWOFF`, WOFF2 → explicit error (font files take `parseFontFileBytes`, which decodes WOFF2 with blinkless first) |
 | `DecodeWOFF` | `woff.go:243` | stdlib-zlib WOFF1 → SFNT with hard caps: table count ≤ 1024, per-table ≤ 16 MiB, reconstructed ≤ 32 MiB, overlap rejection |
 | `FaceSet` / `LoadDefaultFaces` / `DefaultFont` | `faces.go:14/42/205` | Bundled Liberation + DejaVu faces, lazily parsed once (process-wide cache via `sync.Once`) |
 | `Registry` / `Lookup` / `FindWithGlyph` | `registry.go:16/71/120` | Opt-in family index for `--font-path`/`--use-system-fonts`; last-resort glyph fallback |
@@ -389,7 +389,7 @@ foundation.
 | **`countingWriter` for xref offsets** | Streams output without a second in-memory copy; turns silent short writes into errors so a truncated stream never gets a "valid" xref. |
 | **RFC 1950 zlib for all `/FlateDecode`** | PDF spec requires zlib wrapper, not raw DEFLATE; raw streams made pages render empty. Compressors are pooled per page (`flatePool`). |
 | **TrueType outlines only; CFF/`OTTO` rejected** | Subsetting re-quires glyf/loca surgery; CFF hinting is out of scope. Clear, early error instead of a broken embed. |
-| **WOFF1 in-tree, WOFF2 rejected here** | WOFF1 needs only stdlib zlib; WOFF2 needs Brotli (not allowlisted), so WOFF2 `@font-face` is decoded in blinkless, not in `internal/pdf`. Hard decompress-bomb caps + overlap rejection treat fonts as untrusted input (THREAT-MODEL §fonts). |
+| **WOFF1 in-tree, WOFF2 decoded by blinkless** | WOFF1 needs only stdlib zlib; WOFF2 decoding lives in blinkless, for `@font-face` and for `--font-path` files. Hard decompress-bomb caps + overlap rejection treat fonts as untrusted input (THREAT-MODEL §fonts). |
 | **Subset at finalize, one subset per font per document** | Document-wide rune union (instead of per-page subsets) minimizes embedded font size and makes subset cache keys stable/deterministic. |
 | **Simple Latin-1 fonts + Type0/CIDFontType2 for anything above U+00FF** | Latin-1 path: small, golden-test-friendly, WinAnsi single-byte codes, `/Widths` indexed by char code. Higher Unicode: Identity-H CIDs equal to Unicode code points — no CID renumbering, but requires `CIDToGIDMap` + `ToUnicode`. |
 | **`winAnsiFold` + `?` fallback instead of raw UTF-8 bytes** | Literal strings are byte-oriented; emitting UTF-8 made viewers show mojibake and missing glyphs. Folding common punctuation (en/em dash → `-`, curly quotes, bullets → middle dot) keeps the subset cmap and `/Widths` consistent with the emitted bytes. |
@@ -534,8 +534,7 @@ Cross-reference [`documentation/deferred.md`](../deferred.md),
   only TrueType outlines embed or subset. OTF-flavored fonts can only be
   used accidentally-fail today — a deliberate scope cut, documented in
   `fonts.md`.
-- **WOFF2 not supported in `internal/pdf`** (Brotli not allowlisted), so `--font-path` WOFF2 does not load; local and `data:` `@font-face` WOFF2 is decoded in blinkless. Remote
-  `https://` `@font-face` is never fetched.
+- **`ParseFontBytes` does not decode WOFF2**; `--font-path` files are decoded through blinkless before parsing.
 - **Simple fonts are WinAnsi/Latin-1 single-byte** with punctuation folding;
   code points that fold or hit `?` lose fidelity (hits on `?` are reported
   in one warning per conversion). Full

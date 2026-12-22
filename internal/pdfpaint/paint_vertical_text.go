@@ -12,7 +12,11 @@ import (
 )
 
 // verticalRunDeg is the rotation Blinkless gives a vertical writing-mode run.
-const verticalRunDeg = -90
+// upwardRunDeg is the sideways-lr one: the run starts at Y and reads upward.
+const (
+	verticalRunDeg = -90
+	upwardRunDeg   = 90
+)
 
 // keepVerticalTextBoxes moves a box holding vertical writing-mode text to the
 // next page when a run would cross the page foot. Such a run reads downward,
@@ -29,7 +33,8 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 	tableRanges := tablePaintRanges(res) // table rows move whole
 
 	for idx := range res.Ops {
-		if !opInPaintRange(idx, tableRanges) && verticalRunCrosses(&res.Ops[idx], contentH) {
+		if !opInPaintRange(idx, tableRanges) &&
+			(verticalRunCrosses(&res.Ops[idx], contentH) || upwardRunCrosses(&res.Ops[idx], contentH)) {
 			keepOpBoxOnOnePage(res, idx, contentH)
 		}
 	}
@@ -40,10 +45,12 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 const (
 	markBelowEm = 0.25
 	markAboveEm = 0.85
+	// A highlight is one column wide; anything wider is a box's own fill.
+	markWideEm = 1.6
 )
 
-// tagVerticalMarks gives the link rectangles and decoration lines of vertical
-// runs the run's rotation. Painting ignores it on those ops; the passes here
+// tagVerticalMarks gives the link rectangles, highlights and decoration lines
+// of vertical runs the run's rotation. Painting ignores it on those ops; the passes here
 // use it to keep them with their text.
 func tagVerticalMarks(ops []Op) {
 	runs := verticalMarkRuns(ops)
@@ -53,7 +60,7 @@ func tagVerticalMarks(ops []Op) {
 
 	for idx := range ops {
 		mark := &ops[idx]
-		upright := mark.Kind == OpLinkURI || mark.Kind == OpLine && mark.W == 0
+		upright := mark.Kind == OpLinkURI || mark.Kind == OpFillRect || mark.Kind == OpLine && mark.W == 0
 
 		if !upright || mark.H <= 0 {
 			continue
@@ -83,15 +90,20 @@ func verticalMarkRuns(ops []Op) map[int][]int {
 	return runs
 }
 
-// marksRun reports a link or line lying along the vertical run.
+// marksRun reports a link, highlight or line lying along the vertical run.
 func marksRun(mark, run *Op) bool {
 	across := mark.X - run.X
+
+	if mark.Kind == OpFillRect {
+		return math.Abs(mark.Y-run.Y) <= layoutCoordEpsilon && math.Abs(mark.H-run.W) <= layoutCoordEpsilon &&
+			across <= 0 && across+mark.W > 0 && mark.W <= markWideEm*run.Size
+	}
 
 	return math.Abs(mark.Y-run.Y) <= layoutCoordEpsilon && mark.H <= run.W+layoutCoordEpsilon &&
 		across >= -markBelowEm*run.Size && across <= markAboveEm*run.Size
 }
 
-// verticalMarks maps each vertical run of ops[from:end] to its links and lines.
+// verticalMarks maps each vertical run of ops[from:end] to its marks.
 func verticalMarks(ops []Op, from, end int) map[int][]int {
 	marks := make(map[int][]int)
 
@@ -145,6 +157,30 @@ func verticalRunCrosses(paintOp *Op, contentH float64) bool {
 	page, found := checkedFlowPageOfY(paintOp.Y, contentH)
 
 	return found && paintOp.Y+paintOp.W > float64(page+1)*contentH+layoutEpsilon
+}
+
+// upwardRunCrosses reports a sideways-lr run that reads up past its page top.
+// Such a box moves whole; one taller than a page is left where it is.
+func upwardRunCrosses(paintOp *Op, contentH float64) bool {
+	if paintOp.Kind != OpText || paintOp.RotateDeg != upwardRunDeg || paintOp.Fixed {
+		return false
+	}
+
+	page, found := checkedFlowPageOfY(paintOp.Y, contentH)
+
+	return found && paintOp.Y-paintOp.W < float64(page)*contentH-layoutEpsilon
+}
+
+// textInkBottom is the lowest point of a text op whose line is height tall.
+func textInkBottom(paintOp *Op, height float64) float64 {
+	switch paintOp.RotateDeg {
+	case verticalRunDeg:
+		return paintOp.Y + paintOp.W // the run reads downward
+	case upwardRunDeg:
+		return paintOp.Y // the run starts at its foot
+	}
+
+	return paintOp.Y + height
 }
 
 // keepOpBoxOnOnePage moves the innermost box holding op idx to the next page
@@ -220,6 +256,8 @@ func continueVerticalBox(res *Result, idx, count int, contentH float64) bool {
 	// below it does.
 	continued := slices.Clone(res.Ops[count:])
 	res.Ops = res.Ops[:count]
+	// Highlights paint under the continuation text they moved with.
+	slices.SortStableFunc(continued, highlightsFirst)
 
 	invalidateFlowIndex(res)
 
@@ -236,8 +274,20 @@ func continueVerticalBox(res *Result, idx, count int, contentH float64) bool {
 	return grew
 }
 
+// highlightsFirst orders fills before everything else.
+func highlightsFirst(left, right Op) int {
+	switch {
+	case (left.Kind == OpFillRect) == (right.Kind == OpFillRect):
+		return 0
+	case left.Kind == OpFillRect:
+		return -1
+	default:
+		return 1
+	}
+}
+
 // splitBoxRuns splits the box's crossing runs from op idx on, and takes their
-// links and lines along.
+// links, highlights and lines along.
 func splitBoxRuns(res *Result, boxNode *box, idx, count int, contentH float64) {
 	first, last := max(boxNode.opStart, 0), min(boxNode.opEnd, count-1)
 	marks := verticalMarks(res.Ops, first, last+1)

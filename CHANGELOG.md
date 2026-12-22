@@ -14,6 +14,8 @@ binaries at build time (see README "Versioning").
 
 ### Added
 
+- WOFF2 fonts with CFF outlines, network WOFF2 `@font-face` sources (this relaxes an earlier security restriction) and `.woff2` files through `--font-path`.
+- `writing-mode: sideways-rl` and `sideways-lr`.
 - `-` as a page or `--cover` argument reads HTML from stdin in `gowkhtmltopdf` and `gowkhtmltoimage`: once per command, not empty, at most 100 MiB. It has no base URL, so relative references are not loaded. Use `./-` for a file named `-`.
 - `<tfoot>` rows repeat at the bottom of every page a table spans (PDF output), as `<thead>` already does at the top. Rows move to the next page to make room. A footer taller than a quarter of the page is not repeated.
 - WOFF2 `@font-face` from local files and `data:` URLs (through the updated blinkless engine). Network WOFF2 and `data:` TTF/OTF/WOFF1 stay refused. Refused or undecodable stylesheet and font sources are now reported in the log.
@@ -22,6 +24,10 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- Gradient and image backgrounds paint on tables, row groups, rows and cells, and follow page breaks.
+- A bordered box keeps its background to the page foot when a child moves to the next page, and the `body` background colour covers every page.
+- Highlights (`<mark>`) paint, including in vertical text; image output draws stroked transparent text hollow.
+- More browser-like margins, `colspan` widths, stray table cells, multi-column balancing, layered backgrounds, rounded background clipping and translucent decoration and border colours (updated blinkless engine).
 - Transparent and translucent text no longer prints solid, including the black run under gradient text.
 - Gradient and image backgrounds now cover boxes whose content pagination pushes to a later page, and a float that already hangs below its parent no longer stretches it when moved.
 - Margin fixes from the updated blinkless engine: table margins apply; first-child top margins pass through their parent; empty blocks and blocks before floats collapse as in browsers; negative margins combine as CSS says.

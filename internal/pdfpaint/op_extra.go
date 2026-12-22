@@ -65,6 +65,9 @@ type opExtra struct {
 	// paint below negative z-index content, unlike ordinary ancestor
 	// backgrounds, which paint above it.
 	IsCanvasBackground bool
+	// CanvasFill marks the canvas background color, which paint extends over
+	// every page (paint_canvas_fill.go).
+	CanvasFill bool
 	// IsBackdrop marks a backdrop-filter raster.
 	IsBackdrop bool
 	// BlendGroup is the owning CSS element group (mix-blend-mode or

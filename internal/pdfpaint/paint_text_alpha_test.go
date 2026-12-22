@@ -2,7 +2,10 @@ package pdfpaint
 
 import (
 	"math"
+	"strings"
 	"testing"
+
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/pdf"
 )
 
 func textOpNamed(t *testing.T, body, text string) *Op {
@@ -73,5 +76,22 @@ func TestTextStrokeAlphaSeparateFromFill(t *testing.T) {
 	fillAlpha, strokeAlpha, separate := textPaintAlphas(op)
 	if !separate || fillAlpha > .01 || strokeAlpha < .99 {
 		t.Errorf("fill %.3f stroke %.3f separate %v, want 0 and 1", fillAlpha, strokeAlpha, separate)
+	}
+}
+
+// A translucent outline is painted over the fill in its own pass, so it tints
+// the glyph instead of knocking the fill out.
+func TestTranslucentTextStrokeHasItsOwnPass(t *testing.T) {
+	t.Parallel()
+
+	op := textOpNamed(t, `<div style="-webkit-text-stroke:2px rgba(0,128,0,.3)">over</div>`, "over")
+	content := pdf.NewContent()
+	drawFlatTextRun(content, op, 0, 800, PaintOptions{}, 842, "F0")
+
+	stream := string(content.Bytes())
+	fill, stroke := strings.Index(stream, "/opa1s1 gs"), strings.Index(stream, "/opa0s0_3 gs")
+
+	if fill < 0 || stroke < fill || strings.Count(stream, "BT\n") != 2 || strings.Count(stream, "2 Tr") != 1 {
+		t.Errorf("want a fill pass then a stroke pass, got:\n%s", stream)
 	}
 }

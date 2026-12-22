@@ -19,5 +19,5 @@ func TestOutputFixture56ArchitectureDiagram(t *testing.T) {
 	assertOpsTextRun(t, committed, 20, "Security architecture ",
 		49.766, 783.501, 14, "LiberationSerif-Bold", ink)
 
-	assertFixtureOpsShape(t, committed, 20, 1913, 4964, 9538, 9, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 20, 1912, 4960, 9539, 9, [4]float64{0, 0, 595.28, 841.89})
 }

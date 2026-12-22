@@ -206,7 +206,7 @@ func minIntrinsicGridCheckToken(t *testing.T) {
 		name, decl string
 		width      float64
 	}{
-		{"control legacy default", "overflow-x:scroll", frameSizingTokenWidth},
+		{"control legacy default", "overflow-x:scroll", frameSizingTokenWidth + 10},
 		{"zero-if-scroll compresses", "overflow-x:scroll;min-intrinsic-sizing:zero-if-scroll", 10},
 	} {
 		ops := printBoxOps(t, ".g{display:grid;grid-template-columns:min-content 100pt;width:200pt}.a{background:red}.b{b"+

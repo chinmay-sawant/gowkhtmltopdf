@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -8,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	blinkcss "github.com/chinmay-sawant/blinkless/css"
 )
 
 const (
@@ -127,7 +130,7 @@ func loadFontFile(path string, entry os.DirEntry) *Font {
 		return nil
 	}
 
-	fnt, err := ParseTTF(data)
+	fnt, err := parseFontFileBytes(data)
 	if err != nil {
 		return nil
 	}
@@ -143,6 +146,22 @@ func loadFontFile(path string, entry os.DirEntry) *Font {
 	}
 
 	return fnt
+}
+
+// parseFontFileBytes parses a font file, reconstructing WOFF2 first. The
+// decoder lives in blinkless (Brotli is not a direct dependency here), bounds
+// its own work, and returns TrueType outlines for CFF input.
+func parseFontFileBytes(data []byte) (*Font, error) {
+	if bytes.HasPrefix(data, []byte(woff2Signature)) {
+		sfnt, err := blinkcss.DecodeWOFF2(data)
+		if err != nil {
+			return nil, fmt.Errorf("decode woff2 font file: %w", err)
+		}
+
+		data = sfnt
+	}
+
+	return ParseTTF(data)
 }
 
 // fontEntryTooLarge reports whether a usable stat shows a file past the parse
