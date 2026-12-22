@@ -26,6 +26,7 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 		return fmt.Errorf("layout: paginate ops: %w", err)
 	}
 
+	recordRowGaps(res) // before anything moves
 	ensureFlowIndex(res, contentH)
 	res.buildPaginationCensus()
 	// Resolve forced section starts before snapping text to provisional page
@@ -51,7 +52,7 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 
 	keepVerticalTextBoxes(res, contentH)
 
-	if err := snapCrossingTextOps(ctx, res, contentH); err != nil {
+	if err := snapCrossingTextOps(ctx, res, contentH, true); err != nil {
 		return fmt.Errorf("layout: paginate ops: %w", err)
 	}
 
@@ -69,6 +70,8 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 	// later pull the table back, leaving that row's chrome at the old position.
 	// Collapse those stale inter-row gaps before painting the table.
 	normalizeTableRowGaps(res, contentH)
+	// Tall cells flow past their rows, so their lines are placed last.
+	keepTallCellTextClear(res, contentH)
 	// Header continuation shifts can reintroduce a small leading band above a
 	// rounded security callout. Normalize after all flow shifts are complete.
 	normalizeLeadingRoundedCallouts(res, contentH)
@@ -79,7 +82,7 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 	}
 	// Sticky is applied in Paint after rect splitting (see splitCrossingRects).
 
-	return nil
+	return continueTallVerticalRuns(ctx, res, contentH)
 }
 
 // settleBeforeAlways runs forced section-start resolution to a fixpoint:
@@ -357,9 +360,10 @@ func (res *Result) censusBox(boxNode *box) {
 
 // snapCrossingTextOps moves text/image/link ops that cross a page boundary to
 // the next page (taking following flow with them so row spacing is preserved).
-func snapCrossingTextOps(ctx context.Context, res *Result, contentH float64) error {
+func snapCrossingTextOps(ctx context.Context, res *Result, contentH float64, beforeRepeats bool) error {
 	poll := newCtxPoll(ctx)
 	tableRanges := tablePaintRanges(res)
+	repeatFrom := snapLimit(res, contentH, beforeRepeats)
 
 	for idx := range len(res.Ops) {
 		if poll.poll() {
@@ -367,33 +371,80 @@ func snapCrossingTextOps(ctx context.Context, res *Result, contentH float64) err
 		}
 
 		paintOp := &res.Ops[idx]
-		if skipsSnap(paintOp, idx, tableRanges) {
+		if idx > repeatFrom || skipsSnap(paintOp, idx, tableRanges) {
 			continue
 		}
 
 		switch paintOp.Kind {
 		case OpText, OpBullet, OpImage, OpLinkURI:
-			opH := opInkHeight(*paintOp)
-
-			page, ok := checkedFlowPageOfY(paintOp.Y, contentH)
-			if !ok {
-				continue
-			}
-
-			boundary := float64(page+1) * contentH
-			// A crossing op inside a page-break-inside:avoid block that the
-			// fixpoint will move wholly to the next page is left for that
-			// shift. Snapping first moves the row text and its chrome while
-			// the block box and frame stay behind; the later whole-block
-			// shift then preserves the Chrome Flex section geometry.
-			if paintOp.Y+opH > boundary+1e-9 && !avoidBoxWillKeepTogether(res, idx, contentH) {
-				snapOpToBoundary(res, idx, paintOp, boundary)
-			}
+			snapTextOp(res, idx, paintOp, contentH)
 		case OpFillRect, OpStrokeRect, OpLine, OpGridRun, OpUnknown, opKindNoop:
 		}
 	}
 
 	return nil
+}
+
+// snapLimit is the last op index this snap pass may move.
+func snapLimit(res *Result, contentH float64, beforeRepeats bool) int {
+	if !beforeRepeats {
+		return len(res.Ops)
+	}
+
+	end := firstRepeatingTableEnd(res, contentH)
+	res.snapDeferred = end < len(res.Ops)
+
+	return end
+}
+
+// firstRepeatingTableEnd returns the last op of the first table that will
+// repeat a header or footer. Text after it still moves, so a snap made before
+// the repeats would leave a stale gap; repeatTableHeaders snaps it afterwards.
+func firstRepeatingTableEnd(res *Result, contentH float64) int {
+	end := len(res.Ops)
+
+	for _, table := range tableBoxes(res.root) {
+		if spansPages(res, table, contentH) {
+			end = min(end, table.opEnd)
+		}
+	}
+
+	return end
+}
+
+// startsAbovePage reports a line whose baseline is on page but whose glyphs
+// reach above it, into the top margin.
+func startsAbovePage(paintOp *Op, page int, contentH float64) bool {
+	if page <= 0 || paintOp.Kind != OpText || paintOp.RotateDeg != 0 || paintOp.Positioned || paintOp.XformSet {
+		return false
+	}
+
+	return paintOp.Y-paintOp.Size*snapAscenderRatio < float64(page)*contentH-layoutEpsilon
+}
+
+// snapTextOp moves one op that crosses a page edge onto the next page, or a
+// line reaching above its page down onto it.
+func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
+	page, ok := checkedFlowPageOfY(paintOp.Y, contentH)
+	if !ok {
+		return
+	}
+
+	if startsAbovePage(paintOp, page, contentH) {
+		snapOpForward(res, idx, paintOp, float64(page)*contentH)
+
+		return
+	}
+
+	boundary := float64(page+1) * contentH
+	// A crossing op inside a page-break-inside:avoid block that the
+	// fixpoint will move wholly to the next page is left for that
+	// shift. Snapping first moves the row text and its chrome while
+	// the block box and frame stay behind; the later whole-block
+	// shift then preserves the Chrome Flex section geometry.
+	if paintOp.Y+opInkHeight(*paintOp) > boundary+1e-9 && !avoidBoxWillKeepTogether(res, idx, contentH) {
+		snapOpToBoundary(res, idx, paintOp, boundary)
+	}
 }
 
 // skipsSnap reports an op the snap pass leaves alone: a fixed stamp, a pinned

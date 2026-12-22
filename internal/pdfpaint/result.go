@@ -184,6 +184,11 @@ type Result struct {
 	// Those results already start a new PDF page, so page-break-before:always
 	// on the block itself would insert a blank page.
 	skipInitialBeforeAlways bool
+	// snapDeferred: text after a repeating table still awaits its page snap.
+	snapDeferred bool
+	// repeatBands are the page areas covered by repeated header and footer
+	// clones.
+	repeatBands []repeatBand
 }
 
 // CloneResult returns an independent pagination result. Display-list image
@@ -562,6 +567,10 @@ type box struct {
 	// rowsIntact uses so bottom-edge paint ops do not make the first row
 	// look multi-page.
 	rowBoxH float64
+	// gapAbove is the unpaginated space between the paint of this row and of the
+	// row above, set on a row's first cell. A spacer row, or a tall row with
+	// little paint, leaves room there that is not a stale gap.
+	gapAbove float64
 	// rows[i] holds the cell boxes of table row i, in document order. The
 	// row's op range is from rows[i][0].opStart to rows[i][len-1].opEnd.
 	rows [][]*box

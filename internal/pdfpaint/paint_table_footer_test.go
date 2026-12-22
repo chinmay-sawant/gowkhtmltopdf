@@ -18,7 +18,8 @@ type textY map[string][]struct {
 	y    float64
 }
 
-func paginatedText(t *testing.T, src string) (textY, int) {
+// paginatedResult lays src out and paginates it to footerContentH pages.
+func paginatedResult(t *testing.T, src string) *Result {
 	t.Helper()
 
 	doc, err := blinkhtml.Parse([]byte(src))
@@ -39,7 +40,8 @@ func paginatedText(t *testing.T, src string) (textY, int) {
 	if err != nil {
 		t.Fatalf("display: %v", err)
 	}
-	defer display.Release()
+
+	t.Cleanup(display.Release)
 
 	res, err := ResultFromBlinklessCollected(display, collector)
 	if err != nil {
@@ -50,6 +52,13 @@ func paginatedText(t *testing.T, src string) (textY, int) {
 		t.Fatalf("paginate: %v", err)
 	}
 
+	return res
+}
+
+func paginatedText(t *testing.T, src string) (textY, int) {
+	t.Helper()
+
+	res := paginatedResult(t, src)
 	out := textY{}
 	pages := 0
 
@@ -381,41 +390,93 @@ func TestTableTallerThanPageCells(t *testing.T) {
 	}
 }
 
-// TestTextAfterRepeatedHeaderStaysClose is the thead-only form: the distance
-// from the last row to the following text must match a single-page table that
-// ends in the same row shape.
+// gapAfterTable is the distance from the table's lowest row or footer to the
+// following text, and whether both sit on one page.
+func gapAfterTable(t *testing.T, src string) (float64, bool) {
+	t.Helper()
+
+	got, _ := paginatedText(t, src)
+	last, page := 0.0, 0
+
+	for key, hits := range got {
+		if key != "FOOTCELL" && !strings.HasPrefix(key, "row") {
+			continue
+		}
+
+		for _, hit := range hits {
+			if hit.y > last {
+				last, page = hit.y, hit.page
+			}
+		}
+	}
+
+	after := got["AFTERTABLE"][0]
+
+	return after.y - last, after.page == page
+}
+
+// TestTextAfterRepeatedHeaderStaysClose: the distance from the last row or
+// footer to the following text must match a single-page table that ends in the
+// same row shape. A line that had crossed a page edge before the rows moved
+// used to keep that snap, leaving up to 15pt of extra space.
 func TestTextAfterRepeatedHeaderStaysClose(t *testing.T) {
 	t.Parallel()
 
-	// A following line that crossed a page foot in the unpaginated flow is
-	// snapped down before any row moves, which leaves up to one line here.
-	const slack = 17.0
-
 	for name, tc := range map[string]struct {
-		row    func(int) string
-		period int
-	}{"plain": {plainRow, 7}, "rowspan": {spanRow, 35}} {
-		gap := func(rows int) float64 {
-			src := strings.Replace(footerDoc(true, rows, tc.row),
-				`<tfoot><tr><td>FOOTCELL</td><td>f</td></tr></tfoot>`, "", 1)
-			got, _ := paginatedText(t, src)
-			last := 0.0
-
-			for idx := range rows {
-				for _, hit := range got[fmt.Sprintf("row%03d", idx)] {
-					last = max(last, hit.y)
-				}
+		head, foot bool
+		row        func(int) string
+		period     int
+	}{
+		"head plain":   {true, false, plainRow, 7},
+		"head rowspan": {true, false, spanRow, 35},
+		"foot plain":   {false, true, plainRow, 7},
+		"foot rowspan": {false, true, spanRow, 35},
+		"both plain":   {true, true, plainRow, 7},
+		"both rowspan": {true, true, spanRow, 35},
+	} {
+		gap := func(rows int) (float64, bool) {
+			src := footerDoc(tc.head, rows, tc.row)
+			if !tc.foot {
+				src = strings.Replace(src, `<tfoot><tr><td>FOOTCELL</td><td>f</td></tr></tfoot>`, "", 1)
 			}
 
-			return got["AFTERTABLE"][0].y - last
+			return gapAfterTable(t, src)
 		}
 
-		for rows := 40; rows < 130; rows++ {
+		for rows := 40; rows < 200; rows++ {
 			// Under one page: the natural distance for this last-row shape.
-			natural := gap(rows%tc.period + tc.period)
-			if got := gap(rows); got > natural+slack {
+			natural, _ := gap(rows%tc.period + tc.period)
+			if got, samePage := gap(rows); samePage && got > natural+1 {
 				t.Errorf("%s rows=%d: text after the table is %.1f below the last row, want %.1f",
 					name, rows, got, natural)
+			}
+		}
+	}
+}
+
+// TestTallCellTextClearOfRepeatedBands: the lines of a cell that runs past its
+// first row used to print over the repeated header or footer at a page edge.
+func TestTallCellTextClearOfRepeatedBands(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range [][2]int{{3, 40}, {30, 50}, {40, 60}, {1, 40}, {20, 25}} {
+		for _, bands := range [][2]bool{{true, true}, {true, false}, {false, true}} {
+			head, foot := bands[0], bands[1]
+			got, _ := paginatedText(t, tallDoc(head, foot, tc[0], tc[1]))
+			heads, foots := oncePerPage(t, got, "HEADCELL"), oncePerPage(t, got, "FOOTCELL")
+
+			for idx := range tc[1] {
+				for _, line := range got[fmt.Sprintf("s%03d", idx)] {
+					pageTop := float64(line.page) * footerContentH
+					headY, hasHead := heads[line.page]
+					footY, hasFoot := foots[line.page]
+
+					// 14 and 8 clear the neighbour row's padding and border.
+					if line.y-pageTop < 6 || hasHead && line.y < headY+14 || hasFoot && line.y > footY-8 {
+						t.Errorf("span=%d lines=%d head=%v foot=%v: s%03d page %d y %.1f (header %.1f footer %.1f)",
+							tc[0], tc[1], head, foot, idx, line.page+1, line.y, headY, footY)
+					}
+				}
 			}
 		}
 	}

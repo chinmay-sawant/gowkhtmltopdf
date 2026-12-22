@@ -54,6 +54,24 @@ func normalizeTableRowGaps(res *Result, contentH float64) {
 	}
 }
 
+// recordRowGaps notes the space layout painted between each table's rows.
+func recordRowGaps(res *Result) {
+	for _, table := range flowBoxList(res) {
+		if table.kind != boxKindTable {
+			continue
+		}
+
+		for idx := 1; idx < len(table.rows); idx++ {
+			_, _, _, above, aboveOK := rowPaintBand(table.rows[idx-1], res)
+			_, _, top, _, ok := rowPaintBand(table.rows[idx], res)
+
+			if aboveOK && ok {
+				table.rows[idx][0].gapAbove = top - above
+			}
+		}
+	}
+}
+
 // closeTableRowGaps closes one table's stale row gaps, from row from up to the
 // first row that starts at or below stopY.
 //
@@ -89,7 +107,8 @@ func closeTableRowGaps(res *Result, table *box, from int, stopY, contentH float6
 
 		// border-spacing between separate-border rows is intended space,
 		// not a stale gap, so only the excess over it is pulled back.
-		gap := currentTop - previousBottom - table.rowSpacing
+		// Room layout left there, as for a spacer row, is intended too.
+		gap := currentTop - previousBottom - max(table.rowSpacing, table.rows[rowIndex][0].gapAbove)
 		if gap <= layoutEpsilon {
 			continue
 		}
@@ -201,7 +220,9 @@ func closeContinuationHeaderGap(
 		return
 	}
 
-	minTop := float64(page)*contentH + hdrH
+	// Room left under the row above may run onto this page.
+	_, _, _, above, _ := rowPaintBand(table.rows[rowIndex-1], res) //nolint:dogsled // only the bottom matters
+	minTop := max(float64(page)*contentH+hdrH, above+table.rows[rowIndex][0].gapAbove)
 
 	gap := currentTop - minTop
 	if gap <= layoutEpsilon {
@@ -502,7 +523,6 @@ func repeatTableHeaders(ctx context.Context, res *Result, contentH float64) erro
 	}
 
 	moved := false
-
 	for _, tblBox := range tableBoxes(res.root) {
 		// A footer repeat moves whole rows, so later tables are re-checked.
 		if moved {
@@ -523,13 +543,15 @@ func repeatTableHeaders(ctx context.Context, res *Result, contentH float64) erro
 		}
 	}
 
-	if !moved {
+	if moved {
+		rowsIntact(res, contentH)
+	} else if !res.snapDeferred {
 		return nil
 	}
 
-	rowsIntact(res, contentH)
-
-	return snapCrossingTextOps(ctx, res, contentH)
+	// Text after a repeating table was left for now; see
+	// firstRepeatingTableEnd.
+	return snapCrossingTextOps(ctx, res, contentH, false)
 }
 
 // tableBoxes collects every table with a header or footer band.
@@ -899,6 +921,8 @@ func cloneHeaderOps(res *Result, hdrFirst, hdrLast int, hdrTop, pageTop float64)
 		headerOp.Fixed = false
 		res.Ops[start+hdrIndex-hdrFirst] = headerOp
 	}
+
+	res.repeatBands = append(res.repeatBands, bandOf(res.Ops[start:], pageTop))
 
 	// Header clones extend the display list after the page index was built.
 	// Drop the cached buckets so later pagination shifts see the new ops.
