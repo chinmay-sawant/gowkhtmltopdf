@@ -24,6 +24,7 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- Vertical text uses the font's `vert` glyph forms for Japanese and Chinese punctuation, in PDF and image output (updated blinkless engine).
 - Multi-column content splits between lines across columns and pages, including boxes with images or floats, and inline tags such as `<em>` stay on their line.
 - Column rules keep their colour and line style; column borders stay whole; wide list markers no longer touch their text.
 - Vertical text flows pseudo content, inline-blocks and images down the column, and draws Chinese, Japanese and Korean characters upright.

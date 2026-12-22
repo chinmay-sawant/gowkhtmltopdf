@@ -1330,7 +1330,7 @@ func copyBlinklessTextExtra(operation *Op, src *blinklayout.DisplayOp) {
 	}
 
 	if src.UprightText() {
-		operation.detachExtra().UprightText = true
+		copyUprightText(operation, src)
 	}
 
 	if src.Outline() {
