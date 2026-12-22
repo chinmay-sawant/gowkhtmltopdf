@@ -24,6 +24,12 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- Lines no longer wrap a word early: the space after a word hangs past the edge, as in browsers. Many documents now fit more words per line.
+- Text inputs without a set size now have one and show their value, also through `screen.Render` (passwords are masked).
+- Vertical text follows `shape-outside`, picks punctuation forms by `lang`, and flows upright Latin down the column (updated blinkless engine).
+- Column boxes (through the updated blinkless engine): `max-height` alone adds columns, `column-height` and `column-wrap` rows split paragraphs, and `column-fill: auto` fills the first column in image output and splits a paragraph rather than move it whole.
+- Wrapped `<li>` elements keep their list's numbering, `counter(list-item)` matches the marker and `decimal-leading-zero` pads (updated blinkless engine).
+- Form controls with no set size now look like Chrome's: text fields and buttons have a real size, sliders, progress and meter bars have tracks, and borders on controls in vertical text stay on the authored side.
 - `<ol start>`, `<ol reversed>` and `<li value>` number list items (updated blinkless engine).
 - Column boxes with a fixed height, and column boxes in image output, split paragraphs across columns.
 - Vertical text flows beside floats and around form controls.

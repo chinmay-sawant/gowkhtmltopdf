@@ -371,7 +371,7 @@ a detached copy of the tree for inspection. `css.Apply` does not accept that
 copy.
 
 Linked style sheets and images are not fetched. A `<style>` element in the
-document is applied. The `value` attribute of a text input is not painted.
+document is applied. A text input paints its `value`; a password is masked with bullets.
 
 ## Validation and errors
 

@@ -238,8 +238,8 @@ func TestPrintTextSpacingTextAlign(t *testing.T) {
 	})
 
 	// Justify stretches a wrapped (non-last) first line: each word after the
-	// first sits further right than in the left-aligned twin at width 220pt.
-	const jbase = "p{margin:0;width:220pt;font-size:12pt}"
+	// first sits further right than in the left-aligned twin at width 215pt.
+	const jbase = "p{margin:0;width:215pt;font-size:12pt}"
 
 	jbody := "<p>" + spanWords(justifyWordList()) + "</p>"
 
@@ -688,7 +688,7 @@ func TestPrintTextSpacingTextTransform(t *testing.T) {
 func TestPrintTextSpacingTextJustify(t *testing.T) {
 	t.Parallel()
 
-	const jbase = "p{margin:0;width:220pt;font-size:12pt;text-align:justify}"
+	const jbase = "p{margin:0;width:215pt;font-size:12pt;text-align:justify}"
 
 	words := spanWords(justifyWordList())
 	def := lineRuns(spacingOps(t, jbase, "<p>"+words+"</p>"))[0]
@@ -705,7 +705,7 @@ func TestPrintTextSpacingTextJustify(t *testing.T) {
 
 	t.Run("none disables justification", func(t *testing.T) {
 		t.Parallel()
-		left := lineRuns(spacingOps(t, "p{margin:0;width:220pt;font-size:12pt;text-align:left}", "<p>"+words+"</p>"))[0]
+		left := lineRuns(spacingOps(t, "p{margin:0;width:215pt;font-size:12pt;text-align:left}", "<p>"+words+"</p>"))[0]
 		none := lineRuns(spacingOps(t, jbase+"p{text-justify:none}", "<p>"+words+"</p>"))[0]
 
 		if len(none) != len(left) || len(none) < 3 {

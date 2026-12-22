@@ -18,7 +18,8 @@ func TestOutputFixture52AirlineBoardingPass(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "BOARDING PASSES",
 		28.346, 640.593, 11, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1,
-		" Arrive at the gate no later than 30 minutes before departure. Photo ID required. Gate and seat assignments may",
+		" Arrive at the gate no later than 30 minutes before departure. Photo ID required. Gate and seat"+
+			" assignments may change;",
 		101.764, 191.712, 8.5, "LiberationSans-Regular", [3]float64{58.0 / 255, 74.0 / 255, 90.0 / 255})
 
 	assertFixtureOpsShape(t, committed, 1, 150, 354, 17, 0, [4]float64{0, 0, 595.28, 841.89})

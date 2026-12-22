@@ -18,10 +18,10 @@ func TestOutputFixture61ImplementedPropsB(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "IMPLEMENTED-PROPS-B",
 		40.016, 737.418, 9.5, "LiberationSans-Regular", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 7, "image-orientation",
-		67.016, 722.493, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
+		67.016, 770.943, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
 	assertOpsTextRun(t, committed, 8, "network images",
-		34.016, 71.543, 8, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 102.0 / 255})
+		34.016, 155.300, 8, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 102.0 / 255})
 	assertOpsImageBox(t, committed, 1, 34.016, 776.374, 90, 27)
 
-	assertFixtureOpsShape(t, committed, 8, 985, 4363, 517, 8, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 8, 984, 4363, 517, 8, [4]float64{0, 0, 595.28, 841.89})
 }
