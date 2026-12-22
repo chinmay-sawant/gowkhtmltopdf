@@ -25,6 +25,7 @@ binaries at build time (see README "Versioning").
 ### Fixed
 
 - Nested lists no longer get blank lines around them, nested bullets are circle then square, and `dl`, `dd` and `dir` are spaced like in Chrome (updated blinkless engine).
+- Form controls: a closed `<select>` shows only the selected option and an arrow, `multiple` and `size` show a list box, textarea placeholders paint, and placeholders are grey.
 - Lines no longer wrap a word early: the space after a word hangs past the edge, as in browsers. Many documents now fit more words per line.
 - Text inputs without a set size now have one and show their value, also through `screen.Render` (passwords are masked).
 - Vertical text follows `shape-outside`, picks punctuation forms by `lang`, and flows upright Latin down the column (updated blinkless engine).
