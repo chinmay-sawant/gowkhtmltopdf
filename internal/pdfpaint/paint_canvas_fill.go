@@ -31,6 +31,7 @@ func canvasFills(ops []Op) []canvasFill {
 		fill := canvasFill{ops[i].R, ops[i].G, ops[i].B, pdfPaintOpacity(&ops[i], true)}
 		if !seen[fill] {
 			seen[fill] = true
+
 			fills = append(fills, fill)
 		}
 	}
