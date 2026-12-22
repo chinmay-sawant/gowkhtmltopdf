@@ -1,6 +1,8 @@
 //nolint:all
 package pdfpaint
 
+import "slices"
+
 // orphansWidows enforces CSS Fragmentation Level 3 Rule 3 (widows/orphans)
 // when a leaf block has countable line boxes, and falls back to a geometric
 // short-block heuristic when line counts are unavailable.
@@ -75,12 +77,23 @@ func enforceOrphansWidows(res *Result, boxNode *box, lines []float64, contentH f
 	// Rule 3 applies to Class B breaks *between line boxes*. If all text
 	// lines sit on one side of the boundary (only padding/bg straddles),
 	// do not keep-together tall boxes - fall back to the short heuristic.
+	// Snapping can leave the box behind after all its lines have crossed.
+	// Shifting it again would push the following flow past the page foot.
+	if before == 0 && textStartsPast(res, boxNode, boundary) {
+		return false
+	}
+
 	if before == 0 || after == 0 {
 		return orphansWidowsHeuristic(res, boxNode, contentH)
 	}
 	// Rule 3: legal Class B break only if both sides meet the minima.
 	if before >= orphans && after >= widows {
 		return false
+	}
+	// Only widows are short. As Chrome does, carry just enough lines over, or
+	// leave the split alone when that would break orphans.
+	if before >= orphans {
+		return len(lines)-widows >= orphans && carryWidowLines(res, boxNode, lines, widows, boundary)
 	}
 	// Keep the block together when it fits one page; else progress escape.
 	// Same blank-band guard as avoidInside: do not open a large empty
@@ -90,7 +103,9 @@ func enforceOrphansWidows(res *Result, boxNode *box, lines []float64, contentH f
 	}
 
 	remaining := float64(layoutOut+1)*contentH - boxNode.y
-	if !hasRoundedOwnChrome(res, boxNode) && preferSplitOverBlank(remaining, boxNode.height, contentH) {
+	// A paragraph too short to split at all always moves, as in Chrome.
+	splittable := len(lines) >= orphans+widows
+	if splittable && !hasRoundedOwnChrome(res, boxNode) && preferSplitOverBlank(remaining, boxNode.height, contentH) {
 		return false
 	}
 
@@ -102,6 +117,36 @@ func enforceOrphansWidows(res *Result, boxNode *box, lines []float64, contentH f
 	shiftFlowY(res, boxNode.opStart, boxNode.opEnd, boxNode.y, dy)
 
 	return true
+}
+
+// textStartsPast reports that every baseline in the box is at or past boundary.
+func textStartsPast(res *Result, boxNode *box, boundary float64) bool {
+	for idx := boxNode.opStart; idx <= boxNode.opEnd && idx < len(res.Ops); idx++ {
+		paintOp := &res.Ops[idx]
+		if (paintOp.Kind == OpText || paintOp.Kind == OpBullet) && paintOp.Y < boundary {
+			return false
+		}
+	}
+
+	return true
+}
+
+// carryWidowLines moves the block's last `widows` lines, and the flow after
+// them, past boundary.
+func carryWidowLines(res *Result, boxNode *box, lines []float64, widows int, boundary float64) bool {
+	sorted := slices.Sorted(slices.Values(lines))
+	first := sorted[len(sorted)-widows]
+
+	for idx := boxNode.opStart; idx <= boxNode.opEnd && idx < len(res.Ops); idx++ {
+		paintOp := &res.Ops[idx]
+		if (paintOp.Kind == OpText || paintOp.Kind == OpBullet) && paintOp.Y+opLineBoxBelow(*paintOp) == first {
+			snapOpForward(res, idx, paintOp, boundary)
+
+			return true
+		}
+	}
+
+	return false
 }
 
 // resolveOrphansWidows returns the effective orphans/widows minima.
@@ -119,12 +164,13 @@ func resolveOrphansWidows(boxNode *box) (int, int) {
 	return orphans, widows
 }
 
-// countLinesAroundBoundary splits line baselines into before/after counts.
+// countLinesAroundBoundary splits line box bottoms into those that fit above
+// the boundary and those that do not, the same test snapTextOp makes.
 func countLinesAroundBoundary(lines []float64, boundary float64) (int, int) {
 	before, after := 0, 0
 
 	for _, y := range lines {
-		if y < boundary-1e-6 {
+		if y <= boundary+1e-9 {
 			before++
 		} else {
 			after++
@@ -182,8 +228,8 @@ func hasNestedFlowChild(boxNode *box) bool {
 	return false
 }
 
-// countBlockLineYs returns distinct text/bullet baseline Y positions in the
-// box's op range (approximate line boxes for an IFC leaf block).
+// countBlockLineYs returns the line box bottom of each distinct text/bullet
+// baseline in the box's op range (approximate line boxes for an IFC leaf block).
 func countBlockLineYs(res *Result, boxNode *box) []float64 {
 	if res == nil || boxNode.opStart > boxNode.opEnd || boxNode.opStart < 0 {
 		return nil
@@ -205,7 +251,7 @@ func countBlockLineYs(res *Result, boxNode *box) []float64 {
 
 		if !seen[paintOp.Y] {
 			seen[paintOp.Y] = true
-			yCoords = append(yCoords, paintOp.Y)
+			yCoords = append(yCoords, paintOp.Y+opLineBoxBelow(*paintOp))
 		}
 	}
 

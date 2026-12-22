@@ -449,7 +449,7 @@ func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
 	// shift. Snapping first moves the row text and its chrome while
 	// the block box and frame stay behind; the later whole-block
 	// shift then preserves the Chrome Flex section geometry.
-	if paintOp.Y+opInkHeight(*paintOp) > boundary+1e-9 && !avoidBoxWillKeepTogether(res, idx, contentH) {
+	if paintOp.Y+opLineBoxBelow(*paintOp) > boundary+1e-9 && !avoidBoxWillKeepTogether(res, idx, contentH) {
 		snapOpToBoundary(res, idx, paintOp, boundary)
 	}
 }

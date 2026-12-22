@@ -353,6 +353,23 @@ func opInkHeight(paintOp Op) float64 {
 	return 0
 }
 
+// opLineBoxBelow is how far a line reaches under its baseline: the line box
+// bottom (half the leading under the descent), and never less than the glyph
+// descent. A line stays on a page when this much fits, as in Chrome.
+// blinkless multicol uses the same rule (lineBoxBelow).
+func opLineBoxBelow(paintOp Op) float64 {
+	lineH := opInkHeight(paintOp)
+	font := paintOp.Font
+
+	if font == nil || font.UnitsPerEm() <= 0 || paintOp.InkDescent <= 0 || paintOp.RotateDeg != 0 {
+		return lineH
+	}
+
+	ascent := float64(font.Ascent()) * paintOp.Size / float64(font.UnitsPerEm())
+
+	return max(paintOp.InkDescent, (lineH-ascent+paintOp.InkDescent)/two)
+}
+
 func opVisibleInkHeight(paintOp Op) float64 {
 	if (paintOp.Kind == OpText || paintOp.Kind == OpBullet) && paintOp.InkDescent > 0 {
 		return paintOp.InkDescent
