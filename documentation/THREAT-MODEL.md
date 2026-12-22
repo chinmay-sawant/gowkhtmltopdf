@@ -21,7 +21,8 @@ attack surface:
 
 **Stance: HTML is semi-trusted.** It may cause network egress (matching
 upstream wkhtmltopdf) and may read local files only where the operator
-explicitly enabled it. Treat HTML as fully trusted whenever
+explicitly enabled it, apart from the files the CLI operator names on the
+command line. Treat HTML as fully trusted whenever
 `--allow-local-files` or `--allow` is used, or when the machine
 running the conversion holds secrets reachable via arbitrary network
 fetches.
@@ -42,10 +43,24 @@ Implemented in `internal/load`: `AccessController.Allowed` and
 
 - **Default: deny.** `LoadPage.BlockLocalFileAccess` defaults to `true`
   (`settings.DefaultLoadPage`) and `PdfGlobal.EnableLocalFileAccess`
-  defaults to `false` (`settings.DefaultPdfGlobal`).
+  defaults to `false` (`settings.DefaultPdfGlobal`). The one exception is the
+  CLI's named inputs, below.
 - `--allow-local-files` sets the global flag and unblocks the parsed source;
   a native `Document` uses `AllowLocalFiles`. A blocked object wins over an
   enabled global in the internal engine seam.
+- **CLI named inputs.** A local file the CLI user types as a page, `--cover`,
+  `--header-html` or `--footer-html` argument (a path or a `file://` URL) is
+  readable without those flags, and a named symlink is followed. The grant
+  matches that exact input for the primary load only
+  (`settings.LoadPage.NamedInputs`); subresources never consult it, so a named
+  document still cannot read the CSS, images, fonts or other files it
+  references. `--url` grants nothing, `--no-allow-local-files` blocks the named
+  files too, and stdin input (`-`) grants nothing. The Go library and C ABI
+  defaults are unchanged.
+  **Wrapper warning:** a program that passes untrusted strings as the page,
+  `--cover`, `--header-html` or `--footer-html` can now render any file its
+  user can read. Pass such strings with `--url`, or add
+  `--no-allow-local-files`.
 - `--allow <path>` adds allow prefixes; the library equivalent is
   `Document.Allow` / `ImageDocument.Allow`. A path is readable when its real
   path equals a prefix or sits below it (boundary check at the directory
@@ -61,7 +76,9 @@ Implemented in `internal/load`: `AccessController.Allowed` and
 - The primary page, subresources (CSS/images via `FetchSub`) and
   header/footer HTML all pass through the same ACL and the same body cap.
 
-Decision matrix for path P with no `--allow` prefixes:
+Decision matrix for path P with no `--allow` prefixes. It applies to every
+read except a CLI named input, which is allowed unless
+`--no-allow-local-files` is given:
 
 | Global enable | Object block | Read allowed |
 |---|---|---|
@@ -115,8 +132,8 @@ processes. The trust envelope of any local reader applies.
   wkhtmltopdf URL behavior. Restricted mode is the recommended default for
   untrusted HTML in a service.
 - Local file reads are the only sensitive channel and are gated by the ACL
-  (section 3). With default flags, no document-reachable path reads any
-  local file.
+  (section 3). With default flags, document content cannot cause a local file
+  read; only the operator's named CLI inputs are read.
 - **Fonts:** TTF/OTF/WOFF1 bytes loaded via `@font-face` `url(...)` are
   untrusted parse input under the same ACL as other subresources; WOFF1
   decompress uses size caps (table count, per-table / reconstructed SFNT
@@ -124,7 +141,7 @@ processes. The trust envelope of any local reader applies.
   `--use-system-fonts` are operator-controlled discovery (not HTML ACL).
   Remote `https://` `@font-face` **is fetched** via `FetchSub` (same ACL
   and `NetworkPolicy` as `img` / `link`). `.woff2`, `.eot`, and `data:`
-  src are skipped. WOFF2 is rejected (Brotli not allowlisted).
+  src are not used (no warning; a bundled face is substituted).
 - Operator credentials (custom headers, basic auth, cookies) are attached
   to the requests the operator configured them for. Cross-host auth and
   cookie headers are stripped by `net/http` on redirects, but custom
@@ -149,7 +166,8 @@ processes. The trust envelope of any local reader applies.
   sensitive filesystems or networks, no host credentials, no
   `--username/--password`, `--custom-header`, `--cookie` or `--proxy`
   credentials aimed at non-public hosts.
-- Keep the defaults: `--allow-local-files` off, no `--allow`.
+- Keep the defaults: `--allow-local-files` off, no `--allow`. On the CLI, pass
+  untrusted HTML on stdin (`-`) or as a path you chose yourself.
 - Rely on the built-in timeouts (30 s connect / 60 s response default) and
   the 100 MiB body cap; both are on by default.
 - Sanitise HTML before conversion, or convert only HTML you author.

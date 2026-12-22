@@ -71,7 +71,7 @@ Keep draft features for review. Exclude browser controls, live interaction,
 audio and motion. Assume static templates without native form widgets or scrollbars.
 For example, `transform` can rotate a printed label, while `transition-duration`
 needs time to pass. Blinkless ignores `page`, but the PDF engine uses it for
-[named page breaks](../internal/layout/page_named.go#L7).
+[named page breaks](../internal/pdfpaint/page_named.go#L7).
 
 This is a scope estimate. An exact name match says nothing about which values
 work. A missing name may have an alias. The PDF column records catalog status

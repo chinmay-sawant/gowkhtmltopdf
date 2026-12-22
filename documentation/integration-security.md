@@ -59,7 +59,7 @@ User → Gin → render YOUR template (html/template) with YOUR data
 | Control | Recommendation |
 |---------|----------------|
 | Source | HTML **you** generate or a path **you** choose |
-| Local files | Default **deny**; if needed, `--allow /var/app/templates` (or API equivalent) only |
+| Local files | Default **deny** (the CLI still reads files named on its command line); if needed, `--allow /var/app/templates` (or API equivalent) only |
 | Remote URLs | Avoid user-supplied URLs; link only assets you host |
 | Credentials | Do not attach user cookies / API keys to the converter |
 
@@ -110,7 +110,12 @@ skipped.
 
 ### D - Local files enabled + user input (high risk: file read)
 
-Defaults block local files. If the app enables:
+The library blocks local files by default. The CLI reads the files named on
+its command line (page, `--cover`, `--header-html`, `--footer-html`), so never
+pass an untrusted string there: `gowkhtmltopdf -o out.pdf "$USER_PATH"` puts
+that file in the PDF. Use `--url` for user URLs, add `--no-allow-local-files`,
+and feed user HTML on stdin (`-`). Files referenced
+by a document stay blocked. The risk grows if the app enables:
 
 - CLI: `--allow-local-files`
 - Library: prefer `Document.Allow = []string{"/var/app/templates"}`; use

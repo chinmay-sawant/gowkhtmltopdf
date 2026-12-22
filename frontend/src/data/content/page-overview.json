@@ -47,7 +47,7 @@
    "sections": [
     {
      "heading": "1. Load: internal/load",
-     "body": "Turns an explicit Content source into bytes. Local file access is denied by default and opens only with --allow-local-files or Document.AllowLocalFiles; NetworkPolicy can restrict HTTP(S) destinations. HTTP fetches enforce connect/response timeouts, a max redirect count, and a max body size."
+     "body": "Turns an explicit Content source into bytes. Local file access is denied by default and opens with --allow-local-files or Document.AllowLocalFiles (the CLI also reads the files named on its command line); NetworkPolicy can restrict HTTP(S) destinations. HTTP fetches enforce connect/response timeouts, a max redirect count, and a max body size."
     },
     {
      "heading": "2. Parse and style: blinkless/html and blinkless/css",

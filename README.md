@@ -80,9 +80,13 @@ Or build from a checkout:
 
 ```sh
 make build
-./bin/gowkhtmltopdf --allow-local-files -o /tmp/invoice.pdf \
+./bin/gowkhtmltopdf -o /tmp/invoice.pdf \
   testdata/golden/fixture-01-simple-invoice.html
+echo '<h1>Hello</h1>' | ./bin/gowkhtmltopdf -o /tmp/hello.pdf -
 ```
+
+A local file you name on the command line (a page, `--cover`, `--header-html` or `--footer-html`) is read without extra flags. Files it references (CSS, images, fonts) stay blocked unless you pass `--allow` or `--allow-local-files`. `-` reads HTML from stdin. The Go
+library still denies all local files by default.
 
 Committed samples live in [output/](output/) (`make samples`).
 Python API samples land under [output/python/](output/python/)

@@ -537,7 +537,8 @@ Cross-reference [`documentation/deferred.md`](../deferred.md),
 - **WOFF2 not supported** (Brotli not allowlisted); WOFF1 only. Remote
   `https://` `@font-face` is never fetched.
 - **Simple fonts are WinAnsi/Latin-1 single-byte** with punctuation folding;
-  code points that fold or hit `?` lose fidelity. Full
+  code points that fold or hit `?` lose fidelity (hits on `?` are reported
+  in one warning per conversion). Full
   PDFDocEncoding/TrueType-encoding tables are not implemented.
 - **Complex scripts are Partial**: Arabic/Hebrew work via OT (GSUB) or
   presentation-form fallback; **Indic shaping is Partial** without a GSUB

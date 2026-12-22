@@ -6,6 +6,27 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
+### Security
+
+- **CLI default change: named input files are readable.** A local file (path or `file://` URL) typed as a page, `--cover`, `--header-html` or `--footer-html` argument is now read without `--allow-local-files`, and named symlinks are followed. Files that document references stay blocked, `--url` grants nothing, and `--no-allow-local-files` blocks the named files too. A wrapper that passes untrusted strings in those positions can now render any file its user can read; use `--url` or `--no-allow-local-files`. Library and C ABI defaults are unchanged.
+
+### Added
+
+- `-` as a page or `--cover` argument reads HTML from stdin in `gowkhtmltopdf` and `gowkhtmltoimage`: once per command, not empty, at most 100 MiB. It has no base URL, so relative references are not loaded. Use `./-` for a file named `-`.
+- A text-survival test over the golden corpus (`internal/convert/golden_text_test.go`) and `<tfoot>` text needles for the fixtures that have footers. Known gaps are listed as exemptions in that test.
+
+### Fixed
+
+- Multi-column text past the last column is no longer dropped; it goes to overflow columns or further rows. Well formed `<div>` CSS tables now get table layout (both through the updated blinkless engine).
+- `<tfoot>` rows were silently dropped from output. Fixed through an updated blinkless engine.
+- A localized glyph that a font encodes only at a private-use code (such as the Serbian `б` selected by `font-language-override: 'SRB'`) now copies and searches as the authored character.
+- Characters that no font covers were written as `?` silently. PDF conversions now emit one warning with the count and code points.
+- Header and footer HTML files rendered the page body when the page was inline HTML. They now load their own file, and the library returns an error if that file is not allowed.
+
+### Changed
+
+- Documentation: corrected the `writing-mode` and WOFF2 / `data:` `@font-face` descriptions and a broken source link.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixed

@@ -80,12 +80,25 @@ limits, and resource boundary.
 
 ## First local PDF
 
-Local files are **blocked by default**. Pass `--allow-local-files` and name
-the output with `-o`. There is no `page` keyword:
+Name the input file and give the output with `-o`. There is no `page` keyword:
 
 ```sh
-./bin/gowkhtmltopdf --allow-local-files -o /tmp/invoice.pdf \
+./bin/gowkhtmltopdf -o /tmp/invoice.pdf \
   testdata/golden/fixture-01-simple-invoice.html
+```
+
+A local file you name on the command line (a page, `--cover`, `--header-html` or `--footer-html`) is read without extra flags. Files it references (CSS, images, fonts) stay blocked unless you pass `--allow` or `--allow-local-files`. Pass `--allow-local-files` when a
+trusted template needs its own stylesheet or images:
+
+```sh
+./bin/gowkhtmltopdf --allow-local-files -o /tmp/logo.pdf \
+  testdata/golden/fixture-07-image-logo.html
+```
+
+`-` as the input reads HTML from stdin:
+
+```sh
+echo '<h1>Hello</h1>' | ./bin/gowkhtmltopdf -o /tmp/hello.pdf -
 ```
 
 Flag names are in [cli.md](cli.md). The break from the 0.2.3 grammar is in

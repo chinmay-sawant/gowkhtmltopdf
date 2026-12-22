@@ -39,7 +39,7 @@
    "type": "code",
    "heading": "First local PDF",
    "language": "sh",
-   "code": "./bin/gowkhtmltopdf --allow-local-files -o /tmp/invoice.pdf \\\n  testdata/golden/fixture-01-simple-invoice.html"
+   "code": "./bin/gowkhtmltopdf -o /tmp/invoice.pdf \\\n  testdata/golden/fixture-01-simple-invoice.html\n\n# HTML from stdin\necho '<h1>Hello</h1>' | ./bin/gowkhtmltopdf -o /tmp/hello.pdf -"
   },
   {
    "type": "code",
@@ -56,8 +56,8 @@
   {
    "type": "callout",
    "variant": "warn",
-   "title": "Local files are blocked by default",
-   "body": "Every local file read goes through a security ACL, so you must opt in with --allow-local-files on the CLI (or Document.AllowLocalFiles in the library API). Remote URLs are fetched with timeouts, redirect limits, and size caps, but never hand untrusted user URLs straight to the renderer: that is the classic SSRF pattern here and in upstream wkhtmltopdf."
+   "title": "Referenced local files are blocked by default",
+   "body": "A local file named on the command line (page, --cover, --header-html or --footer-html) is read without extra flags; the CSS, images and fonts it references stay blocked unless you pass --allow or --allow-local-files. The Go library denies every local read until you set Document.AllowLocalFiles or Document.Allow. Remote URLs are fetched with timeouts, redirect limits, and size caps, but never hand untrusted user URLs straight to the renderer: that is the classic SSRF pattern here and in upstream wkhtmltopdf."
   },
   {
    "type": "prose",

@@ -43,7 +43,7 @@
       "type": "callout",
       "variant": "info",
       "title": "Security boundary",
-      "body": "Local files are blocked by default. The --allow-local-files CLI flag or Document.AllowLocalFiles enables broad local reads; --allow / Document.Allow adds prefix-scoped exceptions; HTTP(S) requests use the selected NetworkPolicy. JavaScript is never executed, and JS-related flags are rejected as unknown options (internal/cli/cli.go:238)."
+      "body": "Local files are blocked by default, except files named on the CLI command line. The --allow-local-files CLI flag or Document.AllowLocalFiles enables broad local reads; --allow / Document.Allow adds prefix-scoped exceptions; HTTP(S) requests use the selected NetworkPolicy. JavaScript is never executed, and JS-related flags are rejected as unknown options (internal/cli/cli.go:238)."
     }
   ]
 }

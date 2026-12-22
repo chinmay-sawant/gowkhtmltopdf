@@ -28,7 +28,7 @@ to 625 verified static-PDF properties on Blinkless + Skialess in v0.3.0
 | JavaScript-driven pages | **Out of scope** (`<script>` stripped; JS CLI flags are unknown options) |
 | Archival / tagged PDF (PDF/A, PDF/UA) | **Shipped in 0.2.2.** Opt-in via `--pdf-profile` / `Document.PDFProfile`. Default is unclaimed PDF 1.4. `--pdf-version` / `Document.PDFVersion` is a version, not a claim |
 | Encryption / AcroForm / signatures | **Out of scope** (rejected on every version) |
-| Full Unicode / CJK typesetting | **Partial** — Type0/CID + `--font-path`; Arabic OT via `go-text/typesetting` (GSUB) + presentation-form fallback; Indic Partial; no CGO HarfBuzz; `writing-mode` vertical is parsed but lays out horizontal |
+| Full Unicode / CJK typesetting | **Partial** — Type0/CID + `--font-path`; Arabic OT via `go-text/typesetting` (GSUB) + presentation-form fallback; Indic Partial; no CGO HarfBuzz; `writing-mode` vertical is partial (rotated lines, no vertical flow) |
 
 **PDF claims (0.2.2):** empty version + empty profile is still unclaimed PDF 1.4.
 `--pdf-version 1.7` / `2.0` sets the header (and related writer details);
@@ -190,7 +190,7 @@ or converting untrusted HTML: [cli.md](cli.md#remote-url-security),
 | SVG-as-`<img>` | **Shipped** — rasterized via `internal/svg` then painted as PNG | 14+ |
 | Pagination / thead repeat | **Shipped** breaks + thead repeat; CSS `orphans`/`widows` parsed + Rule 3 (heuristic fallback) | 5, 18 |
 | Fonts / CJK / discovery | **Partial** — Type0/CID + `--font-path` / registry; Arabic OT (`go-text/typesetting`); `@font-face` **https** TTF/OTF/WOFF1 fetched via `FetchSub` (same ACL as other subresources). `.woff2` / `.eot` / `data:` skipped | 12, 19 |
-| `writing-mode` vertical | **Not implemented** — `vertical-rl` / `vertical-lr` parsed but lay out **horizontal** only | 19 |
+| `writing-mode` vertical | **Partial** - `vertical-rl` / `vertical-lr` turn each line a quarter turn and anchor it right or left; no wrapping at the box height and no side-by-side column progression; `sideways-*` stays horizontal | 19 |
 | HF / links edges | Body GoTo + HF URI + HF fragment GoTo (copies-aware) | 6, 20 |
 | PDF version / PDF/A / PDF/UA | **Shipped opt-in** — default unclaimed 1.4; version flags are not claims; profiles emit claiming XMP + tagging | — |
 | Arbitrary URL / “decent print” | **In progress** — product contract + docs; **acceptance not met** | 21 |
@@ -209,6 +209,7 @@ The engine should **not crash** on unsupported input:
 | Unsupported display (full Grid / unknown values) | Unknown/`display` values ignored; print-CSS-subset flex/grid are Partial (see matrix) |
 | `<script>` | Stripped at load; JS CLI flags are unknown options |
 | Missing font family name | Falls back through the author’s stack, then Liberation Sans (DejaVu for uncovered glyphs) |
+| Character no font covers | Written as `?` in PDF output; one warning per conversion lists the code points |
 | Missing bold face | Fake stroke bold only if face missing |
 | Missing/corrupt image | Skip paint; no process crash |
 | Local file without ACL opt-in | Load denied (secure default) |
