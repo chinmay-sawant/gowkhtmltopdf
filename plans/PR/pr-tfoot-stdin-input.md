@@ -130,6 +130,19 @@ After: Subtotal 66.40, VAT 12.62, Paid total 79.02, then "PAID".
 
 ## Diff stat by extension
 
-DIFF_TABLE
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 33 | 1124 | 70 |
+| `.html` | 1 | 1 | 1 |
+| `.js` | 6 | 27 | 24 |
+| `.json` | 6 | 14 | 14 |
+| `.md` | 13 | 252 | 38 |
+| `.mod` | 1 | 1 | 1 |
+| `.pdf` | 13 | Binary | Binary |
+| `.png` | 40 | Binary | Binary |
+| `.py` | 1 | 1 | 1 |
+| `.sum` | 1 | 2 | 0 |
+| `.webp` | 39 | Binary | Binary |
+| **Total** | **154** | **1422** | **149** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
