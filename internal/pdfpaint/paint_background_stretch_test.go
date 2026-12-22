@@ -85,3 +85,36 @@ func TestTableBackgroundCoversPushedRows(t *testing.T) {
 		t.Fatalf("table background ends at %.1f, above the last row at %.1f", fill, text)
 	}
 }
+
+// TestDivTableCellBordersKeepHeight: the chrome repair recognised cells by
+// their tag, so it redrew the borders of a display:table-cell div to reach its
+// text, past the cell.
+func TestDivTableCellBordersKeepHeight(t *testing.T) {
+	t.Parallel()
+
+	const cell = `<div style="display:table-cell;border:1px solid #000;padding:5px">`
+
+	res := paginatedResult(t, `<!DOCTYPE html><html><body style="margin:0;font-size:14px">`+
+		`<div style="display:table"><div style="display:table-row">`+
+		cell+`one</div>`+cell+`two<br>two</div></div></div></body></html>`)
+
+	want := lowestLine(res.Ops)
+
+	stretchPaginatedChrome(res)
+
+	if got := lowestLine(res.Ops); math.Abs(got-want) > 0.1 {
+		t.Errorf("borders end at %.2f, want %.2f", got, want)
+	}
+}
+
+func lowestLine(ops []Op) float64 {
+	bottom := 0.0
+
+	for _, paintOp := range ops {
+		if paintOp.Kind == OpLine {
+			bottom = math.Max(bottom, paintOp.Y+paintOp.H)
+		}
+	}
+
+	return bottom
+}

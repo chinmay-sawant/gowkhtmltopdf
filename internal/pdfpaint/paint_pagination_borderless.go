@@ -38,7 +38,7 @@ func recordNaturalOverflow(res *Result) {
 // growsWithContent reports a box whose height follows its content. Tables and
 // their parts have their own pagination repair.
 func growsWithContent(boxNode *box) bool {
-	return boxNode.node != nil && boxNode.style != nil && boxNode.height > 0 &&
+	return boxNode.kind != boxKindCell && boxNode.node != nil && boxNode.style != nil && boxNode.height > 0 &&
 		!hasDefiniteHeight(boxNode) && !isTableElement(boxNode.node.Name) && !boxInsideTable(boxNode)
 }
 
