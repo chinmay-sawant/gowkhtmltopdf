@@ -19,8 +19,8 @@
 
 ### Engine pin
 
-- `github.com/chinmay-sawant/blinkless` moves to `v0.2.2-0.20261222064612-4a46c48577d9` ([blinkless#84](https://github.com/chinmay-sawant/blinkless/pull/84), [blinkless#85](https://github.com/chinmay-sawant/blinkless/pull/85)). No new blinkless release or tag.
-- That brings footer rows, multi-column text past the last column, and table layout for well formed `<div>` CSS tables.
+- `github.com/chinmay-sawant/blinkless` moves to `v0.2.2-0.20261222082202-e1a719c33436` (blinkless [#84](https://github.com/chinmay-sawant/blinkless/pull/84), [#85](https://github.com/chinmay-sawant/blinkless/pull/85), [#86](https://github.com/chinmay-sawant/blinkless/pull/86), [#87](https://github.com/chinmay-sawant/blinkless/pull/87)). No new blinkless release or tag.
+- That brings footer rows, multi-column text past the last column, table layout for well formed `<div>` CSS tables, floats inside columns, `row-gap` between wrapped column rows, and `url()` resolved against the stylesheet that holds it. A network stylesheet can no longer pass `file:` addresses to the image loader.
 
 ### CLI
 
@@ -40,10 +40,21 @@
 - `vertical-rl` and `vertical-lr` text wraps into columns at the box height.
 - `TestPrintMinIntrinsicSizingVerticalColumnFlex` now expects 34pt, not 24pt: the flex item's minimum width counts its 10pt padding. Not checked against a browser.
 
+### Bugs found while testing the above
+
+- Text after a repeating header or footer table no longer drifts down the page (`internal/pdfpaint/paint_flow_tables.go`).
+- A table row or `rowspan` group taller than a page no longer pushes later rows pages down or panics.
+- A vertical text box that starts mid-page moves to the next page when it fits there (`internal/pdfpaint/paint_vertical_text.go`).
+- A header or footer that fails to load now warns under `skip` and reports once under `abort`.
+- A header/footer flag placed before `--header-html` also reaches the `--toc` page.
+- Identical warnings are logged once.
+- A missing local file says `file not found`, not a network policy error.
+- **Security:** `--allow DIR` could be escaped with `DIR/link/../file` when `link` is a symlink leaving `DIR`. The path is now cleaned before it is checked and opened (`internal/load/load.go`).
+
 ### Tests, docs and samples
 
 - `internal/convert/golden_text_test.go` checks that every visible word of each golden fixture reaches the PDF. Known gaps are listed there as exemptions.
-- Regenerated the sample PDFs and showcase images for fixtures 02, 10, 44, 45, 48, 64 and property sheet 15, and updated their expected positions and counts.
+- Regenerated the sample PDFs and showcase images for fixtures 02, 10, 44, 45, 48, 64 and property sheet 15, the sample PDFs for fixtures 62 and 64 and property sheet 22, and updated their expected positions and counts.
 - Docs updated for WOFF2 and vertical writing mode, including what is still unsupported.
 
 ---
@@ -54,7 +65,7 @@
 |------|--------|
 | **Performance** | Not measured |
 | **Memory** | Not measured |
-| **Behavior / correctness** | Footer rows and multi-column overflow now paint. 7 of 170 test HTML files render differently from master |
+| **Behavior / correctness** | Footer rows and multi-column overflow now paint. 9 of 170 test HTML files render differently from master |
 | **API / CLI** | `-` reads stdin; named input files are readable. Library and C ABI defaults unchanged |
 | **Dependencies** | blinkless pseudo-version bump only. No new direct dependency |
 | **Binary size / build time** | Not measured |
@@ -120,7 +131,8 @@ After: Subtotal 66.40, VAT 12.62, Paid total 79.02, then "PAID".
 
 - WOFF2 over the network, CFF/OTTO fonts, and WOFF2 through `--font-path` are still unsupported.
 - Vertical writing: block children still stack downward, mixed content keeps the one-line layout, and `sideways-*` is rejected.
-- Text after a repeating table can be pushed further down than needed, and a rowspan taller than a page splits roughly.
+- Up to about 15pt of extra space can remain after a repeating table, and a very tall spanning cell's text can overlap a repeated header or footer by a few points.
+- A vertical text box taller than a page is still cut.
 
 ---
 
@@ -141,18 +153,18 @@ After: Subtotal 66.40, VAT 12.62, Paid total 79.02, then "PAID".
 
 | Extension | Files | Insertions | Deletions |
 | --- | ---: | ---: | ---: |
-| `.go` | 46 | 1823 | 163 |
+| `.go` | 55 | 2551 | 191 |
 | `.html` | 1 | 1 | 1 |
 | `.js` | 6 | 28 | 25 |
 | `.json` | 8 | 20 | 20 |
-| `.md` | 18 | 307 | 57 |
+| `.md` | 18 | 336 | 60 |
 | `.mod` | 1 | 1 | 1 |
-| `.pdf` | 13 | Binary | Binary |
+| `.pdf` | 15 | Binary | Binary |
 | `.png` | 40 | Binary | Binary |
 | `.py` | 1 | 1 | 1 |
-| `.sum` | 1 | 4 | 0 |
+| `.sum` | 1 | 8 | 0 |
 | `.webp` | 39 | Binary | Binary |
 | `.woff2` | 1 | Binary | Binary |
-| **Total** | **175** | **2185** | **268** |
+| **Total** | **186** | **2946** | **299** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
