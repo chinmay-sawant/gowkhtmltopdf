@@ -16,12 +16,12 @@ func TestOutputFixture61ImplementedPropsB(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Implemented CSS audit B",
 		202.016, 790.815, 16, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "IMPLEMENTED-PROPS-B",
-		40.016, 746.418, 9.5, "LiberationSans-Regular", [3]float64{1, 1, 1})
-	assertOpsTextRun(t, committed, 6, "image-orientation",
-		67.266, 81.018, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
+		40.016, 737.418, 9.5, "LiberationSans-Regular", [3]float64{1, 1, 1})
+	assertOpsTextRun(t, committed, 7, "image-orientation",
+		67.016, 722.493, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
 	assertOpsTextRun(t, committed, 8, "network images",
-		34.016, 203.076, 8, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 102.0 / 255})
+		34.016, 71.543, 8, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 102.0 / 255})
 	assertOpsImageBox(t, committed, 1, 34.016, 776.374, 90, 27)
 
-	assertFixtureOpsShape(t, committed, 8, 948, 4363, 517, 8, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 8, 949, 4363, 517, 8, [4]float64{0, 0, 595.28, 841.89})
 }

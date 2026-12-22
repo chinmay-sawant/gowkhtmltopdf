@@ -2,6 +2,7 @@ package pdfpaint
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -480,4 +481,206 @@ func TestTallCellTextClearOfRepeatedBands(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestTallCellTextEndsAboveNextRow: the last lines of a tall cell used to end
+// below its bottom border, over the next row.
+func TestTallCellTextEndsAboveNextRow(t *testing.T) {
+	t.Parallel()
+
+	// span, lines, rows before the tall cell
+	for _, tc := range [][3]int{{3, 40, 7}, {30, 50, 10}, {1, 40, 17}, {1, 60, 6}, {2, 80, 16}, {1, 150, 17}} {
+		for _, bands := range [][2]bool{{true, true}, {true, false}, {false, true}} {
+			last, rule := tallCellEnd(t, tc[0], tc[1], tc[2], bands[0], bands[1])
+			if last > rule {
+				t.Errorf("span=%d lines=%d start=%d bands=%v: text ends %.1f, cell ends %.1f",
+					tc[0], tc[1], tc[2], bands, last, rule)
+			}
+		}
+	}
+}
+
+// tallCellEnd returns the ink bottom of a tall cell's last line and the rule
+// that closes the cell: the lowest one above the following row's text.
+func tallCellEnd(t *testing.T, span, lines, start int, head, foot bool) (float64, float64) {
+	t.Helper()
+
+	var text strings.Builder
+	for idx := range lines {
+		fmt.Fprintf(&text, "s%03d<br>", idx)
+	}
+
+	src := footerDoc(head, 60, func(idx int) string {
+		switch {
+		case idx == start:
+			return fmt.Sprintf(`<tr><td>row%03d</td><td rowspan="%d">x<br>%s</td></tr>`, idx, span, text.String())
+		case idx > start && idx < start+span:
+			return fmt.Sprintf("<tr><td>row%03d</td></tr>", idx)
+		default:
+			return plainRow(idx)
+		}
+	})
+	if !foot {
+		src = strings.Replace(src, `<tfoot><tr><td>FOOTCELL</td><td>f</td></tr></tfoot>`, "", 1)
+	}
+
+	return cellEndAndRule(paginatedResult(t, src), lines, start+span)
+}
+
+// cellEndAndRule reads the last cell line and the rule above row next.
+func cellEndAndRule(res *Result, lines, nextRow int) (float64, float64) {
+	last, next, rule := 0.0, 0.0, 0.0
+
+	for _, paintOp := range res.Ops {
+		switch strings.TrimSpace(paintOp.Text) {
+		case fmt.Sprintf("s%03d", lines-1):
+			last = paintOp.Y + paintOp.InkDescent
+		case fmt.Sprintf("row%03d", nextRow):
+			next = paintOp.Y
+		}
+	}
+
+	for _, paintOp := range res.Ops {
+		paintOp.forEachLine(func(line Op) {
+			if line.Kind == OpLine && line.H == 0 && line.Y < next {
+				rule = max(rule, line.Y)
+			}
+		})
+	}
+
+	return last, rule
+}
+
+// TestTallCellTextInPlainTableIsNotCut: without a header or footer, a row
+// taller than a page had lines drawn across the page edges.
+func TestTallCellTextInPlainTableIsNotCut(t *testing.T) {
+	t.Parallel()
+
+	var text strings.Builder
+	for idx := range 120 {
+		fmt.Fprintf(&text, "s%03d<br>", idx)
+	}
+
+	for name, src := range map[string]string{
+		"plain":     `<table><tr><td>` + text.String() + `</td></tr></table>`,
+		"lead":      `<div style="height:200px"></div><table><tr><td>` + text.String() + `</td></tr></table>`,
+		"head last": `<table><thead><tr><th>H</th></tr></thead><tr><td>` + text.String() + `</td></tr></table>`,
+	} {
+		got, _ := paginatedText(t, `<!DOCTYPE html><html><body style="margin:0;font-size:12px">`+
+			src+`<p>AFTERTABLE</p></body></html>`)
+		lowest := 0.0
+
+		for idx := range 120 {
+			line := got[fmt.Sprintf("s%03d", idx)][0]
+			lowest = max(lowest, line.y)
+
+			// 6.7 and 2 are the ascent and descent of the 9pt font.
+			if off := line.y - float64(line.page)*footerContentH; off < 6.7 || off > footerContentH-2 {
+				t.Errorf("%s: line %d is cut by the page edge, %.1f down page %d", name, idx, off, line.page+1)
+			}
+		}
+
+		if after := got["AFTERTABLE"][0].y; after <= lowest {
+			t.Errorf("%s: text after the table at %.1f overlaps the cell ending %.1f", name, after, lowest)
+		}
+	}
+}
+
+// TestTallCellDecorationsMoveWithTheirLines: links and underlines used to stay
+// behind when the lines of a tall cell moved off a page edge.
+func TestTallCellDecorationsMoveWithTheirLines(t *testing.T) {
+	t.Parallel()
+
+	var text strings.Builder
+	for idx := range 120 {
+		fmt.Fprintf(&text, `<a href="http://example.com/%d"><u>s%03d</u></a><br>`, idx, idx)
+	}
+
+	res := paginatedResult(t, `<!DOCTYPE html><html><body style="margin:0;font-size:12px">`+
+		`<div style="height:200px"></div><table><tr><td>`+text.String()+`</td></tr></table></body></html>`)
+
+	if links := checkMarksBesideLines(t, res); links != 120 {
+		t.Errorf("%d links, want 120", links)
+	}
+}
+
+// checkMarksBesideLines checks every link and underline and counts the links.
+func checkMarksBesideLines(t *testing.T, res *Result) int {
+	t.Helper()
+
+	var lines []float64
+
+	for _, paintOp := range res.Ops {
+		if paintOp.Kind == OpText {
+			lines = append(lines, paintOp.Y)
+		}
+	}
+
+	links := 0
+
+	for _, paintOp := range res.Ops {
+		switch {
+		case paintOp.Kind == OpLinkURI:
+			links++
+		case paintOp.Kind != OpLine:
+			continue
+		}
+
+		// A link box starts an ascent above its baseline, an underline
+		// just below it.
+		near := slices.ContainsFunc(lines, func(baseline float64) bool {
+			return paintOp.Y >= baseline-10 && paintOp.Y <= baseline+5
+		})
+		if !near {
+			t.Errorf("%v at y %.1f has no line beside it", paintOp.Kind, paintOp.Y)
+		}
+	}
+
+	return links
+}
+
+// TestSlicedCellIsClosedOnBothSidesOfThePageBreak: a cell cut by a page break
+// got a rule at the top of the next page and none at the foot of the one it left.
+func TestSlicedCellIsClosedOnBothSidesOfThePageBreak(t *testing.T) {
+	t.Parallel()
+
+	var text strings.Builder
+	for idx := range 90 {
+		fmt.Fprintf(&text, "s%03d<br>", idx)
+	}
+
+	for _, collapse := range []string{"collapse", "separate"} {
+		res := paginatedResult(t, `<!DOCTYPE html><html><head><style>table{width:100%;border-collapse:`+collapse+
+			`}td{border:1px solid black}</style></head><body style="margin:0;font-size:12px">`+
+			`<table><tr><td>a</td><td>b</td><td>`+text.String()+`</td></tr></table></body></html>`)
+		// The page-edge steps Paint runs after pagination.
+		stretchPaginatedChrome(res)
+		splitCrossingRects(res, footerContentH)
+		capTablePageBreaks(res, footerContentH)
+
+		for page := 1; page <= 2; page++ {
+			edge := float64(page) * footerContentH
+			if !hasRule(res, edge-1.5, edge-layoutCoordEpsilon) {
+				t.Errorf("%s: no rule at the foot of page %d", collapse, page)
+			}
+
+			if !hasRule(res, edge, edge+1.5) {
+				t.Errorf("%s: no rule at the top of page %d", collapse, page+1)
+			}
+		}
+	}
+}
+
+// hasRule reports a horizontal line or a bottom or top stroke between two
+// heights.
+func hasRule(res *Result, from, to float64) bool {
+	found := false
+
+	for _, paintOp := range res.Ops {
+		paintOp.forEachLine(func(line Op) {
+			found = found || line.Kind == OpLine && line.H == 0 && line.W > 100 && line.Y >= from && line.Y <= to
+		})
+	}
+
+	return found
 }

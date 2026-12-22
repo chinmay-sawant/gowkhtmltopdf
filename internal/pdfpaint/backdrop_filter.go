@@ -290,6 +290,8 @@ func (e *engine) backdropRasterOp(target *box) (Op, bool) {
 	}
 	rasterOp.setImage(buf.Bytes(), cropped.Bounds().Dx(), cropped.Bounds().Dy(), "")
 
+	rasterOp.detachExtra().IsBackdrop = true
+
 	e.nextOpID++
 	rasterOp.ID = e.nextOpID
 

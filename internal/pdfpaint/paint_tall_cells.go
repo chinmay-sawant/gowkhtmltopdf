@@ -2,7 +2,6 @@ package pdfpaint
 
 import (
 	"cmp"
-	"math"
 	"slices"
 )
 
@@ -28,9 +27,11 @@ func keepTallCellTextClear(res *Result, contentH float64) {
 
 	moved := false
 
-	for _, table := range tableBoxes(res.root) {
-		if spansPages(res, table, contentH) {
-			moved = flowTableTallCells(res, table, contentH) || moved
+	for _, boxNode := range flowBoxList(res) {
+		if boxNode.flowed != nil && textCrossesPages(res, boxNode.flowed, contentH) {
+			flowCellLines(res, boxNode.flowed, contentH)
+
+			moved = true
 		}
 	}
 
@@ -39,105 +40,214 @@ func keepTallCellTextClear(res *Result, contentH float64) {
 	}
 }
 
-// flowTableTallCells places the lines of the table's spanning or large cells.
-func flowTableTallCells(res *Result, table *box, contentH float64) bool {
-	moved := false
+// textCrossesPages reports text that is on more than one page or needs moving
+// to sit inside its page.
+func textCrossesPages(res *Result, text *cellText, contentH float64) bool {
+	first, _ := checkedFlowPageOfY(res.Ops[text.lines[0]].Y, contentH)
 
-	for _, row := range table.rows[table.headerRows:] {
-		for _, cell := range row {
+	for _, idx := range text.lines {
+		line := &res.Ops[idx]
+		if page, _ := checkedFlowPageOfY(line.Y, contentH); page != first {
+			return true
+		}
+
+		if linePush(res.repeatBands, line, contentH) > layoutEpsilon {
+			return true
+		}
+	}
+
+	return false
+}
+
+// cellText is where a tall cell's text sat before pagination. Row moves drag
+// some of its lines along and not others, so the lines are placed again from
+// this afterwards.
+type cellText struct {
+	lines []int     // op indexes, top to bottom
+	ys    []float64 // their baselines
+	// below is the row under the cell, nil when the table ends with it or
+	// has no row list; room is the distance from the last baseline to it.
+	below []*box
+	room  float64
+	marks []lineMark // links, underlines and inline fills of the lines
+}
+
+// lineMark ties an op to the line it decorates.
+type lineMark struct {
+	op, line int     // op index and position in cellText.lines
+	offset   float64 // op top less the line's baseline
+}
+
+// recordTallCellText notes the text layout of spanning or large cells. Tables
+// without a header or footer have no row list, so there only cells taller than
+// a page are noted.
+func recordTallCellText(res *Result, contentH float64) {
+	if res.root == nil || contentH <= 0 {
+		return
+	}
+
+	for _, table := range tableBoxes(res.root) {
+		recordRowListText(res, table, contentH)
+	}
+
+	for _, cell := range flowBoxList(res) {
+		if cell.kind == boxKindCell && cell.flowed == nil && cell.height > contentH {
+			cell.flowed = readCellText(res, cell)
+		}
+	}
+}
+
+// recordRowListText notes the spanning and large cells of a table with a row
+// list, and the row under each.
+func recordRowListText(res *Result, table *box, contentH float64) {
+	for rowIndex := table.headerRows; rowIndex < len(table.rows); rowIndex++ {
+		for _, cell := range table.rows[rowIndex] {
 			if cell.rowSpan > 1 || cell.height > contentH/footerRepeatMaxPageShare {
-				moved = flowCellLines(res, cell, contentH) || moved
+				cell.flowed = readCellText(res, cell)
+				noteRowBelow(res, table, cell.flowed, rowIndex+max(cell.rowSpan, 1))
 			}
 		}
 	}
-
-	return moved
 }
 
-// flowCellLines walks one cell's text top to bottom. A line that does not fit
-// its page's free area moves down, and later lines keep their line spacing
-// below it. A jump already in the text, left by a row move, absorbs the shift.
-func flowCellLines(res *Result, cell *box, contentH float64) bool {
-	var lines []*Op
+func readCellText(res *Result, cell *box) *cellText {
+	text := &cellText{lines: nil, ys: nil, below: nil, room: 0, marks: nil}
 
 	for idx := max(cell.opStart, 0); idx <= cell.opEnd && idx < len(res.Ops); idx++ {
 		if paintOp := &res.Ops[idx]; paintOp.Kind == OpText && paintOp.RotateDeg == 0 && !paintOp.Fixed {
-			lines = append(lines, paintOp)
+			text.lines = append(text.lines, idx)
 		}
 	}
 
-	slices.SortStableFunc(lines, func(left, right *Op) int { return cmp.Compare(left.Y, right.Y) })
-
-	moved := false
-	wasY, nowY := math.Inf(-1), math.Inf(-1) // previous line, before and after
-
-	drift := 0.0 // how far the last line ended below where it was
-
-	for _, line := range lines {
-		oldY := line.Y
-		spacing := min(oldY-wasY, line.Size*textLineHeightFactor)
-		shiftOpY(line, max(0, nowY+spacing-oldY))
-		shiftOpY(line, linePush(res.repeatBands, line, contentH))
-		moved = moved || line.Y > oldY
-		wasY, nowY = oldY, line.Y
-		drift = line.Y - oldY
+	if len(text.lines) == 0 {
+		return nil
 	}
 
-	if moved {
-		tightenLastPage(lines, drift, contentH)
+	slices.SortStableFunc(text.lines, func(left, right int) int {
+		return cmp.Compare(res.Ops[left].Y, res.Ops[right].Y)
+	})
+
+	for _, idx := range text.lines {
+		text.ys = append(text.ys, res.Ops[idx].Y)
 	}
 
-	return moved
+	text.readMarks(res, cell)
+
+	return text
+}
+
+func (text *cellText) readMarks(res *Result, cell *box) {
+	for idx := max(cell.opStart, 0); idx <= cell.opEnd && idx < len(res.Ops); idx++ {
+		if pos, ok := text.markedLine(res, &res.Ops[idx]); ok {
+			text.marks = append(text.marks, lineMark{op: idx, line: pos, offset: res.Ops[idx].Y - text.ys[pos]})
+		}
+	}
+}
+
+// markedLine finds the line a link, underline or inline fill belongs to. It
+// must lie within that line's text, which the cell's own borders do not.
+func (text *cellText) markedLine(res *Result, mark *Op) (int, bool) {
+	if mark.Kind != OpLinkURI && mark.Kind != OpLine && mark.Kind != OpFillRect && mark.Kind != OpStrokeRect {
+		return 0, false
+	}
+
+	size := res.Ops[text.lines[0]].Size
+	pos, _ := slices.BinarySearch(text.ys, mark.Y-size/2)
+
+	for ; pos < len(text.ys) && text.ys[pos] <= mark.Y+size; pos++ {
+		line := &res.Ops[text.lines[pos]]
+		if mark.H <= 2*line.Size && mark.X >= line.X-1 && mark.X+mark.W <= line.X+line.W+1 {
+			return pos, true
+		}
+	}
+
+	return 0, false
+}
+
+func noteRowBelow(res *Result, table *box, text *cellText, next int) {
+	if text == nil || next >= len(table.rows) {
+		return
+	}
+
+	if _, _, top, _, ok := rowPaintBand(table.rows[next], res); ok {
+		text.below, text.room = table.rows[next], top-text.ys[len(text.ys)-1]
+	}
 }
 
 // maxLineSqueeze is the most one line gap may close, in font sizes, so that
 // only leading is taken.
 const maxLineSqueeze = 0.15
 
-// tightenLastPage closes up the line gaps on the cell's last page to win back
-// drift, so the text does not run past the cell into the next row.
-func tightenLastPage(lines []*Op, drift, contentH float64) {
-	if drift <= layoutCoordEpsilon {
-		return
-	}
+// squeezePasses bounds the search for a line gap that ends the text in place.
+const squeezePasses = 8
 
-	last := lines[len(lines)-1]
-	page, _ := checkedFlowPageOfY(last.Y, contentH)
-	first := len(lines) - 1
-
-	for first > 0 {
-		if prev, _ := checkedFlowPageOfY(lines[first-1].Y, contentH); prev != page {
-			break
-		}
-
-		first--
-	}
-
-	tail := lines[first:]
-
+// flowCellLines lays one cell's text out again from its first line, with the
+// line spacing it had. Each page break leaves part of a line blank, which would
+// end the text below its cell, so the line gaps close up to win that back.
+func flowCellLines(res *Result, text *cellText, contentH float64) {
+	target := lowestBaseline(res, text)
 	gaps := 0
 
-	for idx := 1; idx < len(tail); idx++ {
-		if tail[idx].Y > tail[idx-1].Y+layoutCoordEpsilon {
+	for pos := 1; pos < len(text.ys); pos++ {
+		if text.ys[pos] > text.ys[pos-1]+layoutCoordEpsilon {
 			gaps++
 		}
 	}
 
-	if gaps == 0 {
-		return
-	}
+	limit := res.Ops[text.lines[0]].Size * maxLineSqueeze
+	squeeze := 0.0
 
-	step := min(drift/float64(gaps), last.Size*maxLineSqueeze)
-	raise, prevY := 0.0, tail[0].Y
-
-	for _, line := range tail[1:] {
-		if line.Y > prevY+layoutCoordEpsilon {
-			raise += step
+	for pass := 0; ; pass++ {
+		over := placeLines(res, text, squeeze, contentH) - target
+		if over <= layoutCoordEpsilon || gaps == 0 || squeeze >= limit || pass == squeezePasses {
+			break
 		}
 
-		prevY = line.Y
-		shiftOpY(line, -raise)
+		squeeze = min(limit, squeeze+over/float64(gaps))
 	}
+
+	for _, mark := range text.marks {
+		paintOp := &res.Ops[mark.op]
+		shiftOpY(paintOp, res.Ops[text.lines[mark.line]].Y+mark.offset-paintOp.Y)
+	}
+}
+
+// lowestBaseline is how far down the last line may go and keep what is under
+// the cell clear. Without a row below, the text may not grow past its laid-out
+// height.
+func lowestBaseline(res *Result, text *cellText) float64 {
+	if text.below != nil {
+		if _, _, top, _, ok := rowPaintBand(text.below, res); ok {
+			return top - text.room
+		}
+	}
+
+	return res.Ops[text.lines[0]].Y + text.ys[len(text.ys)-1] - text.ys[0]
+}
+
+// placeLines puts every line below the one before it, closing each gap by
+// squeeze. A line that does not fit its page's free area moves down, and the
+// later lines follow. It returns the last baseline.
+func placeLines(res *Result, text *cellText, squeeze, contentH float64) float64 {
+	prev := 0.0
+
+	for pos, idx := range text.lines {
+		line := &res.Ops[idx]
+
+		if pos > 0 {
+			gap := text.ys[pos] - text.ys[pos-1]
+			if gap > layoutCoordEpsilon {
+				gap -= squeeze
+			}
+
+			shiftOpY(line, prev+gap-line.Y)
+		}
+
+		shiftOpY(line, linePush(res.repeatBands, line, contentH))
+		prev = line.Y
+	}
+
+	return prev
 }
 
 // linePush is how far down a text line must go to sit wholly between the

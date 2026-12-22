@@ -1,10 +1,13 @@
 package pdfpaint
 
 import (
+	"cmp"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -63,7 +66,7 @@ func TestVerticalTextTallerThanPageSplits(t *testing.T) {
 					continue
 				}
 
-				if paintOp.Text == "AFTER" {
+				if paintOp.Text == afterMarker {
 					after = paintOp.Y
 
 					continue
@@ -155,9 +158,9 @@ func TestVerticalTextInTallTableRowSplits(t *testing.T) {
 		}
 	}
 
-	if words != 48 || after["next"] <= lowest || after["AFTER"] <= after["next"] || rule < lowest {
+	if words != 48 || after["next"] <= lowest || after[afterMarker] <= after["next"] || rule < lowest {
 		t.Errorf("words %d, text ends %.1f, border %.1f, next %.1f, after %.1f",
-			words, lowest, rule, after["next"], after["AFTER"])
+			words, lowest, rule, after["next"], after[afterMarker])
 	}
 }
 
@@ -201,4 +204,163 @@ func TestVerticalCellTallerThanPageSplits(t *testing.T) {
 	if words != 400 || next <= lowest {
 		t.Errorf("painted %d words, text ends %.1f, next row at %.1f", words, lowest, next)
 	}
+}
+
+// afterMarker is the text of the paragraph that follows a vertical box.
+const afterMarker = "AFTER"
+
+// TestVerticalLongWordSplitsBetweenCharacters: a word longer than a page has
+// no break point, so it used to be cut at the page foot. It now breaks between
+// grapheme clusters, never leaving a mark without its letter.
+func TestVerticalLongWordSplitsBetweenCharacters(t *testing.T) {
+	t.Parallel()
+
+	for name, text := range map[string]string{
+		"latin":             strings.Repeat("abcdefghij", 40),
+		"after other words": "one two " + strings.Repeat("abcdefghij", 40) + " three",
+		"combining kana":    strings.Repeat("か\u3099", 150),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			// The lead heights move the page edge across different characters.
+			for lead := 100; lead < 112; lead++ {
+				checkLongWordColumns(t, text, lead)
+			}
+		})
+	}
+}
+
+func checkLongWordColumns(t *testing.T, text string, lead int) {
+	t.Helper()
+
+	res := paginatedResult(t, fmt.Sprintf(`<!DOCTYPE html><html><body style="margin:0;font-size:12px">`+
+		`<div style="height:%dpx"></div><div style="writing-mode:vertical-rl;height:1200px">%s</div>`+
+		`<p>AFTER</p></body></html>`,
+		lead, text))
+
+	var painted strings.Builder
+
+	lowest, after := 0.0, 0.0
+
+	for _, paintOp := range res.Ops {
+		if paintOp.Kind != OpText {
+			continue
+		}
+
+		if paintOp.Text == afterMarker {
+			after = paintOp.Y
+
+			continue
+		}
+
+		lowest = max(lowest, paintOp.Y+paintOp.W)
+
+		assertRunOnPage(t, paintOp)
+		painted.WriteString(strings.ReplaceAll(paintOp.Text, " ", ""))
+
+		if first, _ := utf8.DecodeRuneInString(paintOp.Text); unicode.Is(unicode.Mn, first) {
+			t.Errorf("a column starts with the combining mark %U", first)
+		}
+	}
+
+	if after <= lowest {
+		t.Errorf("lead %d: text after the box at %.1f overlaps the word ending %.1f", lead, after, lowest)
+	}
+
+	if want := strings.ReplaceAll(text, " ", ""); painted.Len() != len(want) {
+		t.Errorf("painted %d bytes, want %d", painted.Len(), len(want))
+	}
+}
+
+// TestVerticalColumnOfSeveralRuns: bold words, fallback fonts and combining
+// accents cut a column into several runs. They must stay in order across a page
+// break, and an accent must stay on its letter.
+func TestVerticalColumnOfSeveralRuns(t *testing.T) {
+	t.Parallel()
+
+	for name, text := range map[string]string{
+		"bold":         strings.Repeat("plain <b>bold words here</b> ", 80),
+		"mixed fonts":  strings.Repeat("word 漢字 ", 150),
+		"long accents": strings.Repeat("e\u0301", 400),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			for lead := 100; lead < 112; lead++ {
+				checkColumnRuns(t, text, lead)
+			}
+		})
+	}
+}
+
+func checkColumnRuns(t *testing.T, text string, lead int) {
+	t.Helper()
+
+	res := paginatedResult(t, fmt.Sprintf(`<!DOCTYPE html><html><body style="margin:0;font-size:12px">`+
+		`<div style="height:%dpx"></div><div style="writing-mode:vertical-rl;height:1200px">%s</div>`+
+		`<p>AFTER</p></body></html>`, lead, text))
+
+	var (
+		columns [][]Op
+		after   float64
+	)
+
+	for _, paintOp := range res.Ops {
+		switch {
+		case paintOp.Kind != OpText || paintOp.Text == "":
+			continue
+		case paintOp.Text == afterMarker:
+			after = paintOp.Y
+		default:
+			assertRunOnPage(t, paintOp)
+
+			columns = addToColumn(columns, paintOp)
+		}
+	}
+
+	for _, runs := range columns {
+		if lowest := checkColumnOrder(t, runs, lead); after <= lowest {
+			t.Errorf("lead %d: text after the box at %.1f overlaps text ending %.1f", lead, after, lowest)
+		}
+	}
+}
+
+// addToColumn groups runs by x: fonts differ by a little within a column.
+func addToColumn(columns [][]Op, run Op) [][]Op {
+	for i := range columns {
+		if math.Abs(columns[i][0].X-run.X) < run.Size/2 {
+			columns[i] = append(columns[i], run)
+
+			return columns
+		}
+	}
+
+	return append(columns, []Op{run})
+}
+
+// checkColumnOrder reads one column downward and returns where it ends. An
+// accent has no length, so it sits exactly where its letter ends.
+func checkColumnOrder(t *testing.T, runs []Op, lead int) float64 {
+	t.Helper()
+
+	slices.SortFunc(runs, func(left, right Op) int {
+		return cmp.Or(cmp.Compare(left.Y, right.Y), cmp.Compare(left.W, right.W))
+	})
+
+	end := 0.0
+
+	for _, run := range runs {
+		if run.W == 0 && math.Abs(run.Y-end) > layoutCoordEpsilon {
+			t.Fatalf("lead %d: accent at %.1f, its letter ends at %.1f", lead, run.Y, end)
+		}
+
+		if run.W > 0 && run.Y < end-1 {
+			t.Fatalf("lead %d: %q at %.1f overlaps the run ending %.1f", lead, run.Text, run.Y, end)
+		}
+
+		end = max(end, run.Y+run.W)
+	}
+
+	return end
 }

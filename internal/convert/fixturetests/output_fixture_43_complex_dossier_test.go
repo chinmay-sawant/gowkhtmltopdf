@@ -12,10 +12,10 @@ func TestOutputFixture43ComplexDossier(t *testing.T) {
 	assertPageOpsMatch(t, committed, fresh)
 
 	assertOpsTextRun(t, committed, 1, "Launch candidate",
-		55.850, 617.484, 7.5, "LiberationSans-Bold", [3]float64{33.0 / 255, 100.0 / 255, 63.0 / 255})
+		55.817, 604.500, 7.5, "LiberationSans-Bold", [3]float64{33.0 / 255, 100.0 / 255, 63.0 / 255})
 	assertOpsTextRun(t, committed, 5, "Controlled rollout authorization",
 		36.850, 734.828, 14, "LiberationSans-Bold", [3]float64{18.0 / 255, 59.0 / 255, 93.0 / 255})
-	assertOpsImageBox(t, committed, 1, 412.430, 641.675, 132, 87.057)
+	assertOpsImageBox(t, committed, 1, 412.620, 634.894, 131.838, 86.950)
 
 	assertFixtureOpsShape(t, committed, 5, 379, 361, 118, 6, [4]float64{0, 0, 595.28, 841.89})
 }

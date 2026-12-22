@@ -202,9 +202,9 @@ func TestPrintBackgroundAttachmentFixedPercentSize(t *testing.T) {
 // Repeat tiling stays page-anchored per fragment page. Same 150x450 box at
 // 50% 50% with repeat: fixed tiles step 20pt from the page anchor, so an
 // interior tile sits at page-local (10,10) on page 1 (X10 Y170). Scroll
-// tiles step from the element anchor (65,215) instead, so its page 1
-// interior tiles sit at local X5 with tops on the 20pt grid from the page
-// top (X5 Y180 for the first full row), a different phase.
+// tiles step from the element anchor (65,215) instead, and the grid runs on
+// across the page edge, which cuts a tile: page 1's first full row is at local
+// X5 Y165, a different phase.
 func TestPrintBackgroundAttachmentFixedRepeatPhase(t *testing.T) {
 	t.Parallel()
 
@@ -223,6 +223,6 @@ func TestPrintBackgroundAttachmentFixedRepeatPhase(t *testing.T) {
 	wantFixedImage(t, fixed, 0, 10, 170, 20, 20)
 	rejectFixedImage(t, fixed, 1, 5, 180, 20, 20)
 
-	wantFixedImage(t, scroll, 1, 5, 180, 20, 20)
+	wantFixedImage(t, scroll, 1, 5, 165, 20, 20)
 	rejectFixedImage(t, scroll, 1, 10, 170, 20, 20)
 }

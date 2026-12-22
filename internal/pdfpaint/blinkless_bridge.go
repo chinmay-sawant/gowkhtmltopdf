@@ -546,6 +546,17 @@ func applyBlinklessImageExtras(operation *Op, src *blinklayout.DisplayOp) {
 	}
 }
 
+// blinklessElementOpacity is the element opacity alone. DisplayOp.Opacity
+// already folds in the color alpha, which the painters multiply in again.
+func blinklessElementOpacity(src *blinklayout.DisplayOp) float64 {
+	opacity := src.Opacity()
+	if src.Alpha > 0 && src.Alpha < 1 {
+		opacity /= src.Alpha
+	}
+
+	return opacity
+}
+
 func applyBlinklessPaintExtras(operation *Op, src *blinklayout.DisplayOp) {
 	if mode := src.BlendModeName(); mode != "" && mode != blendNormal {
 		operation.setBlendMode(mode)
@@ -556,7 +567,7 @@ func applyBlinklessPaintExtras(operation *Op, src *blinklayout.DisplayOp) {
 		operation.setXform(Matrix2D{A: m.A, B: m.B, C: m.C, D: m.D, E: m.E, F: m.F})
 	}
 
-	if opacity := src.Opacity(); opacity > 0 && opacity < 1 {
+	if opacity := blinklessElementOpacity(src); opacity > 0 && opacity < 1 {
 		operation.setPaintOpacity(opacity)
 	}
 
@@ -1184,40 +1195,71 @@ func blinklessMaxOpID(ops []Op) uint64 {
 	return maxID
 }
 
+// blinklessPropagateBackdropFilters gives each backdrop group to one box. An
+// ancestor whose ops start with the group, such as a wrapper around a filtered
+// header, is not its owner.
 func blinklessPropagateBackdropFilters(res *Result) bool {
-	hasBackdrop := false
+	owners := make(map[int]*box) // by the group's begin op
 
 	for _, boxNode := range res.boxes {
-		if blinklessApplyBackdropBox(res, boxNode) {
-			hasBackdrop = true
+		if !opensBackdropGroup(res.Ops, boxNode) {
+			continue
+		}
+
+		// The owner is the smallest box holding the whole group.
+		best, found := owners[boxNode.opStart]
+		if boxNode.opEnd >= groupEndIndex(res.Ops, boxNode.opStart) && (!found || boxNode.opEnd < best.opEnd) {
+			owners[boxNode.opStart] = boxNode
 		}
 	}
 
-	return hasBackdrop
+	for begin, boxNode := range owners {
+		applyBackdropBox(boxNode, res.Ops[begin].Group().BackdropFilter)
+	}
+
+	return len(owners) > 0
 }
 
-func blinklessApplyBackdropBox(res *Result, boxNode *box) bool {
-	if boxNode == nil || boxNode.style == nil || boxNode.opStart < 0 || boxNode.opStart >= len(res.Ops) {
+func opensBackdropGroup(ops []Op, boxNode *box) bool {
+	if boxNode == nil || boxNode.style == nil || boxNode.opStart < 0 || boxNode.opStart >= len(ops) {
 		return false
 	}
 
-	operation := &res.Ops[boxNode.opStart]
+	operation := &ops[boxNode.opStart]
 	group := operation.Group()
 
-	if group == nil || !operation.IsGroupBegin() || !hasBackdropFilter(group.BackdropFilter) {
-		return false
+	return group != nil && operation.IsGroupBegin() && hasBackdropFilter(group.BackdropFilter)
+}
+
+// groupEndIndex is the op closing the group opened at begin.
+func groupEndIndex(ops []Op, begin int) int {
+	depth := 0
+
+	for idx := begin; idx < len(ops); idx++ {
+		switch {
+		case ops[idx].IsGroupBegin():
+			depth++
+		case ops[idx].IsGroupEnd():
+			depth--
+		}
+
+		if depth == 0 {
+			return idx
+		}
 	}
 
+	return len(ops) - 1
+}
+
+func applyBackdropBox(boxNode *box, filter string) {
 	// Styles can be shared between boxes: clone before mutating.
 	own := *boxNode.style
 	boxNode.style = &own
-	boxNode.style.BackdropFilter = group.BackdropFilter
+	boxNode.style.BackdropFilter = filter
 
 	if boxNode.style.FontSize <= 0 {
 		boxNode.style.FontSize = backdropFilterFontSize
 	}
-
-	return true
 }
 
 // bridgeCellRows groups the cell children of a bridged table into rows. The

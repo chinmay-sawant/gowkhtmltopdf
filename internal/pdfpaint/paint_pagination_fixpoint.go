@@ -26,7 +26,8 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 		return fmt.Errorf("layout: paginate ops: %w", err)
 	}
 
-	recordRowGaps(res) // before anything moves
+	recordRowGaps(res) // both before anything moves
+	recordTallCellText(res, contentH)
 	ensureFlowIndex(res, contentH)
 	res.buildPaginationCensus()
 	// Resolve forced section starts before snapping text to provisional page
@@ -375,6 +376,10 @@ func snapCrossingTextOps(ctx context.Context, res *Result, contentH float64, bef
 			continue
 		}
 
+		if isFlowBackground(paintOp) {
+			continue
+		}
+
 		switch paintOp.Kind {
 		case OpText, OpBullet, OpImage, OpLinkURI:
 			snapTextOp(res, idx, paintOp, contentH)
@@ -426,7 +431,8 @@ func startsAbovePage(paintOp *Op, page int, contentH float64) bool {
 // line reaching above its page down onto it.
 func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
 	page, ok := checkedFlowPageOfY(paintOp.Y, contentH)
-	if !ok {
+	// A vertical run fits by its length, which the vertical text passes check.
+	if !ok || paintOp.RotateDeg == verticalRunDeg {
 		return
 	}
 

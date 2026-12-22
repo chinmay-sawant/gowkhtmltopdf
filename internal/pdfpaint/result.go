@@ -571,6 +571,8 @@ type box struct {
 	// row above, set on a row's first cell. A spacer row, or a tall row with
 	// little paint, leaves room there that is not a stale gap.
 	gapAbove float64
+	// flowed is the unpaginated placing of a tall cell's text.
+	flowed *cellText
 	// rows[i] holds the cell boxes of table row i, in document order. The
 	// row's op range is from rows[i][0].opStart to rows[i][len-1].opEnd.
 	rows [][]*box

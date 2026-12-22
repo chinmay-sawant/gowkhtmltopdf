@@ -15,9 +15,9 @@ func TestOutputFixture60ImplementedPropsA(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Implemented CSS audit A",
 		201.647, 790.852, 15.965, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "IMPLEMENTED-PROPS-A",
-		40.003, 746.553, 9.48, "LiberationSans-Regular", [3]float64{1, 1, 1})
+		40.003, 737.573, 9.48, "LiberationSans-Regular", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 8, "network images",
-		34.016, 642.340, 7.982, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 102.0 / 255})
+		34.016, 637.231, 7.982, "LiberationSans-Regular", [3]float64{85.0 / 255, 85.0 / 255, 102.0 / 255})
 	assertOpsImageBox(t, committed, 1, 34.016, 776.443, 89.803, 26.941)
 
 	assertFixtureOpsShape(t, committed, 8, 854, 1830, 473, 120, [4]float64{0, 0, 595.28, 841.89})

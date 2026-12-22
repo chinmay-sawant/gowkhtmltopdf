@@ -22,6 +22,14 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- Colours with alpha (`rgba()`, `#rrggbbaa`) applied the alpha twice in PDF and image output, so 50% painted as 25% on backgrounds, borders, shadows and text. Documents that use them now look stronger.
+- A very tall table cell could end a few points, or much more, below its bottom border. Its lines are now laid out again after rows move, with slightly closer line spacing where page breaks take up room, and links and underlines move with them.
+- A row taller than a page in a table without a header or footer had lines drawn across the page edges.
+- A wrapper whose first child had `backdrop-filter` was filtered as a whole, which could leave the first page blank.
+- A grid, flex or block box with a gradient or background image that crossed a page edge moved wholly to the next page, which could leave a page nearly empty. The background now splits at the page edge like a background colour.
+- A table cell cut by a page break was closed at the top of the next page but not at the foot of the page it left.
+- Vertical text with bold words, fallback fonts or combining accents could overlap itself across a page break, with an accent landing away from its letter.
+- A word longer than a page in vertical text was cut at the page foot. It now breaks between characters, and a CJK break never separates a character from its combining mark.
 - Multi-column text past the last column is no longer dropped; it goes to overflow columns or further rows. Well formed `<div>` CSS tables now get table layout (both through the updated blinkless engine).
 - `<tfoot>` rows were silently dropped from output. Fixed through an updated blinkless engine.
 - A localized glyph that a font encodes only at a private-use code (such as the Serbian `б` selected by `font-language-override: 'SRB'`) now copies and searches as the authored character.
