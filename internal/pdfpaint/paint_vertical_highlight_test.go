@@ -28,36 +28,49 @@ func TestVerticalHighlightsFollowTheirText(t *testing.T) {
 				`"><span style="background:#ff0">`+words.String()+`</span></div></body></html>`)
 			splitCrossingRects(res, footerContentH)
 
-			var fills []Op
-
-			runs := 0
-
-			for _, paintOp := range res.Ops {
-				switch {
-				case paintOp.Kind == OpFillRect && paintOp.H > 0:
-					fills = append(fills, paintOp)
-				case paintOp.Kind == OpText:
-					runs++
-
-					covered := 0
-
-					for _, fill := range fills {
-						if nearLayout(fill.Y, paintOp.Y) && nearLayout(fill.H, paintOp.W) &&
-							fill.X < paintOp.X && fill.X+fill.W > paintOp.X {
-							covered++
-						}
-					}
-
-					if covered != 1 {
-						t.Errorf("run %.9q at y %.1f length %.1f has %d highlights under it",
-							paintOp.Text, paintOp.Y, paintOp.W, covered)
-					}
-				}
-			}
-
-			if len(fills) != runs {
-				t.Errorf("%d highlights for %d runs", len(fills), runs)
-			}
+			checkVerticalHighlights(t, res.Ops)
 		})
 	}
+}
+
+// checkVerticalHighlights requires one highlight painted before each run.
+func checkVerticalHighlights(t *testing.T, ops []Op) {
+	t.Helper()
+
+	var fills []Op
+
+	runs := 0
+
+	for _, paintOp := range ops {
+		if paintOp.Kind == OpFillRect && paintOp.H > 0 {
+			fills = append(fills, paintOp)
+		}
+
+		if paintOp.Kind != OpText {
+			continue
+		}
+
+		runs++
+
+		if found := countUnder(fills, paintOp); found != 1 {
+			t.Errorf("run %.9q at y %.1f length %.1f has %d highlights under it",
+				paintOp.Text, paintOp.Y, paintOp.W, found)
+		}
+	}
+
+	if len(fills) != runs {
+		t.Errorf("%d highlights for %d runs", len(fills), runs)
+	}
+}
+
+func countUnder(fills []Op, run Op) int {
+	found := 0
+
+	for _, fill := range fills {
+		if nearLayout(fill.Y, run.Y) && nearLayout(fill.H, run.W) && fill.X < run.X && fill.X+fill.W > run.X {
+			found++
+		}
+	}
+
+	return found
 }
