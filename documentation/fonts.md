@@ -72,7 +72,8 @@ When a text run contains code points above U+00FF (after punctuation
 folding), the writer switches that run onto a **Type0 / CIDFontType2**
 sibling resource with Identity-H encoding and Unicode CIDs. Glyphs must
 exist in the selected face; Liberation Sans alone will still show `?`
-for CJK. Mixed Latin + CJK splits: Latin missing from a CJK face is
+for CJK. A character no font covers is written as `?`, and each PDF
+conversion reports all of them in one warning (count and code points). Mixed Latin + CJK splits: Latin missing from a CJK face is
 drawn with bundled Liberation; CJK continues on the Type0 sibling of the
 original face.
 
@@ -83,8 +84,9 @@ image** paths.
 
 | `src` | Behavior |
 |-------|----------|
-| `.woff2`, `.eot` | **Skipped** (warning). WOFF2 needs Brotli; not allowlisted |
-| `data:` | **Skipped** (warning) |
+| WOFF2 from a local file or a `data:` URL | Decoded to SFNT, then `ParseTTF` (TrueType outlines only). One document may decode at most 128 MiB of `@font-face` bytes |
+| Network WOFF2, `.eot` | **Refused** with a warning. The text falls back to a bundled face |
+| `data:` TTF, OTF, WOFF1 | **Refused** with a warning |
 | `https://` / `http://` TTF, OTF, WOFF1 | **Fetched** via `Fetch` → `load.FetchSub` — **same ACL, network policy, timeout, and body cap** as CSS/images |
 | Local `url(...ttf\|otf\|woff)` | Fetched under `--allow-local-files` / `--allow` |
 | WOFF1 | Decompress → `ParseTTF` (TrueType outlines only) |
@@ -109,11 +111,10 @@ Identity-H. **There is no CGO HarfBuzz.**
   (fallback keeps combining marks after the base; no in-tree matra
   reordering).
 - **CJK (Han / kana / Hangul)** works when a capable TTF is on the font
-  path. `writing-mode: vertical-rl` and `vertical-lr` rotate glyphs by -90
-  degrees while the block still flows horizontally
-  (`internal/layout/inline_vertical_writing.go`). Full vertical line
-  stacking is not implemented. Per-grapheme-cluster vertical metrics and a
-  dedicated vertical CJK face are still out.
+  path. `writing-mode: vertical-rl` / `vertical-lr` are **partial**: each line of text is turned a quarter turn to read top to bottom and sits at the right (`rl`) or left (`lr`) edge, and a block of text breaks into columns at the box height (or the page content height). Block children still stack downward, not side by side.
+  `sideways-rl` / `sideways-lr` render horizontally.
+  Per-grapheme-cluster vertical metrics and a dedicated vertical CJK face are
+  also missing.
 - **IPA / uncommon Unicode:** when the CSS `font-family` face and Liberation
   lack a glyph, layout falls back to DejaVu (bundled) and then to any
   covering face on the opt-in registry. Use `--use-system-fonts` or
@@ -125,7 +126,8 @@ Identity-H. **There is no CGO HarfBuzz.**
   `font-feature-settings` is supplied. `font-feature-settings`,
   `font-kerning`, and `font-variant-caps` are Implemented (subset): the
   tags and keywords reach the shaper
-  (`internal/layout/style_font_feature_props.go`).
+  (`internal/layout/style_font_feature_props.go` in the
+  [`blinkless`](https://github.com/chinmay-sawant/blinkless) module).
 
 ## Image mode
 

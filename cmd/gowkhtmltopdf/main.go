@@ -68,6 +68,8 @@ func run(argv []string) int {
 		outline = os.Stdout
 	}
 
+	cmd.Stdin = os.Stdin
+
 	runErr := app.RunPDF(ctx, cmd, logw, nil, outline)
 	if runErr != nil {
 		fmt.Fprintf(os.Stderr, "gowkhtmltopdf: %v\n", runErr)

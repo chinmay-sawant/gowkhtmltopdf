@@ -49,6 +49,8 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 		}
 	}
 
+	keepVerticalTextBoxes(res, contentH)
+
 	if err := snapCrossingTextOps(ctx, res, contentH); err != nil {
 		return fmt.Errorf("layout: paginate ops: %w", err)
 	}
@@ -57,10 +59,12 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 		return err
 	}
 
-	// After flow has settled, clone <thead> onto continuation pages.
+	// After flow has settled, clone <thead> and <tfoot> onto continuation pages.
 	// Blank avoid-list bands are controlled by preferSplitOverBlank during
 	// the fixpoint above (former packAvoidGaps sibling packing was a no-op).
-	repeatTableHeaders(res, contentH)
+	if err := repeatTableHeaders(ctx, res, contentH); err != nil {
+		return fmt.Errorf("layout: paginate ops: %w", err)
+	}
 	// Page-break fixups can temporarily move a final row across a boundary and
 	// later pull the table back, leaving that row's chrome at the old position.
 	// Collapse those stale inter-row gaps before painting the table.
@@ -363,7 +367,7 @@ func snapCrossingTextOps(ctx context.Context, res *Result, contentH float64) err
 		}
 
 		paintOp := &res.Ops[idx]
-		if paintOp.Fixed || opInPaintRange(idx, tableRanges) {
+		if skipsSnap(paintOp, idx, tableRanges) {
 			continue
 		}
 
@@ -390,6 +394,12 @@ func snapCrossingTextOps(ctx context.Context, res *Result, contentH float64) err
 	}
 
 	return nil
+}
+
+// skipsSnap reports an op the snap pass leaves alone: a fixed stamp, a pinned
+// header or footer clone (already placed), or table paint (rows move whole).
+func skipsSnap(paintOp *Op, idx int, tableRanges []paintRange) bool {
+	return paintOp.Fixed || paintOp.Pinned || opInPaintRange(idx, tableRanges)
 }
 
 // avoidBoxWillKeepTogether reports whether a crossing op sits inside a

@@ -223,6 +223,7 @@ func addOutlineFlags(add flagAdder) {
 func addLocalAccessFlags(add flagAdder) {
 	add("allow-local-files", ModeBoth, flagBool, func(c *Command, cur *objectCtx, vals []string) error {
 		allowed := vals[0] == canonicalTrue
+		c.localDenied = !allowed
 
 		return cur.applyPage(c,
 			func(g *settings.PdfGlobal, _ string) error {
@@ -495,18 +496,13 @@ func pageOnlyFlag(obj func(o *settings.PdfObject, val string) error) flagApplier
 	}
 }
 
-// hfFlag targets header.* or footer.* on the current object, falling back to
-// global-only storage before any object keyword (so every object inherits the
-// value via HeaderFor/FooterFor). Explicit global-only routing — pending is
-// never created.
+// hfFlag targets header.* or footer.*. Header and footer flags cover the whole
+// document wherever they appear, so they are stored globally and every object,
+// the TOC included, inherits them via HeaderFor/FooterFor. Storing one on the
+// page template that an earlier page flag created would hide it from the TOC.
 func hfFlag(prefix, field string) flagApplier {
-	return func(cmd *Command, cur *objectCtx, vals []string) error {
-		key := prefix + "." + field
-		if cur.obj != nil {
-			return cur.obj.Set(key, vals[0])
-		}
-
-		return cmd.Global.Set(key, vals[0])
+	return func(cmd *Command, _ *objectCtx, vals []string) error {
+		return cmd.Global.Set(prefix+"."+field, vals[0])
 	}
 }
 

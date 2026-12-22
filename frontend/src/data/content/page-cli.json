@@ -23,7 +23,7 @@
       "type": "callout",
       "variant": "warn",
       "title": "The old object grammar is removed",
-      "body": "Use --cover and --toc instead of page, cover, and toc object tokens. -o/--output is required, and --html, --url, and positional pages are mutually exclusive document sources. -o - writes raw bytes to stdout; there is no stdin HTML shorthand, so pass markup with --html."
+      "body": "Use --cover and --toc instead of page, cover, and toc object tokens. -o/--output is required, and --html, --url, and positional pages are mutually exclusive document sources. -o - writes raw bytes to stdout; - as a page or --cover argument reads HTML from stdin. A local file named on the command line (page, --cover, --header-html or --footer-html) is read without extra flags; the CSS, images and fonts it references stay blocked unless you pass --allow or --allow-local-files. --url grants no local access."
     },
     {
       "type": "table",
@@ -33,7 +33,7 @@
         ["-o, --output PATH", "Write the PDF or image; use - for stdout"],
         ["--html HTML", "Render one in-memory HTML document"],
         ["--url URL", "Render one HTTP(S) document"],
-        ["--allow-local-files", "Opt in to local page and subresource reads"],
+        ["--allow-local-files", "Opt in to local reads for referenced files; named input files need no flag"],
         ["--pdf-version 1.4 | 1.7 | 2.0", "Set the PDF file version; a version alone is not a PDF/A or PDF/UA claim"],
         ["--pdf-profile a3a-ua1 | a4-ua2", "Opt-in PDF/A + PDF/UA profile (implies PDF 1.7 / 2.0); aliases such as ua1 and a4 are accepted"],
         ["--font-path PATH, --use-system-fonts", "Add a font directory (repeatable) or use fonts installed on the host"],

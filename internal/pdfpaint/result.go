@@ -568,6 +568,9 @@ type box struct {
 	// headerRows is the number of leading rows that came from <thead> /
 	// table-header-group (for repeating headers across pages).
 	headerRows int
+	// footerRows is the number of trailing rows that came from <tfoot> /
+	// table-footer-group (for repeating footers across pages).
+	footerRows int
 	// sticky: print-scoped position:sticky (see sticky.go). Insets are scaled
 	// points; cb* is filled at pagination time from the parent box.
 	// stickyPort is the nearest overflow:auto|scroll|hidden|clip ancestor

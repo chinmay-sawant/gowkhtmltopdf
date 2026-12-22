@@ -35,3 +35,8 @@ feature property demos in `testdata/properties` show a visible change. The
 substitute glyphs sit at Private Use Area code points because the engine paints
 shaped glyphs only when they map back to a rune. Rebuild it with
 `python3 scripts/build_gowk_features_font.py` (needs fontTools).
+
+`blinkless-fixture.woff2` ("Blinkless Fixture") is copied from
+`blinkless/internal/fonts/testdata/fixture.woff2` for the WOFF2 `@font-face`
+tests. It is a small renamed subset of Liberation Sans Regular (SIL Open Font
+License 1.1, see `OFL.txt`), encoded with fontTools' WOFF2 encoder.

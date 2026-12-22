@@ -627,6 +627,7 @@ type BlinklessCollector struct {
 	nodes       []*pdfdom.Node
 	links       []blinklessLink
 	thead       map[*box]bool
+	tfoot       map[*box]bool
 	heads       []blinklessHeading
 	styles      map[blinklessStyleKey]*ResolvedStyle
 	boxSlabs    []*[bridgeSlabSize]box
@@ -646,6 +647,7 @@ func (c *BlinklessCollector) Reset() {
 	c.links = c.links[:0]
 	c.heads = c.heads[:0]
 	clear(c.thead)
+	clear(c.tfoot)
 	c.boxSlabIdx = 0
 	c.boxPos = 0
 	c.nodeSlabIdx = 0
@@ -724,6 +726,14 @@ func (c *BlinklessCollector) Visit(meta *blinklayout.PaginationMeta, idx int, pa
 		c.thead[boxNode] = true
 	}
 
+	if pageBox.IsTfoot {
+		if c.tfoot == nil {
+			c.tfoot = make(map[*box]bool)
+		}
+
+		c.tfoot[boxNode] = true
+	}
+
 	if isBlinklessHeadingBox(pageBox) {
 		c.heads = append(c.heads, blinklessHeading{idx: idx, meta: headingBookmarkMeta{
 			tag:      pageBox.Tag,
@@ -747,7 +757,7 @@ func (c *BlinklessCollector) finish() (*box, []*box) {
 	}
 
 	c.link()
-	applyBlinklessTableHeaders(c.boxes, c.thead)
+	applyBlinklessTableHeaders(c.boxes, c.thead, c.tfoot)
 
 	return c.boxes[0], c.boxes
 }
@@ -800,48 +810,84 @@ func (c *BlinklessCollector) recordHeadingMeta(res *Result) {
 	}
 }
 
-// applyBlinklessTableHeaders fills the legacy rows/headerRows fields on
-// bridged table boxes from the Blinkless IsThead cell flags, so
-// repeatTableHeaders can clone header rows onto continuation pages. A
-// leading all-th row counts too, mirroring the legacy resolveHeaderRows
-// fallback for tables without an explicit thead.
-func applyBlinklessTableHeaders(boxes []*box, thead map[*box]bool) {
+// applyBlinklessTableHeaders fills the legacy rows/headerRows/footerRows
+// fields on bridged table boxes from the Blinkless IsThead and IsTfoot cell
+// flags, so repeatTableHeaders can clone those rows onto continuation pages.
+// A leading all-th row counts as a header too, mirroring the legacy
+// resolveHeaderRows fallback for tables without an explicit thead.
+func applyBlinklessTableHeaders(boxes []*box, thead, tfoot map[*box]bool) {
 	for _, tbl := range boxes {
 		if tbl == nil || tbl.kind != boxKindTable {
 			continue
 		}
 
-		if rows, hdr := bridgeTableHeaderRows(tbl, thead); hdr > 0 {
+		if rows, hdr, foot := bridgeTableHeaderRows(tbl, thead, tfoot); hdr+foot > 0 {
+			markBridgedRowSpans(rows)
 			tbl.rows = rows
 			tbl.headerRows = hdr
+			tbl.footerRows = foot
 		}
 	}
 }
 
 // bridgeTableHeaderRows returns the grouped cell rows and the leading
-// header-row count for one bridged table, or a zero count when the table
-// has no repeating header.
-func bridgeTableHeaderRows(tbl *box, thead map[*box]bool) ([][]*box, int) {
+// header-row and trailing footer-row counts for one bridged table. Both are
+// zero when the table has nothing to repeat.
+func bridgeTableHeaderRows(tbl *box, thead, tfoot map[*box]bool) ([][]*box, int, int) {
 	rows, ok := bridgeCellRows(tbl)
 	if !ok || len(rows) < 2 {
-		return nil, 0
+		return nil, 0, 0
 	}
 
+	foot := 0
+	for foot < len(rows) && rowAllThead(rows[len(rows)-1-foot], tfoot) {
+		foot++
+	}
+
+	body := len(rows) - foot
 	hdr := 0
 
-	for _, row := range rows {
-		if !rowAllThead(row, thead) {
-			break
-		}
-
+	for hdr < body && rowAllThead(rows[hdr], thead) {
 		hdr++
 	}
 
-	if hdr == 0 || hdr >= len(rows) {
-		return nil, 0
+	// Without a body row there is nothing to repeat around.
+	if body == 0 {
+		return nil, 0, 0
 	}
 
-	return rows, hdr
+	if hdr == body {
+		hdr = 0
+	}
+
+	return rows, hdr, foot
+}
+
+// markBridgedRowSpans recovers rowSpan and rowBoxH, which the pagination
+// metadata does not carry, from cell geometry: a cell spans every row that
+// starts inside it. Without them a row holding a tall rowspan cell measures as
+// tall as the whole span and pagination keeps pushing it to the next page.
+func markBridgedRowSpans(rows [][]*box) {
+	for start, row := range rows {
+		height := row[0].height
+		for _, cell := range row[1:] {
+			height = min(height, cell.height)
+		}
+
+		for _, cell := range row {
+			span := 1
+			for start+span < len(rows) && rows[start+span][0].y < cell.y+cell.height-0.5 {
+				span++
+			}
+
+			if span > 1 {
+				cell.rowSpan = span
+				// The shortest cell of the row is the row itself. A row made
+				// only of spanning cells ends where the next row starts.
+				cell.rowBoxH = min(height, rows[start+1][0].y-cell.y)
+			}
+		}
+	}
 }
 
 func rowAllThead(row []*box, thead map[*box]bool) bool {

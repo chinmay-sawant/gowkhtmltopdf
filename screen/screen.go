@@ -65,6 +65,7 @@ func Render(ctx context.Context, source []byte, widthPx, heightPx int) (*Frame, 
 		Fetch:            nil,
 		FontPaths:        nil,
 		PageBoxViewport:  nil,
+		Log:              nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("screen: css: %w", err)

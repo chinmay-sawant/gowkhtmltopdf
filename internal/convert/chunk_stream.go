@@ -328,7 +328,8 @@ func (run *runContext) executeChunkStream(
 		fontPaths:      run.req.Global.FontPaths,
 		globalWeb:      run.req.Global.Web,
 		objWeb:         state.obj.Web,
-		log:            run.log,
+		// Workers log fetch and font warnings concurrently.
+		log: newLockedWriter(run.log),
 	}
 
 	leadScratch := newChunkWorkerScratch(canPrecompress)
@@ -748,4 +749,31 @@ func mergeChunkNavigation(state *objectState, nav bodyNavigation, pageOffset int
 
 		state.navigation.links = append(state.navigation.links, nav.links...)
 	}
+}
+
+// lockedWriter serializes log writes from concurrent chunk workers.
+type lockedWriter struct {
+	mu     sync.Mutex
+	writer io.Writer
+}
+
+// newLockedWriter wraps writer; a nil writer stays nil so logging stays off.
+func newLockedWriter(writer io.Writer) io.Writer {
+	if writer == nil {
+		return nil
+	}
+
+	return &lockedWriter{writer: writer} //nolint:exhaustruct // zero mutex
+}
+
+func (w *lockedWriter) Write(data []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	n, err := w.writer.Write(data)
+	if err != nil {
+		return n, fmt.Errorf("write log: %w", err)
+	}
+
+	return n, nil
 }

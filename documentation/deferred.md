@@ -55,8 +55,9 @@ images, fonts, CSS layout, page breaks, and repeated sections. SPA execution
 should remain a separate capability rather than the definition of the main
 HTML-to-PDF workload.
 
-String input via the library is the first-class path for (1). CLI stdin
-HTML (`-` as the page input) is **not** implemented today - see the table.
+String input via the library is the first-class path for (1). The CLI also
+reads HTML from stdin when the page input is `-` (see
+[cli.md](cli.md#sources-and-security)).
 Do not treat a public SPA URL as the acceptance bar for report work.
 
 The opt-in browser adapter is narrower than a browser renderer. It accepts
@@ -74,7 +75,7 @@ arbitrary network, or Chrome-parity behavior. See [wasm.md](wasm.md).
 | Full CSS / Chrome print parity | Not a product goal for this PDF engine based on HTML templates (without any wrappers). | Phase 23 deferred |
 | Full flex / grid / subgrid / masonry | **Partial** print CSS subset (fixtures 25/28/32-35). Joint subgrid intrinsic sizing and CSS Grid L3 masonry are out. | - |
 | Chrome sticky scroll parity | Print-scoped sticky: page content box is the scrollport; overflow boxes are scrollports at **offset 0**. No continuous scroll, no Chrome pixel match. | Non-goal |
-| CJK / complex scripts | Type0/CID + `--font-path`; Arabic OpenType (GSUB) with presentation-form fallback; Indic **Partial**. `writing-mode` vertical keywords inherit and rotate glyphs (`RotateDeg == -90`); block/line layout stays horizontal. | No CGO HarfBuzz |
+| CJK / complex scripts | Type0/CID + `--font-path`; Arabic OpenType (GSUB) with presentation-form fallback; Indic **Partial**. `writing-mode: vertical-rl` / `vertical-lr` are **partial**: each line of text is turned a quarter turn to read top to bottom and sits at the right (`rl`) or left (`lr`) edge, and a block of text wraps into columns at the box height. Block children still stack downward, not side by side. `sideways-rl` / `sideways-lr` render horizontally. | No CGO HarfBuzz |
 | AcroForm / `--enable-forms` | No form model in the PDF writer. `--produce-forms` is not a working forms path. | Intermediate roadmap |
 | XSLT TOC (`--xsl-style-sheet`) | Flag is accepted and **warns**; the built-in Go-template TOC is used. | Not planned |
 | SVG image **output** (`--format svg`) | Image mode encodes PNG/JPEG only. | Not planned |
@@ -87,8 +88,8 @@ arbitrary network, or Chrome-parity behavior. See [wasm.md](wasm.md).
 | C ABI (`gowkhtmltopdf_*` c-shared exports) | **Shipped in 0.2.5**: opt-in c-shared exports under `bindings/c` (`-buildmode=c-shared`) power the Python bindings; see [python.md](python.md). Default Go builds stay `CGO_ENABLED=0`; cgo lives only in the isolated shared-library target. | Python bindings track, `plans/0.2.5/` |
 | Browser WASM preview | **Shipped in 0.2.6**: opt-in `make wasm` build and `/live-demo` frontend route for inline HTML PDF, PNG, and JPEG output. The adapter runs in a worker with bounded input, output, image dimensions, and request lifetime. | Future resource bridge with explicit origin, CORS, size, timeout, and cancellation rules |
 | `--read-args-from-stdin` | **Not implemented.** The flag is not a working batch loop (rejected / unused). | Not planned |
-| Stdin HTML input (`-`) | **Not implemented.** CLI parse stores `Page: "-"`, but `load.GuessURL("-")` falls through to **`http://-`**. Library callers should pass inline HTML; do not document CLI `-` as stdin. | Document honestly; not a hidden feature |
-| WOFF2 / `data:` `@font-face` | WOFF2 fonts are rejected with an explicit error; `data:` src rejected. Local TTF/OTF/WOFF1 under ACL works. | No variable-font instancing |
+| Network WOFF2 / `data:` TTF, OTF, WOFF1 `@font-face` | **Refused** with a warning. WOFF2 loads from local files and `data:` URLs only; local and `http(s)` TTF/OTF/WOFF1 work. | No variable-font instancing |
+| Multi-column overflow | **Partial.** Text that overflows into extra columns (`column-height`, or `column-fill: auto` with a fixed height) can be left out of the PDF. | Engine fix |
 | `[subject]` placeholder | Expands **empty** (no subject setting field). | Not planned |
 | HTML header / footer | **Partial** nested child layout (body CSS subset, flex/grid/images, local `@font-face`), clipped to the reserved margin band. Not a browser nested browsing context; no CSS running elements. | Browser HF out |
 | `:hover` / `:focus` / `:active` | Static print PDF has no pointer or focus; host state selectors (`:focus`, `:hover`, `:active`, `:checked`) are supported on the public `css`/`layout` path in v0.3.0. | - |

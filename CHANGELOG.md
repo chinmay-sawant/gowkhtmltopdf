@@ -6,6 +6,40 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
+### Security
+
+- A `file://` path with `..` after a symlink inside an allowed directory could read a file outside it. The path is now cleaned before it is checked and opened. A missing file under a symlink that leads outside the allowed directories is now reported as access denied, like an existing one.
+
+- **CLI default change: named input files are readable.** A local file (path or `file://` URL) typed as a page, `--cover`, `--header-html` or `--footer-html` argument is now read without `--allow-local-files`, and named symlinks are followed. Files that document references stay blocked, `--url` grants nothing, and `--no-allow-local-files` blocks the named files too. A wrapper that passes untrusted strings in those positions can now render any file its user can read; use `--url` or `--no-allow-local-files`. Library and C ABI defaults are unchanged.
+
+### Added
+
+- `-` as a page or `--cover` argument reads HTML from stdin in `gowkhtmltopdf` and `gowkhtmltoimage`: once per command, not empty, at most 100 MiB. It has no base URL, so relative references are not loaded. Use `./-` for a file named `-`.
+- `<tfoot>` rows repeat at the bottom of every page a table spans (PDF output), as `<thead>` already does at the top. Rows move to the next page to make room. A footer taller than a quarter of the page is not repeated.
+- WOFF2 `@font-face` from local files and `data:` URLs (through the updated blinkless engine). Network WOFF2 and `data:` TTF/OTF/WOFF1 stay refused. Refused or undecodable stylesheet and font sources are now reported in the log.
+- Vertical text (`writing-mode: vertical-rl` / `vertical-lr`) wraps into columns at the box height (through the updated blinkless engine). Block children still stack downward.
+- A text-survival test over the golden corpus (`internal/convert/golden_text_test.go`) and `<tfoot>` text needles for the fixtures that have footers. Known gaps are listed as exemptions in that test.
+
+### Fixed
+
+- Multi-column text past the last column is no longer dropped; it goes to overflow columns or further rows. Well formed `<div>` CSS tables now get table layout (both through the updated blinkless engine).
+- `<tfoot>` rows were silently dropped from output. Fixed through an updated blinkless engine.
+- A localized glyph that a font encodes only at a private-use code (such as the Serbian `б` selected by `font-language-override: 'SRB'`) now copies and searches as the authored character.
+- Characters that no font covers were written as `?` silently. PDF conversions now emit one warning with the count and code points.
+- A local path that does not exist reported "network policy denied request: URL host is empty". It now says the file was not found, or access denied when the path is not allowed.
+- Text after a multi-page table with a `<thead>` and no `<tfoot>` could be left far below the table.
+- Text after a table with a repeating `<tfoot>` could be left far below the table, sometimes alone on a new page.
+- In a table with a `<thead>` or `<tfoot>`, a `rowspan` group or row taller than a page pushed the following rows about ten pages down, and with only a `<thead>` the conversion could crash. Such rows now split where they are.
+- Vertical text that started part way down a page ran off the page foot. Its box now moves to the next page when it fits on one.
+- A `--header-html`, `--footer-html` or other header/footer flag placed after a page flag such as `--zoom` or `--allow-local-files` was not applied to the `--toc` page.
+- `--load-error-handling skip` now warns when it leaves out a header or footer, and a header or footer that fails to load is fetched and reported once, not once per page.
+- Repeated warnings are written once per PDF conversion, and a failed stylesheet or font fetch writes one line instead of two.
+- Header and footer HTML files rendered the page body when the page was inline HTML. They now load their own file, and the library returns an error if that file is not allowed.
+
+### Changed
+
+- Documentation: corrected a broken source link.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixed

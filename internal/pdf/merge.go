@@ -180,6 +180,7 @@ func (d *Document) ImportSubDocument(src *Document) error {
 	refMap := make(map[objRef]objRef)
 
 	d.importFontRunes(src)
+	d.importGlyphText(src)
 	d.importSoftMasks(src, refMap)
 	d.importAllImages(src, refMap)
 	d.importPendingForms(src, refMap)

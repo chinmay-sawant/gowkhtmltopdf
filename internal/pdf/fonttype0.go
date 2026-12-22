@@ -169,7 +169,7 @@ func (d *Document) emitSimple(f *Font, sub *subsetResult, pdfName string, descRe
 		add("/Widths", "["+strings.Join(wspace, " ")+"]").
 		add("/FontDescriptor", descRef.String()).
 		add("/Encoding", "/WinAnsiEncoding").
-		add("/ToUnicode", d.ensureToUnicode(sub, 1).String()).String())
+		add("/ToUnicode", d.ensureToUnicode(sub, 1, nil).String()).String())
 
 	return fontRef
 }
@@ -201,7 +201,7 @@ func (d *Document) emitType0(fnt *Font, sub *subsetResult, pdfName string, _ obj
 		add("/BaseFont", "/"+pdfName).
 		add("/Encoding", "/Identity-H").
 		add("/DescendantFonts", "["+cidRef.String()+"]").
-		add("/ToUnicode", d.ensureToUnicode(sub, toUnicodeTwoByte).String()).String())
+		add("/ToUnicode", d.ensureToUnicode(sub, toUnicodeTwoByte, d.sourceRunes[fnt.fingerprint]).String()).String())
 
 	return type0Ref
 }

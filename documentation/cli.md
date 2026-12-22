@@ -57,8 +57,12 @@ cover → toc → pages
 Examples:
 
 ~~~sh
-# Local HTML file. Local reads are denied unless explicitly enabled.
+# Local HTML file. The named file is read; what it references needs the flag.
+gowkhtmltopdf -o report.pdf report.html
 gowkhtmltopdf --allow-local-files -o report.pdf report.html
+
+# HTML from stdin.
+render-template | gowkhtmltopdf -o report.pdf -
 
 # Inline HTML. Quote it so the shell does not interpret < and >.
 gowkhtmltopdf -o hello.pdf \
@@ -77,8 +81,8 @@ gowkhtmltopdf --allow-local-files \
 gowkhtmltopdf --quiet --allow-local-files -o - report.html > report.pdf
 ~~~
 
-There is no `page`, `cover`, or `toc` positional token. There is also no
-stdin HTML shorthand: use `--html` or `--url`.
+There is no `page`, `cover`, or `toc` positional token. `-` as a page or
+`--cover` argument reads HTML from stdin.
 
 ## PDF flags
 
@@ -121,8 +125,14 @@ hatch.
 | --timeout DURATION | HTTP response timeout |
 | --media-type, --print-media-type, --no-print-media-type | Media used for the cascade; PDF default stays `print` |
 
-Header and footer flags apply to the whole document (`hfFlag` in
-`internal/cli/flags.go`). Placeholders: `[page]`, `[topage]`, `[frompage]`,
+Header and footer flags apply to the whole document, the TOC included,
+wherever they appear on the command line (`hfFlag` in
+`internal/cli/flags.go`). A `--header-html` / `--footer-html` file that
+cannot be loaded fails the conversion, as a page does. An HTTP error status
+follows `--load-error-handling`: `abort` fails, `skip` leaves the band out
+with a warning, `ignore` carries on with an empty band.
+
+Placeholders: Placeholders: `[page]`, `[topage]`, `[frompage]`,
 `[date]`, `[time]`, `[title]`, `[doctitle]`, `[webpage]`, `[section]`,
 `[subsection]`. `[subject]` expands empty. Custom substitutions:
 `--replace key value`.
@@ -219,12 +229,22 @@ The target CLI has three explicit source forms:
 
 | Form | Meaning |
 |---|---|
-| Positional existing path | Local file; subject to --allow-local-files |
+| Positional existing path or file:// URL | Local file; the named file is read without extra flags |
+| `-` | HTML read from stdin; use `./-` for a file named `-` |
 | --html HTML | In-memory HTML; no URL guessing |
 | --url URL | http:// or https:// document |
 
-Local files are blocked by default, including linked CSS, images, and fonts.
-Enable them only for trusted files with --allow-local-files. For untrusted
+Both `gowkhtmltopdf` and `gowkhtmltoimage` accept `-`. Stdin can be used once
+per command (page or `--cover`), must not be empty, and is capped at 100 MiB. Stdin has no base
+URL, so relative links to CSS or images are not loaded.
+
+A local file you name on the command line (a page, `--cover`, `--header-html` or `--footer-html`) is read without extra flags. Files it references (CSS, images, fonts) stay blocked unless you pass `--allow` or `--allow-local-files`. The same named-file rule covers
+`gowkhtmltoimage` input. `--url` never grants local file access, and
+`--no-allow-local-files` blocks the named files too. `--url -` and `--html -`
+do not read stdin. A program that passes untrusted strings as a page,
+`--cover`, `--header-html` or `--footer-html` can render any file its user can
+read; use `--url` or add `--no-allow-local-files`. Enable referenced files
+only for trusted input, with --allow-local-files. For untrusted
 remote input, prefer --restrict-network and an explicit --allow-host
 allowlist. TLS verification remains enabled; there is no --insecure flag.
 

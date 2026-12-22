@@ -212,20 +212,20 @@ func TestPrintMinIntrinsicSizingVerticalColumnFlex(t *testing.T) {
 	t.Parallel()
 
 	// Block axis is physical width here. Control floor is the
-	// 20pt glyph column (24pt); compression drops to the 10pt
-	// horizontal chrome. Vertical-rl column main axis runs
+	// 20pt glyph column (24pt) plus the 10pt horizontal chrome;
+	// compression drops to the chrome only. Vertical-rl column main axis runs
 	// right to left, so fills are matched by color, not order.
 	for _, testCase := range []struct {
 		name, sRules string
 		width        float64
 	}{
-		{"control legacy default", "overflow-x:scroll;padding:0 5pt", 24},
+		{"control legacy default", "overflow-x:scroll;padding:0 5pt", 34},
 		{"zero-if-scroll compresses", "overflow-x:scroll;min-intrinsic-sizing:zero-if-scroll;padding:0 5pt", 10},
 		{"logical overflow-block compresses", "overflow-block:scroll;min-intrinsic-sizing:zero-if-scroll;padding:0 5pt", 10},
-		{"malformed alone stays legacy", "overflow-x:scroll;min-intrinsic-sizing:bogus;padding:0 5pt", 24},
-		{"visible overflow guard", "min-intrinsic-sizing:zero-if-scroll;padding:0 5pt", 24},
-		{"inline axis scroll only", "overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll;padding:0 5pt", 24},
-		{"logical overflow-inline only", "overflow-inline:scroll;min-intrinsic-sizing:zero-if-scroll;padding:0 5pt", 24},
+		{"malformed alone stays legacy", "overflow-x:scroll;min-intrinsic-sizing:bogus;padding:0 5pt", 34},
+		{"visible overflow guard", "min-intrinsic-sizing:zero-if-scroll;padding:0 5pt", 34},
+		{"inline axis scroll only", "overflow-y:scroll;min-intrinsic-sizing:zero-if-scroll;padding:0 5pt", 34},
+		{"logical overflow-inline only", "overflow-inline:scroll;min-intrinsic-sizing:zero-if-scroll;padding:0 5pt", 34},
 	} {
 		red, blue := minIntrinsicVerticalColumnOps(t, testCase.sRules)
 		if !tableNear(red.W, testCase.width) || !tableNear(blue.W, 100) {
@@ -238,9 +238,9 @@ func TestPrintMinIntrinsicSizingVerticalColumnFlex(t *testing.T) {
 		name, sRules string
 		width        float64
 	}{
-		{"control max-width only", "max-width:60pt;padding:0 5pt", 24},
+		{"control max-width only", "max-width:60pt;padding:0 5pt", 34},
 		{"zero-if-extrinsic compresses", "max-width:60pt;min-intrinsic-sizing:zero-if-extrinsic;padding:0 5pt", 10},
-		{"no extrinsic size no compression", "min-intrinsic-sizing:zero-if-extrinsic;padding:0 5pt", 24},
+		{"no extrinsic size no compression", "min-intrinsic-sizing:zero-if-extrinsic;padding:0 5pt", 34},
 	} {
 		red, blue := minIntrinsicVerticalColumnOps(t, testCase.sRules)
 		if !tableNear(red.W, testCase.width) || !tableNear(blue.W, 100) {

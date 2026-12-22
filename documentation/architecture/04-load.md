@@ -409,9 +409,9 @@ pins it). `--restrict-network` opts into `RestrictedNetworkPolicy` (private and
 link-local destinations plus cross-host redirects denied), and `--allow-host`
 adds exact or wildcard host exceptions. The only sensitive channel is local
 file reads, gated by the ACL. `@font-face` TTF/OTF/
-WOFF1 bytes are untrusted parse input under the same ACL; WOFF2 is rejected
-(Brotli not allowlisted); remote `https://` `@font-face` is not fetched
-(product policy).
+WOFF1 bytes are untrusted parse input under the same ACL; remote `https://` TTF/OTF/WOFF1 `@font-face` is
+fetched. The blinkless engine decodes WOFF2 from local files and `data:` URLs;
+network WOFF2 and other `data:` fonts are refused with a warning.
 
 **Credential hygiene (§5).** Custom headers follow cross-host redirects while
 `net/http` strips `Authorization`/`Cookie` on redirects — operators must not

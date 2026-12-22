@@ -75,6 +75,7 @@ func (c *Content) textShowSimpleWithAutospace(str string, gap float64, prev rune
 			encoded = winAnsiFold(encoded)
 		}
 		if encoded > maxLatin1Code {
+			c.doc.noteUncovered(rVal)
 			encoded = '?'
 		}
 		c.recordFontRune(c.curFont, encoded)
@@ -113,6 +114,7 @@ func (c *Content) textShowType0WithAutospace(str string, gap float64, prev rune)
 		}
 
 		if rVal > maxBMPCode {
+			c.doc.noteUncovered(rVal)
 			rVal = '?'
 		}
 		c.recordFontRune(uname, rVal)

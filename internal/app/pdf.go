@@ -12,6 +12,7 @@ import (
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/cli"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/errs"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -50,6 +51,11 @@ func BuildPDFRequest(cmd *cli.Command, output, outline io.Writer) (*convert.Requ
 	return req, nil
 }
 
+// writesStdout reports whether the CLI output path resolves to os.Stdout.
+func writesStdout(cmd *cli.Command) bool {
+	return cmd.OutputWriter == nil && (cmd.Output == "" || cmd.Output == "-")
+}
+
 // RunPDF is the command-facing adapter. It validates the request before
 // opening the document sink and receives the optional outline sink explicitly.
 // convert.Run only receives explicit writers and never reaches into
@@ -69,6 +75,10 @@ func RunPDF(
 		return ErrNilContext
 	}
 
+	if err := cmd.ResolveStdin(ctx, load.DefaultMaxBodySize); err != nil {
+		return fmt.Errorf("app: %w", err)
+	}
+
 	// Validate the complete command before creating or truncating a file. The
 	// discard sink satisfies the request's explicit output contract while
 	// keeping validation side-effect free.
@@ -81,7 +91,7 @@ func RunPDF(
 	// when dump-outline also targets stdout; a single stream cannot be both a
 	// standalone XML document and a valid PDF. OutputWriter is an explicit
 	// library sink and therefore bypasses this CLI-path guard.
-	if req.Global.DumpOutline && cmd.OutputWriter == nil && (cmd.Output == "" || cmd.Output == "-") {
+	if req.Global.DumpOutline && writesStdout(cmd) {
 		return ErrConflictingOutputSinks
 	}
 

@@ -341,7 +341,7 @@ type htmlHFLayout struct {
 // loadHTMLHF returns the layout and the font registry after any HF @font-face
 // merge. Callers must assign the returned registry onto st (and any outer
 // registry handoff); this function does not mutate st.registry.
-func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state *objectState, rawOrURL string, log io.Writer) (*htmlHFLayout, *pdf.Registry, error) { //nolint:funlen,lll // per-kind resolution/merge branches
+func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state *objectState, rawOrURL string, log io.Writer) (*htmlHFLayout, *pdf.Registry, error) { //nolint:cyclop,funlen,lll // per-kind resolution/merge branches
 	if load.IsHTML(rawOrURL) {
 		// upstream looksLikeHtmlAndNotAUrl: raw markup is not a URL
 		line.Emit(log, line.Warn, "object %d: header/footer html value looks like markup, not a URL; ignoring", state.idx)
@@ -355,10 +355,17 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 		loader = bound.Loader()
 		lineP = bound.PageLoad()
 	}
+	// Load returns InlineHTML whatever the input, so an inline or stdin page
+	// would otherwise stand in for its own header/footer file.
+	lineP.InlineHTML, lineP.InlineBase = nil, ""
 
 	res, err := loader.Load(ctx, rawOrURL, lineP)
 	if err != nil {
 		return nil, nil, fmt.Errorf("header/footer html: %w", err)
+	}
+
+	if res.Skip {
+		return skippedHF(log, state, rawOrURL), state.registry, nil
 	}
 
 	raw := string(res.Body)
@@ -427,6 +434,15 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 	}
 
 	return lst, reg, nil
+}
+
+// skippedHF reports a header/footer that --load-error-handling skip leaves
+// out, as a skipped page is reported.
+func skippedHF(log io.Writer, state *objectState, rawOrURL string) *htmlHFLayout {
+	line.Emit(log, line.Warn, "object %d (%s): header/footer html: load error policy is skip, omitting",
+		state.idx, rawOrURL)
+
+	return &htmlHFLayout{skip: true} //nolint:exhaustruct // intentional zero-value fields
 }
 
 // hfLinkContext carries body id destinations and link flags into HTML HF
@@ -833,6 +849,15 @@ func drawHeadersFootersResult(ctx context.Context, loader hfLoader, doc *pdf.Doc
 					lst, reg, err = loader.loadHF(ctx, own.st, hfVal.HTMLURL)
 					if err != nil {
 						result.warn(own.st.idx, pVal, band, fmt.Errorf("html load: %w", err))
+
+						// The run fails on this warning; do not fetch and
+						// report it again on every later page.
+						failed := &htmlHFLayout{skip: true} //nolint:exhaustruct // nothing to draw
+						if isHeader {
+							own.st.headerHTML = failed
+						} else {
+							own.st.footerHTML = failed
+						}
 
 						return
 					}

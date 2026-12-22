@@ -5,13 +5,13 @@
     {
       "type": "hero",
       "title": "Local reads denied, fetches bounded, no code execution",
-      "lede": "The document is the attack surface: it can name network resources and, only when the operator opts in, local files. Nothing in the pipeline executes document code."
+      "lede": "The document is the attack surface: it can name network resources and, only when the operator opts in, local files. The CLI reads the files named on its own command line. Nothing in the pipeline executes document code."
     },
     {
       "type": "bullets",
       "heading": "Defaults",
       "items": [
-        "Local file access is blocked by default. Use the CLI --allow-local-files flag or Document.AllowLocalFiles for authored local templates.",
+        "Local file access by document content is blocked by default. The CLI reads files named on its command line, so never pass a user-chosen path there. Use the CLI --allow-local-files flag or Document.AllowLocalFiles for authored local templates.",
         "NetworkPolicy defaults to CompatibleNetworkPolicy (localhost and private addresses allowed); RestrictedNetworkPolicy or --restrict-network blocks private destinations and cross-host redirects unless an --allow-host entry permits them (internal/load/load.go:135-153).",
         "Primary documents, CSS, images, fonts, and header/footer resources share loader ACLs, timeouts, redirect limits, and body caps.",
         "JavaScript is never executed: there is no JS engine and no os/exec in the tree, and JS-related flags (--enable-javascript, --javascript-delay, --run-script, --window-status, --debug-javascript) are rejected as unknown options by the CLI (internal/cli/cli.go:238).",
@@ -23,7 +23,7 @@
       "heading": "Security controls",
       "headers": ["Control", "Default"],
       "rows": [
-        ["Local file reads", "Denied by default; --allow-local-files / Document.AllowLocalFiles enables broad reads; --allow / Document.Allow adds prefix-scoped ACL exceptions (symlinks resolved before the check)"],
+        ["Local file reads", "Denied by default (CLI named inputs excepted; library has no exception); --allow-local-files / Document.AllowLocalFiles enables broad reads; --allow / Document.Allow adds prefix-scoped ACL exceptions (symlinks resolved before the check)"],
         ["HTTP(S)", "CompatibleNetworkPolicy by default (localhost and RFC1918 allowed); RestrictedNetworkPolicy or --restrict-network blocks private destinations and cross-host redirects; 30 s connect / 60 s response, 10 redirects, 100 MiB body cap"],
         ["JavaScript", "Never executed; no JS engine and no os/exec; JS-related flags are rejected as unknown options"],
         ["Output", "Validate runs before the writer is opened; callers own the selected sink"],

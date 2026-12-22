@@ -84,16 +84,6 @@ func mc2Text(t *testing.T, ops *pdf.PageOps, text string) pdf.TextRun {
 	return pdf.TextRun{}
 }
 
-func mc2HasText(ops *pdf.PageOps, text string) bool {
-	for _, run := range ops.Texts {
-		if run.Text == text {
-			return true
-		}
-	}
-
-	return false
-}
-
 func mc2Near(got, want float64) bool { return math.Abs(got-want) <= 0.05 }
 
 func mc2WantText(t *testing.T, ops *pdf.PageOps, text string, x, y float64) {
@@ -357,17 +347,13 @@ func TestPrintMulticolWrap(t *testing.T) {
 
 	nowrap := mc2Ops(t, "A4", mc2Base+rowRules+";column-wrap:nowrap}", body)
 
-	for _, label := range []string{"P1", "P2", "P3", "P4", "P5", "P6"} {
-		if !mc2HasText(nowrap, label) {
-			t.Errorf("nowrap row lost %s in %v", label, nowrap.Texts)
-		}
-	}
-
-	for _, label := range []string{"P7", "P8", "P9", "P10"} {
-		if mc2HasText(nowrap, label) {
-			t.Errorf("nowrap painted %s past the single row in %v", label, nowrap.Texts)
-		}
-	}
+	// nowrap keeps one row and adds overflow columns to the side. The
+	// default widows:2 moves P9 along so P10 is not alone in its column.
+	mc2WantText(t, nowrap, "P1", 0, 832.42)
+	mc2WantText(t, nowrap, "P4", 120, 832.42)
+	mc2WantText(t, nowrap, "P7", 240, 832.42)
+	mc2WantText(t, nowrap, "P9", 360, 832.42)
+	mc2WantText(t, nowrap, "P10", 360, 820.42)
 
 	if nowrap.Pages != 1 {
 		t.Errorf("nowrap pages %d, want 1", nowrap.Pages)

@@ -389,7 +389,7 @@ foundation.
 | **`countingWriter` for xref offsets** | Streams output without a second in-memory copy; turns silent short writes into errors so a truncated stream never gets a "valid" xref. |
 | **RFC 1950 zlib for all `/FlateDecode`** | PDF spec requires zlib wrapper, not raw DEFLATE; raw streams made pages render empty. Compressors are pooled per page (`flatePool`). |
 | **TrueType outlines only; CFF/`OTTO` rejected** | Subsetting re-quires glyf/loca surgery; CFF hinting is out of scope. Clear, early error instead of a broken embed. |
-| **WOFF1 in-tree, WOFF2 rejected** | WOFF1 needs only stdlib zlib; WOFF2 needs Brotli (not allowlisted). Hard decompress-bomb caps + overlap rejection treat fonts as untrusted input (THREAT-MODEL §fonts). |
+| **WOFF1 in-tree, WOFF2 rejected here** | WOFF1 needs only stdlib zlib; WOFF2 needs Brotli (not allowlisted), so WOFF2 `@font-face` is decoded in blinkless, not in `internal/pdf`. Hard decompress-bomb caps + overlap rejection treat fonts as untrusted input (THREAT-MODEL §fonts). |
 | **Subset at finalize, one subset per font per document** | Document-wide rune union (instead of per-page subsets) minimizes embedded font size and makes subset cache keys stable/deterministic. |
 | **Simple Latin-1 fonts + Type0/CIDFontType2 for anything above U+00FF** | Latin-1 path: small, golden-test-friendly, WinAnsi single-byte codes, `/Widths` indexed by char code. Higher Unicode: Identity-H CIDs equal to Unicode code points — no CID renumbering, but requires `CIDToGIDMap` + `ToUnicode`. |
 | **`winAnsiFold` + `?` fallback instead of raw UTF-8 bytes** | Literal strings are byte-oriented; emitting UTF-8 made viewers show mojibake and missing glyphs. Folding common punctuation (en/em dash → `-`, curly quotes, bullets → middle dot) keeps the subset cmap and `/Widths` consistent with the emitted bytes. |
@@ -534,10 +534,11 @@ Cross-reference [`documentation/deferred.md`](../deferred.md),
   only TrueType outlines embed or subset. OTF-flavored fonts can only be
   used accidentally-fail today — a deliberate scope cut, documented in
   `fonts.md`.
-- **WOFF2 not supported** (Brotli not allowlisted); WOFF1 only. Remote
+- **WOFF2 not supported in `internal/pdf`** (Brotli not allowlisted), so `--font-path` WOFF2 does not load; local and `data:` `@font-face` WOFF2 is decoded in blinkless. Remote
   `https://` `@font-face` is never fetched.
 - **Simple fonts are WinAnsi/Latin-1 single-byte** with punctuation folding;
-  code points that fold or hit `?` lose fidelity. Full
+  code points that fold or hit `?` lose fidelity (hits on `?` are reported
+  in one warning per conversion). Full
   PDFDocEncoding/TrueType-encoding tables are not implemented.
 - **Complex scripts are Partial**: Arabic/Hebrew work via OT (GSUB) or
   presentation-form fallback; **Indic shaping is Partial** without a GSUB

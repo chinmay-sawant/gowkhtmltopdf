@@ -63,6 +63,9 @@ type Command struct {
 	// OutputWriter, when non-nil, receives PDF/image bytes directly (library
 	// path). Takes precedence over Output so embedders need no temp files.
 	OutputWriter io.Writer
+	// Stdin supplies the HTML for a "-" input. Command mains set it to
+	// os.Stdin; Parse never does, so nothing reads the process stdin unasked.
+	Stdin io.Reader
 
 	// The fields below are the private CLI document seam. They are resolved to
 	// settings.PdfObject values once parsing is complete; the public Document
@@ -75,6 +78,11 @@ type Command struct {
 	coverSet     bool
 	tocRequested bool
 	outputSet    bool
+	// localDenied records an explicit --no-allow-local-files, which also
+	// withholds the grant for named inputs.
+	localDenied bool
+	stdinWanted bool
+	stdinObject int // index into Objects, valid when stdinWanted
 }
 
 // OpenOutput returns the writer for this command: OutputWriter (library bytes
@@ -353,10 +361,15 @@ func (c *Command) resolveFree(cur *objectCtx, free []string) error {
 		template = settings.ClonePdfObject(*cur.obj)
 	}
 
+	if err := checkSingleStdin(c.coverSet, c.coverSource, free); err != nil {
+		return err
+	}
+
 	c.Objects = nil
 	if c.coverSet {
 		cover := settings.ClonePdfObject(template)
 		cover.Page = c.coverSource
+		c.nameInput(&cover, len(c.Objects))
 		settings.StampCover(&cover)
 		c.Objects = append(c.Objects, cover)
 	}
@@ -366,26 +379,31 @@ func (c *Command) resolveFree(cur *objectCtx, free []string) error {
 		c.Objects = append(c.Objects, toc)
 	}
 
-	body := func(source string, inline bool) {
+	body := func(source string, inline, named bool) {
 		obj := settings.ClonePdfObject(template)
 		if inline {
 			obj.Load.InlineHTML = []byte(source)
 		} else {
 			obj.Page = source
 		}
+		if named {
+			c.nameInput(&obj, len(c.Objects))
+		}
 		c.Objects = append(c.Objects, obj)
 	}
 
 	switch {
 	case c.htmlSet:
-		body(c.htmlSource, true)
+		body(c.htmlSource, true, false)
 	case c.urlSet:
-		body(c.urlSource, false)
+		body(c.urlSource, false, false)
 	default:
 		for _, page := range free {
-			body(page, false)
+			body(page, false, true)
 		}
 	}
+
+	c.nameHeaderFooterFiles()
 
 	return c.validate()
 }
