@@ -24,6 +24,8 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- Vertical text sits inside its line box, and its overlines break with their words across pages.
+- Multi-column text that starts mid-page fills the rest of the page in every column, and the last page is balanced.
 - Gradient and image backgrounds paint on tables, row groups, rows and cells, and follow page breaks.
 - A bordered box keeps its background to the page foot when a child moves to the next page, and the `body` background colour covers every page.
 - Highlights (`<mark>`) paint, including in vertical text; image output draws stroked transparent text hollow.
