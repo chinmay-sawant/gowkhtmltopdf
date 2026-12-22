@@ -67,6 +67,19 @@ Brings in the merged blinkless and skialess fixes, fixes two pagination problems
 
 ## Diff stat by extension
 
-X
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 24 | 683 | 31 |
+| `.html` | 2 | 1 | 2 |
+| `.js` | 6 | 8 | 8 |
+| `.json` | 3 | 6 | 6 |
+| `.md` | 12 | 110 | 23 |
+| `.mod` | 1 | 2 | 2 |
+| `.pdf` | 18 | Binary | Binary |
+| `.png` | 33 | Binary | Binary |
+| `.sum` | 1 | 4 | 0 |
+| `.webp` | 25 | Binary | Binary |
+| `.woff2` | 1 | Binary | Binary |
+| **Total** | **126** | **814** | **72** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
