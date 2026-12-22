@@ -295,9 +295,9 @@ func TestPrintMulticolFill(t *testing.T) {
 	mc2WantText(t, autoNoHeight, "P6", 0, 772.42)
 
 	// Auto against a definite height after a spanner: the first segment
-	// and the heading use 60pt, then the following segment fills fresh
-	// 60pt columns on the same page instead of snapping each paragraph
-	// to its own page.
+	// and the heading use 48pt, so the following segment has one 12pt line
+	// a column, and what does not fit goes to columns past the last one.
+	// Chrome 143 places C1, D1 and E1 the same way.
 	spannerAuto := mc2Ops(t, "A4",
 		mc2Base+".mc{column-count:2;height:60pt;column-fill:auto}.sp{column-span:all}", mc2SpanBody)
 
@@ -305,8 +305,10 @@ func TestPrintMulticolFill(t *testing.T) {
 		t.Fatalf("spanner auto-fill pages %d, want 1", spannerAuto.Pages)
 	}
 
-	mc2WantText(t, spannerAuto, "C1", 0, 772.42)
-	mc2WantText(t, spannerAuto, "E1", 120, 772.42)
+	mc2WantText(t, spannerAuto, "C1", 0, 784.42)
+	mc2WantText(t, spannerAuto, "C2", 120, 784.42)
+	mc2WantText(t, spannerAuto, "D1", 240, 784.42)
+	mc2WantText(t, spannerAuto, "E1", 360, 784.42)
 }
 
 // TestPrintMulticolHeight covers 99.4.3 (column-height). A 36pt column
