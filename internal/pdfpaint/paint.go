@@ -1667,6 +1667,22 @@ func drawFlatTextRun(
 		return
 	}
 
+	// PDF fills and strokes a glyph as one knockout group, so a translucent
+	// outline would erase the fill under it instead of tinting it as CSS does.
+	// Such a run is painted twice: the fill alone, then the outline over it.
+	if _, _, ok := paintOp.TextStroke(); ok && strokeAlpha > 0 && strokeAlpha < 1 && fillAlpha > 0 {
+		fillOnly, extra := *paintOp, *paintOp.opExtra
+		extra.TextStrokeWidth = 0
+		fillOnly.opExtra = &extra
+
+		chld.Save()
+		chld.SetPaintAlpha(fillAlpha, fillAlpha)
+		drawTextRun(chld, &fillOnly, pageIdx, contentH, opts, pageH, fontName, false)
+		chld.Restore()
+
+		fillAlpha = 0
+	}
+
 	chld.Save()
 	chld.SetPaintAlpha(fillAlpha, strokeAlpha)
 	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
