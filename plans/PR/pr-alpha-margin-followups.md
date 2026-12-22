@@ -63,6 +63,17 @@ Fixes translucent text and unstretched gradient or image backgrounds, and picks 
 
 ## Diff stat by extension
 
-X
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 23 | 448 | 25 |
+| `.html` | 1 | 1 | 1 |
+| `.js` | 7 | 6 | 6 |
+| `.md` | 2 | 71 | 0 |
+| `.mod` | 1 | 1 | 1 |
+| `.pdf` | 20 | Binary | Binary |
+| `.png` | 35 | Binary | Binary |
+| `.sum` | 1 | 2 | 0 |
+| `.webp` | 32 | Binary | Binary |
+| **Total** | **122** | **529** | **33** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
