@@ -85,7 +85,7 @@
     },
     {
      "heading": "CJK needs a capable face",
-     "body": "CJK (Han, kana, Hangul) works when a capable TTF is on the font path; Hangul specifically needs `fonts-noto-cjk` or any Hangul-capable TTF on `--font-path`. `writing-mode: vertical-rl` and `vertical-lr` are partial: each line is turned a quarter turn and sits at the right or left edge, and a block of text wraps into columns at the box height; block children still stack downward. `sideways-rl` and `sideways-lr` are supported. In mixed Latin + CJK runs, Latin glyphs missing from the CJK face are drawn with embedded Liberation while CJK continues on the Type0 sibling of the original face."
+     "body": "CJK (Han, kana, Hangul) works when a capable TTF is on the font path; Hangul specifically needs `fonts-noto-cjk` or any Hangul-capable TTF on `--font-path`. `writing-mode: vertical-rl` and `vertical-lr` are partial: lines read top to bottom (CJK characters upright, other text turned a quarter turn) and sit at the right or left edge, and a block of text wraps into columns at the box height; block children still stack downward. `sideways-rl` and `sideways-lr` are supported. In mixed Latin + CJK runs, Latin glyphs missing from the CJK face are drawn with embedded Liberation while CJK continues on the Type0 sibling of the original face."
     },
     {
      "heading": "Indic and other complex scripts: partial",
