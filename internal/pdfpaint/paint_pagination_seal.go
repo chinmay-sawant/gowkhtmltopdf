@@ -736,10 +736,7 @@ func lastInkBottom(res *Result, idxs []int, pageTop, pageBot float64) (float64, 
 				height = minInkHeight
 			}
 
-			bot = paintOp.Y + height
-			if paintOp.RotateDeg == verticalRunDeg {
-				bot = paintOp.Y + paintOp.W // the run reads downward
-			}
+			bot = textInkBottom(paintOp, height)
 		case OpImage:
 			// Background washes (background/border images, filtered
 			// backdrop rasters) are chrome, not content ink: counting
