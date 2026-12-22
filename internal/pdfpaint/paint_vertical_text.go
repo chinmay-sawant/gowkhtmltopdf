@@ -24,11 +24,114 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 		return
 	}
 
+	tagVerticalMarks(res.Ops) // before any pass snaps them as flat boxes
+
 	tableRanges := tablePaintRanges(res) // table rows move whole
 
 	for idx := range res.Ops {
 		if !opInPaintRange(idx, tableRanges) && verticalRunCrosses(&res.Ops[idx], contentH) {
 			keepOpBoxOnOnePage(res, idx, contentH)
+		}
+	}
+}
+
+// Where a mark of a vertical run may sit across it, in font sizes from the
+// baseline: from just past the underline to the far side of the glyphs.
+const (
+	markBelowEm = 0.25
+	markAboveEm = 0.85
+)
+
+// tagVerticalMarks gives the link rectangles and decoration lines of vertical
+// runs the run's rotation. Painting ignores it on those ops; the passes here
+// use it to keep them with their text.
+func tagVerticalMarks(ops []Op) {
+	runs := verticalMarkRuns(ops)
+	if len(runs) == 0 {
+		return
+	}
+
+	for idx := range ops {
+		mark := &ops[idx]
+		upright := mark.Kind == OpLinkURI || mark.Kind == OpLine && mark.W == 0
+
+		if !upright || mark.H <= 0 {
+			continue
+		}
+
+		for _, run := range runs[int(math.Round(mark.Y))] {
+			if marksRun(mark, &ops[run]) {
+				mark.RotateDeg = verticalRunDeg
+
+				break
+			}
+		}
+	}
+}
+
+// verticalMarkRuns indexes the vertical runs by their top, in whole points.
+func verticalMarkRuns(ops []Op) map[int][]int {
+	runs := make(map[int][]int)
+
+	for idx := range ops {
+		if ops[idx].Kind == OpText && ops[idx].RotateDeg == verticalRunDeg {
+			key := int(math.Round(ops[idx].Y))
+			runs[key] = append(runs[key], idx)
+		}
+	}
+
+	return runs
+}
+
+// marksRun reports a link or line lying along the vertical run.
+func marksRun(mark, run *Op) bool {
+	across := mark.X - run.X
+
+	return math.Abs(mark.Y-run.Y) <= layoutCoordEpsilon && mark.H <= run.W+layoutCoordEpsilon &&
+		across >= -markBelowEm*run.Size && across <= markAboveEm*run.Size
+}
+
+// verticalMarks maps each vertical run of ops[from:end] to its links and lines.
+func verticalMarks(ops []Op, from, end int) map[int][]int {
+	marks := make(map[int][]int)
+
+	for idx := from; idx < end; idx++ {
+		if ops[idx].Kind == OpText || ops[idx].RotateDeg != verticalRunDeg {
+			continue
+		}
+
+		for run := from; run < end; run++ {
+			if ops[run].Kind == OpText && ops[run].RotateDeg == verticalRunDeg && marksRun(&ops[idx], &ops[run]) {
+				marks[run] = append(marks[run], idx)
+
+				break
+			}
+		}
+	}
+
+	return marks
+}
+
+// followRun puts the marks of a run where its pieces ended up: pieces[0] is
+// the run itself and the rest are its continuations.
+func followRun(res *Result, marks, pieces []int) {
+	for _, markIdx := range marks {
+		mark := res.Ops[markIdx]
+
+		for nth, piece := range pieces {
+			part := mark
+			part.Y = res.Ops[piece].Y
+			part.H = min(mark.H, res.Ops[piece].W)
+
+			switch {
+			case nth == 0 && part.H <= layoutCoordEpsilon:
+				DeactivateOp(&res.Ops[markIdx]) // the whole run moved on
+			case nth == 0:
+				res.Ops[markIdx] = part
+			case part.H > layoutCoordEpsilon:
+				part.opExtra = cloneOpExtra(mark.opExtra)
+				res.Ops = append(res.Ops, part)
+			}
 		}
 	}
 }
@@ -109,11 +212,7 @@ func continueVerticalBox(res *Result, idx, count int, contentH float64) bool {
 	}
 
 	boxNode := path[len(path)-1]
-	for runIdx := idx; runIdx <= boxNode.opEnd && runIdx < count; runIdx++ {
-		if verticalRunCrosses(&res.Ops[runIdx], contentH) {
-			splitColumnRun(res, runIdx, min(boxNode.opEnd, count-1), contentH)
-		}
-	}
+	splitBoxRuns(res, boxNode, idx, count, contentH)
 
 	end := columnsEnd(res.Ops, boxNode, count)
 
@@ -137,6 +236,34 @@ func continueVerticalBox(res *Result, idx, count int, contentH float64) bool {
 	return grew
 }
 
+// splitBoxRuns splits the box's crossing runs from op idx on, and takes their
+// links and lines along.
+func splitBoxRuns(res *Result, boxNode *box, idx, count int, contentH float64) {
+	first, last := max(boxNode.opStart, 0), min(boxNode.opEnd, count-1)
+	marks := verticalMarks(res.Ops, first, last+1)
+	pieces := make(map[int][]int)
+
+	for runIdx := idx; runIdx <= last; runIdx++ {
+		if !verticalRunCrosses(&res.Ops[runIdx], contentH) {
+			continue
+		}
+
+		before := len(res.Ops)
+		splitColumnRun(res, runIdx, last, contentH)
+
+		for piece := before; piece < len(res.Ops); piece++ {
+			pieces[runIdx] = append(pieces[runIdx], piece)
+		}
+	}
+
+	// In op order, so the appended parts come out the same on every run.
+	for runIdx := first; runIdx <= last; runIdx++ {
+		if marked := marks[runIdx]; len(marked) > 0 {
+			followRun(res, marked, append([]int{runIdx}, pieces[runIdx]...))
+		}
+	}
+}
+
 // columnsEnd is the lowest end of the box's vertical runs, including the
 // continuations appended from count on.
 func columnsEnd(ops []Op, boxNode *box, count int) float64 {
@@ -152,12 +279,13 @@ func columnsEnd(ops []Op, boxNode *box, count int) float64 {
 	return end
 }
 
-// verticalRunTops maps the box's vertical runs to their positions.
+// verticalRunTops maps the box's vertical runs and their marks to their
+// positions.
 func verticalRunTops(ops []Op, boxNode *box) map[int]float64 {
 	tops := make(map[int]float64)
 
 	for idx := max(boxNode.opStart, 0); idx <= boxNode.opEnd && idx < len(ops); idx++ {
-		if ops[idx].Kind == OpText && ops[idx].RotateDeg == verticalRunDeg {
+		if ops[idx].RotateDeg == verticalRunDeg {
 			tops[idx] = ops[idx].Y
 		}
 	}
@@ -235,6 +363,10 @@ func growVerticalBox(res *Result, boxNode *box, end float64) bool {
 // stretchRules lengthens fills, borders and grid lines that reach bottom. Ones
 // starting below it move with the flow instead.
 func stretchRules(paintOp *Op, bottom, grow float64) {
+	if paintOp.RotateDeg == verticalRunDeg {
+		return // an underline is as long as its run
+	}
+
 	edge := bottom - layoutCoordEpsilon
 	if paintOp.Grid == nil {
 		if isSplittable(paintOp) && reaches(paintOp.Y, paintOp.H, edge) {
@@ -331,12 +463,22 @@ func splitVerticalRun(res *Result, idx int, contentH float64) bool {
 	rest.Text = run.Text[cut:]
 	rest.W = runAdvance(&run, rest.Text) * scale
 	rest.Y = pageEnd
+	dropTextClip(&rest)
+
 	res.Ops = append(res.Ops, rest)
 
 	res.Ops[idx].Text = strings.TrimRight(run.Text[:cut], " ")
 	res.Ops[idx].W = runAdvance(&run, res.Ops[idx].Text) * scale
 
 	return true
+}
+
+// dropTextClip forgets the overflow clip of a continuation run: the box grows
+// as the run breaks, so its old clip no longer fits.
+func dropTextClip(run *Op) {
+	if run.opExtra != nil {
+		run.opExtra.TextClipSet = false
+	}
 }
 
 // Punctuation that may not start, or end, a CJK line.

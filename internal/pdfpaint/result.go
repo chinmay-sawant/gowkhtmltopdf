@@ -558,6 +558,10 @@ type box struct {
 	children       []*box
 	flowIndex      int // transient index in Result.boxes during pagination
 
+	// naturalOverflow is the content overflow below the box before pagination
+	// moved anything (recordNaturalOverflow).
+	naturalOverflow float64
+
 	// rowSpacing is the used vertical border-spacing between rows of a table box.
 	rowSpacing float64
 	// table cells

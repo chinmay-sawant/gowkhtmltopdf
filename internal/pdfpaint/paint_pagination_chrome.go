@@ -291,6 +291,8 @@ func chromeContentDisplaced(res *Result, boxNode *box, oldBottom float64, owners
 
 func stretchBoxChrome(res *Result, boxNode *box, owners chromeOwnerIndex) {
 	if !isBoxChromeEligible(res, boxNode, owners) {
+		stretchBorderlessBox(res, boxNode)
+
 		return
 	}
 

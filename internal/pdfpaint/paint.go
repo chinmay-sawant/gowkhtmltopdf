@@ -1633,11 +1633,11 @@ func drawLine(chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opt
 }
 
 // drawText paints one text op, inside a PDF clip rectangle when the op was
-// cut by an overflow edge (setTextClipX).
+// cut by an overflow edge (copyBlinklessTextClip).
 func drawText(
 	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
 ) {
-	clipMinX, maxClipX, clipped := paintOp.textClipX()
+	clipX, clipY, clipW, clipH, clipped := paintOp.textClip()
 	if !clipped {
 		drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
 		drawTextFillImage(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
@@ -1645,12 +1645,10 @@ func drawText(
 		return
 	}
 
-	pdfX0, baseY := canvasToPDF(clipMinX, paintOp.Y, pageIdx, contentH, opts, pageH)
-	pdfX1, _ := canvasToPDF(maxClipX, paintOp.Y, pageIdx, contentH, opts, pageH)
-	span := paintOp.Size * textClipBandEm
+	pdfX, pdfY := canvasToPDF(clipX, clipY+clipH, pageIdx, contentH, opts, pageH)
 
 	chld.Save()
-	chld.Rect(pdfX0, baseY-span, pdfX1-pdfX0, span*textClipBandMultiplier)
+	chld.Rect(pdfX, pdfY, clipW, clipH)
 	chld.Clip()
 	drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
 	drawTextFillImage(chld, paintOp, pageIdx, contentH, opts, pageH, fontName)
@@ -1685,13 +1683,6 @@ func drawTextFillImage(
 		return
 	}
 }
-
-// textClipBandEm is the vertical half-height, in ems, of the clip band around
-// a baseline for horizontally clipped text. It is wide enough to keep the
-// ascenders and descenders of the visible glyphs.
-const textClipBandEm = 1.5
-
-const textClipBandMultiplier = 2
 
 func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps together
 	chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opts PaintOptions, pageH float64, fontName string,
@@ -1776,7 +1767,9 @@ func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps 
 		chld.TextShowLanguageFeatures(text, paintOp.TextLanguage(), paintOp.FontFeatures())
 	}
 
-	if fakeBold || hasStroke || clipOnly {
+	// A clip-only run keeps mode 7 until ET: switching back inside the text
+	// object drops the glyph clip, and the caller's Restore resets the mode.
+	if (fakeBold || hasStroke) && !clipOnly {
 		chld.TextRenderMode(0)
 	}
 
