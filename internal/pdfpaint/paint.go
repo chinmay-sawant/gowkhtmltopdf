@@ -1627,7 +1627,11 @@ func drawLine(chld *pdf.Content, paintOp *Op, pageIdx int, contentH float64, opt
 	// border sides meet at outer corners (butt caps leave a width/2 notch).
 	const pdfLineCapSquare = 2
 
-	chld.SetLineCap(pdfLineCapSquare)
+	// Column and row rules end on their path, so they keep the butt cap.
+	if paintOp.LineInset != LineInsetCaps {
+		chld.SetLineCap(pdfLineCapSquare)
+	}
+
 	chld.MoveTo(xEnd, yEnd)
 	chld.LineTo(xTwo, yTwo)
 	chld.Stroke()
