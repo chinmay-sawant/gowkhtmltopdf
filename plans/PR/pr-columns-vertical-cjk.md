@@ -64,6 +64,18 @@ Brings in the column, column rule, vertical text and CJK fixes, and paints uprig
 
 ## Diff stat by extension
 
-X
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 16 | 394 | 66 |
+| `.html` | 1 | 1 | 1 |
+| `.js` | 7 | 7 | 7 |
+| `.json` | 1 | 1 | 1 |
+| `.md` | 6 | 79 | 6 |
+| `.mod` | 1 | 1 | 1 |
+| `.pdf` | 9 | Binary | Binary |
+| `.png` | 30 | Binary | Binary |
+| `.sum` | 1 | 4 | 0 |
+| `.webp` | 32 | Binary | Binary |
+| **Total** | **104** | **487** | **82** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
