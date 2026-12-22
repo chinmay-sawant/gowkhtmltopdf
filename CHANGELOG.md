@@ -25,6 +25,7 @@ binaries at build time (see README "Versioning").
 ### Fixed
 
 - Column boxes (through the updated blinkless engine): `max-height` alone adds columns, `column-height` and `column-wrap` rows split paragraphs, and `column-fill: auto` fills the first column in image output and splits a paragraph rather than move it whole.
+- Wrapped `<li>` elements keep their list's numbering, `counter(list-item)` matches the marker and `decimal-leading-zero` pads (updated blinkless engine).
 - `<ol start>`, `<ol reversed>` and `<li value>` number list items (updated blinkless engine).
 - Column boxes with a fixed height, and column boxes in image output, split paragraphs across columns.
 - Vertical text flows beside floats and around form controls.
