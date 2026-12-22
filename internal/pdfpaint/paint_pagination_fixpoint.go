@@ -433,7 +433,7 @@ func startsAbovePage(paintOp *Op, page int, contentH float64) bool {
 func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
 	page, ok := checkedFlowPageOfY(paintOp.Y, contentH)
 	// A vertical run fits by its length, which the vertical text passes check.
-	if !ok || paintOp.RotateDeg == verticalRunDeg {
+	if !ok || paintOp.RotateDeg == verticalRunDeg || paintOp.RotateDeg == upwardRunDeg {
 		return
 	}
 

@@ -12,7 +12,11 @@ import (
 )
 
 // verticalRunDeg is the rotation Blinkless gives a vertical writing-mode run.
-const verticalRunDeg = -90
+// upwardRunDeg is the sideways-lr one: the run starts at Y and reads upward.
+const (
+	verticalRunDeg = -90
+	upwardRunDeg   = 90
+)
 
 // keepVerticalTextBoxes moves a box holding vertical writing-mode text to the
 // next page when a run would cross the page foot. Such a run reads downward,
@@ -29,7 +33,8 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 	tableRanges := tablePaintRanges(res) // table rows move whole
 
 	for idx := range res.Ops {
-		if !opInPaintRange(idx, tableRanges) && verticalRunCrosses(&res.Ops[idx], contentH) {
+		if !opInPaintRange(idx, tableRanges) &&
+			(verticalRunCrosses(&res.Ops[idx], contentH) || upwardRunCrosses(&res.Ops[idx], contentH)) {
 			keepOpBoxOnOnePage(res, idx, contentH)
 		}
 	}
@@ -145,6 +150,30 @@ func verticalRunCrosses(paintOp *Op, contentH float64) bool {
 	page, found := checkedFlowPageOfY(paintOp.Y, contentH)
 
 	return found && paintOp.Y+paintOp.W > float64(page+1)*contentH+layoutEpsilon
+}
+
+// upwardRunCrosses reports a sideways-lr run that reads up past its page top.
+// Such a box moves whole; one taller than a page is left where it is.
+func upwardRunCrosses(paintOp *Op, contentH float64) bool {
+	if paintOp.Kind != OpText || paintOp.RotateDeg != upwardRunDeg || paintOp.Fixed {
+		return false
+	}
+
+	page, found := checkedFlowPageOfY(paintOp.Y, contentH)
+
+	return found && paintOp.Y-paintOp.W < float64(page)*contentH-layoutEpsilon
+}
+
+// textInkBottom is the lowest point of a text op whose line is height tall.
+func textInkBottom(paintOp *Op, height float64) float64 {
+	switch paintOp.RotateDeg {
+	case verticalRunDeg:
+		return paintOp.Y + paintOp.W // the run reads downward
+	case upwardRunDeg:
+		return paintOp.Y // the run starts at its foot
+	}
+
+	return paintOp.Y + height
 }
 
 // keepOpBoxOnOnePage moves the innermost box holding op idx to the next page
