@@ -24,6 +24,9 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- `<ol start>`, `<ol reversed>` and `<li value>` number list items (updated blinkless engine).
+- Column boxes with a fixed height, and column boxes in image output, split paragraphs across columns.
+- Vertical text flows beside floats and around form controls.
 - Vertical text uses the font's `vert` glyph forms for Japanese and Chinese punctuation, in PDF and image output (updated blinkless engine).
 - Multi-column content splits between lines across columns and pages, including boxes with images or floats, and inline tags such as `<em>` stay on their line.
 - Column rules keep their colour and line style; column borders stay whole; wide list markers no longer touch their text.

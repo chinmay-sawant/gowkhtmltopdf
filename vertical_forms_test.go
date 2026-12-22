@@ -3,7 +3,6 @@ package gowkhtmltopdf
 import (
 	"bytes"
 	"compress/zlib"
-	"context"
 	"encoding/binary"
 	"image/png"
 	"io"
@@ -35,9 +34,9 @@ func gsubVert(glyphs, forms []uint16) []byte {
 	out = append(append(out, words(1)...), "vert"...)
 	out = append(out, words(8, 0, 1, 0)...)
 	out = append(out, words(1, 4, 1, 0, 1, 8)...)
-	out = append(out, words(2, uint16(6+2*len(forms)), uint16(len(forms)))...)
+	out = append(out, words(2, uint16(6+2*len(forms)), uint16(len(forms)))...) //nolint:gosec // tiny synthetic table
 	out = append(out, words(forms...)...)
-	out = append(out, words(1, uint16(len(glyphs)))...)
+	out = append(out, words(1, uint16(len(glyphs)))...) //nolint:gosec // tiny synthetic table
 
 	return append(out, words(glyphs...)...)
 }
@@ -55,8 +54,8 @@ func withTable(data []byte, tag string, table []byte) []byte {
 	for i := range count {
 		rec := out[12+16*i : 28+16*i]
 		if string(rec[0:4]) == tag {
-			be.PutUint32(rec[8:12], uint32(len(out)))
-			be.PutUint32(rec[12:16], uint32(len(table)))
+			be.PutUint32(rec[8:12], uint32(len(out)))    //nolint:gosec // tiny synthetic table
+			be.PutUint32(rec[12:16], uint32(len(table))) //nolint:gosec // tiny synthetic table
 
 			return append(out, table...)
 		}
@@ -94,6 +93,33 @@ const vertFormsHTML = `<!DOCTYPE html><meta charset="utf-8">` +
 	`<body style="margin:0;font-family:'Noto Sans KR';font-size:64px;color:#000">` +
 	`<div style="writing-mode:vertical-rl;width:100px;height:100px">。</div>`
 
+// subsetDrawsStopAt reports whether an embedded subset gives 。 the advance want.
+func subsetDrawsStopAt(t *testing.T, data []byte, want float64) bool {
+	t.Helper()
+
+	embedded := false
+	programs := regexp.MustCompile(`(?s)/Length1 \d+.*?stream\r?\n(.*?)endstream`)
+
+	for _, match := range programs.FindAllSubmatch(data, -1) {
+		reader, err := zlib.NewReader(bytes.NewReader(match[1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		program, err := io.ReadAll(reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		subset, err := pdf.ParseTTF(program)
+		if err == nil && subset.GlyphID('。') != 0 {
+			embedded = subset.AdvanceInPoints('。', 100) == want
+		}
+	}
+
+	return embedded
+}
+
 // Upright vertical text embeds the face's vert glyph and still extracts as
 // the authored character.
 func TestVerticalGlyphFormsInPDF(t *testing.T) {
@@ -103,7 +129,7 @@ func TestVerticalGlyphFormsInPDF(t *testing.T) {
 	doc := NewDocument(Page{Source: HTML([]byte(vertFormsHTML))})
 	doc.FontPaths = []string{dir}
 
-	data, err := doc.PDF(context.Background())
+	data, err := doc.PDF(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,26 +150,7 @@ func TestVerticalGlyphFormsInPDF(t *testing.T) {
 		t.Fatal("the two glyphs need different advances")
 	}
 
-	embedded := false
-
-	for _, match := range regexp.MustCompile(`(?s)/Length1 \d+.*?stream\r?\n(.*?)endstream`).FindAllSubmatch(data, -1) {
-		reader, err := zlib.NewReader(bytes.NewReader(match[1]))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		program, err := io.ReadAll(reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		subset, err := pdf.ParseTTF(program)
-		if err == nil && subset.GlyphID('。') != 0 {
-			embedded = subset.AdvanceInPoints('。', 100) == want
-		}
-	}
-
-	if !embedded {
+	if !subsetDrawsStopAt(t, data, want) {
 		t.Error("the embedded subset does not draw 。 with its vert glyph")
 	}
 }
@@ -153,9 +160,12 @@ func TestVerticalGlyphFormsInImage(t *testing.T) {
 	t.Parallel()
 
 	dir, _ := vertFontDir(t)
-	doc := &ImageDocument{Source: HTML([]byte(vertFormsHTML)), Width: 100, Height: 100, Format: "png", FontPaths: []string{dir}}
+	doc := &ImageDocument{
+		Source: HTML([]byte(vertFormsHTML)), Width: 100, Height: 100,
+		Format: "png", FontPaths: []string{dir},
+	}
 
-	data, err := doc.Image(context.Background())
+	data, err := doc.Image(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
