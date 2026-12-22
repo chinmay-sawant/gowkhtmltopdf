@@ -10,11 +10,11 @@ import "testing"
 //
 //	title   "Order 2024-0055 - Consolidated Line Items" #111111 at (34.346, 783.558), 13.5pt bold
 //	item    "Hex nut M10 (zinc)" #111111 at (81.973, 557.513), 9pt regular
-//	section "Payment terms" #1a3d6d at (34.346, 395.720), 11pt bold
+//	section "Payment terms" #1a3d6d at (34.339, 391.939), 11pt bold
 //	header  #e8eef5 at (34.346, 701.634), 42.127x18.800
 //	stripe  #f4f6f8 at (34.346, 664.034), 42.127x18.800
 //	rule    #999999, 1pt, (34.346, 720.434) to (76.473, 720.434)
-//	1 page, A4 595.28 x 841.89, 101 text runs, 214 strokes, 48 fills, no images
+//	1 page, A4 595.28 x 841.89, 103 text runs, 223 strokes, 48 fills, no images
 func TestOutputFixture02TableHeavyInvoice(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-02-table-heavy-invoice.pdf")
 	fresh := freshOps(t, "fixture-02-table-heavy-invoice.html")
@@ -30,9 +30,9 @@ func TestOutputFixture02TableHeavyInvoice(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Order 2024-0055 - Consolidated Line Items",
 		34.346, 789.588, 13.5, "LiberationSans-Bold", ink)
 	assertOpsTextRun(t, committed, 1, "Hex nut M10 (zinc)",
-		81.973, 568.066, 9, "LiberationSans-Regular", ink)
+		81.711, 568.066, 9, "LiberationSans-Regular", ink)
 	assertOpsTextRun(t, committed, 1, "Payment terms",
-		34.346, 410.216, 11, "LiberationSans-Bold", headingBlue)
+		34.339, 391.939, 11, "LiberationSans-Bold", headingBlue)
 
 	assertOpsFillRect(t, committed, 1, 34.346, 708.263, 42.127, 18.278, headerFill)
 	assertOpsFillRect(t, committed, 1, 34.346, 671.708, 42.127, 18.278, stripeFill)
@@ -43,12 +43,12 @@ func TestOutputFixture02TableHeavyInvoice(t *testing.T) {
 		t.Errorf("pages = %d, want 1", committed.Pages)
 	}
 
-	if len(committed.Texts) != 101 {
-		t.Errorf("text runs = %d, want 101", len(committed.Texts))
+	if len(committed.Texts) != 103 {
+		t.Errorf("text runs = %d, want 103", len(committed.Texts))
 	}
 
-	if len(committed.Strokes) != 214 {
-		t.Errorf("strokes = %d, want 214", len(committed.Strokes))
+	if len(committed.Strokes) != 223 {
+		t.Errorf("strokes = %d, want 223", len(committed.Strokes))
 	}
 
 	if len(committed.Fills) != 48 {

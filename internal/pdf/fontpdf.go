@@ -82,7 +82,8 @@ func subsetWidths(sub *subsetResult, unitsPerEm int16) (int, int, []float64) {
 
 // ensureToUnicode emits the ToUnicode CMap for a subset and returns its ref.
 // codeBytes is 1 for simple (WinAnsi single-byte) or 2 for Identity-H CIDs.
-func (d *Document) ensureToUnicode(sub *subsetResult, codeBytes int) objRef {
+// sources overrides the text of codes that stand in for another character.
+func (d *Document) ensureToUnicode(sub *subsetResult, codeBytes int, sources map[rune]rune) objRef {
 	ref := d.newObject()
 
 	var buf strings.Builder
@@ -112,8 +113,14 @@ func (d *Document) ensureToUnicode(sub *subsetResult, codeBytes int) objRef {
 
 	// code → unicode (code == rune for both simple Latin-1 and Identity-H CIDs)
 	maps := make([]unicodeMapEntry, 0, len(sub.glyphIDs))
-	for r := range sub.glyphIDs {
-		maps = append(maps, unicodeMapEntry{code: r, r: r})
+
+	for code := range sub.glyphIDs {
+		text := code
+		if source, ok := sources[code]; ok {
+			text = source
+		}
+
+		maps = append(maps, unicodeMapEntry{code: code, r: text})
 	}
 
 	sort.Slice(maps, func(a, b int) bool { return maps[a].code < maps[b].code })

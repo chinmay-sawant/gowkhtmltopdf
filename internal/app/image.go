@@ -8,6 +8,7 @@ import (
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/cli"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/imageout"
+	"github.com/chinmay-sawant/gowkhtmltopdf/internal/load"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
 
@@ -25,6 +26,10 @@ func RunImage(ctx context.Context, cmd *cli.Command, log io.Writer) (err error) 
 
 	if ctx == nil {
 		return ErrNilContext
+	}
+
+	if err := cmd.ResolveStdin(ctx, load.DefaultMaxBodySize); err != nil {
+		return fmt.Errorf("app: %w", err)
 	}
 
 	img := cmd.Image

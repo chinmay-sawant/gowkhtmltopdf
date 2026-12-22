@@ -355,6 +355,9 @@ func loadHTMLHF(ctx context.Context, loader *load.Loader, font *pdf.Font, state 
 		loader = bound.Loader()
 		lineP = bound.PageLoad()
 	}
+	// Load returns InlineHTML whatever the input, so an inline or stdin page
+	// would otherwise stand in for its own header/footer file.
+	lineP.InlineHTML, lineP.InlineBase = nil, ""
 
 	res, err := loader.Load(ctx, rawOrURL, lineP)
 	if err != nil {

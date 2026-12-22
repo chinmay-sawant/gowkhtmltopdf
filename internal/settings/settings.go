@@ -372,6 +372,12 @@ type LoadPage struct {
 	// resolves relative subresources (load.Load).
 	InlineHTML []byte
 	InlineBase string
+	// NamedInputs are the page, cover and header/footer HTML arguments the CLI
+	// user typed. load.Load may read a local file whose input equals one of
+	// them; subresources (FetchSub) never consult it. Only the CLI parser sets
+	// it: there is no settings key, so library and C ABI callers keep default
+	// deny.
+	NamedInputs []string
 }
 
 // PostItem is one urlencoded form field for POST loads.

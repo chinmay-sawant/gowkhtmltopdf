@@ -18,6 +18,7 @@ var Version = "0.3.1" //nolint:gochecknoglobals // ldflags-stamped build variabl
 func PrintHelp(writer io.Writer, mode Mode) {
 	output := "PDF"
 	command := "gowkhtmltopdf"
+	coverNote := ", --cover, --header-html or --footer-html"
 	examples := fmt.Sprintf(
 		"  %s --page-size A4 --orientation Landscape -o report.pdf report.html\n"+
 			"  %s -o book.pdf --cover cover.html --toc chapter1.html chapter2.html\n"+
@@ -28,6 +29,7 @@ func PrintHelp(writer io.Writer, mode Mode) {
 	if mode == ModeImage {
 		output = "PNG/JPEG image"
 		command = "gowkhtmltoimage"
+		coverNote = ""
 		examples = fmt.Sprintf(
 			"  %s --width 800 --format png -o report.png report.html\n"+
 				"  %s --url https://example.test/preview -o preview.png\n"+
@@ -47,13 +49,22 @@ Synopsis:
 Examples:
 %s
 
+Input:
+  PAGE is a URL, a local file, or - to read HTML from stdin (use ./- for a file
+  named -).
+  A local file named as PAGE%s
+  is read without extra flags.
+  Files it references still need --allow or --allow-local-files.
+  --url never grants local access. --no-allow-local-files also blocks the
+  named file.
+
 Description:
   Controlled HTML to %s conversion with a documented CSS subset
   (see documentation/compatibility-matrix.md). No JavaScript, browser process,
   or Qt/WebKit engine is used.
 
 %s
-`, command, output, command, command, command, examples, output, flagList(mode))
+`, command, output, command, command, command, examples, coverNote, output, flagList(mode))
 }
 
 // PrintVersion writes the version banner.

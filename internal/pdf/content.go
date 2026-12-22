@@ -828,6 +828,7 @@ func (c *Content) emitShapedGlyphs(text string, fnt *Font, feats []shaping.FontF
 
 	base := strings.TrimSuffix(c.curFont, "_u")
 
+	c.doc.recordSourceRunes(fnt, text, glyphs)
 	c.emitShapedGlyphGroups(glyphs, adjs, base)
 
 	if c.curFont != base {
@@ -1042,6 +1043,8 @@ func (c *Content) textShowSimpleTJ(glyphs []ShapedGlyph, adjs []float64, trailin
 		}
 
 		if encoded > maxLatin1Code {
+			c.doc.noteUncovered(glyph.Rune)
+
 			encoded = '?'
 		}
 
@@ -1082,6 +1085,7 @@ func (c *Content) textShowType0TJ(glyphs []ShapedGlyph, adjs []float64, trailing
 	for idx, glyph := range glyphs {
 		rVal := glyph.Rune
 		if rVal > maxBMPCode {
+			c.doc.noteUncovered(rVal)
 			rVal = '?'
 		}
 
@@ -1285,11 +1289,14 @@ func (c *Content) textShowSimple(str string) {
 
 	for _, rVal := range str {
 		if rVal > maxLatin1Code {
-			rVal = winAnsiFold(rVal)
-		}
+			folded := winAnsiFold(rVal)
+			if folded > maxLatin1Code {
+				c.doc.noteUncovered(rVal)
 
-		if rVal > maxLatin1Code {
-			rVal = '?'
+				folded = '?'
+			}
+
+			rVal = folded
 		}
 
 		if bits != nil {
@@ -1343,6 +1350,7 @@ func (c *Content) textShowType0(str string) {
 
 	for _, rVal := range str {
 		if rVal > maxBMPCode {
+			c.doc.noteUncovered(rVal)
 			rVal = '?'
 		}
 

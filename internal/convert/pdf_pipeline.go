@@ -3,6 +3,8 @@ package convert
 import (
 	"context"
 	"fmt"
+	"io"
+	"strings"
 
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/render"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
@@ -294,5 +296,29 @@ func (p *pdfPipeline) Finalize(ctx context.Context) error {
 		return fmt.Errorf("write output: %w", err)
 	}
 
+	warnUncovered(run.log, run.doc.UncoveredRunes())
+
 	return nil
+}
+
+// maxListedRunes bounds the code points named in the missing-glyph warning.
+const maxListedRunes = 8
+
+// warnUncovered reports, once per conversion, the characters written as '?'.
+func warnUncovered(log io.Writer, runes []rune) {
+	if len(runes) == 0 {
+		return
+	}
+
+	listed := make([]string, 0, maxListedRunes)
+	for _, r := range runes[:min(len(runes), maxListedRunes)] {
+		listed = append(listed, fmt.Sprintf("%U", r))
+	}
+
+	if len(runes) > maxListedRunes {
+		listed = append(listed, "...")
+	}
+
+	line.Emit(log, line.Warn, "%d characters have no glyph in any font and were written as '?' (%s)",
+		len(runes), strings.Join(listed, ", "))
 }

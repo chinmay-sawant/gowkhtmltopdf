@@ -223,6 +223,7 @@ func addOutlineFlags(add flagAdder) {
 func addLocalAccessFlags(add flagAdder) {
 	add("allow-local-files", ModeBoth, flagBool, func(c *Command, cur *objectCtx, vals []string) error {
 		allowed := vals[0] == canonicalTrue
+		c.localDenied = !allowed
 
 		return cur.applyPage(c,
 			func(g *settings.PdfGlobal, _ string) error {

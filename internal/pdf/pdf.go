@@ -155,6 +155,8 @@ type Document struct {
 	faceRunes         map[fontUnionKey][]rune
 	faceKeys          map[fontUnionKey]string
 	faceType0         map[fontUnionKey]bool
+	sourceRunes       map[[32]byte]map[rune]rune // face -> private-use glyph code -> authored rune
+	uncovered         map[rune]struct{}          // characters written as '?'
 	imageDedup        map[imageDedupKey]*imageResource
 	sharedImages      *SharedImageCache
 	catalogRef        objRef // set by finalize

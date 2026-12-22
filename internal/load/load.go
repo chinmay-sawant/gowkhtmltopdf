@@ -892,7 +892,7 @@ func (l *Loader) Load(ctx context.Context, input string, pageLoad settings.LoadP
 		return nil, err
 	}
 
-	res, err := l.loadByKind(ctx, kind, target, pageLoad)
+	res, err := l.loadByKind(ctx, kind, target, pageLoad, isNamedInput(pageLoad, input))
 	if err != nil {
 		return nil, err
 	}
@@ -906,6 +906,12 @@ func (l *Loader) Load(ctx context.Context, input string, pageLoad settings.LoadP
 	}
 
 	return res, nil
+}
+
+// isNamedInput reports whether input is exactly a local file the CLI user
+// typed. Only Load asks; subresource fetches never get the grant.
+func isNamedInput(pageLoad settings.LoadPage, input string) bool {
+	return input != "" && slices.Contains(pageLoad.NamedInputs, input)
 }
 
 // inlineResource builds an inline HTML resource, always applying the body cap
@@ -927,7 +933,7 @@ func (l *Loader) inlineResource(body []byte, base string) (*Resource, error) {
 // loadByKind fetches a resolved (kind, target) pair; nil means the kind was
 // not handled by any loader branch.
 func (l *Loader) loadByKind(
-	ctx context.Context, kind Kind, target string, pageLoad settings.LoadPage,
+	ctx context.Context, kind Kind, target string, pageLoad settings.LoadPage, named bool,
 ) (*Resource, error) {
 	var res *Resource
 
@@ -955,7 +961,7 @@ func (l *Loader) loadByKind(
 			}
 		}
 	case KindFile:
-		return l.loadFile(ctx, target, pageLoad)
+		return l.loadFile(ctx, target, pageLoad, named)
 	case KindHTTP:
 		return l.loadHTTP(ctx, target, pageLoad)
 	case KindUnknown:
@@ -1207,7 +1213,11 @@ func readFileBody(ctx context.Context, file *os.File, maxBytes int64) ([]byte, e
 	return body, nil
 }
 
-func (l *Loader) loadFile(ctx context.Context, path string, pageLoad settings.LoadPage) (*Resource, error) {
+// loadFile reads one local file. named is true only for a primary input the
+// CLI user typed, which needs no further permission.
+func (l *Loader) loadFile(
+	ctx context.Context, path string, pageLoad settings.LoadPage, named bool,
+) (*Resource, error) {
 	if ctx == nil {
 		return nil, errs.ErrNilContext
 	}
@@ -1225,7 +1235,7 @@ func (l *Loader) loadFile(ctx context.Context, path string, pageLoad settings.Lo
 		return nil, fmt.Errorf("load file: %w", err)
 	}
 
-	if !l.fileAccessAllowed(filePath, pageLoad) {
+	if !named && !l.fileAccessAllowed(filePath, pageLoad) {
 		return nil, fmt.Errorf("%w: %s", ErrAccessDenied, filePath)
 	}
 	// blockLocalFileAccess=true blocks local reads even for the primary page
@@ -1341,6 +1351,7 @@ func cloneLoadPage(src settings.LoadPage) settings.LoadPage {
 	dst.Cookies = cloneStringMap(src.Cookies)
 	dst.Post = clonePostItems(src.Post)
 	dst.InlineHTML = cloneBytes(src.InlineHTML)
+	dst.NamedInputs = cloneStrings(src.NamedInputs)
 
 	return dst
 }
@@ -1466,7 +1477,7 @@ func (l *Loader) FetchSub(ctx context.Context, base, ref string, pageLoad settin
 			return nil, fmt.Errorf("%w to %q", errBlockedFileAccess, abs.String())
 		}
 
-		return l.loadFile(ctx, abs.Path, pageLoad)
+		return l.loadFile(ctx, abs.Path, pageLoad, false)
 	case "http", "https":
 		return l.loadHTTP(ctx, abs.String(), pageLoad)
 	case "data":

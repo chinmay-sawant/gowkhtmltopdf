@@ -32,6 +32,7 @@ func ClonePdfObject(src PdfObject) PdfObject {
 	dst.Load.Cookies = cloneStringMap(src.Load.Cookies)
 	dst.Load.Post = clonePostItems(src.Load.Post)
 	dst.Load.InlineHTML = cloneBytes(src.Load.InlineHTML)
+	dst.Load.NamedInputs = cloneStrings(src.Load.NamedInputs)
 	dst.Ignored = cloneStringMap(src.Ignored)
 
 	return dst

@@ -245,6 +245,8 @@ var fixturePageBounds = map[string]fixtureBounds{ //nolint:gochecknoglobals // i
 	},
 	"fixture-02-table-heavy-invoice.html": {
 		minPages: 1, maxPages: 2,
+		// <tfoot> cells.
+		needles: []string{"Subtotal", "804.17"},
 	},
 	"fixture-03-multi-page-invoice.html": {
 		minPages: 2, maxPages: 0,
@@ -269,6 +271,8 @@ var fixturePageBounds = map[string]fixtureBounds{ //nolint:gochecknoglobals // i
 	},
 	"fixture-10-table-colspan.html": {
 		minPages: 1, maxPages: 1,
+		// <tfoot> cells.
+		needles: []string{"Total (excl. VAT)", "8,150.00 EUR"},
 	},
 	"fixture-11-long-text-wrap.html": {
 		minPages: 3, maxPages: 0,
@@ -374,9 +378,13 @@ var fixturePageBounds = map[string]fixtureBounds{ //nolint:gochecknoglobals // i
 	},
 	"fixture-44-receipt.html": {
 		minPages: 1, maxPages: 1,
+		// <tfoot> cells.
+		needles: []string{"Subtotal", "66.40 EUR", "VAT 19%", "12.62 EUR", "Paid total", "79.02 EUR"},
 	},
 	"fixture-45-purchase-order.html": {
 		minPages: 1, maxPages: 1,
+		// <tfoot> cells.
+		needles: []string{"Order total", "2,520.00 EUR"},
 	},
 	"fixture-46-contract.html": {
 		minPages: 1, maxPages: 1,
@@ -386,6 +394,8 @@ var fixturePageBounds = map[string]fixtureBounds{ //nolint:gochecknoglobals // i
 	},
 	"fixture-48-shipping-document.html": {
 		minPages: 1, maxPages: 1,
+		// <tfoot> cells.
+		needles: []string{"Total shipment", "26.7 kg", "3 packages"},
 	},
 	"fixture-49-night-train-poster.html": {
 		minPages: 1, maxPages: 1, images: true,
