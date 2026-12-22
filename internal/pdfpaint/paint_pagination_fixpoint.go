@@ -49,6 +49,8 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 		}
 	}
 
+	keepVerticalTextBoxes(res, contentH)
+
 	if err := snapCrossingTextOps(ctx, res, contentH); err != nil {
 		return fmt.Errorf("layout: paginate ops: %w", err)
 	}

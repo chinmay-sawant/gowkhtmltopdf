@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/andybalholm/brotli v1.3.0
-	github.com/chinmay-sawant/blinkless v0.2.2-0.20261222064612-4a46c48577d9
+	github.com/chinmay-sawant/blinkless v0.2.2-0.20261222082202-e1a719c33436
 	github.com/chinmay-sawant/skialess v0.1.1-0.20261216152203-34081b5729eb
 	github.com/go-text/typesetting v0.3.5
 	github.com/tdewolff/canvas v0.0.0-20261118111642-891200a8cf2b

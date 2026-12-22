@@ -380,6 +380,9 @@ func Run(ctx context.Context, req *Request, log io.Writer, progress func(phase s
 	if ctx == nil {
 		return errNilContext
 	}
+	// Chunks and relayout passes repeat the same warnings; say each one once.
+	log = line.OnceWarnings(log)
+
 	// Construct the loader at the request boundary so invalid proxy policy is
 	// returned before fonts, layout state, or document output are initialized.
 	loader, err := load.NewLoaderWithError(req.Global.Load)

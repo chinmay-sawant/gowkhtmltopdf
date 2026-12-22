@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"mime"
 	"net"
@@ -284,19 +285,51 @@ func (a *AccessController) Allowed(path string) bool {
 	return false
 }
 
-// resolvePath returns the clean absolute form of path, following symlinks
-// when the path exists, and "" when it cannot be made absolute.
+// maxSymlinkHops bounds the links followed for a path that does not resolve.
+const maxSymlinkHops = 40
+
+// resolvePath returns the clean absolute form of path, following symlinks as
+// far as they can be followed, and "" when it cannot be made absolute. A
+// missing file resolves the same way as an existing one, so the ACL answer does
+// not tell the two apart.
 func resolvePath(path string) string {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return ""
 	}
 
+	return resolveLinks(abs, 0)
+}
+
+// resolveLinks resolves the symlinks in a clean absolute path, including
+// dangling ones and those above a missing file.
+func resolveLinks(abs string, hops int) string {
 	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
 		return filepath.Clean(resolved)
 	}
 
-	return filepath.Clean(abs)
+	if hops > maxSymlinkHops {
+		return ""
+	}
+
+	parent := filepath.Dir(abs)
+	if parent == abs {
+		return abs
+	}
+
+	if target, err := os.Readlink(abs); err == nil {
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(resolveLinks(parent, hops+1), target)
+		}
+
+		return resolveLinks(filepath.Clean(target), hops+1)
+	}
+
+	if parent = resolveLinks(parent, hops); parent == "" {
+		return ""
+	}
+
+	return filepath.Join(parent, filepath.Base(abs))
 }
 
 // IsHTML reports whether s looks like inline HTML rather than a URL/path.
@@ -338,6 +371,11 @@ func GuessURL(input string) (Kind, string, error) {
 	if target, ok := guessLocalFile(input); ok {
 		return KindFile, target, nil
 	}
+	// A path that does not exist is still a path: the file loader applies the
+	// ACL and then reports it missing.
+	if isLocalPath(input) {
+		return KindFile, absFileURL(input), nil
+	}
 	// default: treat as http URL
 	return KindHTTP, "http://" + input, nil
 }
@@ -356,12 +394,17 @@ func guessLocalFile(input string) (string, bool) {
 		return "", false
 	}
 
+	return absFileURL(input), true
+}
+
+// absFileURL is the file:// URL of a local path.
+func absFileURL(input string) string {
 	abs, err := filepath.Abs(input)
 	if err != nil {
-		return "file://" + filepath.ToSlash(input), true
+		return "file://" + filepath.ToSlash(input)
 	}
 
-	return localFileURL(abs), true
+	return localFileURL(abs)
 }
 
 func isHostPort(s string) bool {
@@ -1215,6 +1258,8 @@ func readFileBody(ctx context.Context, file *os.File, maxBytes int64) ([]byte, e
 
 // loadFile reads one local file. named is true only for a primary input the
 // CLI user typed, which needs no further permission.
+//
+//nolint:cyclop // one guard per refusal
 func (l *Loader) loadFile(
 	ctx context.Context, path string, pageLoad settings.LoadPage, named bool,
 ) (*Resource, error) {
@@ -1235,12 +1280,20 @@ func (l *Loader) loadFile(
 		return nil, fmt.Errorf("load file: %w", err)
 	}
 
+	// Open exactly what the ACL checks: left in place, ".." after a symlink
+	// would climb out of the link's target.
+	filePath = filepath.Clean(filePath)
+
 	if !named && !l.fileAccessAllowed(filePath, pageLoad) {
 		return nil, fmt.Errorf("%w: %s", ErrAccessDenied, filePath)
 	}
 	// blockLocalFileAccess=true blocks local reads even for the primary page
 	// unless the user explicitly enabled local access.
 	file, err := os.Open(filePath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("file not found: %w", err)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", filePath, err)
 	}
@@ -1256,12 +1309,10 @@ func (l *Loader) loadFile(
 		return nil, fmt.Errorf("file %s %w %d", filePath, errBodyTooLarge, l.MaxBodySize)
 	}
 
-	cleanFilePath := filepath.Clean(filePath)
-
 	return &Resource{ //nolint:exhaustruct // intentional zero/partial fields
 		Kind:        KindFile,
-		URL:         localFileURL(cleanFilePath),
-		Base:        localFileURL(filepath.Dir(cleanFilePath)) + "/",
+		URL:         localFileURL(filePath),
+		Base:        localFileURL(filepath.Dir(filePath)) + "/",
 		Body:        body,
 		ContentType: mime.TypeByExtension(filepath.Ext(filePath)),
 		StatusCode:  httpStatusOK,

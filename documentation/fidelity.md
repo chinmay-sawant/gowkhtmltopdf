@@ -188,7 +188,7 @@ or converting untrusted HTML: [cli.md](cli.md#remote-url-security),
 | Floats / flex / position / grid | **Partial** — float lite; flex subset; grid lite; relative/absolute/fixed lite; sticky print scrollport (page content box) | 16–17 |
 | PDF images (logos/grids) | PNG/JPEG path + golden fixtures solid | 14 (docs polish remain) |
 | SVG-as-`<img>` | **Shipped** — rasterized via `internal/svg` then painted as PNG | 14+ |
-| Pagination / thead and tfoot repeat | **Shipped** breaks + `<thead>` and `<tfoot>` repeat on every page a table spans (PDF); CSS `orphans`/`widows` parsed + Rule 3 (heuristic fallback) | 5, 18 |
+| Pagination / thead and tfoot repeat | **Shipped** breaks + `<thead>` and `<tfoot>` repeat on every page a table spans (PDF), except a page that starts inside a row too tall to sit under the header; CSS `orphans`/`widows` parsed + Rule 3 (heuristic fallback) | 5, 18 |
 | Fonts / CJK / discovery | **Partial** - Type0/CID + `--font-path` / registry; Arabic OT (`go-text/typesetting`); `@font-face` **https** TTF/OTF/WOFF1 fetched via `FetchSub` (same ACL as other subresources). WOFF2 loads from local files and `data:` URLs only; `.eot`, network WOFF2 and other `data:` fonts refused | 12, 19 |
 | `writing-mode` vertical | **Partial** - `vertical-rl` / `vertical-lr` turn each line a quarter turn and anchor it right or left; a block of text wraps into columns at the box height, but block children still stack downward; `sideways-*` stays horizontal | 19 |
 | HF / links edges | Body GoTo + HF URI + HF fragment GoTo (copies-aware) | 6, 20 |

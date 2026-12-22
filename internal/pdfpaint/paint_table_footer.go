@@ -123,7 +123,8 @@ func (tab *footerTable) repeatOnPage(res *Result, page, next int, continued bool
 	pageEnd := pageTop + tab.contentH
 	next, onPage := tab.firstRowOn(next, pageTop, pageEnd)
 
-	if onPage && continued && tab.bodyStart > 0 {
+	if onPage && continued && tab.bodyStart > 0 &&
+		!pageStartsInTallRow(tab.rows[tab.bodyStart:tab.bodyEnd], pageTop, tab.contentH-tab.hdrH) {
 		top, _ := tab.band(next)
 		tab.moveDown(res, next, pageTop+tab.hdrH-top)
 		cloneHeaderOps(res, tab.hdrFirst, tab.hdrLast, tab.hdrTop, pageTop)
@@ -131,7 +132,7 @@ func (tab *footerTable) repeatOnPage(res *Result, page, next int, continued bool
 
 	// Close stale row gaps before measuring: closing them later would pull
 	// rows away from the footer clone placed under them.
-	closeTableRowGaps(res, tab.tbl, next, pageEnd, tab.contentH)
+	closeRowGapsAndFollow(res, tab.tbl, next, pageEnd, tab.contentH)
 
 	if tab.footerTop(res)+tab.footH <= pageEnd+layoutEpsilon {
 		return next, false // the last page keeps the original footer

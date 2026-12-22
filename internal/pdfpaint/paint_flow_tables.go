@@ -119,6 +119,46 @@ func closeTableRowGaps(res *Result, table *box, from int, stopY, contentH float6
 	}
 }
 
+// closeRowGapsAndFollow is closeTableRowGaps that also pulls the content after
+// the table up by as much as the table's bottom rose. Only rows move otherwise,
+// and the following text is left that far down, sometimes alone on a new page.
+func closeRowGapsAndFollow(res *Result, table *box, from int, stopY, contentH float64) {
+	before := tableBottom(res, table)
+	closeTableRowGaps(res, table, from, stopY, contentH)
+
+	rise := before - tableBottom(res, table)
+	if rise <= layoutEpsilon {
+		return
+	}
+
+	end := len(res.Ops) // an empty range: only the flow below fromY moves
+	shiftFlowY(res, end, end-1, before-layoutCoordEpsilon, -rise)
+}
+
+// rowPaintEdges is the painted top and bottom of one row, zero without paint.
+func rowPaintEdges(res *Result, row []*box) (float64, float64) {
+	_, _, top, bottom, _ := rowPaintBand(row, res) //nolint:dogsled // only the Y band matters here
+
+	return top, bottom
+}
+
+// spansPages reports whether the table's first and last rows paint on
+// different pages.
+func spansPages(res *Result, table *box, contentH float64) bool {
+	first, _ := rowPaintEdges(res, table.rows[0])
+	last, _ := rowPaintEdges(res, table.rows[len(table.rows)-1])
+
+	return math.Floor(first/contentH) != math.Floor(last/contentH)
+}
+
+// tableBottom is the painted bottom of the table's last row, or 0 without
+// paint. It reads the ops: cell.y can run ahead of them after a header repeat.
+func tableBottom(res *Result, table *box) float64 {
+	_, bottom := rowPaintEdges(res, table.rows[len(table.rows)-1])
+
+	return bottom
+}
+
 // shiftTableRowsUp moves consecutive same-page table rows up by gap, stopping
 // at the first row that sits on another page or has no geometry.
 func shiftTableRowsUp(res *Result, rows [][]*box, page int, contentH, gap float64) {
@@ -355,7 +395,9 @@ func shiftRowToPage(res *Result, row []*box, contentH float64) bool {
 	}
 
 	layoutOut, hi := int(rowTop/contentH), int(rowBottom/contentH)
-	if hi <= layoutOut {
+	// A row taller than a page splits wherever it is. Moving it would leave a
+	// blank page on every pass.
+	if hi <= layoutOut || rowBottom-rowTop > contentH {
 		return false
 	}
 	// Move only to the next page start. Using hi*contentH when the
@@ -471,6 +513,13 @@ func repeatTableHeaders(ctx context.Context, res *Result, contentH float64) erro
 			moved = true
 		} else if tblBox.headerRows > 0 {
 			repeatTableHeaderOnPages(res, tblBox, contentH)
+
+			// A table that fits one page had no pagination to leave a gap.
+			// No rowsIntact rerun for this: the header repeat leaves cell.y
+			// ahead of the ops, so it would move rows from stale geometry.
+			if spansPages(res, tblBox, contentH) {
+				closeRowGapsAndFollow(res, tblBox, 1, math.Inf(1), contentH)
+			}
 		}
 	}
 
@@ -538,6 +587,11 @@ func repeatTableHeaderOnPages(res *Result, tblBox *box, contentH float64) {
 			processed[page] = true
 			processedPage = true
 			pageTop := float64(page) * contentH
+
+			if pageStartsInTallRow(tblBox.rows[nHdr:], pageTop, contentH-hdrH) {
+				continue
+			}
+
 			shiftFrom, shiftTo, bodyTop := tableBodyRange(tblBox, page, res, contentH)
 
 			if shiftFrom >= 0 && bodyTop >= 0 && bodyTop < pageTop+hdrH-0.5 {
@@ -552,7 +606,7 @@ func repeatTableHeaderOnPages(res *Result, tblBox *box, contentH float64) {
 				}
 			}
 
-			placeSliverBodyBelowHeader(res, tblBox, pageTop, hdrH)
+			placeSliverBodyBelowHeader(res, tblBox, pageTop, hdrH, contentH-hdrH)
 			// Guaranteed clearance: body must start at/after the header band.
 			ensureBodyBelowRepeatedHeader(res, tblBox, page, pageTop, hdrH, contentH)
 			cloneHeaderOps(res, hdrFirst, hdrLast, hdrTop, pageTop)
@@ -564,6 +618,26 @@ func repeatTableHeaderOnPages(res *Result, tblBox *box, contentH float64) {
 
 		pages = headerContinuationPages(tblBox, firstPage, res, contentH)
 	}
+}
+
+// hasCellTallerThan reports whether a cell of the row, rowspan included, is
+// taller than roomH.
+func hasCellTallerThan(row []*box, roomH float64) bool {
+	return slices.ContainsFunc(row, func(cell *box) bool { return cell.height > roomH })
+}
+
+// pageStartsInTallRow reports whether the page begins inside a row too tall to
+// sit under a repeated header. Such a page gets no header: a clone would be
+// painted over the continuing row's text.
+func pageStartsInTallRow(rows [][]*box, pageTop, roomH float64) bool {
+	for _, row := range rows {
+		_, _, top, bottom, ok := rowOpGeometry(row)
+		if ok && bottom-top > roomH && top < pageTop-layoutEpsilon && bottom > pageTop+layoutEpsilon {
+			return true
+		}
+	}
+
+	return false
 }
 
 // shiftTableBodyBoxesFrom updates cell.y for body rows whose top is on or
@@ -639,7 +713,7 @@ const (
 // empty gap under thead with body text starting a row-height lower).
 //
 //nolint:cyclop // table header sliver handling has exhaustive intersecting-row checks
-func placeSliverBodyBelowHeader(res *Result, tblBox *box, pageTop, hdrH float64) {
+func placeSliverBodyBelowHeader(res *Result, tblBox *box, pageTop, hdrH, roomH float64) {
 	if res == nil || tblBox == nil || hdrH <= 0 {
 		return
 	}
@@ -668,7 +742,10 @@ func placeSliverBodyBelowHeader(res *Result, tblBox *box, pageTop, hdrH float64)
 			}
 		}
 
-		if !intersects || rowTop < 0 {
+		// A cell too tall for one page that started further up is split, not
+		// misplaced: pushing all of it below this header runs away page by
+		// page.
+		if !intersects || rowTop < 0 || rowTop < loBound && hasCellTallerThan(row, roomH) {
 			continue
 		}
 

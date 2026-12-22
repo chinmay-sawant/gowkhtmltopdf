@@ -822,6 +822,7 @@ func applyBlinklessTableHeaders(boxes []*box, thead, tfoot map[*box]bool) {
 		}
 
 		if rows, hdr, foot := bridgeTableHeaderRows(tbl, thead, tfoot); hdr+foot > 0 {
+			markBridgedRowSpans(rows)
 			tbl.rows = rows
 			tbl.headerRows = hdr
 			tbl.footerRows = foot
@@ -860,6 +861,33 @@ func bridgeTableHeaderRows(tbl *box, thead, tfoot map[*box]bool) ([][]*box, int,
 	}
 
 	return rows, hdr, foot
+}
+
+// markBridgedRowSpans recovers rowSpan and rowBoxH, which the pagination
+// metadata does not carry, from cell geometry: a cell spans every row that
+// starts inside it. Without them a row holding a tall rowspan cell measures as
+// tall as the whole span and pagination keeps pushing it to the next page.
+func markBridgedRowSpans(rows [][]*box) {
+	for start, row := range rows {
+		height := row[0].height
+		for _, cell := range row[1:] {
+			height = min(height, cell.height)
+		}
+
+		for _, cell := range row {
+			span := 1
+			for start+span < len(rows) && rows[start+span][0].y < cell.y+cell.height-0.5 {
+				span++
+			}
+
+			if span > 1 {
+				cell.rowSpan = span
+				// The shortest cell of the row is the row itself. A row made
+				// only of spanning cells ends where the next row starts.
+				cell.rowBoxH = min(height, rows[start+1][0].y-cell.y)
+			}
+		}
+	}
 }
 
 func rowAllThead(row []*box, thead map[*box]bool) bool {

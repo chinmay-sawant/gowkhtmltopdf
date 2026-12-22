@@ -287,3 +287,136 @@ func assertNoBandAboveFooter(t *testing.T, got textY, rows, pages int) {
 		}
 	}
 }
+
+// TestTextAfterRepeatedFooterStaysClose checks that closing row gaps inside a
+// table pulls the following text up too. It was left behind, sometimes alone
+// on a new page.
+func TestTextAfterRepeatedFooterStaysClose(t *testing.T) {
+	t.Parallel()
+
+	// One footer row plus the paragraph margin is about 35; 45 leaves slack.
+	const maxGap = 45.0
+
+	for name, row := range map[string]func(int) string{"plain": plainRow, "rowspan": spanRow} {
+		for rows := 40; rows < 130; rows++ {
+			got, _ := paginatedText(t, footerDoc(true, rows, row))
+
+			last := 0.0
+			for _, hit := range got["FOOTCELL"] {
+				last = max(last, hit.y)
+			}
+
+			if gap := got["AFTERTABLE"][0].y - last; gap <= 0 || gap > maxGap {
+				t.Errorf("%s rows=%d: text after the table is %.1f below the last footer", name, rows, gap)
+			}
+		}
+	}
+}
+
+// tallDoc builds a 60-row table where row 10 spans span rows and its cell
+// holds lines text lines, so the group or the row is taller than one page.
+func tallDoc(head, foot bool, span, lines int) string {
+	var text strings.Builder
+	for idx := range lines {
+		fmt.Fprintf(&text, "s%03d<br>", idx)
+	}
+
+	src := footerDoc(head, 60, func(idx int) string {
+		switch {
+		case idx == 10:
+			return fmt.Sprintf(`<tr><td>row%03d</td><td rowspan="%d">x<br>%s</td></tr>`, idx, span, text.String())
+		case idx > 10 && idx < 10+span:
+			return fmt.Sprintf("<tr><td>row%03d</td></tr>", idx)
+		default:
+			return plainRow(idx)
+		}
+	})
+
+	if !foot {
+		src = strings.Replace(src, `<tfoot><tr><td>FOOTCELL</td><td>f</td></tr></tfoot>`, "", 1)
+	}
+
+	return src
+}
+
+// TestTableTallerThanPageCells covers rowspan groups and rows too tall for one
+// page. They used to push every following row ten pages down, and with only a
+// thead the pagination index panicked.
+func TestTableTallerThanPageCells(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct{ span, lines int }{
+		"rowspan group":       {30, 0},
+		"rowspan tall text":   {30, 50},
+		"rowspan longer text": {40, 60},
+		"single tall row":     {1, 40},
+	} {
+		for _, bands := range [][2]bool{{true, true}, {true, false}, {false, true}} {
+			head, foot := bands[0], bands[1]
+
+			t.Run(fmt.Sprintf("%s head=%v foot=%v", name, head, foot), func(t *testing.T) {
+				t.Parallel()
+
+				got, pages := paginatedText(t, tallDoc(head, foot, tc.span, tc.lines))
+				if pages > 7 {
+					t.Errorf("table spread over %d pages", pages)
+				}
+
+				for idx := range 60 {
+					if key := fmt.Sprintf("row%03d", idx); len(got[key]) != 1 {
+						t.Errorf("%s painted %d times", key, len(got[key]))
+					}
+				}
+
+				for idx := range tc.lines {
+					if key := fmt.Sprintf("s%03d", idx); len(got[key]) != 1 {
+						t.Errorf("%s painted %d times", key, len(got[key]))
+					}
+				}
+
+				oncePerPage(t, got, "HEADCELL")
+				oncePerPage(t, got, "FOOTCELL")
+			})
+		}
+	}
+}
+
+// TestTextAfterRepeatedHeaderStaysClose is the thead-only form: the distance
+// from the last row to the following text must match a single-page table that
+// ends in the same row shape.
+func TestTextAfterRepeatedHeaderStaysClose(t *testing.T) {
+	t.Parallel()
+
+	// A following line that crossed a page foot in the unpaginated flow is
+	// snapped down before any row moves, which leaves up to one line here.
+	const slack = 17.0
+
+	for name, tc := range map[string]struct {
+		row    func(int) string
+		period int
+	}{"plain": {plainRow, 7}, "rowspan": {spanRow, 35}} {
+		gap := func(rows int) float64 {
+			src := strings.Replace(footerDoc(true, rows, tc.row),
+				`<tfoot><tr><td>FOOTCELL</td><td>f</td></tr></tfoot>`, "", 1)
+			got, _ := paginatedText(t, src)
+			last := 0.0
+
+			for idx := range rows {
+				for _, hit := range got[fmt.Sprintf("row%03d", idx)] {
+					last = max(last, hit.y)
+				}
+			}
+
+			return got["AFTERTABLE"][0].y - last
+		}
+
+		for rows := 40; rows < 130; rows++ {
+			// Under one page: the natural distance for this last-row shape.
+			natural := gap(rows%tc.period + tc.period)
+			if got := gap(rows); got > natural+slack {
+				t.Errorf("%s rows=%d: text after the table is %.1f below the last row, want %.1f",
+					name, rows, got, natural)
+			}
+		}
+	}
+}

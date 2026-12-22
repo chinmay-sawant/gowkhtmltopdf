@@ -12,7 +12,6 @@ import (
 	blinkhtml "github.com/chinmay-sawant/blinkless/html"
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/convert/prepare"
-	"github.com/chinmay-sawant/gowkhtmltopdf/internal/line"
 	layout "github.com/chinmay-sawant/gowkhtmltopdf/internal/pdfpaint"
 	"github.com/chinmay-sawant/gowkhtmltopdf/internal/settings"
 )
@@ -191,8 +190,6 @@ func blinklessLoaderFetch(input blinklessBodyInput) func(context.Context, string
 
 		sub, fetchErr := input.resources.Fetch(fetchCtx, rawURL)
 		if fetchErr != nil {
-			line.Emit(input.log, line.Warn, "blinkless subresource %q: %v", rawURL, fetchErr)
-
 			return nil, fmt.Errorf("fetch subresource %q: %w", rawURL, fetchErr)
 		}
 

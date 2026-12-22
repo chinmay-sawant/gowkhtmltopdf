@@ -125,8 +125,14 @@ hatch.
 | --timeout DURATION | HTTP response timeout |
 | --media-type, --print-media-type, --no-print-media-type | Media used for the cascade; PDF default stays `print` |
 
-Header and footer flags apply to the whole document (`hfFlag` in
-`internal/cli/flags.go`). Placeholders: `[page]`, `[topage]`, `[frompage]`,
+Header and footer flags apply to the whole document, the TOC included,
+wherever they appear on the command line (`hfFlag` in
+`internal/cli/flags.go`). A `--header-html` / `--footer-html` file that
+cannot be loaded fails the conversion, as a page does. An HTTP error status
+follows `--load-error-handling`: `abort` fails, `skip` leaves the band out
+with a warning, `ignore` carries on with an empty band.
+
+Placeholders: Placeholders: `[page]`, `[topage]`, `[frompage]`,
 `[date]`, `[time]`, `[title]`, `[doctitle]`, `[webpage]`, `[section]`,
 `[subsection]`. `[subject]` expands empty. Custom substitutions:
 `--replace key value`.
