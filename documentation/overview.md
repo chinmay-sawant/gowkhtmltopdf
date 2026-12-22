@@ -43,7 +43,7 @@ print) are goals, not shipped feature claims; see [fidelity.md](fidelity.md).
 ## What it is good for
 
 - Invoice, receipt, purchase-order, and statement HTML templates
-- Multi-section reports with `page-break-*` and repeating `<thead>`
+- Multi-section reports with `page-break-*` and repeating `<thead>` / `<tfoot>`
 - Tables (`colspan`, `rowspan`, captions), lists, images (PNG/JPEG/SVG-as-`<img>`)
 - Local HTML files (ACL opt-in) and HTTP(S) URLs
 - Text and nested HTML headers/footers with `[page]` / `[topage]` placeholders
@@ -133,7 +133,7 @@ imports `internal/cli`. `cmd/` never imports the root package.
 Supported for report HTML:
 
 - Boxes, margins, padding, borders, `box-sizing`
-- Tables (`colspan`, `rowspan`, `<caption>`, `<thead>` repeat)
+- Tables (`colspan`, `rowspan`, `<caption>`, `<thead>` and `<tfoot>` repeat)
 - Lists (`disc` / `decimal` / alpha / roman)
 - Images: PNG, JPEG (DCT pass-through in PDF), SVG-as-`<img>` (rasterized)
 - Colors, `background-color`, static 2D `transform`, opacity

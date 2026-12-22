@@ -105,7 +105,7 @@ Even if the main page is “https://example.com/ok.html”, the HTML may contain
 The loader will attempt those fetches from **your** process. Treat any HTML
 you did not author as able to **drive egress**. `@font-face` `https://` is
 the same subresource hop as `img` / `link` (same ACL + `NetworkPolicy`)
-unless Restricted policy is set; `.woff2`, `.eot`, and `data:` font src are
+unless Restricted policy is set; network WOFF2, `.eot`, and `data:` TTF/OTF/WOFF1 font src are
 skipped.
 
 ### D - Local files enabled + user input (high risk: file read)

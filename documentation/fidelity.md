@@ -28,7 +28,7 @@ to 625 verified static-PDF properties on Blinkless + Skialess in v0.3.0
 | JavaScript-driven pages | **Out of scope** (`<script>` stripped; JS CLI flags are unknown options) |
 | Archival / tagged PDF (PDF/A, PDF/UA) | **Shipped in 0.2.2.** Opt-in via `--pdf-profile` / `Document.PDFProfile`. Default is unclaimed PDF 1.4. `--pdf-version` / `Document.PDFVersion` is a version, not a claim |
 | Encryption / AcroForm / signatures | **Out of scope** (rejected on every version) |
-| Full Unicode / CJK typesetting | **Partial** — Type0/CID + `--font-path`; Arabic OT via `go-text/typesetting` (GSUB) + presentation-form fallback; Indic Partial; no CGO HarfBuzz; `writing-mode` vertical is partial (rotated lines, no vertical flow) |
+| Full Unicode / CJK typesetting | **Partial** - Type0/CID + `--font-path`; Arabic OT via `go-text/typesetting` (GSUB) + presentation-form fallback; Indic Partial; no CGO HarfBuzz; `writing-mode` vertical is partial (rotated text wraps into columns; block children stack downward) |
 
 **PDF claims (0.2.2):** empty version + empty profile is still unclaimed PDF 1.4.
 `--pdf-version 1.7` / `2.0` sets the header (and related writer details);
@@ -188,9 +188,9 @@ or converting untrusted HTML: [cli.md](cli.md#remote-url-security),
 | Floats / flex / position / grid | **Partial** — float lite; flex subset; grid lite; relative/absolute/fixed lite; sticky print scrollport (page content box) | 16–17 |
 | PDF images (logos/grids) | PNG/JPEG path + golden fixtures solid | 14 (docs polish remain) |
 | SVG-as-`<img>` | **Shipped** — rasterized via `internal/svg` then painted as PNG | 14+ |
-| Pagination / thead repeat | **Shipped** breaks + thead repeat; CSS `orphans`/`widows` parsed + Rule 3 (heuristic fallback) | 5, 18 |
-| Fonts / CJK / discovery | **Partial** — Type0/CID + `--font-path` / registry; Arabic OT (`go-text/typesetting`); `@font-face` **https** TTF/OTF/WOFF1 fetched via `FetchSub` (same ACL as other subresources). `.woff2` / `.eot` / `data:` skipped | 12, 19 |
-| `writing-mode` vertical | **Partial** - `vertical-rl` / `vertical-lr` turn each line a quarter turn and anchor it right or left; no wrapping at the box height and no side-by-side column progression; `sideways-*` stays horizontal | 19 |
+| Pagination / thead and tfoot repeat | **Shipped** breaks + `<thead>` and `<tfoot>` repeat on every page a table spans (PDF); CSS `orphans`/`widows` parsed + Rule 3 (heuristic fallback) | 5, 18 |
+| Fonts / CJK / discovery | **Partial** - Type0/CID + `--font-path` / registry; Arabic OT (`go-text/typesetting`); `@font-face` **https** TTF/OTF/WOFF1 fetched via `FetchSub` (same ACL as other subresources). WOFF2 loads from local files and `data:` URLs only; `.eot`, network WOFF2 and other `data:` fonts refused | 12, 19 |
+| `writing-mode` vertical | **Partial** - `vertical-rl` / `vertical-lr` turn each line a quarter turn and anchor it right or left; a block of text wraps into columns at the box height, but block children still stack downward; `sideways-*` stays horizontal | 19 |
 | HF / links edges | Body GoTo + HF URI + HF fragment GoTo (copies-aware) | 6, 20 |
 | PDF version / PDF/A / PDF/UA | **Shipped opt-in** — default unclaimed 1.4; version flags are not claims; profiles emit claiming XMP + tagging | — |
 | Arbitrary URL / “decent print” | **In progress** — product contract + docs; **acceptance not met** | 21 |

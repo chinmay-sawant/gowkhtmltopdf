@@ -48,7 +48,7 @@ this package.
 
 - Block & inline flow, margin collapsing between siblings
 - Tables: separate borders model (collapsed handled as spacing suppression),
-  colspan, rowspan, thead/tbody/tfoot grouping, `<thead>` repetition
+  colspan, rowspan, thead/tbody/tfoot grouping, `<thead>` and `<tfoot>` repetition
 - Images (PNG/JPEG, inline SVG rasterized via `internal/svg`), `hr`
 - Lists with `list-style-type` markers (disc/circle/square/decimal/alpha/roman)
 - Text wrapping with per-rune face fallback (bundled Liberation faces +
@@ -322,6 +322,16 @@ fixpoint iterations to bound worst-case cost. Table rows never split; text ops m
 only rect-type ops fragment across pages. This is markedly cheaper than
 re-layout per page and keeps `Result.Locations` consistent with the final
 pagination via `populateLocations`.
+
+`<thead>` and `<tfoot>` repeat in `repeatTableHeaders`
+(`paint_flow_tables.go`). A table with a footer is walked one page at a time
+(`paint_table_footer.go`): rows that would not leave room for the footer move
+to the next page, a footer copy is placed under the last row kept, and the
+header copy goes at the top of the next page. The last page keeps the original
+footer. A footer taller than a quarter of the page is not repeated, a row that
+cannot fit under a header and above a footer gets a page without a footer
+copy, and a rowspan group taller than a page splits. Image output does not
+paginate, so nothing repeats there.
 
 ### Determinism and byte stability
 

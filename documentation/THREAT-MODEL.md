@@ -140,8 +140,11 @@ processes. The trust envelope of any local reader applies.
   limits, overlap rejection) before `ParseTTF`. `--font-path` /
   `--use-system-fonts` are operator-controlled discovery (not HTML ACL).
   Remote `https://` `@font-face` **is fetched** via `FetchSub` (same ACL
-  and `NetworkPolicy` as `img` / `link`). `.woff2`, `.eot`, and `data:`
-  src are not used (no warning; a bundled face is substituted).
+  and `NetworkPolicy` as `img` / `link`). `.eot` is skipped.
+- **WOFF2 and `data:` fonts:** WOFF2 is accepted only from local files (under
+  the file ACL) and `data:` URLs; network WOFF2 and `data:` TTF/OTF/WOFF1 are
+  refused with a warning. Decoding happens in the blinkless engine, with a
+  128 MiB cap per document on decoded `@font-face` bytes.
 - Operator credentials (custom headers, basic auth, cookies) are attached
   to the requests the operator configured them for. Cross-host auth and
   cookie headers are stripped by `net/http` on redirects, but custom

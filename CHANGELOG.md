@@ -13,6 +13,9 @@ binaries at build time (see README "Versioning").
 ### Added
 
 - `-` as a page or `--cover` argument reads HTML from stdin in `gowkhtmltopdf` and `gowkhtmltoimage`: once per command, not empty, at most 100 MiB. It has no base URL, so relative references are not loaded. Use `./-` for a file named `-`.
+- `<tfoot>` rows repeat at the bottom of every page a table spans (PDF output), as `<thead>` already does at the top. Rows move to the next page to make room. A footer taller than a quarter of the page is not repeated.
+- WOFF2 `@font-face` from local files and `data:` URLs (through the updated blinkless engine). Network WOFF2 and `data:` TTF/OTF/WOFF1 stay refused. Refused or undecodable stylesheet and font sources are now reported in the log.
+- Vertical text (`writing-mode: vertical-rl` / `vertical-lr`) wraps into columns at the box height (through the updated blinkless engine). Block children still stack downward.
 - A text-survival test over the golden corpus (`internal/convert/golden_text_test.go`) and `<tfoot>` text needles for the fixtures that have footers. Known gaps are listed as exemptions in that test.
 
 ### Fixed
@@ -25,7 +28,7 @@ binaries at build time (see README "Versioning").
 
 ### Changed
 
-- Documentation: corrected the `writing-mode` and WOFF2 / `data:` `@font-face` descriptions and a broken source link.
+- Documentation: corrected a broken source link.
 
 ## 0.3.1 (2026-12-22)
 

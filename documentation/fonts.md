@@ -84,8 +84,9 @@ image** paths.
 
 | `src` | Behavior |
 |-------|----------|
-| `.woff2`, `.eot`, `data:` | **Not used.** The text falls back to a bundled face with no warning |
-| `data:` | **Skipped** (warning) |
+| WOFF2 from a local file or a `data:` URL | Decoded to SFNT, then `ParseTTF` (TrueType outlines only). One document may decode at most 128 MiB of `@font-face` bytes |
+| Network WOFF2, `.eot` | **Refused** with a warning. The text falls back to a bundled face |
+| `data:` TTF, OTF, WOFF1 | **Refused** with a warning |
 | `https://` / `http://` TTF, OTF, WOFF1 | **Fetched** via `Fetch` → `load.FetchSub` — **same ACL, network policy, timeout, and body cap** as CSS/images |
 | Local `url(...ttf\|otf\|woff)` | Fetched under `--allow-local-files` / `--allow` |
 | WOFF1 | Decompress → `ParseTTF` (TrueType outlines only) |
@@ -110,7 +111,7 @@ Identity-H. **There is no CGO HarfBuzz.**
   (fallback keeps combining marks after the base; no in-tree matra
   reordering).
 - **CJK (Han / kana / Hangul)** works when a capable TTF is on the font
-  path. `writing-mode: vertical-rl` / `vertical-lr` are **partial**: each line of text is turned a quarter turn to read top to bottom and sits at the right (`rl`) or left (`lr`) edge, but long lines do not wrap at the box height and blocks still stack downward, not in side-by-side columns.
+  path. `writing-mode: vertical-rl` / `vertical-lr` are **partial**: each line of text is turned a quarter turn to read top to bottom and sits at the right (`rl`) or left (`lr`) edge, and a block of text breaks into columns at the box height (or the page content height). Block children still stack downward, not side by side.
   `sideways-rl` / `sideways-lr` render horizontally.
   Per-grapheme-cluster vertical metrics and a dedicated vertical CJK face are
   also missing.
