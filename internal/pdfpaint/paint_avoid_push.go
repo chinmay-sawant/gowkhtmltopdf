@@ -36,6 +36,7 @@ func framesAboveAvoidBoxes(root *box) []heldFrame {
 		}
 
 		ancestors = append(ancestors, boxNode)
+
 		for _, child := range boxNode.children {
 			walk(child)
 		}
