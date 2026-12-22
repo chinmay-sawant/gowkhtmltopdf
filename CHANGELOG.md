@@ -16,6 +16,7 @@ binaries at build time (see README "Versioning").
 
 - WOFF2 fonts with CFF outlines, network WOFF2 `@font-face` sources (this relaxes an earlier security restriction) and `.woff2` files through `--font-path`.
 - `writing-mode: sideways-rl` and `sideways-lr`.
+- Vertical text: `text-combine-upright` cells squeezed to 1em, ruby beside its base, and `direction: rtl` text without Hebrew or Arabic letters now flow into columns.
 - `-` as a page or `--cover` argument reads HTML from stdin in `gowkhtmltopdf` and `gowkhtmltoimage`: once per command, not empty, at most 100 MiB. It has no base URL, so relative references are not loaded. Use `./-` for a file named `-`.
 - `<tfoot>` rows repeat at the bottom of every page a table spans (PDF output), as `<thead>` already does at the top. Rows move to the next page to make room. A footer taller than a quarter of the page is not repeated.
 - WOFF2 `@font-face` from local files and `data:` URLs (through the updated blinkless engine). Network WOFF2 and `data:` TTF/OTF/WOFF1 stay refused. Refused or undecodable stylesheet and font sources are now reported in the log.
