@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/go-text/typesetting/segmenter"
 )
 
@@ -137,8 +138,11 @@ func marksRun(mark, run *Op) bool {
 			across <= 0 && across+mark.W > 0 && mark.W <= markWideEm*run.Size
 	}
 
+	below := max(markBelowEm*run.Size, fontDescent(run)+layoutCoordEpsilon)
+	above := max(markAboveEm*run.Size, fontAscent(run)+layoutCoordEpsilon)
+
 	return math.Abs(mark.Y-run.Y) <= layoutCoordEpsilon && mark.H <= run.W+layoutCoordEpsilon &&
-		across >= -markBelowEm*run.Size && across <= max(markAboveEm*run.Size, fontAscent(run)+layoutCoordEpsilon)
+		across >= -below && across <= above
 }
 
 // fontAscent is the ascent of the run's font at its size.
@@ -148,6 +152,16 @@ func fontAscent(run *Op) float64 {
 	}
 
 	return float64(run.Font.Ascent()) * run.Size / float64(run.Font.UnitsPerEm())
+}
+
+// fontDescent is the depth below the baseline of the run's font at its size.
+// CJK faces often reach past markBelowEm.
+func fontDescent(run *Op) float64 {
+	if run.Font == nil || run.Font.UnitsPerEm() <= 0 {
+		return 0
+	}
+
+	return math.Abs(float64(run.Font.Descent())) * run.Size / float64(run.Font.UnitsPerEm())
 }
 
 // verticalMarks maps each vertical run of ops[from:end] to its marks. A run's
@@ -656,6 +670,11 @@ func isCJK(char rune) bool {
 func runAdvance(run *Op, text string) float64 {
 	if run.Font == nil {
 		return 0
+	}
+
+	// Upright glyphs take one cell each, whatever their width.
+	if run.uprightText() {
+		return float64(blinklayout.UprightCells(text)) * run.Size
 	}
 
 	total := 0.0

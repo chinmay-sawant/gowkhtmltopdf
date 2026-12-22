@@ -31,6 +31,9 @@ type opExtra struct {
 	// measure widths.
 	FontWidth  float64
 	NoFakeBold bool
+	// UprightText marks a vertical run whose glyphs stand upright
+	// (paint_upright_text.go).
+	UprightText bool
 	// TextStrokeWidth and TextStrokeColor carry the -webkit-text-stroke
 	// glyph outline of a text op: width in points, color already resolved
 	// against the fill at emit time (text_stroke.go withTextStroke). Zero

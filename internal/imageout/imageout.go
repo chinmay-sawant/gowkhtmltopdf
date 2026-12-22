@@ -515,7 +515,9 @@ func layoutBlinkDisplay(
 		display.Height = displayContentHeightPx(display)
 	}
 
-	return display, nil
+	// The rasterizer draws a text op as one line, so upright vertical runs
+	// reach it as one op per glyph.
+	return display.ExpandUprightText(), nil
 }
 
 func layoutBlinkPasses(

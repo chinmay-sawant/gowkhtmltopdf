@@ -1329,6 +1329,10 @@ func copyBlinklessTextExtra(operation *Op, src *blinklayout.DisplayOp) {
 		operation.detachExtra().NoFakeBold = true
 	}
 
+	if src.UprightText() {
+		operation.detachExtra().UprightText = true
+	}
+
 	if src.Outline() {
 		operation.setOutline()
 	}

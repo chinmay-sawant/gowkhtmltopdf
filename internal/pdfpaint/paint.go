@@ -1747,20 +1747,22 @@ func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps 
 		skew = synthObliqueSkew
 	}
 
-	if paintOp.RotateDeg == 90 || paintOp.RotateDeg == -90 {
+	upright := paintOp.uprightText()
+
+	switch {
+	case upright:
+		// Each glyph gets its own text matrix below.
+	case paintOp.RotateDeg == 90 || paintOp.RotateDeg == -90:
 		if paintOp.RotateDeg < 0 {
 			chld.TextMatrix(0, -1, 1, 0, posX, posY)
 		} else {
 			chld.TextMatrix(0, 1, -1, 0, posX, posY)
 		}
-	} else {
-		switch {
-		case skew != 0:
-			// Shear in PDF text space: x' = x + skew*y (italic lean).
-			chld.TextMatrix(1, 0, skew, 1, posX, posY)
-		default:
-			chld.TextAt(posX, posY)
-		}
+	case skew != 0:
+		// Shear in PDF text space: x' = x + skew*y (italic lean).
+		chld.TextMatrix(1, 0, skew, 1, posX, posY)
+	default:
+		chld.TextAt(posX, posY)
 	}
 
 	chld.SetCharSpacing(paintOp.LetterSpacing)
@@ -1801,7 +1803,9 @@ func drawTextRun( //nolint:cyclop,funlen // drawTextRun keeps its ordered steps 
 	}
 
 	text := transformInlineText(paintOp.Text, paintOp.TextTransform)
-	if gap := paintOp.TextAutospaceGap(); gap > 0 {
+	if upright {
+		showUprightText(chld, paintOp, text, pageIdx, contentH, opts, pageH, skew)
+	} else if gap := paintOp.TextAutospaceGap(); gap > 0 {
 		chld.TextShowLanguageFeaturesWithAutospace(text, paintOp.TextLanguage(), paintOp.FontFeatures(), gap)
 	} else {
 		chld.TextShowLanguageFeatures(text, paintOp.TextLanguage(), paintOp.FontFeatures())
