@@ -48,6 +48,8 @@ github.com/chinmay-sawant/blinkless v0.2.2-0.20261222133458-67eeed45ce43 h1:5xHK
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261222133458-67eeed45ce43/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261222142307-75e8bdaff230 h1:JZemyCTyNvjuImeeC6KZjMmaKW24YZ1iNqoe8sMHCcs=
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261222142307-75e8bdaff230/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
+github.com/chinmay-sawant/blinkless v0.2.2-0.20261222160613-8d6aa4aca236 h1:zTLKGr1lhcd5BhdJAPeSJ0ltBI8kvnKtGBNS0Rc2TGA=
+github.com/chinmay-sawant/blinkless v0.2.2-0.20261222160613-8d6aa4aca236/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261216152203-34081b5729eb h1:fTHRVEYWwLPCSLur8P/PJeeafWZe71bXLRP5wFl7yJc=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261216152203-34081b5729eb/go.mod h1:stlMH1RelN874luhOBQcROssN6jhic1JtgoCga6efmo=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261222142313-4c4b73f48d68 h1:8htfoxOtPohNhy/IAznkywvNQ0sucmRJjF8Ns5wyQ44=

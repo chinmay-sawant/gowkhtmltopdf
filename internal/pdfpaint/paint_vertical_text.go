@@ -41,7 +41,8 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 }
 
 // Where a mark of a vertical run may sit across it, in font sizes from the
-// baseline: from just past the underline to the far side of the glyphs.
+// baseline: from just past the underline to the far side of the glyphs. An
+// overline sits at the font's ascent, which may be farther than that.
 const (
 	markBelowEm = 0.25
 	markAboveEm = 0.85
@@ -100,10 +101,22 @@ func marksRun(mark, run *Op) bool {
 	}
 
 	return math.Abs(mark.Y-run.Y) <= layoutCoordEpsilon && mark.H <= run.W+layoutCoordEpsilon &&
-		across >= -markBelowEm*run.Size && across <= markAboveEm*run.Size
+		across >= -markBelowEm*run.Size && across <= max(markAboveEm*run.Size, fontAscent(run)+layoutCoordEpsilon)
 }
 
-// verticalMarks maps each vertical run of ops[from:end] to its marks.
+// fontAscent is the ascent of the run's font at its size.
+func fontAscent(run *Op) float64 {
+	if run.Font == nil || run.Font.UnitsPerEm() <= 0 {
+		return 0
+	}
+
+	return float64(run.Font.Ascent()) * run.Size / float64(run.Font.UnitsPerEm())
+}
+
+// verticalMarks maps each vertical run of ops[from:end] to its marks. A run's
+// link and lines are painted after it and its highlight before it, so the
+// nearest run on that side owns a mark: with tight columns a neighbor's run is
+// within reach too.
 func verticalMarks(ops []Op, from, end int) map[int][]int {
 	marks := make(map[int][]int)
 
@@ -112,7 +125,12 @@ func verticalMarks(ops []Op, from, end int) map[int][]int {
 			continue
 		}
 
-		for run := from; run < end; run++ {
+		step := -1
+		if ops[idx].Kind == OpFillRect {
+			step = 1
+		}
+
+		for run := idx + step; run >= from && run < end; run += step {
 			if ops[run].Kind == OpText && ops[run].RotateDeg == verticalRunDeg && marksRun(&ops[idx], &ops[run]) {
 				marks[run] = append(marks[run], idx)
 
