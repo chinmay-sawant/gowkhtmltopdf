@@ -1,0 +1,91 @@
+package pdfpaint
+
+import "math"
+
+// Boxes without side borders (body, a section with only a background) take no
+// part in the rail repair in paint_pagination_chrome.go, so they kept their
+// unpaginated height and content pushed to a later page hung below them.
+//
+// Content can also overflow a box on purpose (floats, negative margins,
+// max-height). recordNaturalOverflow remembers that amount before anything
+// moves, so only the overflow pagination added makes a box grow.
+func recordNaturalOverflow(res *Result) {
+	var walk func(*box)
+
+	walk = func(boxNode *box) {
+		if boxNode == nil {
+			return
+		}
+
+		if growsWithContent(boxNode) {
+			boxNode.naturalOverflow = contentOverflow(res.Ops, boxNode)
+		}
+
+		for _, child := range boxNode.children {
+			walk(child)
+		}
+	}
+
+	walk(res.root)
+}
+
+// growsWithContent reports a box whose height follows its content. Tables and
+// their parts have their own pagination repair.
+func growsWithContent(boxNode *box) bool {
+	return boxNode.node != nil && boxNode.style != nil && boxNode.height > 0 &&
+		!hasDefiniteHeight(boxNode) && !isTableElement(boxNode.node.Name) && !boxInsideTable(boxNode)
+}
+
+// contentOverflow is how far the lowest child box or text reaches below the
+// box bottom. It is negative when bottom padding is left over. Rects are not
+// counted: the box's own background ends on its bottom and would hide that.
+func contentOverflow(ops []Op, boxNode *box) float64 {
+	bottom := lastInFlowChildBottom(boxNode)
+
+	for idx := max(boxNode.opStart, 0); idx <= boxNode.opEnd && idx < len(ops); idx++ {
+		operation := &ops[idx]
+		if (operation.Kind == OpText || operation.Kind == OpBullet) && !operation.Fixed && !operation.Positioned {
+			bottom = math.Max(bottom, opInkBottom(*operation))
+		}
+	}
+
+	return bottom - (boxNode.y + boxNode.height)
+}
+
+// stretchBorderlessBox grows a box by the overflow pagination added and pulls
+// its own background and bottom rule down with it.
+func stretchBorderlessBox(res *Result, boxNode *box) {
+	if !growsWithContent(boxNode) {
+		return
+	}
+
+	grow := contentOverflow(res.Ops, boxNode) - boxNode.naturalOverflow
+	if grow <= layoutCoordEpsilon {
+		return
+	}
+
+	oldBottom := boxNode.y + boxNode.height
+	boxNode.height += grow
+
+	// Own ops are the ones no child emitted; a child background that shares
+	// this box's edges belongs to the child.
+	next := max(boxNode.opStart, 0)
+	stretchOwn := func(end int) {
+		for ; next < end && next < len(res.Ops); next++ {
+			if !res.Ops[next].Fixed {
+				stretchOwnBoxChrome(&res.Ops[next], boxNode, oldBottom, oldBottom+grow)
+			}
+		}
+	}
+
+	for _, child := range boxNode.children {
+		if child == nil || child.opEnd < child.opStart {
+			continue
+		}
+
+		stretchOwn(child.opStart)
+		next = max(next, child.opEnd+1)
+	}
+
+	stretchOwn(boxNode.opEnd + 1)
+}

@@ -22,6 +22,12 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- Backgrounds of boxes without side borders (body, sections) now cover content that pagination pushes further down.
+- Text that crosses an `overflow:hidden` edge is cut at the box edge in PDF output instead of painting across the border.
+- Links and underlines in vertical text follow their words across a page break and no longer add blank pages.
+- Gradient text (`background-clip: text`, `fill-image`) is painted through the glyphs instead of flat black.
+- A sticky box with its own overflow no longer shifts down over the content after it.
+- Layout fixes from the updated blinkless engine: a last child's bottom margin collapses through its parent, so spacing in many documents changes; text keeps wrapping beside a float to its bottom; gradient stops with spaces inside `rgba()` keep their colour; multi-column boxes with `overflow` keep all columns; the `line-clamp` ellipsis fits its line; percentage widths on `colspan` cells apply; sized empty boxes keep their table row's height; more `::before` and `::after` cases are painted.
 - Colours with alpha (`rgba()`, `#rrggbbaa`) applied the alpha twice in PDF and image output, so 50% painted as 25% on backgrounds, borders, shadows and text. Documents that use them now look stronger.
 - A very tall table cell could end a few points, or much more, below its bottom border. Its lines are now laid out again after rows move, with slightly closer line spacing where page breaks take up room, and links and underlines move with them.
 - A row taller than a page in a table without a header or footer had lines drawn across the page edges.

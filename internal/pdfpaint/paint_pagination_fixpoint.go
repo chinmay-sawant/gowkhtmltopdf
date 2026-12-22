@@ -26,7 +26,8 @@ func paginateOps(ctx context.Context, res *Result, contentH float64) error {
 		return fmt.Errorf("layout: paginate ops: %w", err)
 	}
 
-	recordRowGaps(res) // both before anything moves
+	recordNaturalOverflow(res) // all three before anything moves
+	recordRowGaps(res)
 	recordTallCellText(res, contentH)
 	ensureFlowIndex(res, contentH)
 	res.buildPaginationCensus()

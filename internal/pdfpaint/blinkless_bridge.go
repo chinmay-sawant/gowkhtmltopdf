@@ -1322,6 +1322,30 @@ func copyBlinklessTextExtra(operation *Op, src *blinklayout.DisplayOp) {
 	if src.Outline() {
 		operation.setOutline()
 	}
+
+	copyBlinklessTextClip(operation, src)
+	copyBlinklessTextFill(operation, src)
+}
+
+// textClipReach bounds the clip around an op. An axis that does not clip
+// comes through as a huge span, which is too large to write to a PDF.
+const textClipReach = 1e4
+
+// copyBlinklessTextClip carries the overflow clip of a text op that is partly
+// outside its box. A transformed op is left alone: the clip would turn with it.
+func copyBlinklessTextClip(operation *Op, src *blinklayout.DisplayOp) {
+	clipX, clipY, clipW, clipH, ok := src.OverflowClip()
+	if !ok || src.XformSet {
+		return
+	}
+
+	left, right := max(clipX, src.X-textClipReach), min(clipX+clipW, src.X+textClipReach)
+	top, bottom := max(clipY, src.Y-textClipReach), min(clipY+clipH, src.Y+textClipReach)
+
+	extra := operation.detachExtra()
+	extra.TextClipDX, extra.TextClipDY = left-src.X, top-src.Y
+	extra.TextClipW, extra.TextClipH = max(right-left, 0), max(bottom-top, 0)
+	extra.TextClipSet = true
 }
 
 func orDefault(val, def string) string {

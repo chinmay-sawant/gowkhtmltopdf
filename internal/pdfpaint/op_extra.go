@@ -41,13 +41,15 @@ type opExtra struct {
 	// TextFill carries a fill-image gradient painted through the glyphs of
 	// a text op (text_fill_image.go). Nil on ordinary text ops.
 	TextFill *TextFill
-	// TextClipX0/TextClipX1 bound a text op that straddles an overflow clip
-	// edge horizontally (canvas points). TextClipSet marks them valid; the
-	// painter wraps the text in a PDF clip so the visible part is cut hard.
+	// TextClipDX, DY, W, H bound a text op that straddles an overflow clip
+	// edge (canvas points, relative to the op so flow shifts carry it).
+	// TextClipSet marks them valid; the painter wraps the text in a PDF clip
+	// so only the part inside the box shows.
 	// TextWordSpacing is the CSS word-spacing in points added after each
 	// space; the painter emits it as the PDF Tw operator.
 	TextWordSpacing        float64
-	TextClipX0, TextClipX1 float64
+	TextClipDX, TextClipDY float64
+	TextClipW, TextClipH   float64
 	TextClipSet            bool
 	// ImageRendering is the CSS image-rendering keyword carried on an
 	// image op: auto (default, not stored), optimizeQuality, or
@@ -424,13 +426,13 @@ func cloneOpExtra(src *opExtra) *opExtra {
 	return &cp
 }
 
-// textClipX returns the horizontal clip range of a text op, if one is set.
-func (op Op) textClipX() (float64, float64, bool) {
+// textClip returns the canvas rectangle a text op is cut to, if one is set.
+func (op Op) textClip() (float64, float64, float64, float64, bool) {
 	if op.opExtra == nil || !op.opExtra.TextClipSet {
-		return 0, 0, false
+		return 0, 0, 0, 0, false
 	}
 
-	return op.opExtra.TextClipX0, op.opExtra.TextClipX1, true
+	return op.X + op.opExtra.TextClipDX, op.Y + op.opExtra.TextClipDY, op.opExtra.TextClipW, op.opExtra.TextClipH, true
 }
 
 func (op Op) withWordSpacing(points float64) Op {

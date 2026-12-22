@@ -63,7 +63,9 @@ func collectStickyBoxes(root *box, resWidth, resHeight float64) []*box {
 				boxNode.cbX, boxNode.cbY, boxNode.cbW, boxNode.cbH = 0, 0, resWidth, h
 			}
 
-			boxNode.stickyPort = port
+			// The ancestor's scrollport: a box that scrolls its own
+			// overflow does not stick inside itself.
+			boxNode.stickyPort = overflowPort
 			stickies = append(stickies, boxNode)
 		}
 

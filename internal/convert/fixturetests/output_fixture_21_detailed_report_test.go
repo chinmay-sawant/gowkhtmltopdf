@@ -25,7 +25,7 @@ func TestOutputFixture21DetailedReport(t *testing.T) {
 	assertOpsTextRun(t, committed, 4, "REQ-07",
 		47.846, 538.900, 9.5, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 4, "6. Risks, mitigations, and outlook",
-		28.346, 377.780, 15, "LiberationSans-Bold", blue)
+		28.346, 377.031, 15, "LiberationSans-Bold", blue)
 
 	assertFixtureOpsShape(t, committed, 4, 263, 401, 114, 0, [4]float64{0, 0, 595.28, 841.89})
 }

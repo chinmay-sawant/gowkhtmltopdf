@@ -15,7 +15,7 @@ func TestOutputFixture41HasSelector(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Article with a footnote should show a left border.",
 		64.346, 778.227, 12, "LiberationSans-Regular", black)
 	assertOpsTextRun(t, committed, 1, "warning cell highlights row",
-		246.608, 521.263, 12, "LiberationSans-Regular", black)
+		246.671, 548.170, 12, "LiberationSans-Regular", black)
 	assertOpsStrokeSegment(t, committed, 1,
 		54.346, 787.544, 54.346, 750.821,
 		[3]float64{34.0 / 255, 68.0 / 255, 102.0 / 255}, 4)
