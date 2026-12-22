@@ -20,7 +20,9 @@ func recordNaturalOverflow(res *Result) {
 			return
 		}
 
-		if growsWithContent(boxNode) {
+		if boxNode.kind == boxKindTable {
+			boxNode.naturalOverflow = cellsOverflow(res.Ops, boxNode)
+		} else if growsWithContent(boxNode) {
 			boxNode.escaped = appendEscapingFloats(nil, boxNode, boxNode.y+boxNode.height)
 			boxNode.naturalOverflow = contentOverflow(res.Ops, boxNode)
 		}
@@ -88,11 +90,15 @@ func inBoxOps(boxes []*box, idx int) bool {
 // stretchBorderlessBox grows a box by the overflow pagination added and pulls
 // its own background and bottom rule down with it.
 func stretchBorderlessBox(res *Result, boxNode *box) {
-	if !growsWithContent(boxNode) {
-		return
+	var grow float64
+
+	switch {
+	case boxNode.kind == boxKindTable:
+		grow = cellsOverflow(res.Ops, boxNode) - boxNode.naturalOverflow
+	case growsWithContent(boxNode):
+		grow = contentOverflow(res.Ops, boxNode) - boxNode.naturalOverflow
 	}
 
-	grow := contentOverflow(res.Ops, boxNode) - boxNode.naturalOverflow
 	if grow <= layoutCoordEpsilon {
 		return
 	}
@@ -121,4 +127,23 @@ func stretchBorderlessBox(res *Result, boxNode *box) {
 	}
 
 	stretchOwn(boxNode.opEnd + 1)
+}
+
+// cellsOverflow is contentOverflow for a table: how far what its cells paint
+// reaches below its bottom. Rows pushed to a later page, and the repeated
+// headers that pushed them, would otherwise hang below the table background.
+func cellsOverflow(ops []Op, table *box) float64 {
+	bottom := table.y
+
+	for _, row := range table.rows {
+		for _, cell := range row {
+			for idx := max(cell.opStart, 0); idx <= cell.opEnd && idx < len(ops); idx++ {
+				if !ops[idx].Fixed && !ops[idx].Positioned {
+					bottom = math.Max(bottom, opInkBottom(ops[idx]))
+				}
+			}
+		}
+	}
+
+	return bottom - (table.y + table.height)
 }

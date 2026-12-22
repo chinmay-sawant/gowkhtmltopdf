@@ -2,6 +2,7 @@ package pdfpaint
 
 import (
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -53,5 +54,34 @@ func TestBorderlessBackgroundCoversPushedContent(t *testing.T) {
 		if math.Abs(got-tc.want) > 0.5 {
 			t.Errorf("%s: background ends at %.1f, want %.1f", name, got, tc.want)
 		}
+	}
+}
+
+// TestTableBackgroundCoversPushedRows: a table kept its unpaginated height, so
+// rows pushed down by the page breaks and repeated headers hung below its
+// background.
+func TestTableBackgroundCoversPushedRows(t *testing.T) {
+	t.Parallel()
+
+	res := paginatedResult(t, `<!DOCTYPE html><html><body style="margin:0;font-size:12px">`+
+		`<table style="background:#ccc"><thead><tr><th>h</th></tr></thead><tbody>`+
+		strings.Repeat(`<tr><td>row</td></tr>`, 120)+`</tbody></table></body></html>`)
+
+	stretchPaginatedChrome(res)
+
+	var fill, text float64
+
+	for _, paintOp := range res.Ops {
+		if paintOp.Kind == OpFillRect {
+			fill = math.Max(fill, paintOp.Y+paintOp.H)
+		}
+
+		if paintOp.Kind == OpText {
+			text = math.Max(text, paintOp.Y)
+		}
+	}
+
+	if fill < text {
+		t.Fatalf("table background ends at %.1f, above the last row at %.1f", fill, text)
 	}
 }
