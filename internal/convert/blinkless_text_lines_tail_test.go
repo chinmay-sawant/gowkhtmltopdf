@@ -90,12 +90,12 @@ func TestPrintTextWrapShorthandTokensTail(t *testing.T) {
 // word would end the line, force-end keeps the word on the line with
 // the mark hanging outside. Allow-end counts the mark at full
 // advance during packing, so the word wraps whole. Control (none)
-// wraps too. At 60pt the alpha+beta. pair overflows by less than the
+// wraps too. At 58pt the alpha+beta. pair overflows by less than the
 // dot advance while nothing fits at 56pt, which pins the window.
 func TestPrintHangingPunctuationForceEndPacking(t *testing.T) {
 	t.Parallel()
 
-	const base = "p{margin:0;width:60pt;font-size:12pt;line-height:16pt"
+	const base = "p{margin:0;width:58pt;font-size:12pt;line-height:16pt"
 
 	const body = "<p>alpha beta. gamma delta</p>"
 

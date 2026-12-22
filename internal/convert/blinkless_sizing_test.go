@@ -125,7 +125,7 @@ func TestPrintSizingDraftNamesDoNotMoveInk(t *testing.T) {
 
 // field-sizing:content on a text input sizes the auto width to the value
 // text the widget paints (UA form-control size, placeholder when the value
-// is empty). Fixed keeps the near-empty shrink-to-fit box. A specified
+// is empty). Fixed keeps the default control width, 147.75pt as in Chrome. A specified
 // width wins in both modes. The height is pinned so only width moves.
 func TestPrintSizingFieldSizingInput(t *testing.T) {
 	t.Parallel()
@@ -136,13 +136,13 @@ func TestPrintSizingFieldSizingInput(t *testing.T) {
 		name, decl, body string
 		width            float64
 	}{
-		{"control fixed default", "}", `<input value="hello">`, 0},
-		{"fixed", "field-sizing:fixed}", `<input value="hello">`, 0},
+		{"control fixed default", "}", `<input value="hello">`, 147.75},
+		{"fixed", "field-sizing:fixed}", `<input value="hello">`, 147.75},
 		{"content hello", "field-sizing:content}", `<input value="hello">`, 21.128},
 		{"content ignores size attribute", "field-sizing:content}", `<input size="30" value="hi">`, 7.783},
 		{"content placeholder", "field-sizing:content}", `<input placeholder="hello">`, 21.128},
 		{"malformed keeps content", "field-sizing:content;field-sizing:bogus}", `<input value="hello">`, 21.128},
-		{"fixed after content", "field-sizing:content;field-sizing:fixed}", `<input value="hello">`, 0},
+		{"fixed after content", "field-sizing:content;field-sizing:fixed}", `<input value="hello">`, 147.75},
 		{"specified width wins", "field-sizing:content;width:50pt}", `<input value="hello">`, 50},
 	} {
 		ops := printBoxOps(t, rules+testCase.decl, testCase.body, true)

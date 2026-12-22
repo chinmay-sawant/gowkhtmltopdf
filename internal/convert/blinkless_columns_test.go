@@ -206,7 +206,7 @@ func TestPrintMulticolColumns(t *testing.T) {
 	// row 36pt below P1, exactly like column-height:36pt does.
 	ten := mc2Ops(t, "A4", mc2Base+".mc{columns:2 / 36pt;column-fill:auto}", mc2Ones(10))
 	mc2WantText(t, ten, "P7", 0, 796.42)
-	mc2WantText(t, ten, "P10", 120, 784.42)
+	mc2WantText(t, ten, "P10", 120, 796.42)
 
 	// The shorthand resets both longhands before applying its tokens.
 	resetWidth := mc2Ops(t, "A4", mc2Base+".mc{column-width:60pt;columns:2}", body)
@@ -322,7 +322,7 @@ func TestPrintMulticolHeight(t *testing.T) {
 	capped := mc2Ops(t, "A4", mc2Base+".mc{column-count:2;column-height:36pt;column-fill:auto}", body)
 	mc2WantText(t, capped, "P4", 120, 832.42)
 	mc2WantText(t, capped, "P7", 0, 796.42)
-	mc2WantText(t, capped, "P10", 120, 784.42)
+	mc2WantText(t, capped, "P10", 120, 796.42)
 
 	auto := mc2Ops(t, "A4", mc2Base+".mc{column-count:2;column-height:auto;column-fill:auto}", body)
 	mc2WantText(t, auto, "P7", 0, 760.42)
@@ -341,7 +341,7 @@ func TestPrintMulticolWrap(t *testing.T) {
 
 	wrapped := mc2Ops(t, "A4", mc2Base+rowRules+";column-wrap:wrap}", body)
 	mc2WantText(t, wrapped, "P7", 0, 796.42)
-	mc2WantText(t, wrapped, "P10", 120, 784.42)
+	mc2WantText(t, wrapped, "P10", 120, 796.42)
 
 	auto := mc2Ops(t, "A4", mc2Base+rowRules+"}", body)
 	if !slices.Equal(auto.Texts, wrapped.Texts) {
@@ -350,13 +350,13 @@ func TestPrintMulticolWrap(t *testing.T) {
 
 	nowrap := mc2Ops(t, "A4", mc2Base+rowRules+";column-wrap:nowrap}", body)
 
-	// nowrap keeps one row and adds overflow columns to the side. The
-	// default widows:2 moves P9 along so P10 is not alone in its column.
+	// nowrap keeps one row and adds overflow columns to the side. Widows
+	// apply to the lines of one block, so P10 sits alone, as in Chrome.
 	mc2WantText(t, nowrap, "P1", 0, 832.42)
 	mc2WantText(t, nowrap, "P4", 120, 832.42)
 	mc2WantText(t, nowrap, "P7", 240, 832.42)
-	mc2WantText(t, nowrap, "P9", 360, 832.42)
-	mc2WantText(t, nowrap, "P10", 360, 820.42)
+	mc2WantText(t, nowrap, "P9", 240, 808.42)
+	mc2WantText(t, nowrap, "P10", 360, 832.42)
 
 	if nowrap.Pages != 1 {
 		t.Errorf("nowrap pages %d, want 1", nowrap.Pages)

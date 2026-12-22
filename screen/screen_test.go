@@ -30,16 +30,25 @@ body { margin: 0; }
 	requireInnerHit(t, frame.Boxes, inner)
 }
 
-func TestRenderInputValueDoesNotChangePNG(t *testing.T) {
+// An input paints its value, as a browser does. A password is masked, so two
+// values of the same length draw the same bullets. Box text stays empty.
+func TestRenderInputValuePaintsAndPasswordIsMasked(t *testing.T) {
 	t.Parallel()
 
 	const head = `<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>`
 
-	valueHi := mustRender(t, head+`<input id="email" value="hi"></body></html>`, 200, 80)
-	valueYo := mustRender(t, head+`<input id="email" value="yo"></body></html>`, 200, 80)
+	render := func(input string) *screen.Frame {
+		return mustRender(t, head+input+`</body></html>`, 200, 80)
+	}
 
-	if !bytes.Equal(valueHi.PNG, valueYo.PNG) {
-		t.Fatalf("png changed with input value (%d vs %d bytes)", len(valueHi.PNG), len(valueYo.PNG))
+	valueHi := render(`<input id="email" value="hi">`)
+	if bytes.Equal(valueHi.PNG, render(`<input id="email" value="yo">`).PNG) {
+		t.Fatal("png did not change with the input value")
+	}
+
+	secretHi := render(`<input type="password" value="hi">`)
+	if !bytes.Equal(secretHi.PNG, render(`<input type="password" value="yo">`).PNG) {
+		t.Fatal("password value shows in the png")
 	}
 
 	email := findBox(t, valueHi.Boxes, "email")
