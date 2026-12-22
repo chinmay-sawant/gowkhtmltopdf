@@ -2,6 +2,7 @@
 
 - Invoices and receipts were losing their `<tfoot>` totals. This pins a blinkless commit that keeps them.
 - `-` now reads HTML from stdin, and a local file you name on the command line is readable without `--allow-local-files`.
+- Table footers repeat on every page, WOFF2 fonts load from local files and `data:` URLs, and vertical text wraps.
 
 ---
 
@@ -18,7 +19,7 @@
 
 ### Engine pin
 
-- `github.com/chinmay-sawant/blinkless` moves to `v0.2.2-0.20261222060141-0992e187e357` ([blinkless#84](https://github.com/chinmay-sawant/blinkless/pull/84)). No new blinkless release or tag.
+- `github.com/chinmay-sawant/blinkless` moves to `v0.2.2-0.20261222064612-4a46c48577d9` ([blinkless#84](https://github.com/chinmay-sawant/blinkless/pull/84), [blinkless#85](https://github.com/chinmay-sawant/blinkless/pull/85)). No new blinkless release or tag.
 - That brings footer rows, multi-column text past the last column, and table layout for well formed `<div>` CSS tables.
 
 ### CLI
@@ -32,11 +33,18 @@
 - A localized glyph such as the Serbian б copies and searches as the typed character (`internal/pdf/glyph_text.go`).
 - Characters no font covers now produce one warning. They were written as `?` silently.
 
+### Footers, fonts and vertical text
+
+- `<tfoot>` repeats at the bottom of each page a table spans (`internal/pdfpaint/paint_table_footer.go`). A footer taller than a quarter page is not repeated.
+- WOFF2 `@font-face` works from local files and `data:` URLs. Network WOFF2 is still refused. Font refusals now reach the log.
+- `vertical-rl` and `vertical-lr` text wraps into columns at the box height.
+- `TestPrintMinIntrinsicSizingVerticalColumnFlex` now expects 34pt, not 24pt: the flex item's minimum width counts its 10pt padding. Not checked against a browser.
+
 ### Tests, docs and samples
 
 - `internal/convert/golden_text_test.go` checks that every visible word of each golden fixture reaches the PDF. Known gaps are listed there as exemptions.
 - Regenerated the sample PDFs and showcase images for fixtures 02, 10, 44, 45, 48, 64 and property sheet 15, and updated their expected positions and counts.
-- Docs corrected for WOFF2 and vertical writing mode, which are both more limited than they said.
+- Docs updated for WOFF2 and vertical writing mode, including what is still unsupported.
 
 ---
 
@@ -48,7 +56,7 @@
 | **Memory** | Not measured |
 | **Behavior / correctness** | Footer rows and multi-column overflow now paint. 7 of 170 test HTML files render differently from master |
 | **API / CLI** | `-` reads stdin; named input files are readable. Library and C ABI defaults unchanged |
-| **Dependencies** | blinkless pseudo-version bump only |
+| **Dependencies** | blinkless pseudo-version bump only. No new direct dependency |
 | **Binary size / build time** | Not measured |
 
 ---
@@ -57,6 +65,7 @@
 
 | Item | Migration |
 |------|-----------|
+| **Fonts:** untrusted HTML can now make the engine decode WOFF2 from a `data:` URL. This loosens part of an earlier hardening change | Sanitize untrusted HTML before converting it |
 | **Security default:** a wrapper that passes an untrusted string as a page, `--cover`, `--header-html` or `--footer-html` argument can now render any file its user can read. Named symlinks are followed | Pass untrusted addresses with `--url`, or add `--no-allow-local-files` |
 | A library `Document` with an inline body and a header HTML file the ACL does not allow now errors instead of printing the body as the header | Allow the header file |
 
@@ -109,9 +118,9 @@ After: Subtotal 66.40, VAT 12.62, Paid total 79.02, then "PAID".
 
 ## Follow-ups (out of scope)
 
-- WOFF2 and `data:` `@font-face` sources are still refused by blinkless, and the fallback font is used without a warning.
-- Vertical writing mode rotates lines but does not wrap them at the box height.
-- Repeat table footers on every page.
+- WOFF2 over the network, CFF/OTTO fonts, and WOFF2 through `--font-path` are still unsupported.
+- Vertical writing: block children still stack downward, mixed content keeps the one-line layout, and `sideways-*` is rejected.
+- Text after a repeating table can be pushed further down than needed, and a rowspan taller than a page splits roughly.
 
 ---
 
@@ -132,17 +141,18 @@ After: Subtotal 66.40, VAT 12.62, Paid total 79.02, then "PAID".
 
 | Extension | Files | Insertions | Deletions |
 | --- | ---: | ---: | ---: |
-| `.go` | 33 | 1124 | 70 |
+| `.go` | 46 | 1823 | 163 |
 | `.html` | 1 | 1 | 1 |
-| `.js` | 6 | 27 | 24 |
-| `.json` | 6 | 14 | 14 |
-| `.md` | 13 | 252 | 38 |
+| `.js` | 6 | 28 | 25 |
+| `.json` | 8 | 20 | 20 |
+| `.md` | 18 | 307 | 57 |
 | `.mod` | 1 | 1 | 1 |
 | `.pdf` | 13 | Binary | Binary |
 | `.png` | 40 | Binary | Binary |
 | `.py` | 1 | 1 | 1 |
-| `.sum` | 1 | 2 | 0 |
+| `.sum` | 1 | 4 | 0 |
 | `.webp` | 39 | Binary | Binary |
-| **Total** | **154** | **1422** | **149** |
+| `.woff2` | 1 | Binary | Binary |
+| **Total** | **175** | **2185** | **268** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
