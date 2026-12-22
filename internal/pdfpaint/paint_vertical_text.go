@@ -31,6 +31,7 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 	tagVerticalMarks(res.Ops) // before any pass snaps them as flat boxes
 
 	tableRanges := tablePaintRanges(res) // table rows move whole
+	keepVerticalBoxesWhole(res, res.root, contentH, tableRanges)
 
 	for idx := range res.Ops {
 		if !opInPaintRange(idx, tableRanges) &&
@@ -38,6 +39,42 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 			keepOpBoxOnOnePage(res, idx, contentH)
 		}
 	}
+}
+
+// keepVerticalBoxesWhole moves each outermost vertical writing-mode box that
+// straddles a page and fits one to the next page. Its images and inline-blocks
+// would otherwise move on their own and leave the text of their column behind.
+func keepVerticalBoxesWhole(res *Result, boxNode *box, contentH float64, tables []paintRange) {
+	if boxNode == nil {
+		return
+	}
+
+	if isVerticalBox(boxNode) && boxNode.opEnd >= boxNode.opStart && !opInPaintRange(boxNode.opStart, tables) {
+		page, found := checkedFlowPageOfY(boxNode.y, contentH)
+		if found && boxNode.height <= contentH {
+			pageEnd := float64(page+1) * contentH
+			if boxNode.y+boxNode.height > pageEnd+layoutEpsilon && pageEnd-boxNode.y > layoutCoordEpsilon {
+				shiftFlowY(res, boxNode.opStart, boxNode.opEnd, boxNode.y, pageEnd-boxNode.y)
+			}
+
+			return
+		}
+	}
+
+	for _, child := range boxNode.children {
+		keepVerticalBoxesWhole(res, child, contentH, tables)
+	}
+}
+
+// isVerticalBox reports an in-flow box set in a vertical writing mode.
+func isVerticalBox(boxNode *box) bool {
+	if boxNode.style == nil || boxNode.style.Position == positionFixed || boxNode.style.Position == positionAbsolute {
+		return false
+	}
+
+	mode := boxNode.style.WritingMode
+
+	return strings.HasPrefix(mode, "vertical-") || strings.HasPrefix(mode, "sideways-")
 }
 
 // Where a mark of a vertical run may sit across it, in font sizes from the
