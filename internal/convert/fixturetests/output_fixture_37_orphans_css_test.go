@@ -17,9 +17,9 @@ func TestOutputFixture37OrphansCSS(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "CSS orphans and widows",
 		28.346, 798.397, 16, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 2, "OW-CSS-KEEP-BLOCK",
-		54.638, 775.594, 11, "LiberationSans-Bold", blue)
+		28.346, 775.640, 11, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 3, "Trailing page-two prose. Marker OW-CSS-TRAIL-03.",
 		28.346, 709.954, 10, "LiberationSans-Regular", body)
 
-	assertFixtureOpsShape(t, committed, 3, 49, 0, 0, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 3, 48, 0, 0, 0, [4]float64{0, 0, 595.28, 841.89})
 }

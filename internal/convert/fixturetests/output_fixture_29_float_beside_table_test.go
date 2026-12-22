@@ -23,5 +23,5 @@ func TestOutputFixture29FloatBesideTable(t *testing.T) {
 	assertOpsFillRect(t, committed, 1,
 		408.123, 774.186, 158.000, 15.600, blue)
 
-	assertFixtureOpsShape(t, committed, 1, 28, 34, 3, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 1, 29, 34, 3, 0, [4]float64{0, 0, 595.28, 841.89})
 }

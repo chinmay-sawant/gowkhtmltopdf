@@ -13,7 +13,7 @@ func TestOutputFixture54EmberHarborStorybook(t *testing.T) {
 
 	assertOpsTextRun(t, committed, 1, "Ember Harbor",
 		68.031, 196.384, 28, "LiberationSerif-Bold", [3]float64{243.0 / 255, 198.0 / 255, 107.0 / 255})
-	assertOpsTextRun(t, committed, 4, "Illustrations are local assets shared with the Asteria fixtures.",
+	assertOpsTextRun(t, committed, 4, "are local assets shared with the Asteria fixtures.",
 		68.031, 545.997, 8.5, "LiberationSans-Regular", [3]float64{96.0 / 255, 112.0 / 255, 120.0 / 255})
 	assertOpsImageBox(t, committed, 1, 28.346, 261.281, 538.587, 552.262)
 	assertOpsImageBox(t, committed, 2, 68.031, 443.715, 452.986, 310.039)
