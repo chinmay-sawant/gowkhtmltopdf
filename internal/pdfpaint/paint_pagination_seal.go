@@ -11,9 +11,12 @@ const (
 	sealFallbackWidth     = 0.5
 	sealStubMinCount      = 2
 	pageBoundarySealInset = 2
-	yBucketScale          = 2
-	trailingBandSlack     = 8.0
-	minInkHeight          = 4
+	// pageFootSealInset is above sealBorderGap's duplicate tolerance, so the
+	// next page's top rule does not count as this page's foot rule.
+	pageFootSealInset = 0.6
+	yBucketScale      = 2
+	trailingBandSlack = 8.0
+	minInkHeight      = 4
 
 	// bandClusterMinColumns is the smallest vertical-segment count that seals
 	// a table edge; narrower clusters are text rules, not grid borders.
@@ -202,6 +205,9 @@ func sealPageBottomClusters(
 		if child.y < pageTop || child.y > pageBot+eps {
 			continue
 		}
+
+		// A rule on the page edge itself paints on the next page.
+		sealY = min(sealY, pageBot-pageFootSealInset)
 
 		if coverage(sealY, child.minX, child.maxX, pageBot) {
 			continue

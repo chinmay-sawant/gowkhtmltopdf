@@ -2,8 +2,13 @@ package pdfpaint
 
 import (
 	"context"
+	"math"
+	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
+
+	"github.com/go-text/typesetting/segmenter"
 )
 
 // verticalRunDeg is the rotation Blinkless gives a vertical writing-mode run.
@@ -63,26 +68,30 @@ func keepOpBoxOnOnePage(res *Result, idx int, contentH float64) {
 
 // continueTallVerticalRuns breaks each run still crossing a page foot between
 // two words and continues it at the top of the next page. It runs after all
-// flow shifts, so the break positions are final. Boxes that grow push what
+// flow shifts, so the break positions are final. A box that grows pushes what
 // follows down, so that text is snapped to the pages again.
 func continueTallVerticalRuns(ctx context.Context, res *Result, contentH float64) error {
 	if res == nil || res.root == nil || contentH <= 0 {
 		return nil
 	}
 
-	count := len(res.Ops)
-	boxes, ends := splitVerticalRuns(res, contentH)
+	count := len(res.Ops) // continuations are appended after these
+	grew := false
+
+	// One box at a time: its growth moves the boxes below before they split.
+	for idx := range count {
+		// Table rows that fit a page have moved whole by now, so a run still
+		// crossing sits in a row taller than the page.
+		if verticalRunCrosses(&res.Ops[idx], contentH) {
+			grew = continueVerticalBox(res, idx, count, contentH) || grew
+		}
+	}
 
 	if len(res.Ops) == count {
 		return nil
 	}
 
 	invalidateFlowIndex(res)
-
-	grew := false
-	for _, boxNode := range boxes {
-		grew = growVerticalBox(res, boxNode, ends[boxNode]) || grew
-	}
 
 	if !grew {
 		return nil
@@ -91,40 +100,100 @@ func continueTallVerticalRuns(ctx context.Context, res *Result, contentH float64
 	return snapCrossingTextOps(ctx, res, contentH, false)
 }
 
-// splitVerticalRuns splits the crossing runs. It returns the boxes holding
-// them in document order and the lowest run end in each.
-func splitVerticalRuns(res *Result, contentH float64) ([]*box, map[*box]float64) {
-	ends := make(map[*box]float64)
-
-	var boxes []*box
-
-	for idx := range len(res.Ops) {
-		// Table rows that fit a page have moved whole by now, so a run still
-		// crossing sits in a row taller than the page.
-		if !verticalRunCrosses(&res.Ops[idx], contentH) {
-			continue
-		}
-
-		last := idx
-		// Continuations are appended and checked in turn.
-		for verticalRunCrosses(&res.Ops[last], contentH) && splitVerticalRun(res, last, contentH) {
-			last = len(res.Ops) - 1
-		}
-
-		path := make([]*box, 0, flexLineItemPathCap)
-		if !snapOpBoxPath(res.root, idx, &path) {
-			continue
-		}
-
-		boxNode := path[len(path)-1]
-		if _, seen := ends[boxNode]; !seen {
-			boxes = append(boxes, boxNode)
-		}
-
-		ends[boxNode] = max(ends[boxNode], res.Ops[last].Y+res.Ops[last].W)
+// continueVerticalBox splits every crossing run of the box holding op idx and
+// grows the box to hold them. It reports whether the box grew.
+func continueVerticalBox(res *Result, idx, count int, contentH float64) bool {
+	path := make([]*box, 0, flexLineItemPathCap)
+	if !snapOpBoxPath(res.root, idx, &path) {
+		return false
 	}
 
-	return boxes, ends
+	boxNode := path[len(path)-1]
+	for runIdx := idx; runIdx <= boxNode.opEnd && runIdx < count; runIdx++ {
+		if verticalRunCrosses(&res.Ops[runIdx], contentH) {
+			splitColumnRun(res, runIdx, min(boxNode.opEnd, count-1), contentH)
+		}
+	}
+
+	end := columnsEnd(res.Ops, boxNode, count)
+
+	// The continuations are part of the box: they must not move as the flow
+	// below it does.
+	continued := slices.Clone(res.Ops[count:])
+	res.Ops = res.Ops[:count]
+
+	invalidateFlowIndex(res)
+
+	// The box's own runs stay where the split put them.
+	placed := verticalRunTops(res.Ops, boxNode)
+	grew := growVerticalBox(res, boxNode, end)
+
+	for idx, top := range placed {
+		shiftOpY(&res.Ops[idx], top-res.Ops[idx].Y)
+	}
+
+	res.Ops = append(res.Ops, continued...)
+
+	return grew
+}
+
+// columnsEnd is the lowest end of the box's vertical runs, including the
+// continuations appended from count on.
+func columnsEnd(ops []Op, boxNode *box, count int) float64 {
+	end := 0.0
+
+	for idx := max(boxNode.opStart, 0); idx < len(ops); idx++ {
+		inBox := idx <= boxNode.opEnd || idx >= count
+		if paintOp := &ops[idx]; inBox && paintOp.Kind == OpText && paintOp.RotateDeg == verticalRunDeg {
+			end = max(end, paintOp.Y+paintOp.W)
+		}
+	}
+
+	return end
+}
+
+// verticalRunTops maps the box's vertical runs to their positions.
+func verticalRunTops(ops []Op, boxNode *box) map[int]float64 {
+	tops := make(map[int]float64)
+
+	for idx := max(boxNode.opStart, 0); idx <= boxNode.opEnd && idx < len(ops); idx++ {
+		if ops[idx].Kind == OpText && ops[idx].RotateDeg == verticalRunDeg {
+			tops[idx] = ops[idx].Y
+		}
+	}
+
+	return tops
+}
+
+// splitColumnRun breaks a crossing run over as many pages as it needs, and
+// moves the later runs of its column down by the room left blank. A column has
+// several runs where the font or style changes.
+func splitColumnRun(res *Result, runIdx, lastRun int, contentH float64) {
+	for part := runIdx; verticalRunCrosses(&res.Ops[part], contentH); part = len(res.Ops) - 1 {
+		was := res.Ops[part]
+		full := runAdvance(&was, was.Text)
+
+		if !splitVerticalRun(res, part, contentH) {
+			return
+		}
+
+		rest := &res.Ops[len(res.Ops)-1]
+		// Where the rest would have started had the run not broken.
+		from := was.Y + runAdvance(&was, was.Text[:len(was.Text)-len(rest.Text)])*was.W/full
+		shiftColumn(res.Ops[runIdx+1:lastRun+1], rest, from, rest.Y-from)
+	}
+}
+
+// shiftColumn moves the vertical runs of rest's column starting at or after
+// from. Runs of one column share a baseline, give or take their fonts.
+func shiftColumn(ops []Op, rest *Op, from, deltaY float64) {
+	for i := range ops {
+		paintOp := &ops[i]
+		if paintOp.Kind == OpText && paintOp.RotateDeg == verticalRunDeg &&
+			math.Abs(paintOp.X-rest.X) < rest.Size/2 && paintOp.Y >= from-layoutCoordEpsilon {
+			shiftOpY(paintOp, deltaY)
+		}
+	}
 }
 
 // growVerticalBox lengthens a box whose continued runs now end below it, since
@@ -230,14 +299,24 @@ func splitVerticalRun(res *Result, idx int, contentH float64) bool {
 	pageEnd := float64(page+1) * contentH
 	// The laid-out length includes spacing and condensing; scale to it.
 	scale := run.W / full
-	cut := 0
+	fits := func(end int) bool {
+		return run.Y+runAdvance(&run, strings.TrimRight(run.Text[:end], " "))*scale <= pageEnd
+	}
+	graphemes := graphemeOffsets(run.Text)
+	breaks := breakOffsets(run.Text, graphemes)
+	cut := lastFitting(breaks, fits)
 
-	for _, end := range breakOffsets(run.Text) {
-		if run.Y+runAdvance(&run, strings.TrimRight(run.Text[:end], " "))*scale > pageEnd {
-			break
+	// A word longer than a page fits no column, so it breaks between
+	// characters, as overflow-wrap would.
+	if cut == 0 {
+		word := run.Text
+		if len(breaks) > 0 {
+			word = run.Text[:breaks[0]]
 		}
 
-		cut = end
+		if runAdvance(&run, strings.TrimRight(word, " "))*scale > contentH {
+			cut = lastFitting(graphemes, fits)
+		}
 	}
 
 	// Not even one word fits: move the whole run, unless it starts the page.
@@ -266,21 +345,56 @@ const (
 	noLineEnd   = "（［｛〈《「『【"
 )
 
-// breakOffsets lists the byte offsets where a column may break: after a space,
-// and between characters when either side is CJK.
-func breakOffsets(text string) []int {
-	var out []int
+// lastFitting is the last offset that fits, or 0.
+func lastFitting(offsets []int, fits func(int) bool) int {
+	cut := 0
 
-	prev := rune(0)
-
-	for offset, char := range text {
-		cjk := (isCJK(prev) || isCJK(char)) && char != ' ' &&
-			!strings.ContainsRune(noLineStart, char) && !strings.ContainsRune(noLineEnd, prev)
-		if offset > 0 && (prev == ' ' || cjk) {
-			out = append(out, offset)
+	for _, end := range offsets {
+		if !fits(end) {
+			break
 		}
 
-		prev = char
+		cut = end
+	}
+
+	return cut
+}
+
+// graphemeOffsets lists the byte offsets between grapheme clusters.
+func graphemeOffsets(text string) []int {
+	var (
+		seg segmenter.Segmenter
+		out []int
+	)
+
+	seg.Init([]rune(text))
+
+	offset := 0
+
+	for clusters := seg.GraphemeIterator(); clusters.Next(); {
+		offset += len(string(clusters.Grapheme().Text))
+		if offset < len(text) {
+			out = append(out, offset)
+		}
+	}
+
+	return out
+}
+
+// breakOffsets lists the cluster offsets where a column may break: after a
+// space, and between characters when either side is CJK.
+func breakOffsets(text string, graphemes []int) []int {
+	var out []int
+
+	for _, offset := range graphemes {
+		prev, _ := utf8.DecodeLastRuneInString(text[:offset])
+		char, _ := utf8.DecodeRuneInString(text[offset:])
+		cjk := (isCJK(prev) || isCJK(char)) && char != ' ' &&
+			!strings.ContainsRune(noLineStart, char) && !strings.ContainsRune(noLineEnd, prev)
+
+		if prev == ' ' || cjk {
+			out = append(out, offset)
+		}
 	}
 
 	return out
