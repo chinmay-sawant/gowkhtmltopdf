@@ -543,6 +543,7 @@ func paintPages(
 	var page *pdf.Page
 
 	pageOrder := make([]int, 0, len(res.Pages))
+	fills := canvasFills(res.Ops)
 	isUA := doc != nil && doc.IsUA()
 
 	for pageIdx, idxs := range res.Pages {
@@ -560,8 +561,9 @@ func paintPages(
 
 		// Canvas default paints before every op on the page.
 		paintColorSchemeCanvas(child, page, opts.colorAdjust, isUA)
+		paintCanvasFills(child, fills, opts.forPage(pageIdx), page, isUA)
 
-		pageOrder = append(pageOrder[:0], idxs...)
+		pageOrder = dropCanvasFills(res.Ops, append(pageOrder[:0], idxs...))
 		sortPaintIndicesWith(order, res.Ops, pageOrder)
 
 		var groups groupStack

@@ -529,6 +529,10 @@ func copyBlinklessExtra(
 		operation.setCanvasBackground()
 	}
 
+	if src.IsCanvasFill() {
+		operation.detachExtra().CanvasFill = true
+	}
+
 	applyBlinklessGroupExtra(operation, src, groups)
 }
 
