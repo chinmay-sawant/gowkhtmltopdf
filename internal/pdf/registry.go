@@ -374,7 +374,7 @@ func DefaultSystemFontDirs() []string {
 }
 
 // ScanFontDirs walks each directory non-recursively (and one level of
-// subdirectories under /usr/share/fonts style trees) collecting .ttf faces.
+// subdirectories under /usr/share/fonts style trees) collecting .ttf, .otf and .woff2 faces.
 func ScanFontDirs(dirs []string) *Registry {
 	out := NewRegistry()
 	seen := map[string]bool{}
@@ -455,11 +455,12 @@ func RegistryFromGlobal(global settings.PdfGlobal) *Registry {
 }
 
 // scanFontFile parses a font file into the registry, skipping anything that
-// is not a TTF/OTF or fails to parse. Parses are memoized across conversions
+// is not a TTF/OTF/WOFF2 or fails to parse. Parses are memoized across conversions
 // by loadFontFile (see font_file_cache.go).
 func scanFontFile(out *Registry, path string, entry os.DirEntry) {
 	low := strings.ToLower(entry.Name())
-	if !strings.HasSuffix(low, ".ttf") && !strings.HasSuffix(low, ".otf") {
+	if !strings.HasSuffix(low, ".ttf") && !strings.HasSuffix(low, ".otf") &&
+		!strings.HasSuffix(low, ".woff2") {
 		return
 	}
 
