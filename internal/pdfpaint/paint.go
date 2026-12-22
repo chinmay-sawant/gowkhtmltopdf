@@ -543,6 +543,7 @@ func paintPages(
 	var page *pdf.Page
 
 	pageOrder := make([]int, 0, len(res.Pages))
+	fills := canvasFills(res.Ops)
 	isUA := doc != nil && doc.IsUA()
 
 	for pageIdx, idxs := range res.Pages {
@@ -560,8 +561,9 @@ func paintPages(
 
 		// Canvas default paints before every op on the page.
 		paintColorSchemeCanvas(child, page, opts.colorAdjust, isUA)
+		paintCanvasFills(child, fills, opts.forPage(pageIdx), page, isUA)
 
-		pageOrder = append(pageOrder[:0], idxs...)
+		pageOrder = dropCanvasFills(res.Ops, append(pageOrder[:0], idxs...))
 		sortPaintIndicesWith(order, res.Ops, pageOrder)
 
 		var groups groupStack
@@ -1665,6 +1667,22 @@ func drawFlatTextRun(
 		drawTextRun(chld, paintOp, pageIdx, contentH, opts, pageH, fontName, false)
 
 		return
+	}
+
+	// PDF fills and strokes a glyph as one knockout group, so a translucent
+	// outline would erase the fill under it instead of tinting it as CSS does.
+	// Such a run is painted twice: the fill alone, then the outline over it.
+	if _, _, ok := paintOp.TextStroke(); ok && strokeAlpha > 0 && strokeAlpha < 1 && fillAlpha > 0 {
+		fillOnly, extra := *paintOp, *paintOp.opExtra
+		extra.TextStrokeWidth = 0
+		fillOnly.opExtra = &extra
+
+		chld.Save()
+		chld.SetPaintAlpha(fillAlpha, fillAlpha)
+		drawTextRun(chld, &fillOnly, pageIdx, contentH, opts, pageH, fontName, false)
+		chld.Restore()
+
+		fillAlpha = 0
 	}
 
 	chld.Save()

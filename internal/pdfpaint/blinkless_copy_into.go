@@ -325,6 +325,7 @@ func (c *bridgeCopier) append(operation Op, deltaX, deltaY, cutY float64) bool {
 		copied.opExtra.StackCtxID = 0
 		copied.opExtra.StackCtxParentID = 0
 		copied.opExtra.IsCanvasBackground = false
+		copied.opExtra.CanvasFill = false
 		copied.opExtra.IsOutline = false
 		copied.opExtra.PathPoints = nil
 		copied.opExtra.bgFixed = nil
