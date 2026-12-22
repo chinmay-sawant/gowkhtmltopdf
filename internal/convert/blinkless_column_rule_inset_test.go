@@ -11,8 +11,8 @@ import (
 // 102.5.12), measured on PDF stroke segments at the rules from
 // blinkless_column_rules_test.go. The mc2SpanBody fixture with
 // column-count:2 gives a rule at x110 in three layout spans from the
-// container top: the row above the spanner [0 48], the spanner band
-// [48 60] (a 12pt heading line), and the row below [60 96]. The band
+// container top: the row above the spanner [0 36], the spanner band
+// [36 48] (a 12pt heading line), and the row below [48 84]. The band
 // edges are junction endpoints: junction-end insets the bottom of the
 // upper segment, junction-start insets the top of the lower segment,
 // and column-rule-break:intersection paints a band segment between
@@ -41,12 +41,12 @@ func TestPrintColumnRuleBreakSpannerContinuation(t *testing.T) {
 		extra string
 		spans [][2]float64
 	}{
-		{"control", "", [][2]float64{{0, 48}, {60, 96}}},
-		{"normal equals control", ";column-rule-break:normal", [][2]float64{{0, 48}, {60, 96}}},
-		{"none paints no band segment", ";column-rule-break:none", [][2]float64{{0, 48}, {60, 96}}},
-		{"intersection crosses the band", ";column-rule-break:intersection", [][2]float64{{0, 48}, {48, 60}, {60, 96}}},
+		{"control", "", [][2]float64{{0, 36}, {48, 84}}},
+		{"normal equals control", ";column-rule-break:normal", [][2]float64{{0, 36}, {48, 84}}},
+		{"none paints no band segment", ";column-rule-break:none", [][2]float64{{0, 36}, {48, 84}}},
+		{"intersection crosses the band", ";column-rule-break:intersection", [][2]float64{{0, 36}, {36, 48}, {48, 84}}},
 		{"intersection with junction insets", ";column-rule-break:intersection;column-rule-inset-junction:3pt",
-			[][2]float64{{0, 45}, {51, 57}, {63, 96}}},
+			[][2]float64{{0, 33}, {39, 45}, {51, 84}}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -60,8 +60,8 @@ func TestPrintColumnRuleBreakSpannerContinuation(t *testing.T) {
 // (column-rule-inset-junction), 102.5.10 (-junction-end) and 102.5.11
 // (-junction-start). Without a spanner these stay inert (pinned in
 // TestPrintColumnRuleJunctionInsets). At a spanner band, end insets
-// pull the upper segment end up from 48, start insets push the lower
-// segment start down from 60, percentages resolve against the 12pt
+// pull the upper segment end up from 36, start insets push the lower
+// segment start down from 48, percentages resolve against the 12pt
 // band height, and overlap-join extends the upper end 6pt into the
 // band (half the band height, no crossing rule width in multicol).
 func TestPrintColumnRuleInsetJunctionSpanner(t *testing.T) {
@@ -72,16 +72,16 @@ func TestPrintColumnRuleInsetJunctionSpanner(t *testing.T) {
 		extra string
 		spans [][2]float64
 	}{
-		{"control", "", [][2]float64{{0, 48}, {60, 96}}},
-		{"junction-end 8pt", ";column-rule-inset-junction-end:8pt", [][2]float64{{0, 40}, {60, 96}}},
-		{"junction-start 8pt", ";column-rule-inset-junction-start:8pt", [][2]float64{{0, 48}, {68, 96}}},
-		{"junction pair fills both", ";column-rule-inset-junction:8pt", [][2]float64{{0, 40}, {68, 96}}},
-		{"junction pair start end", ";column-rule-inset-junction:8pt 4pt", [][2]float64{{0, 44}, {68, 96}}},
-		{"junction-end percent of band", ";column-rule-inset-junction-end:50%", [][2]float64{{0, 42}, {60, 96}}},
-		{"junction-start percent of band", ";column-rule-inset-junction-start:50%", [][2]float64{{0, 48}, {66, 96}}},
-		{"junction-end overlap-join extends", ";column-rule-inset-junction-end:overlap-join", [][2]float64{{0, 54}, {60,
-			96}}},
-		{"junction zero equals control", ";column-rule-inset-junction:0pt", [][2]float64{{0, 48}, {60, 96}}},
+		{"control", "", [][2]float64{{0, 36}, {48, 84}}},
+		{"junction-end 8pt", ";column-rule-inset-junction-end:8pt", [][2]float64{{0, 28}, {48, 84}}},
+		{"junction-start 8pt", ";column-rule-inset-junction-start:8pt", [][2]float64{{0, 36}, {56, 84}}},
+		{"junction pair fills both", ";column-rule-inset-junction:8pt", [][2]float64{{0, 28}, {56, 84}}},
+		{"junction pair start end", ";column-rule-inset-junction:8pt 4pt", [][2]float64{{0, 32}, {56, 84}}},
+		{"junction-end percent of band", ";column-rule-inset-junction-end:50%", [][2]float64{{0, 30}, {48, 84}}},
+		{"junction-start percent of band", ";column-rule-inset-junction-start:50%", [][2]float64{{0, 36}, {54, 84}}},
+		{"junction-end overlap-join extends", ";column-rule-inset-junction-end:overlap-join",
+			[][2]float64{{0, 42}, {48, 84}}},
+		{"junction zero equals control", ";column-rule-inset-junction:0pt", [][2]float64{{0, 36}, {48, 84}}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -118,11 +118,11 @@ func TestPrintColumnRuleInsetSpannerSides(t *testing.T) {
 		extra string
 		spans [][2]float64
 	}{
-		{"inset-start cap and junction", ";column-rule-inset-start:12pt", [][2]float64{{12, 48}, {72, 96}}},
-		{"inset-end cap and junction", ";column-rule-inset-end:12pt", [][2]float64{{0, 36}, {60, 84}}},
-		{"inset shorthand copies cap to junction", ";column-rule-inset:14pt", [][2]float64{{14, 34}, {74, 82}}},
-		{"inset shorthand slash split", ";column-rule-inset:6pt / 10pt", [][2]float64{{6, 38}, {70, 90}}},
-		{"inset zero equals control", ";column-rule-inset:0pt", [][2]float64{{0, 48}, {60, 96}}},
+		{"inset-start cap and junction", ";column-rule-inset-start:12pt", [][2]float64{{12, 36}, {60, 84}}},
+		{"inset-end cap and junction", ";column-rule-inset-end:12pt", [][2]float64{{0, 24}, {48, 72}}},
+		{"inset shorthand copies cap to junction", ";column-rule-inset:14pt", [][2]float64{{14, 22}, {62, 70}}},
+		{"inset shorthand slash split", ";column-rule-inset:6pt / 10pt", [][2]float64{{6, 26}, {58, 78}}},
+		{"inset zero equals control", ";column-rule-inset:0pt", [][2]float64{{0, 36}, {48, 84}}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()

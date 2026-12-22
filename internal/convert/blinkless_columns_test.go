@@ -143,8 +143,8 @@ func TestPrintMulticolCount(t *testing.T) {
 	// The same count on the unequal spanner body: E starts the second
 	// column below the heading, at the heading's own line.
 	span := mc2Ops(t, "A4", mc2Base+".mc{column-count:2}.sp{column-span:all}", mc2SpanBody)
-	mc2WantText(t, span, "E1", 120, 772.42)
-	mc2WantText(t, span, "C1", 0, 772.42)
+	mc2WantText(t, span, "E1", 120, 784.42)
+	mc2WantText(t, span, "C1", 0, 784.42)
 }
 
 // TestPrintMulticolWidth covers 99.4.5 (column-width). Width 100pt in
@@ -238,14 +238,15 @@ func TestPrintMulticolSpan(t *testing.T) {
 	}
 
 	head := span.Fills[0]
-	if !mc2Near(head.X, 0) || !mc2Near(head.W, 220) || !mc2Near(head.H, 12) || !mc2Near(head.Y, 781.89) {
-		t.Errorf("spanner fill %+v, want x0 y781.89 w220 h12", head)
+	if !mc2Near(head.X, 0) || !mc2Near(head.W, 220) || !mc2Near(head.H, 12) || !mc2Near(head.Y, 793.89) {
+		t.Errorf("spanner fill %+v, want x0 y793.89 w220 h12", head)
 	}
 
-	mc2WantText(t, span, "B3", 0, 796.42)
-	mc2WantText(t, span, "SPANHEAD", 0, 784.42)
-	mc2WantText(t, span, "C1", 0, 772.42)
-	mc2WantText(t, span, "E1", 120, 772.42)
+	// B splits after two lines, as Chrome does: the row is three lines tall.
+	mc2WantText(t, span, "B3", 120, 808.42)
+	mc2WantText(t, span, "SPANHEAD", 0, 796.42)
+	mc2WantText(t, span, "C1", 0, 784.42)
+	mc2WantText(t, span, "E1", 120, 784.42)
 
 	mc2CheckSpanNone(t)
 }
@@ -362,9 +363,8 @@ func TestPrintMulticolWrap(t *testing.T) {
 
 // TestPrintMulticolPageOverflow pins the first overflow onto page two.
 // Twenty one-line paragraphs on a 220x100pt page in two balanced columns:
-// QA to QG fill column one and QI to QO column two on page one. The two
-// paragraphs that would sit on the last line of each column (QH and QP)
-// paint first on page two, followed by the remaining batch QQ to QT.
+// QA to QG fill column one and QH to QN column two on page one, then QO
+// to QT balance on page two. The text reads down each column in turn.
 func TestPrintMulticolPageOverflow(t *testing.T) {
 	t.Parallel()
 
@@ -391,7 +391,7 @@ func TestPrintMulticolPageOverflow(t *testing.T) {
 		t.Fatalf("pages %d, want 2; texts %v", ops.Pages, ops.Texts)
 	}
 
-	for _, label := range []string{"QA", "QG", "QI", "QO"} {
+	for _, label := range []string{"QA", "QG", "QH", "QN"} {
 		if run := mc2Text(t, ops, label); run.Page != 0 {
 			t.Errorf("%s on page %d, want page 0", label, run.Page)
 		}
@@ -405,17 +405,17 @@ func TestPrintMulticolPageOverflow(t *testing.T) {
 func mc2CheckOverflowRuns(t *testing.T, ops *pdf.PageOps) {
 	t.Helper()
 
-	first := mc2Text(t, ops, "QH")
-	if first.Page != 1 || !mc2Near(first.X, 0) || !mc2Near(first.Y, 92) {
-		t.Errorf("first overflow QH %+v, want page 1 at x0 y92", first)
+	first := mc2Text(t, ops, "QO")
+	if first.Page != 1 || !mc2Near(first.X, 0) || !mc2Near(first.Y, 90.533) {
+		t.Errorf("first overflow QO %+v, want page 1 at x0 y90.533", first)
 	}
 
-	if run := mc2Text(t, ops, "QP"); run.Page != 1 || !mc2Near(run.X, 120) {
-		t.Errorf("QP %+v, want page 1 at x120", run)
+	if run := mc2Text(t, ops, "QR"); run.Page != 1 || !mc2Near(run.X, 120) || !mc2Near(run.Y, 90.533) {
+		t.Errorf("QR %+v, want page 1 at x120 y90.533", run)
 	}
 
-	if run := mc2Text(t, ops, "QT"); run.Page != 1 || !mc2Near(run.X, 120) || !mc2Near(run.Y, 64) {
-		t.Errorf("last overflow QT %+v, want page 1 at x120 y64", run)
+	if run := mc2Text(t, ops, "QT"); run.Page != 1 || !mc2Near(run.X, 120) || !mc2Near(run.Y, 66.533) {
+		t.Errorf("last overflow QT %+v, want page 1 at x120 y66.533", run)
 	}
 }
 
@@ -428,9 +428,9 @@ func mc2CheckOverflowSemantic(t *testing.T, data []byte) {
 		t.Fatal(err)
 	}
 
-	if len(doc.Pages) != 2 || !strings.Contains(doc.Pages[0].Text, "QG") ||
-		strings.Contains(doc.Pages[0].Text, "QH") || !strings.HasPrefix(doc.Pages[1].Text, "QH") {
-		t.Fatalf("semantic pages %v, want QH first on page two only", doc.Pages)
+	if len(doc.Pages) != 2 || !strings.Contains(doc.Pages[0].Text, "QN") ||
+		strings.Contains(doc.Pages[0].Text, "QO") || !strings.HasPrefix(doc.Pages[1].Text, "QO") {
+		t.Fatalf("semantic pages %v, want QO first on page two only", doc.Pages)
 	}
 }
 

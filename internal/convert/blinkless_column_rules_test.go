@@ -330,7 +330,7 @@ func TestPrintColumnRuleJunctionInsets(t *testing.T) {
 
 // TestPrintColumnRuleBreak covers 102.5.2 (column-rule-break). In
 // multicol the rule breaks at a spanner because each segment paints
-// its own line: normal and none leave the heading band 48..60 bare,
+// its own line: normal and none leave the heading band 36..48 bare,
 // while intersection continues the rule across the band as its own
 // segment (batch 6, blinkless_column_rule_inset_test.go). Without a
 // spanner there are no junctions to break at, so intersection paints
@@ -342,13 +342,13 @@ func TestPrintColumnRuleBreak(t *testing.T) {
 		ops := mc2Ops(t, "A4",
 			mc2Base+".mc{column-count:2"+cr2Rule+";column-rule-break:"+breakValue+"}.sp{column-span:all}",
 			mc2SpanBody)
-		cr2WantRule(t, ops, 110, [2]float64{0, 48}, [2]float64{60, 96})
+		cr2WantRule(t, ops, 110, [2]float64{0, 36}, [2]float64{48, 84})
 	}
 
 	ops := mc2Ops(t, "A4",
 		mc2Base+".mc{column-count:2"+cr2Rule+";column-rule-break:intersection}.sp{column-span:all}",
 		mc2SpanBody)
-	cr2WantRule(t, ops, 110, [2]float64{0, 48}, [2]float64{48, 60}, [2]float64{60, 96})
+	cr2WantRule(t, ops, 110, [2]float64{0, 36}, [2]float64{36, 48}, [2]float64{48, 84})
 
 	plain := cr2Ops(t, cr2Rule+";column-rule-break:intersection", mc2Ones(6))
 	cr2WantRule(t, plain, 110, [2]float64{0, 36})

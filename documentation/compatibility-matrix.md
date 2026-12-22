@@ -299,7 +299,7 @@ Evidence: `internal/layout/multicol.go`, `style_multicol_props.go`, `style_casca
 | `column-gap` (`normal` \| `<length>`) | [x] Implemented | Multicol: `normal` → 1em; flex/grid still treat unset/normal as 0 gap |
 | `column-span` (`none` \| `all`) | [x] Implemented | Mid-flow spanner; preceding columns balance - fixture-39 / `TestMulticolColumnSpanAll` |
 | Nested multicol (2 levels) | [x] Implemented | Outer / inner geometry isolated - `TestMulticolNestedTwoLevels` |
-| Column box pagination | [x] Implemented | Column boxes do not cross page boundaries; new multicol line on next page - `TestMulticolLinesDoNotStraddlePages` |
+| Column box pagination | [x] Implemented | Column boxes do not cross page boundaries; new multicol line on next page - `TestMulticolLinesDoNotStraddlePages`. In print, blocks split between lines across columns and pages, honouring orphans, widows, `break-inside: avoid` and `break-after: avoid`; images and floats stay whole - `TestMulticolFlowSplitsParagraphs` |
 | `break-*: column \| avoid-column` | [~] Partial | `column` on before/after aliases to page `always` (`applyBreakBeforeProps` `style_properties.go:1975`). `avoid-column` is **ignored** (not page `avoid`). See §2.6 alias table. |
 | `column-rule` / `column-rule-width` / `column-rule-style` / `column-rule-color` | [x] Implemented | Border-style subset (`solid` / `dashed` / `dotted` / `none`); width `thin` / `medium` / `thick` plus lengths; color `currentColor`. Vertical rule centered in `column-gap`; gap 0 or `none` paints nothing. No column-axis (horizontal) rule. `TestColumnRuleParse`, `TestColumnRulePaints` |
 | L2 integer spans, overflow columns | [ ] Missing | Deferred (see `plans/0.2.0/phases/tier-2-pending-3/multicol.md` out of scope) |
