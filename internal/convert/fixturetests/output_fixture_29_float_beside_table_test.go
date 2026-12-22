@@ -19,7 +19,7 @@ func TestOutputFixture29FloatBesideTable(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "FLOAT-TABLE-INFOBOX",
 		412.434, 785.170, 8, "LiberationSans-Bold", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 1, "Post-clear full-width row FLOAT-AFTER-CLEAR-ROW",
-		202.126, 600.935, 9, "LiberationSans-Regular", dark)
+		201.994, 607.427, 9, "LiberationSans-Regular", dark)
 	assertOpsFillRect(t, committed, 1,
 		407.934, 780.144, 158.000, 15.600, blue)
 

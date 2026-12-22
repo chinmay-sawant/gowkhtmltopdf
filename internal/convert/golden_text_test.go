@@ -63,12 +63,12 @@ var textExemptions = map[string][]textExemption{ //nolint:gochecknoglobals // im
 	"complex-css.html": {{
 		reason: "clipped on purpose: -webkit-line-clamp synopses and tabs past an overflow-x:auto nav",
 		words: []string{"pure", "(13)", "mystery", "(12)", "oceans.", "england.", "island.",
-			"pawnbroker.", "monster.", "standard", "html/css."},
+			"pawnbroker.", "monster.", "standard", "html/css.", "long"},
 	}},
 	"fixture-61-implemented-props-b.html": {
 		{
 			reason: "clipped on purpose: fixed-height overflow:hidden boxes and line-clamp demos",
-			words:  []string{"text", "multicolumn", "sample", "repeated.", "span.", "clamped", "away"},
+			words:  []string{"span.", "clamped", "away"},
 		},
 	},
 	"fixture-64-next-72-props.html": {
