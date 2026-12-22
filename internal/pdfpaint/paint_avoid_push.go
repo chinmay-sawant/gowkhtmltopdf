@@ -8,14 +8,14 @@ import (
 // avoidPushSlack absorbs the float noise between a moved box and its page edge.
 const avoidPushSlack = 1.0
 
-// heldFrame is a box whose page-break-inside:avoid descendant starts at y.
+// heldFrame is a box whose unbreakable or force-broken descendant starts at y.
 type heldFrame struct {
 	frame *box
 	y     float64
 }
 
-// framesAboveAvoidBoxes lists every box above each avoid-inside box outside
-// tables. When such a box was moved to the next page, the frames around it
+// framesAboveAvoidBoxes lists every box above each avoid-inside or forced-break
+// box outside tables. When such a box was moved to the next page, the frames around it
 // still continue over the page edge and keep filling the page, as in Chrome.
 func framesAboveAvoidBoxes(root *box) []heldFrame {
 	var (
@@ -29,7 +29,7 @@ func framesAboveAvoidBoxes(root *box) []heldFrame {
 			return
 		}
 
-		if isAvoidInsideBreak(boxNode.style) && !boxInsideTable(boxNode) {
+		if startsOnOwnPage(boxNode.style) && !boxInsideTable(boxNode) {
 			for _, frame := range ancestors {
 				held = append(held, heldFrame{frame: frame, y: boxNode.y})
 			}
@@ -48,8 +48,12 @@ func framesAboveAvoidBoxes(root *box) []heldFrame {
 	return held
 }
 
+func startsOnOwnPage(style *ResolvedStyle) bool {
+	return isAvoidInsideBreak(style) || style != nil && style.PageBreakBefore == pageBreakAlways
+}
+
 // framesMovedOverEdge reports whether paintOp is the fill or a side rail of a
-// box whose avoid-inside descendant starts the page below pageBot.
+// box whose such descendant starts the page below pageBot.
 func framesMovedOverEdge(held []heldFrame, paintOp *Op, pageBot float64) bool {
 	return slices.ContainsFunc(held, func(item heldFrame) bool {
 		if math.Abs(item.y-pageBot) > avoidPushSlack {
