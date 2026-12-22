@@ -395,6 +395,9 @@ const (
 	LineInsetRight
 	LineInsetBottom
 	LineInsetLeft
+	// LineInsetCaps mirrors blinkless: a gap rule stroke that ends on its
+	// path ends. The PDF painter keeps the path and uses a butt cap.
+	LineInsetCaps
 )
 
 // Op is one display-list operation. Coordinates are in canvas points; for

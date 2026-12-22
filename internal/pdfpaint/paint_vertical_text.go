@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	blinklayout "github.com/chinmay-sawant/blinkless/layout"
 	"github.com/go-text/typesetting/segmenter"
 )
 
@@ -31,6 +32,7 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 	tagVerticalMarks(res.Ops) // before any pass snaps them as flat boxes
 
 	tableRanges := tablePaintRanges(res) // table rows move whole
+	keepVerticalBoxesWhole(res, res.root, contentH, tableRanges)
 
 	for idx := range res.Ops {
 		if !opInPaintRange(idx, tableRanges) &&
@@ -38,6 +40,42 @@ func keepVerticalTextBoxes(res *Result, contentH float64) {
 			keepOpBoxOnOnePage(res, idx, contentH)
 		}
 	}
+}
+
+// keepVerticalBoxesWhole moves each outermost vertical writing-mode box that
+// straddles a page and fits one to the next page. Its images and inline-blocks
+// would otherwise move on their own and leave the text of their column behind.
+func keepVerticalBoxesWhole(res *Result, boxNode *box, contentH float64, tables []paintRange) {
+	if boxNode == nil {
+		return
+	}
+
+	if isVerticalBox(boxNode) && boxNode.opEnd >= boxNode.opStart && !opInPaintRange(boxNode.opStart, tables) {
+		page, found := checkedFlowPageOfY(boxNode.y, contentH)
+		if found && boxNode.height <= contentH {
+			pageEnd := float64(page+1) * contentH
+			if boxNode.y+boxNode.height > pageEnd+layoutEpsilon && pageEnd-boxNode.y > layoutCoordEpsilon {
+				shiftFlowY(res, boxNode.opStart, boxNode.opEnd, boxNode.y, pageEnd-boxNode.y)
+			}
+
+			return
+		}
+	}
+
+	for _, child := range boxNode.children {
+		keepVerticalBoxesWhole(res, child, contentH, tables)
+	}
+}
+
+// isVerticalBox reports an in-flow box set in a vertical writing mode.
+func isVerticalBox(boxNode *box) bool {
+	if boxNode.style == nil || boxNode.style.Position == positionFixed || boxNode.style.Position == positionAbsolute {
+		return false
+	}
+
+	mode := boxNode.style.WritingMode
+
+	return strings.HasPrefix(mode, "vertical-") || strings.HasPrefix(mode, "sideways-")
 }
 
 // Where a mark of a vertical run may sit across it, in font sizes from the
@@ -100,8 +138,11 @@ func marksRun(mark, run *Op) bool {
 			across <= 0 && across+mark.W > 0 && mark.W <= markWideEm*run.Size
 	}
 
+	below := max(markBelowEm*run.Size, fontDescent(run)+layoutCoordEpsilon)
+	above := max(markAboveEm*run.Size, fontAscent(run)+layoutCoordEpsilon)
+
 	return math.Abs(mark.Y-run.Y) <= layoutCoordEpsilon && mark.H <= run.W+layoutCoordEpsilon &&
-		across >= -markBelowEm*run.Size && across <= max(markAboveEm*run.Size, fontAscent(run)+layoutCoordEpsilon)
+		across >= -below && across <= above
 }
 
 // fontAscent is the ascent of the run's font at its size.
@@ -111,6 +152,16 @@ func fontAscent(run *Op) float64 {
 	}
 
 	return float64(run.Font.Ascent()) * run.Size / float64(run.Font.UnitsPerEm())
+}
+
+// fontDescent is the depth below the baseline of the run's font at its size.
+// CJK faces often reach past markBelowEm.
+func fontDescent(run *Op) float64 {
+	if run.Font == nil || run.Font.UnitsPerEm() <= 0 {
+		return 0
+	}
+
+	return math.Abs(float64(run.Font.Descent())) * run.Size / float64(run.Font.UnitsPerEm())
 }
 
 // verticalMarks maps each vertical run of ops[from:end] to its marks. A run's
@@ -619,6 +670,11 @@ func isCJK(char rune) bool {
 func runAdvance(run *Op, text string) float64 {
 	if run.Font == nil {
 		return 0
+	}
+
+	// Upright glyphs take one cell each, whatever their width.
+	if run.uprightText() {
+		return float64(blinklayout.UprightCells(text)) * run.Size
 	}
 
 	total := 0.0

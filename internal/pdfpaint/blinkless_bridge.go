@@ -1017,7 +1017,7 @@ type blinklessStyleKey struct {
 	StyleHeight, StyleHeightPct                            float64
 	Orphans, Widows, FlexOrder                             int
 	ReadingFlow, FootnoteDisplay, FootnotePolicy           string
-	CopyInto, FlowFrom, ReadingOrder                       string
+	CopyInto, FlowFrom, ReadingOrder, WritingMode          string
 	Fixed, Sticky, HasCalloutChrome, BorderBoxSizing       bool
 	StickyInsets                                           [4]float64
 	StickySet                                              [4]bool
@@ -1049,7 +1049,8 @@ func sharedBlinklessBoxStyle(
 		ReadingFlow: pageBox.ReadingFlow, FootnoteDisplay: pageBox.FootnoteDisplay,
 		FootnotePolicy: pageBox.FootnotePolicy, CopyInto: pageBox.CopyInto,
 		FlowFrom: pageBox.FlowFrom, ReadingOrder: pageBox.ReadingOrder,
-		Fixed: pageBox.Fixed, Sticky: pageBox.Sticky,
+		WritingMode: pageBox.WritingMode,
+		Fixed:       pageBox.Fixed, Sticky: pageBox.Sticky,
 		HasCalloutChrome: pageBox.HasCalloutChrome, BorderBoxSizing: pageBox.BorderBoxSizing,
 		StickyInsets: pageBox.StickyInsets, StickySet: pageBox.StickySet,
 		BorderLeft: pageBox.BorderLeft, BorderTop: pageBox.BorderTop,
@@ -1076,6 +1077,7 @@ func blinklessBoxStyle(
 		Display:         pageBox.Display,
 		FlexWrap:        pageBox.FlexWrap,
 		Position:        pageBox.Position,
+		WritingMode:     pageBox.WritingMode,
 		Overflow:        pageBox.Overflow,
 		Float:           pageBox.Float,
 		PageName:        pageBox.PageName,
@@ -1325,6 +1327,10 @@ func copyBlinklessTextExtra(operation *Op, src *blinklayout.DisplayOp) {
 
 	if src.NoFakeBoldValue() {
 		operation.detachExtra().NoFakeBold = true
+	}
+
+	if src.UprightText() {
+		operation.detachExtra().UprightText = true
 	}
 
 	if src.Outline() {

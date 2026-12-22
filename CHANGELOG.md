@@ -24,6 +24,10 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- Multi-column content splits between lines across columns and pages, including boxes with images or floats, and inline tags such as `<em>` stay on their line.
+- Column rules keep their colour and line style; column borders stay whole; wide list markers no longer touch their text.
+- Vertical text flows pseudo content, inline-blocks and images down the column, and draws Chinese, Japanese and Korean characters upright.
+- Chinese, Japanese and Korean line breaking follows Chrome (updated blinkless engine).
 - Vertical text sits inside its line box, and its overlines break with their words across pages.
 - Multi-column text that starts mid-page fills the rest of the page in every column, and the last page is balanced.
 - Gradient and image backgrounds paint on tables, row groups, rows and cells, and follow page breaks.

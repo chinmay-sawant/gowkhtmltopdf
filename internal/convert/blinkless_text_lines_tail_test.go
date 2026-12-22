@@ -217,13 +217,13 @@ func TestPrintLineBreakTiersTail(t *testing.T) {
 		return len([]rune(lines[0])) / 2
 	}
 
-	// Small kana (nonstarter): loose and anywhere let it start
-	// chunk 2 (eight kana on line 1); normal, strict and auto break
+	// Small kana: every value but strict lets it start chunk 2,
+	// as Chrome does (eight kana on line 1); strict breaks
 	// one earlier (seven).
 	const smallBody = "<p>ああああああああぁああああ</p>"
 
 	for kw, want := range map[string]int{
-		"loose": 8, "anywhere": 8, "normal": 7, "strict": 7, "auto": 7,
+		"loose": 8, "anywhere": 8, "normal": 8, "strict": 7, "auto": 8,
 	} {
 		if got := firstChunk(kanaBase+";line-break:"+kw+"}", smallBody); got != want {
 			t.Errorf("small-kana line-break:%s first chunk %d, want %d", kw, got, want)

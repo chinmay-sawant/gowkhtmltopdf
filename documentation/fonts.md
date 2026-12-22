@@ -111,7 +111,7 @@ Identity-H. **There is no CGO HarfBuzz.**
   (fallback keeps combining marks after the base; no in-tree matra
   reordering).
 - **CJK (Han / kana / Hangul)** works when a capable TTF is on the font
-  path. `writing-mode: vertical-rl` / `vertical-lr` are **partial**: each line of text is turned a quarter turn to read top to bottom and sits at the right (`rl`) or left (`lr`) edge, and a block of text breaks into columns at the box height (or the page content height). Block children still stack downward, not side by side.
+  path. `writing-mode: vertical-rl` / `vertical-lr` are **partial**: lines read top to bottom (CJK characters upright, other text turned a quarter turn) and sit at the right (`rl`) or left (`lr`) edge, and a block of text breaks into columns at the box height (or the page content height). Block children still stack downward, not side by side.
   `sideways-rl` lays out like `vertical-rl`; `sideways-lr` reads bottom to top.
   Per-grapheme-cluster vertical metrics and a dedicated vertical CJK face are
   also missing.
