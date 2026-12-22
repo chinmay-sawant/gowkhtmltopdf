@@ -653,6 +653,7 @@ func stripOrphanRowChrome(res *Result, contentH float64) bool {
 
 	stickyTargets := stickySectionChromeTargets(res.root)
 	flexItems := flexItemBoxes(res.root)
+	held := framesAboveAvoidBoxes(res.root)
 	changed := len(stickyTargets) > 0
 
 	for page := range pageOps {
@@ -679,7 +680,7 @@ func stripOrphanRowChrome(res *Result, contentH float64) bool {
 			continue
 		}
 
-		if clipSectionTrailingBand(res, pageOps[page], pageTop, pageBot, contentBot) {
+		if clipSectionTrailingBand(res, pageOps[page], pageTop, pageBot, contentBot, held) {
 			changed = true
 		}
 		// A sticky containing block may begin on this page and continue onto
@@ -998,12 +999,15 @@ func extendSectionContentBot(paintOp *Op, contentBot float64) float64 {
 
 // clipSectionTrailingBand trims section-colored washes/borders that extend
 // into the empty tail of the page.
-func clipSectionTrailingBand(res *Result, idxs []int, pageTop, pageBot, contentBot float64) bool {
+func clipSectionTrailingBand(
+	res *Result, idxs []int, pageTop, pageBot, contentBot float64, held []heldFrame,
+) bool {
 	changed := false
 
 	for _, i := range idxs {
 		paintOp := &res.Ops[i]
-		if paintOp.StickyID != 0 || !opInPageBand(paintOp, pageTop, pageBot) {
+		if paintOp.StickyID != 0 || !opInPageBand(paintOp, pageTop, pageBot) ||
+			framesMovedOverEdge(held, paintOp, pageBot) {
 			continue
 		}
 
