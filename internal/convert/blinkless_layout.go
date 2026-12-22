@@ -221,6 +221,7 @@ func blinklessCSSOptions(
 		Fetch:            loaderFetch,
 		FontPaths:        input.fontPaths,
 		Extra:            extra,
+		Log:              input.log, // stylesheet and @font-face refusals
 	}
 }
 

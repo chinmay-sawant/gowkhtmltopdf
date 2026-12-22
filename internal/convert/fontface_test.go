@@ -3,6 +3,7 @@ package convert
 import (
 	"bytes"
 	"compress/zlib"
+	"encoding/base64"
 	"encoding/binary"
 	"os"
 	"path/filepath"
@@ -146,15 +147,41 @@ func TestFontFaceWOFFEmbed(t *testing.T) {
 	}
 }
 
-func TestFontFaceWOFF2Skipped(t *testing.T) {
+func TestFontFaceWOFF2Embed(t *testing.T) {
 	t.Parallel()
 
-	html := `<html><head><style>
-@font-face { font-family: Custom; src: url(Custom.woff2); }
-body { font-family: Custom, sans-serif; }
-</style></head><body><p>WOFF2 skip</p></body></html>`
+	woff2, err := os.ReadFile(filepath.Join("..", "..", "testdata", "fonts", "blinkless-fixture.woff2"))
+	if err != nil {
+		t.Fatalf("read woff2: %v", err)
+	}
 
-	cmd, dir := newCommand(t, html, filepath.Join(t.TempDir(), "out.pdf"))
+	for name, src := range map[string]string{
+		"local": "Custom.woff2",
+		"data":  `"data:font/woff2;base64,` + base64.StdEncoding.EncodeToString(woff2) + `"`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			cmd, dir := newCommand(t, fontFaceHTML(src), filepath.Join(t.TempDir(), "out.pdf"))
+			if err := os.WriteFile(filepath.Join(dir, "Custom.woff2"), woff2, 0o600); err != nil {
+				t.Fatalf("write woff2: %v", err)
+			}
+
+			var log bytes.Buffer
+
+			data := runPDFWithLog(t, cmd, &log)
+
+			if !bytes.Contains(data, []byte("/BaseFont /Custom")) {
+				t.Errorf("expected WOFF2 @font-face embed /BaseFont /Custom; log=%q", log.String())
+			}
+		})
+	}
+}
+
+func TestFontFaceBadWOFF2SkippedAndLogged(t *testing.T) {
+	t.Parallel()
+
+	cmd, dir := newCommand(t, fontFaceHTML("Custom.woff2"), filepath.Join(t.TempDir(), "out.pdf"))
 	if err := os.WriteFile(filepath.Join(dir, "Custom.woff2"), []byte("wOF2not-real"), 0o600); err != nil {
 		t.Fatalf("write woff2: %v", err)
 	}
@@ -164,7 +191,11 @@ body { font-family: Custom, sans-serif; }
 	data := runPDFWithLog(t, cmd, &log)
 
 	if bytes.Contains(data, []byte("/BaseFont /Custom")) {
-		t.Error("WOFF2 src must not register Custom")
+		t.Error("bad WOFF2 must not register Custom")
+	}
+
+	if !strings.Contains(log.String(), "Custom.woff2") {
+		t.Errorf("expected the refused font in the log; log=%q", log.String())
 	}
 }
 

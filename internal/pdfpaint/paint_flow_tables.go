@@ -1,6 +1,7 @@
 package pdfpaint
 
 import (
+	"context"
 	"math"
 	"slices"
 	"sort"
@@ -39,8 +40,6 @@ func rowsIntact(res *Result, contentH float64) bool {
 // Thead-repeat used to call shiftFlowY and then shiftTableRowBoxes, so cell.y
 // drifted ahead of the display list; cell-based gaps looked closed while the
 // PDF still showed a white seam (fixture-60 props 51/52, 104/105).
-//
-//nolint:cyclop,wsl,gocognit // table-row geometry checks intentionally stay together; complexity from table geometry
 func normalizeTableRowGaps(res *Result, contentH float64) {
 	if res == nil || res.root == nil || contentH <= 0 {
 		return
@@ -51,60 +50,72 @@ func normalizeTableRowGaps(res *Result, contentH float64) {
 			continue
 		}
 
-		for rowIndex := 1; rowIndex < len(table.rows); rowIndex++ {
-			_, _, previousTop, previousBottom, previousOK := rowPaintBand(table.rows[rowIndex-1], res)
+		closeTableRowGaps(res, table, 1, math.Inf(1), contentH)
+	}
+}
 
-			first, last, currentTop, currentBottom, currentOK := rowPaintBand(table.rows[rowIndex], res)
+// closeTableRowGaps closes one table's stale row gaps, from row from up to the
+// first row that starts at or below stopY.
+//
+//nolint:cyclop,wsl // table-row geometry checks intentionally stay together
+func closeTableRowGaps(res *Result, table *box, from int, stopY, contentH float64) {
+	for rowIndex := max(from, 1); rowIndex < len(table.rows); rowIndex++ {
+		_, _, previousTop, previousBottom, previousOK := rowPaintBand(table.rows[rowIndex-1], res)
 
-			if !previousOK || !currentOK || first < 0 || last < first {
-				continue
-			}
+		first, last, currentTop, currentBottom, currentOK := rowPaintBand(table.rows[rowIndex], res)
 
-			previousPage := int(previousTop / contentH)
-			currentPage := int(currentTop / contentH)
-
-			if previousPage != currentPage {
-				if int(previousBottom/contentH) == previousPage {
-					closeContinuationHeaderGap(res, table, rowIndex, currentPage, currentTop, contentH)
-				}
-
-				continue
-			}
-
-			if int(currentBottom/contentH) != currentPage {
-				continue
-			}
-
-			// border-spacing between separate-border rows is intended space,
-			// not a stale gap, so only the excess over it is pulled back.
-			gap := currentTop - previousBottom - table.rowSpacing
-			if gap <= layoutEpsilon {
-				continue
-			}
-
-			// Do not collapse the band reserved for a repeated thead on
-			// continuation pages (fixture-60 page-2 header overlapping body).
-			if table.headerRows > 0 && currentPage > 0 {
-				pageTop := float64(currentPage) * contentH
-				_, _, _, hdrH := rowSpan(table.rows[:table.headerRows], res)
-				if hdrH < 1 {
-					hdrH = previousBottom - previousTop
-				}
-				minTop := pageTop + hdrH
-				if currentTop-gap < minTop {
-					gap = currentTop - minTop
-					if gap <= layoutEpsilon {
-						continue
-					}
-				}
-			}
-
-			// Pull this row and every later same-page body row up together.
-			// shiftOpsOnly on only the gapped row leaves following rows behind
-			// (fixture-56 Surface/Contract: ImageConverter crushed into
-			// Converter while RunPDF kept the stale gap below).
-			shiftTableRowsUp(res, table.rows[rowIndex:], currentPage, contentH, gap)
+		if !previousOK || !currentOK || first < 0 || last < first {
+			continue
 		}
+
+		if previousTop >= stopY {
+			return
+		}
+
+		previousPage := int(previousTop / contentH)
+		currentPage := int(currentTop / contentH)
+
+		if previousPage != currentPage {
+			if int(previousBottom/contentH) == previousPage {
+				closeContinuationHeaderGap(res, table, rowIndex, currentPage, currentTop, contentH)
+			}
+
+			continue
+		}
+
+		if int(currentBottom/contentH) != currentPage {
+			continue
+		}
+
+		// border-spacing between separate-border rows is intended space,
+		// not a stale gap, so only the excess over it is pulled back.
+		gap := currentTop - previousBottom - table.rowSpacing
+		if gap <= layoutEpsilon {
+			continue
+		}
+
+		// Do not collapse the band reserved for a repeated thead on
+		// continuation pages (fixture-60 page-2 header overlapping body).
+		if table.headerRows > 0 && currentPage > 0 {
+			pageTop := float64(currentPage) * contentH
+			_, _, _, hdrH := rowSpan(table.rows[:table.headerRows], res)
+			if hdrH < 1 {
+				hdrH = previousBottom - previousTop
+			}
+			minTop := pageTop + hdrH
+			if currentTop-gap < minTop {
+				gap = currentTop - minTop
+				if gap <= layoutEpsilon {
+					continue
+				}
+			}
+		}
+
+		// Pull this row and every later same-page body row up together.
+		// shiftOpsOnly on only the gapped row leaves following rows behind
+		// (fixture-56 Surface/Contract: ImageConverter crushed into
+		// Converter while RunPDF kept the stale gap below).
+		shiftTableRowsUp(res, table.rows[rowIndex:], currentPage, contentH, gap)
 	}
 }
 
@@ -439,26 +450,46 @@ func rowCellGeometry(cell *box) (float64, float64) {
 	return top, top + h
 }
 
-// repeatTableHeaders clones thead row ops onto every page that continues a
-// multi-page table body, shifting body content down by the header height.
-// Nested tables: each table repeats only its own thead.
-func repeatTableHeaders(res *Result, contentH float64) {
+// repeatTableHeaders clones thead and tfoot row ops onto every page that
+// continues a multi-page table body, moving body content to make room.
+// Nested tables: each table repeats only its own thead and tfoot. A table
+// whose footer cannot repeat still repeats its header.
+func repeatTableHeaders(ctx context.Context, res *Result, contentH float64) error {
 	if res.root == nil || contentH <= 0 {
-		return
+		return nil
 	}
+
+	moved := false
 
 	for _, tblBox := range tableBoxes(res.root) {
-		repeatTableHeaderOnPages(res, tblBox, contentH)
+		// A footer repeat moves whole rows, so later tables are re-checked.
+		if moved {
+			rowsIntact(res, contentH)
+		}
+
+		if repeatTableFooterOnPages(res, tblBox, contentH) {
+			moved = true
+		} else if tblBox.headerRows > 0 {
+			repeatTableHeaderOnPages(res, tblBox, contentH)
+		}
 	}
+
+	if !moved {
+		return nil
+	}
+
+	rowsIntact(res, contentH)
+
+	return snapCrossingTextOps(ctx, res, contentH)
 }
 
-// tableBoxes collects every multi-page table with a header band.
+// tableBoxes collects every table with a header or footer band.
 func tableBoxes(root *box) []*box {
 	var tables []*box
 
 	var walk func(b *box)
 	walk = func(b *box) {
-		if b.kind == boxKindTable && b.headerRows > 0 && b.headerRows < len(b.rows) {
+		if b.kind == boxKindTable && b.headerRows+b.footerRows > 0 && b.headerRows+b.footerRows < len(b.rows) {
 			tables = append(tables, b)
 		}
 

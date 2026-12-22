@@ -384,7 +384,6 @@ func (p *imagePipeline) RenderObjects(ctx context.Context) error {
 
 	cache := map[string][]byte{}
 	imagesFn := makeResourceImageFetcher(ctx, imagesEnabled, resources, cache)
-
 	widthPx := int(viewport.WidthPx)
 	heightPx := int(viewport.HeightPx)
 
@@ -400,6 +399,7 @@ func (p *imagePipeline) RenderObjects(ctx context.Context) error {
 		Fetch:     loaderFetch,
 		FontPaths: p.req.Global.FontPaths,
 		Extra:     buildBlinkExtraSheets(p.req.Global.Web, imgSet.Web, p.obj.Web),
+		Log:       p.log,
 	}
 	layoutOpts := blinklayout.Options{ //nolint:exhaustruct // RetainState/CullWindow stay zero
 		Zoom:         p.obj.Load.ZoomFactor,
