@@ -40,6 +40,49 @@ func TestVerticalLinksAndUnderlinesFollowTheirText(t *testing.T) {
 	}
 }
 
+// An overline sits a whole ascent from the baseline, farther than the
+// underline, and must break with its run too.
+func TestVerticalOverlinesFollowTheirText(t *testing.T) {
+	t.Parallel()
+
+	// At line-height 1 a neighbor column's overline is within reach of a run.
+	for _, lineHeight := range []string{"1", "1.5"} {
+		t.Run(lineHeight, func(t *testing.T) {
+			t.Parallel()
+
+			checkVerticalOverlines(t, lineHeight)
+		})
+	}
+}
+
+func checkVerticalOverlines(t *testing.T, lineHeight string) {
+	t.Helper()
+
+	res := paginatedResult(t, `<!DOCTYPE html><html><body style="margin:0;font:14px DejaVu Sans">`+
+		`<div style="height:300px"></div><div style="writing-mode:vertical-rl;height:1600px;line-height:`+lineHeight+`">`+
+		`<span style="text-decoration:overline">`+strings.Repeat("word ", 300)+`</span></div></body></html>`)
+
+	marks, runs := collectVerticalMarks(t, res)
+	if len(runs) < 4 || len(marks[OpLine]) != len(runs) {
+		t.Fatalf("%d overlines for %d runs", len(marks[OpLine]), len(runs))
+	}
+
+	for _, run := range runs {
+		found := 0
+
+		for _, line := range marks[OpLine] {
+			if math.Abs(line.Y-run.Y) < 0.5 && math.Abs(line.H-run.W) < 0.5 &&
+				line.X > run.X && line.X-run.X < 1.2*run.Size {
+				found++
+			}
+		}
+
+		if found != 1 {
+			t.Errorf("run %.9q at x %.1f y %.1f length %.1f has %d overlines", run.Text, run.X, run.Y, run.W, found)
+		}
+	}
+}
+
 // checkVerticalMarks requires every link and underline to cover exactly one
 // run, and every run of the linked or underlined words to have one.
 func checkVerticalMarks(t *testing.T, res *Result) {
