@@ -376,6 +376,10 @@ func snapCrossingTextOps(ctx context.Context, res *Result, contentH float64, bef
 			continue
 		}
 
+		if isFlowBackground(paintOp) {
+			continue
+		}
+
 		switch paintOp.Kind {
 		case OpText, OpBullet, OpImage, OpLinkURI:
 			snapTextOp(res, idx, paintOp, contentH)

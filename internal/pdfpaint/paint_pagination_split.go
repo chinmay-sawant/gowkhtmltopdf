@@ -39,7 +39,7 @@ func splitCrossingRects(res *Result, contentH float64) bool {
 
 	for idx := range res.Ops {
 		paintOp := &res.Ops[idx]
-		if paintOp.Fixed || !isSplittable(paintOp) && paintOp.Grid == nil || paintOp.H <= 0 {
+		if paintOp.Fixed || !isSplittable(paintOp) && !isFlowBackground(paintOp) && paintOp.Grid == nil || paintOp.H <= 0 {
 			continue
 		}
 
@@ -66,6 +66,13 @@ func splitCrossingRects(res *Result, contentH float64) bool {
 
 		if paintOp.Grid != nil && crossesPage(&paintOp, contentH) {
 			out = appendGridFragments(out, paintOp, contentH)
+			spans[idx] = opSpan{start: start, end: len(out) - 1}
+
+			continue
+		}
+
+		if isFlowBackground(&paintOp) && paintOp.H > 0 {
+			out = appendImageFragments(out, paintOp, contentH)
 			spans[idx] = opSpan{start: start, end: len(out) - 1}
 
 			continue

@@ -17,5 +17,5 @@ func TestOutputFixture49NightTrainPoster(t *testing.T) {
 		508.480, 58.459, 8, "LiberationMono-Regular", [3]float64{183.0 / 255, 200.0 / 255, 202.0 / 255})
 	assertOpsImageBox(t, committed, 1, 28.346, 261.281, 538.587, 552.262)
 
-	assertFixtureOpsShape(t, committed, 1, 7, 1, 3, 1, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 1, 7, 1, 4, 1, [4]float64{0, 0, 595.28, 841.89})
 }

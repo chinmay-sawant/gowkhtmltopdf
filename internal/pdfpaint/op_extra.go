@@ -61,6 +61,8 @@ type opExtra struct {
 	// paint below negative z-index content, unlike ordinary ancestor
 	// backgrounds, which paint above it.
 	IsCanvasBackground bool
+	// IsBackdrop marks a backdrop-filter raster.
+	IsBackdrop bool
 	// BlendGroup is the owning CSS element group (mix-blend-mode or
 	// isolation: isolate). GroupMark flags begin/end boundary markers that
 	// carry the group without painting.

@@ -15,7 +15,7 @@ func TestOutputFixture63PageLevelDemos(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Page-level demos: fragmentation, footnotes, and color-scheme dark",
 		34.016, 792.549, 15, "LiberationSans-Bold", darkBlue)
 	assertOpsTextRun(t, committed, 1, "FIXTURE-63-PAGE-LEVEL",
-		40.016, 776.418, 9.5, "LiberationSans-Regular", [3]float64{1, 1, 1})
+		40.016, 770.418, 9.5, "LiberationSans-Regular", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 6, "break-inside: auto: this 450pt box splits across the boundary.",
 		41.016, 283.818, 9.5, "LiberationSans-Regular", [3]float64{232.0 / 255, 232.0 / 255, 232.0 / 255})
 

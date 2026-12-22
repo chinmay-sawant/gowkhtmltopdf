@@ -16,11 +16,11 @@ func TestOutputFixture64Next72Props(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "font-feature-settings to counter-set",
 		202.016, 790.815, 16, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "NEXT-72-PROPS",
-		40.016, 746.418, 9.5, "LiberationSans-Regular", [3]float64{1, 1, 1})
+		40.016, 737.418, 9.5, "LiberationSans-Regular", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 8, "aspect-ratio",
-		67.266, 578.830, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
+		67.016, 725.512, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
 	assertOpsTextRun(t, committed, 8, "counter-set",
-		67.266, 533.399, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
+		67.016, 680.080, 8.5, "LiberationMono-Regular", [3]float64{16.0 / 255, 58.0 / 255, 122.0 / 255})
 	assertOpsImageBox(t, committed, 1, 34.016, 776.374, 90, 27)
 
 	assertFixtureOpsShape(t, committed, 8, 1018, 2174, 326, 6, [4]float64{0, 0, 595.28, 841.89})
