@@ -37,7 +37,9 @@ type Frame struct {
 }
 
 // hostOptions leaves CSS filters to skialess, which paints the groups.
-var hostOptions = blinklayout.Options{HostFilters: true} //nolint:exhaustruct,gochecknoglobals // read only
+//
+//nolint:exhaustruct,gochecknoglobals // read only
+var hostOptions = blinklayout.Options{HostFilters: true, InsideBorders: true}
 
 // Render parses source, applies its style sheets, lays the document out,
 // and returns a PNG plus the element rectangles from that layout.

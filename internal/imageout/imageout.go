@@ -501,7 +501,8 @@ func layoutBlinkDisplay(
 	smartWidth bool,
 	reqHeightPx int,
 ) (*blinklayout.Display, error) {
-	layoutOpts.HostFilters = true // skialess filters the groups
+	layoutOpts.HostFilters = true   // skialess filters the groups
+	layoutOpts.InsideBorders = true // and needs borders on whole pixels
 
 	styled, err := blinkcss.Apply(ctx, doc, cssOpts)
 	if err != nil {
