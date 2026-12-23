@@ -19,7 +19,7 @@ shaping), [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
 rasterization), and [`andybalholm/brotli`](https://github.com/andybalholm/brotli).
 Default builds run with `CGO_ENABLED=0`.
 
-**Status:** **v0.3.0** is the current release (`VERSION`). Layout and bitmap
+**Status:** **v0.3.2** is the current release (`VERSION`). Layout and bitmap
 rasterization are unified onto Blinkless and Skialess, with 625 verified
 static-PDF CSS properties, public `html`/`css`/`layout` packages (including
 `layout.DisplayList`), and opt-in `--pdf-version` 1.7 / 2.0 and `--pdf-profile`
