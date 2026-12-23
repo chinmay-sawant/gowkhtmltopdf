@@ -315,7 +315,10 @@ func TestPrintBorderLogicalRTL(t *testing.T) {
 
 		got := printBoxOps(t, "main{direction:rtl}div{width:120pt;height:60pt;border-inline-start:5pt solid red}",
 			"<main><div></div></main>", true)
-		control := printBoxOps(t, "div{width:120pt;height:60pt;border-right:5pt solid red}", "<div></div>", true)
+		// The control keeps the right-to-left parent, which also puts the box
+		// at the right edge.
+		control := printBoxOps(t, "main{direction:rtl}div{width:120pt;height:60pt;border-right:5pt solid red}",
+			"<main><div></div></main>", true)
 
 		borderLogicalCheckEdges(t, "inherited", borderLogicalEdges(got),
 			[4]borderLogicalWantEdge{none, {1, 5, red}, none, none})

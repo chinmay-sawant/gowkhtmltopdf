@@ -96,6 +96,7 @@ func blinkDisplay(ctx context.Context, styled pubstate.Styled, options Options) 
 		SkipBoxes:             false,
 		PaginationVisitor:     nil,
 		HostFilters:           true,
+		InsideBorders:         true,
 		KeepProjection:        false, // no pagination here, so projections are kept
 	})
 	if err != nil {

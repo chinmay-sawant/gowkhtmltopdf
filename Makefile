@@ -50,8 +50,9 @@ test-serial:
 	$(MAKE) test TEST_P=1 TEST_PARALLEL=1
 
 # Race detector on hot packages. Caps concurrency: -race roughly doubles RSS.
+# The longer timeout is for internal/convert, which passes 10 minutes on a slow runner.
 test-race:
-	go test -race -count=1 -p $(TEST_P) -parallel $(TEST_PARALLEL) $(GO_TEST_FLAGS) $(RACE_PKGS)
+	go test -race -count=1 -timeout 25m -p $(TEST_P) -parallel $(TEST_PARALLEL) $(GO_TEST_FLAGS) $(RACE_PKGS)
 
 # Runs every linter enabled in .golangci.yml (enable-all), the file-size gate
 # (scripts/check-file-size.sh), then frontend `npm run lint` (ESLint plus

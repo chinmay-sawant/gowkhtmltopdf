@@ -1711,47 +1711,13 @@ func winAnsiByte(rVal rune) rune {
 	return winAnsiFold(rVal)
 }
 
-// pdfDocEncodingFold maps punctuation to PDF document-string bytes. Unlike
-// visible page text, metadata and outline strings do not have a font subset,
-// so their standard PDFDocEncoding dash bytes are the lossless representation.
-func pdfDocEncodingFold(rVal rune) rune {
-	const (
-		pdfDocEnDash      = 0x96
-		pdfDocEmDash      = 0x97
-		pdfDocBullet      = 0x80
-		pdfDocDoubleLeft  = 0x8D
-		pdfDocDoubleRight = 0x8E
-		pdfDocSingleLeft  = 0x8F
-		pdfDocSingleRight = 0x90
-	)
-
-	switch rVal {
-	case '\u2022':
-		return pdfDocBullet
-	case '\u2018':
-		return pdfDocSingleLeft
-	case '\u2019':
-		return pdfDocSingleRight
-	case '\u201C':
-		return pdfDocDoubleLeft
-	case '\u201D':
-		return pdfDocDoubleRight
-	case '\u2013':
-		return pdfDocEnDash
-	case '\u2014':
-		return pdfDocEmDash
-	}
-
-	return winAnsiFold(rVal)
-}
-
 func pdfDate(t time.Time) string {
 	return "D:" + t.UTC().Format("20060102150405") + "Z"
 }
 
 // encodeTextString encodes text as a PDF text string according to document version.
 // For PDF 1.4, it uses pdfString (Latin-1 / PDFDocEncoding fold).
-// For PDF 1.7, if text contains any characters outside Latin-1 (> U+00FF),
+// For PDF 1.7, if text has characters outside Latin-1 or ones PDFDocEncoding reads differently,
 // it encodes text as UTF-16BE with a byte-order mark (BOM \xFE\xFF) formatted as a hex string <FEFF...>.
 // For PDF 2.0 (ISO 32000-2), if text contains any characters outside Latin-1,
 // it encodes text as a UTF-8 text string (BOM EF BB BF + UTF-8) as a hex string.
@@ -1761,11 +1727,11 @@ func encodeTextString(text string, version PDFVersion) string {
 	}
 
 	if version < PDF17 {
-		return pdfString(text)
+		return pdfString(pdfDocLatin1(text))
 	}
 
 	for _, rVal := range text {
-		if rVal > maxLatin1Code {
+		if rVal > maxLatin1Code || pdfDocDiffers(rVal) {
 			if version >= PDF20 {
 				return encodeUTF8Hex(text)
 			}
