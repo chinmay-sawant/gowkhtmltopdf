@@ -44,3 +44,29 @@ func TestTextAfterTableIsNotDrawnAbovePage(t *testing.T) {
 		}
 	}
 }
+
+// TestLineBoxAtPageFootStaysOnPage keeps a line whose line box fits the page,
+// as Chrome does, even though its baseline plus line height passes the edge.
+func TestLineBoxAtPageFootStaysOnPage(t *testing.T) {
+	t.Parallel()
+
+	// Line height 20pt, line box bottom 0.5pt above the page edge, then past it.
+	for off, wantPage := range map[float64]int{-0.5: 0, 0.5: 1} {
+		res := paginatedResult(t, fmt.Sprintf(`<!DOCTYPE html><html><body style="margin:0;font-size:12pt;line-height:20pt">`+
+			`<div style="height:%.2fpt"></div><p style="margin:0">gypq</p></body></html>`, footerContentH-20+off))
+
+		for _, paintOp := range res.Ops {
+			if paintOp.Kind != OpText {
+				continue
+			}
+
+			if page := int(paintOp.Y / footerContentH); page != wantPage {
+				t.Errorf("offset %.1f: line on page %d, want %d", off, page, wantPage)
+			}
+
+			if wantPage == 0 && paintOp.Y+paintOp.InkDescent > footerContentH {
+				t.Errorf("offset %.1f: descenders pass the page edge", off)
+			}
+		}
+	}
+}

@@ -18,10 +18,6 @@ import (
 
 const blinkPtToPx = 96.0 / 72.0
 
-// blinkNormalLineHeightRatio is the print line-height:normal ratio this
-// product keeps for Blinkless layout.
-const blinkNormalLineHeightRatio = 1.2
-
 type blinklessFetchCache struct {
 	mu    sync.Mutex
 	items map[string][]byte
@@ -147,9 +143,9 @@ func layoutBodyViaBlinkless(
 		Images:            opts.Images,
 		IncludePagination: true,
 		SkipBoxes:         true,
+		HostFilters:       true, // the bridge applies filter to whole groups
+		ProjectImages:     true, // and places projected pictures (filter_group.go)
 		PaginationVisitor: collector.Visit,
-		// Print product keeps the 1.2 ratio for line-height:normal.
-		NormalLineHeightRatio: blinkNormalLineHeightRatio,
 	}
 
 	display, err := blinklayout.DisplayListOptions(ctx, styled, layoutOpts)

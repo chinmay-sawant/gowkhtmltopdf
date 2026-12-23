@@ -2,9 +2,7 @@ package pdfpaint
 
 import (
 	"bytes"
-	"fmt"
 	"image"
-	"sort"
 	"strings"
 
 	blinklayout "github.com/chinmay-sawant/blinkless/layout"
@@ -33,10 +31,8 @@ func applyBlinklessMasks(res *Result, groups map[*blinklayout.DisplayGroup]*Blen
 
 	eng := &engine{scale: 1} //nolint:exhaustruct // scratch engine, only scale is read
 
-	framed := applyBlinklessMaskBorders(res, eng, groups, owners)
-
 	for src, dst := range groups {
-		applyBlinklessMaskGroup(eng, src, dst, owners[dst], framed[dst])
+		applyBlinklessMaskGroup(eng, src, dst, owners[dst])
 	}
 }
 
@@ -64,13 +60,18 @@ func applyBlinklessMaskGroup(
 	src *blinklayout.DisplayGroup,
 	dst *BlendGroup,
 	owner *box,
-	framed bool,
 ) {
-	if src == nil || src.Mask == nil || len(src.Mask.Layers) == 0 || framed {
+	if src == nil || src.Mask == nil || len(src.Mask.Layers) == 0 {
 		return
 	}
 
 	if owner == nil || owner.w <= 0 || owner.height <= 0 {
+		return
+	}
+
+	if src.MaskBorder != nil && src.Mask.Raster != nil {
+		applyBlinklessMaskBorder(src, dst, owner)
+
 		return
 	}
 
@@ -185,115 +186,19 @@ func allUnresolvedFragments(layers []blinklayout.MaskLayer) bool {
 	return len(layers) > 0
 }
 
-// applyBlinklessMaskBorders paints the mask-border frame of each group as
-// nine-slice image cells. Blinkless records the frame (source bytes, slice,
-// resolved width, outset, repeat, mode) on the group and emits no cells, so
-// the bridge feeds those numbers to the local border-image painter, whose
-// geometry the convert tests pin. Gradient sources carry no bytes and are
-// skipped. Cells land right after the group's begin marker, below the
-// element content.
-func applyBlinklessMaskBorders(
-	res *Result, eng *engine,
-	groups map[*blinklayout.DisplayGroup]*BlendGroup, owners map[*BlendGroup]*box,
-) map[*BlendGroup]bool {
-	framed := make(map[*BlendGroup]bool)
-
-	type job struct {
-		at    int
-		owner *box
-		ops   []Op
-	}
-
-	var jobs []job
-
-	for src, dst := range groups {
-		maskBorder := src.MaskBorder
-		if maskBorder == nil || len(maskBorder.ImageBytes) == 0 {
-			continue
-		}
-
-		owner := owners[dst]
-		if owner == nil || owner.w <= 0 || owner.height <= 0 {
-			continue
-		}
-
-		ops := eng.maskBorderOps(maskBorder, owner)
-		if len(ops) > 0 {
-			// The frame cells replace the stretched mask-border raster
-			// Blinkless attached to the group soft mask.
-			dst.Mask = nil
-			framed[dst] = true
-
-			jobs = append(jobs, job{at: owner.opStart + 1, owner: owner, ops: ops})
+// applyBlinklessMaskBorder places the frame Blinkless composed for a
+// mask-border: one raster covering the border box, the same one image output
+// masks with.
+func applyBlinklessMaskBorder(src *blinklayout.DisplayGroup, dst *BlendGroup, owner *box) {
+	if strings.EqualFold(strings.TrimSpace(src.MaskBorder.Mode), maskBorderModeLuminance) {
+		if data, err := bakeMaskLuminanceAlpha(src.Mask.Raster.ImageBytes); err == nil {
+			dst.Mask = blinklessSoftMask(&blinklayout.MaskDescriptor{ //nolint:exhaustruct // raster only
+				Raster: &blinklayout.MaskRaster{ImageBytes: data}, //nolint:exhaustruct // size is read from the bytes
+			})
 		}
 	}
 
-	// Insert from the back so earlier insertion points stay valid.
-	sort.Slice(jobs, func(i, j int) bool { return jobs[i].at > jobs[j].at })
-
-	for _, j := range jobs {
-		res.spliceOps(j.at, j.ops)
-	}
-
-	return framed
-}
-
-func (e *engine) maskBorderOps(maskBorder *blinklayout.MaskBorder, owner *box) []Op {
-	data := maskBorder.ImageBytes
-	if strings.EqualFold(strings.TrimSpace(maskBorder.Mode), maskBorderModeLuminance) {
-		if baked, err := bakeMaskLuminanceAlpha(data); err == nil {
-			data = baked
-		}
-	}
-
-	four := func(v [4]float64) string {
-		return fmt.Sprintf("%gpt %gpt %gpt %gpt", v[0], v[1], v[2], v[3])
-	}
-
-	slice := fmt.Sprintf("%g %g %g %g", maskBorder.Slice[0], maskBorder.Slice[1], maskBorder.Slice[2], maskBorder.Slice[3])
-	if maskBorder.SliceFill {
-		slice += " fill"
-	}
-
-	var frame ResolvedStyle
-
-	frame.FontSize = maskPositionFontSize
-	frame.BorderImageSource = "url(blinkless-mask-border)"
-	frame.BorderImageSlice = slice
-	frame.BorderImageWidth = four(maskBorder.Width)
-	frame.BorderImageOutset = four(maskBorder.Outset)
-	frame.BorderImageRepeat = strings.TrimSpace(maskBorder.Repeat)
-
-	ref := &imageRef{ //nolint:exhaustruct // paint-only ref
-		data: data,
-		w:    maskBorder.PixelWidth,
-		h:    maskBorder.PixelHeight,
-	}
-
-	return e.appendBorderImageWithRef(nil, frame, owner.x, owner.y, owner.w, owner.height, ref)
-}
-
-// spliceOps inserts ops at index at and shifts the recorded op ranges of
-// every box at or after the insertion point.
-func (res *Result) spliceOps(insertAt int, ops []Op) {
-	insertAt = min(max(insertAt, 0), len(res.Ops))
-	insertCount := len(ops)
-
-	res.Ops = append(res.Ops, make([]Op, insertCount)...)
-	copy(res.Ops[insertAt+insertCount:], res.Ops[insertAt:len(res.Ops)-insertCount])
-	copy(res.Ops[insertAt:], ops)
-
-	for _, boxNode := range res.boxes {
-		if boxNode == nil {
-			continue
-		}
-
-		if boxNode.opStart >= insertAt {
-			boxNode.opStart += insertCount
-		}
-
-		if boxNode.opEnd >= insertAt {
-			boxNode.opEnd += insertCount
-		}
+	if dst.Mask != nil {
+		dst.maskRect = [4]float64{owner.x, owner.y, owner.x + owner.w, owner.y + owner.height}
 	}
 }

@@ -13,11 +13,11 @@ func TestOutputFixture24InternalAnchors(t *testing.T) {
 
 	dark := [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255}
 	assertOpsTextRun(t, committed, 1, "Internal link report",
-		34.346, 784.479, 18, "LiberationSans-Bold", dark)
+		34.339, 784.766, 18, "LiberationSans-Bold", dark)
 	assertOpsTextRun(t, committed, 2, "Appendix",
-		34.346, 784.228, 16.5, "LiberationSans-Bold", dark)
+		34.339, 784.402, 16.5, "LiberationSans-Bold", dark)
 	assertOpsTextRun(t, committed, 2, "Secondary destination used by the second fragment link.",
-		34.346, 695.550, 11, "LiberationSans-Regular", dark)
+		34.339, 698.022, 11, "LiberationSans-Regular", dark)
 
 	assertFixtureOpsShape(t, committed, 2, 10, 2, 0, 0, [4]float64{0, 0, 595.28, 841.89})
 }

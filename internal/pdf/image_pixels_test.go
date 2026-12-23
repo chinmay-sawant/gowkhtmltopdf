@@ -23,6 +23,11 @@ func renderImagePixelsReference(img image.Image, bounds image.Rectangle, graysca
 			red, green, blue, alpha := img.At(bounds.Min.X+xx, bounds.Min.Y+yy).RGBA()
 			off := (yy*width + xx) * rgbChannels
 
+			// Samples are straight color; the soft mask carries the alpha.
+			if alpha > 0 && alpha < maxUint16Val {
+				red, green, blue = red*maxUint16Val/alpha, green*maxUint16Val/alpha, blue*maxUint16Val/alpha
+			}
+
 			if grayscale {
 				v := byte(lumaR*float64(red>>bitsPerByte) + lumaG*float64(green>>bitsPerByte) + lumaB*float64(blue>>bitsPerByte))
 				rgba[off], rgba[off+1], rgba[off+2] = v, v, v

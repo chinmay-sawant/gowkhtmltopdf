@@ -353,6 +353,23 @@ func opInkHeight(paintOp Op) float64 {
 	return 0
 }
 
+// opLineBoxBelow is how far a line reaches under its baseline: the line box
+// bottom (half the leading under the descent), and never less than the glyph
+// descent. A line stays on a page when this much fits, as in Chrome.
+// blinkless multicol uses the same rule (lineBoxBelow).
+func opLineBoxBelow(paintOp Op) float64 {
+	lineH := opInkHeight(paintOp)
+	font := paintOp.Font
+
+	if font == nil || font.UnitsPerEm() <= 0 || paintOp.InkDescent <= 0 || paintOp.RotateDeg != 0 {
+		return lineH
+	}
+
+	ascent := float64(font.Ascent()) * paintOp.Size / float64(font.UnitsPerEm())
+
+	return max(paintOp.InkDescent, (lineH-ascent+paintOp.InkDescent)/two)
+}
+
 func opVisibleInkHeight(paintOp Op) float64 {
 	if (paintOp.Kind == OpText || paintOp.Kind == OpBullet) && paintOp.InkDescent > 0 {
 		return paintOp.InkDescent
@@ -1204,13 +1221,8 @@ func keepHeadingWithNext(res *Result, contentH float64) bool {
 		}
 		// Find next flow sibling with ops.
 		next := nextBelowSibling(boxes, idx, boxNode.y)
-		if next == nil {
+		if next == nil || !strandsHeading(boxes[idx:], next, page, contentH) {
 			continue
-		}
-
-		nextPage := int(next.y / contentH)
-		if nextPage > page {
-			continue // already separated by a break
 		}
 		// Move heading + following content together so the heading does not
 		// land on top of a line that already snapped to the next page.
@@ -1223,6 +1235,33 @@ func keepHeadingWithNext(res *Result, contentH float64) bool {
 	}
 
 	return changed
+}
+
+// strandsHeading reports whether next leaves a heading on page alone. next
+// starting on the following page strands it too, unless a forced break asked
+// for that.
+func strandsHeading(boxes []*box, next *box, page int, contentH float64) bool {
+	nextPage := int(next.y / contentH)
+	if nextPage > page+1 {
+		return false
+	}
+
+	return nextPage <= page || !forcedBreakBetween(boxes, next)
+}
+
+// forcedBreakBetween reports a forced break after boxes[0] and up to next.
+func forcedBreakBetween(boxes []*box, next *box) bool {
+	for _, boxNode := range boxes {
+		if boxNode == next {
+			break
+		}
+
+		if boxNode.style != nil && boxNode.style.PageBreakAfter == pageBreakAlways {
+			return true
+		}
+	}
+
+	return next.style != nil && next.style.PageBreakBefore == pageBreakAlways
 }
 
 // nextBelowSibling returns the first flow sibling with ops at or below y.

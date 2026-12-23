@@ -65,6 +65,10 @@ var textExemptions = map[string][]textExemption{ //nolint:gochecknoglobals // im
 		words: []string{"pure", "(13)", "mystery", "(12)", "oceans.", "england.", "island.",
 			"pawnbroker.", "monster.", "standard", "html/css.", "long"},
 	}},
+	"fixture-62-implemented-props-c.html": {{
+		reason: "bidi-override under rtl paints the characters reversed, as Chrome does",
+		words:  []string{"abc"},
+	}},
 	"fixture-61-implemented-props-b.html": {
 		{
 			reason: "clipped on purpose: fixed-height overflow:hidden boxes and line-clamp demos",

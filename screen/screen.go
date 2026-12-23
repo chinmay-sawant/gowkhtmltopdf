@@ -36,6 +36,9 @@ type Frame struct {
 	Height int
 }
 
+// hostOptions leaves CSS filters to skialess, which paints the groups.
+var hostOptions = blinklayout.Options{HostFilters: true} //nolint:exhaustruct,gochecknoglobals // read only
+
 // Render parses source, applies its style sheets, lays the document out,
 // and returns a PNG plus the element rectangles from that layout.
 // widthPx and heightPx are the viewport in CSS pixels.
@@ -71,7 +74,7 @@ func Render(ctx context.Context, source []byte, widthPx, heightPx int) (*Frame, 
 		return nil, fmt.Errorf("screen: css: %w", err)
 	}
 
-	display, err := blinklayout.DisplayList(ctx, styled)
+	display, err := blinklayout.DisplayListOptions(ctx, styled, hostOptions)
 	if err != nil {
 		return nil, fmt.Errorf("screen: layout: %w", err)
 	}

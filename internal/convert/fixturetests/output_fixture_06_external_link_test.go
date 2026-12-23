@@ -8,11 +8,11 @@ import "testing"
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
 //	title  "Partner Handbook" #0f3a5f at (28.346, 795.750), 17pt bold
-//	link   "example.com/partners/register" #0000ee at (137.853, 720.377), 10pt regular
-//	section "Resources" #0f3a5f at (28.346, 679.783), 12pt bold
+//	link   "example.com/partners/register" #0000ee at (137.719, 720.491), 10pt regular
+//	section "Resources" #0f3a5f at (28.346, 679.948), 12pt bold
 //	footer #8a94a0 at (28.346, 483.770), 8pt regular
 //	header #e8eef5 at (28.346, 648.944), 218.996x20.600
-//	rule   #c9d4de, 1pt, (28.346, 669.544) to (247.342, 669.544)
+//	rule   #c9d4de, 1pt, (28.721, 669.346) to (185.515, 669.346)
 //	1 page, A4, 23 text runs, 34 strokes, 2 fills, no images
 func TestOutputFixture06ExternalLink(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-06-external-link.pdf")
@@ -29,16 +29,16 @@ func TestOutputFixture06ExternalLink(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Partner Handbook",
 		28.346, 795.750, 17, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "example.com/partners/register",
-		137.853, 720.377, 10, "LiberationSans-Regular", linkBlue)
+		137.719, 720.491, 10, "LiberationSans-Regular", linkBlue)
 	assertOpsTextRun(t, committed, 1, "Resources",
-		28.346, 679.783, 12, "LiberationSans-Bold", blue)
+		28.346, 679.948, 12, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1,
 		"External URIs render as PDF link annotations; the engine never fetches the link targets.",
-		28.346, 486.922, 8, "LiberationSans-Regular", muted)
+		28.346, 489.918, 8, "LiberationSans-Regular", muted)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 649.645, 218.996, 20.075, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.721, 650.020, 156.794, 19.326, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 669.544, 247.342, 669.544, border, 0.749)
+		28.721, 669.346, 185.515, 669.346, border, 0.749)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1", committed.Pages, len(committed.MediaBoxes))

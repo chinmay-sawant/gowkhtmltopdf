@@ -653,6 +653,7 @@ func stripOrphanRowChrome(res *Result, contentH float64) bool {
 
 	stickyTargets := stickySectionChromeTargets(res.root)
 	flexItems := flexItemBoxes(res.root)
+	emptyBoxOps := authoredEmptyBoxOps(res)
 	held := framesAboveAvoidBoxes(res.root)
 	changed := len(stickyTargets) > 0
 
@@ -665,8 +666,8 @@ func stripOrphanRowChrome(res *Result, contentH float64) bool {
 			continue
 		}
 
-		if stripOrphanRows(res, pageOps[page], pageTop, pageBot, lastInkBot, flexItems) {
-			tightenLastRowChrome(res, pageOps[page], pageTop, pageBot, lastInkBot, flexItems)
+		if stripOrphanRows(res, pageOps[page], pageTop, pageBot, lastInkBot, flexItems, emptyBoxOps) {
+			tightenLastRowChrome(res, pageOps[page], pageTop, pageBot, lastInkBot, flexItems, emptyBoxOps)
 
 			changed = true
 		}
@@ -766,16 +767,18 @@ func lastInkBottom(res *Result, idxs []int, pageTop, pageBot float64) (float64, 
 // used size came from the flex algorithm, so their fill is definite box paint,
 // not empty-row chrome (same rule as tightenLastRowChrome; case-33's 150x30
 // spacer fills were stripped once the description panel added page ink).
-func stripOrphanRows(res *Result, idxs []int, pageTop, pageBot, lastInkBot float64, flexItems []*box) bool {
+func stripOrphanRows(
+	res *Result, idxs []int, pageTop, pageBot, lastInkBot float64, flexItems []*box, emptyBoxOps []bool,
+) bool {
 	stripped := false
 
-	for _, i := range idxs {
-		paintOp := &res.Ops[i]
+	for _, index := range idxs {
+		paintOp := &res.Ops[index]
 		if paintOp.StickyID != 0 || !opInPageBand(paintOp, pageTop, pageBot) {
 			continue
 		}
 
-		if opOwnedByFlexItem(paintOp, flexItems) {
+		if emptyBoxOps[index] || opOwnedByFlexItem(paintOp, flexItems) {
 			continue
 		}
 
@@ -862,17 +865,17 @@ func stripOrphanRowOp(paintOp *Op, lastInkBot float64) bool {
 // so their background is definite box paint, not row chrome. Tightening one
 // painted a 27.573pt fill for the 30pt Chrome Flex auto-margin item.
 func tightenLastRowChrome(
-	res *Result, idxs []int, pageTop, pageBot, lastInkBot float64, flexItems []*box,
+	res *Result, idxs []int, pageTop, pageBot, lastInkBot float64, flexItems []*box, emptyBoxOps []bool,
 ) {
 	const underPad = 8.0
 
-	for _, i := range idxs {
-		paintOp := &res.Ops[i]
+	for _, index := range idxs {
+		paintOp := &res.Ops[index]
 		if paintOp.StickyID != 0 || !opInPageBand(paintOp, pageTop, pageBot) {
 			continue
 		}
 
-		if opOwnedByFlexItem(paintOp, flexItems) {
+		if emptyBoxOps[index] || opOwnedByFlexItem(paintOp, flexItems) {
 			continue
 		}
 

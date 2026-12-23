@@ -7,7 +7,7 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	title "Project Kickoff Checklist - Merger Integration" #1a3d6d at (28.346, 799.343), 15pt bold
+//	title "Project Kickoff Checklist - Merger Integration" #1a3d6d at (28.346, 799.725), 15pt bold
 //	nested item "IT landscape inventory (owners, SLAs, sunset dates)." #222222 at (70.346, 714.663), 9.5pt regular
 //	ordered marker "1." #222222 at (37.507, 601.502), 10pt regular
 //	1 page, A4, 50 text runs, no strokes, no fills, no images
@@ -21,12 +21,12 @@ func TestOutputFixture12Lists(t *testing.T) {
 	bodyColor := [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Project Kickoff Checklist - Merger Integration",
-		28.346, 799.343, 15, "LiberationSans-Bold", headingBlue)
+		28.346, 799.725, 15, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1,
 		"IT landscape inventory (owners, SLAs, sunset dates).",
-		70.295, 717.780, 9.5, "LiberationSans-Regular", bodyColor)
+		70.295, 719.692, 9.5, "LiberationSans-Regular", bodyColor)
 	assertOpsTextRun(t, committed, 1, "1.",
-		37.495, 607.755, 10, "LiberationSans-Regular", bodyColor)
+		37.495, 610.850, 10, "LiberationSans-Regular", bodyColor)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",

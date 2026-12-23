@@ -15,13 +15,13 @@ func TestOutputFixture29FloatBesideTable(t *testing.T) {
 	dark := [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Float-beside-table quality sample",
-		28.346, 800.290, 14, "LiberationSans-Bold", blue)
+		28.346, 800.446, 14, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "FLOAT-TABLE-INFOBOX",
-		412.623, 779.212, 8, "LiberationSans-Bold", [3]float64{1, 1, 1})
+		412.623, 779.786, 8, "LiberationSans-Bold", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 1, "Post-clear full-width row FLOAT-AFTER-CLEAR-ROW",
-		201.994, 601.434, 9, "LiberationSans-Regular", dark)
+		86.518, 602.893, 9, "LiberationSans-Regular", dark)
 	assertOpsFillRect(t, committed, 1,
-		408.123, 774.186, 158.000, 15.600, blue)
+		408.129, 774.685, 157.806, 15.367, blue)
 
 	assertFixtureOpsShape(t, committed, 1, 29, 34, 3, 0, [4]float64{0, 0, 595.28, 841.89})
 }

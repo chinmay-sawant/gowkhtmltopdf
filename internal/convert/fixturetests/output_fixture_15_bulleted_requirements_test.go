@@ -32,9 +32,9 @@ func TestOutputFixture15BulletedRequirements(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Criteria",
 		33.590, 445.979, 10, "LiberationSans-Bold", bodyColor)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 438.705, 181.708, 21.474, tableFill)
+		28.721, 439.079, 138.491, 20.724, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 460.491, 209.947, 460.491, border, 0.749)
+		28.721, 459.804, 167.212, 459.804, border, 0.749)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",

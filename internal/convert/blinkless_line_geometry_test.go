@@ -279,7 +279,8 @@ func lineGeomTrimOps(t *testing.T, pDecl string) *pdf.PageOps {
 // the first baseline up by one half-leading and shrinks the box by the same
 // amount; trim-both shrinks it by both halves (twice the baseline move);
 // trim-end leaves the baseline and shrinks the box by the bottom half.
-// Trim is not inherited.
+// The property is not inherited, but a container's trim reaches the first and
+// last lines inside its child blocks, as in Chrome.
 func TestPrintLineGeometryTextBoxTrim(t *testing.T) {
 	t.Parallel()
 
@@ -311,13 +312,13 @@ func TestPrintLineGeometryTextBoxTrim(t *testing.T) {
 	lineGeomApprox(t, "trim-end baseline unchanged", endHg, controlHg, 0.05)
 	lineGeomApprox(t, "trim-end sibling move is one half-leading", endNext-controlNext, half, 0.1)
 
-	// Trim does not inherit: a trimmed div does not trim the inner p.
+	// A trimmed div trims the line inside its p.
 	ops := printBoxOps(t,
 		"div{text-box-trim:trim-both}p{margin:0;font-size:20pt;line-height:40pt}"+
 			"aside{margin:0;font-size:12pt;line-height:16pt}",
 		"<div><p>Hg</p></div><aside>next</aside>", false)
-	lineGeomApprox(t, "trim not inherited Hg", lineGeomExactRun(t, ops, "Hg").Y, controlHg, 0.05)
-	lineGeomApprox(t, "trim not inherited next", lineGeomExactRun(t, ops, "next").Y, controlNext, 0.05)
+	lineGeomApprox(t, "parent trim Hg", lineGeomExactRun(t, ops, "Hg").Y, bothHg, 0.05)
+	lineGeomApprox(t, "parent trim next", lineGeomExactRun(t, ops, "next").Y, bothNext, 0.05)
 }
 
 // 98.6.16 text-box-edge: with trim-both, cap retargets the top edge (baseline

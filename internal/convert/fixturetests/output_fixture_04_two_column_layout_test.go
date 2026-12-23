@@ -7,12 +7,12 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	title  "Product Brief - Widget 2.0" #1a3d6d at (28.346, 798.397), 16pt bold
-//	left   "Executive summary" #1a3d6d at (44.346, 743.780), 11pt bold
-//	right  "Key numbers" #1a3d6d at (309.890, 743.780), 11pt bold
+//	title  "Product Brief - Widget 2.0" #1a3d6d at (28.346, 798.628), 16pt bold
+//	left   "Executive summary" #1a3d6d at (44.077, 745.134), 11pt bold
+//	right  "Key numbers" #1a3d6d at (309.625, 745.134), 11pt bold
 //	left fill  #eef3f9 at (35.846, 621.494), 258.044x141.200
 //	right fill #f7f4ee at (301.390, 621.494), 258.044x141.200
-//	rule   #c5d5e8, 0.75pt, (35.846, 762.694) to (293.890, 762.694)
+//	rule   #c5d5e8, 0.75pt, (35.837, 763.182) to (293.895, 763.182)
 //	1 page, A4, 25 text runs, 8 strokes, 2 fills, no images
 func TestOutputFixture04TwoColumnLayout(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-04-two-column-layout.pdf")
@@ -27,20 +27,20 @@ func TestOutputFixture04TwoColumnLayout(t *testing.T) {
 	leftBorder := [3]float64{197.0 / 255, 213.0 / 255, 232.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Product Brief - Widget 2.0",
-		28.346, 798.397, 16, "LiberationSans-Bold", headingBlue)
+		28.346, 798.628, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "Executive summary",
-		44.346, 743.780, 11, "LiberationSans-Bold", headingBlue)
+		44.077, 745.134, 11, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "Key numbers",
-		309.890, 743.780, 11, "LiberationSans-Bold", headingBlue)
+		309.625, 745.134, 11, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1,
 		"The two-column body above is a table with two fixed-width cells. "+
 			"Float lite (`float`/`clear`) is also supported for invoice",
-		28.346, 597.043, 10, "LiberationSans-Regular", ink)
+		28.346, 598.653, 10, "LiberationSans-Regular", ink)
 
-	assertOpsFillRect(t, committed, 1, 35.846, 622.229, 258.044, 140.527, leftFill)
-	assertOpsFillRect(t, committed, 1, 301.390, 622.229, 258.044, 140.527, rightFill)
+	assertOpsFillRect(t, committed, 1, 35.837, 623.839, 258.057, 139.343, leftFill)
+	assertOpsFillRect(t, committed, 1, 301.385, 623.839, 258.057, 139.343, rightFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		35.846, 762.694, 293.890, 762.694, leftBorder, 0.75)
+		35.837, 763.182, 293.895, 763.182, leftBorder, 0.75)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1", committed.Pages, len(committed.MediaBoxes))

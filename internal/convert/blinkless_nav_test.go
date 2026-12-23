@@ -258,132 +258,45 @@ func TestPrintNavBookmarkState(t *testing.T) {
 	})
 }
 
-// 99.3.4 footnote-display. Upstream parses the used value but states it does
-// not move any box (internal/layout/footnote.go header, no footnote area
-// yet). Locally ResolvedStyle.FootnoteDisplay stores the used value and
-// internal/layout/footnote.go now collects float: footnote boxes in document
-// order and applies the used value at the pagination seam (block starts its
-// own line, inline flows after same-line text, compact is inline when it
-// fits). float:footnote itself is still dropped before that collector can
-// see it: setFloatKeyword (internal/layout/style_properties.go) and
-// validFloatClearCascadeValue (internal/layout/float.go) accept only
-// left/right/none. Until the integrator lands those two shared lines the
-// block and inline notes paint at the same Y and this test skips. There is
-// still no per-page footnote area or separator.
-func TestPrintNavFootnoteDisplay(t *testing.T) {
-	t.Parallel()
-
-	const pad = `<div style="height:75pt"></div>`
-
-	const body = pad + `<p>BodyText <span class="fn">NoteText</span> tail</p>`
-
-	runY := func(decl string) float64 {
-		ops := navOpsFrom(t, navPDFBytes(t, ".fn{float:footnote;footnote-display:"+decl+"}", body))
-		run, ok := navFindRun(ops, "NoteText")
-
-		if !ok {
-			t.Fatalf("footnote-display %s: NoteText run missing in %v", decl, ops.Texts)
-		}
-
-		return run.Y
-	}
-
-	inlineY := runY("inline")
-	blockY := runY("block")
-
-	// Batch 6: block notes collect in the per-page footnote area
-	// (internal/layout/footnote_area.go), so the block note sits at
-	// the page foot instead of on its own line under the inline
-	// position this guard originally expected. The modes must differ;
-	// direction is pinned numerically in blinkless_footnote_area_test.go.
-	if blockY == inlineY {
-		t.Skipf("99.3.4 open: footnote-display block/inline paint NoteText at the same Y %v/%v; "+
-			"collector, display consumer and footnote area landed in "+
-			"internal/layout/footnote.go and footnote_area.go", blockY, inlineY)
-	}
-
-	compactY := runY("compact")
-	if compactY > inlineY+1 {
-		t.Fatalf("footnote-display compact: NoteText Y %v, want inline Y %v (note fits the line)", compactY, inlineY)
-	}
-
-	// The cascade gate (validNavCascadeValue) rejects bogus, so the
-	// earlier valid inline winner keeps the note on the BodyText line.
-	malformedY := runY("inline;footnote-display:bogus")
-	if malformedY > inlineY+1 {
-		t.Fatalf("footnote-display malformed: NoteText Y %v, want inline Y %v preserved", malformedY, inlineY)
-	}
-}
-
-// 99.3.5 footnote-policy. Desired: policy block keeps the whole note on one
-// page (it moves to page two here), while auto and line let the first note
-// lines stay on page one and split. Upstream groups footnotes by policy for
-// a host list but has no page splitter (internal/layout/footnote.go
-// GroupFootnotesByPolicy). Locally footnote.go ports that grouping and
-// moves a fitting block group whole to the next page when it would straddle
-// the boundary; a group taller than one page is left to split so oversized
-// notes terminate. Until float:footnote reaches ResolvedStyle.Float (shared
-// patch named in TestPrintNavFootnoteDisplay) no footnote is collected and
-// auto/block place N1 alike. There is still no per-page footnote area.
+// footnote-policy at a page foot: auto keeps the call where it is and splits
+// the body; line moves the call's line and block its whole paragraph.
 func TestPrintNavFootnotePolicy(t *testing.T) {
 	t.Parallel()
 
-	const body = `<div style="height:75pt"></div><p>BodyLine</p>` +
-		`<span class="fn">N1<br>N2<br>N3</span>`
+	const body = `<div style="height:55pt"></div><p>ParaStart<br>BodyLine` +
+		`<span class="fn">N1<br>N2<br>N3</span></p>`
 
 	rules := func(decl string) string {
 		return "p{margin:0}.fn{float:footnote;footnote-policy:" + decl + "}"
 	}
 
-	notePage := func(decl string) int {
+	for decl, want := range map[string]map[string]int{
+		"auto":  {"ParaStart": 0, "BodyLine": 0, "1. N1": 0, "N3": 1},
+		"line":  {"ParaStart": 0, "BodyLine": 1, "1. N1": 1, "N3": 1},
+		"block": {"ParaStart": 1, "BodyLine": 1, "1. N1": 1, "N3": 1},
+	} {
 		ops := navOpsFrom(t, navPDFBytes(t, rules(decl), body))
-		run, ok := navFindRun(ops, "N1")
 
-		if !ok {
-			t.Fatalf("footnote-policy %s: N1 run missing in %v", decl, ops.Texts)
-		}
-
-		return run.Page
-	}
-
-	// A block-policy note taller than one page must terminate and paint
-	// every line (split across pages), never loop shifting groups.
-	t.Run("overflow-note-terminates", func(t *testing.T) {
-		t.Parallel()
-
-		var lines strings.Builder
-
-		for idx := 1; idx <= 15; idx++ {
-			if idx > 1 {
-				lines.WriteString("<br>")
+		for text, page := range want {
+			run, ok := navFindRun(ops, text)
+			if !ok || run.Page != page {
+				t.Errorf("footnote-policy %s: %q = %v (found %v), want page %d", decl, text, run, ok, page)
 			}
-
-			lines.WriteString("OV")
-			lines.WriteString(strconv.Itoa(idx))
 		}
-
-		tall := `<div style="height:75pt"></div><p>BodyLine</p><span class="fn">` + lines.String() + `</span>`
-		pages := navSemanticPages(t, navPDFBytes(t, rules("block"), tall))
-		joined := strings.Join(pages, " ")
-
-		if !strings.Contains(joined, "OV1") || !strings.Contains(joined, "OV15") {
-			t.Fatalf("overflow block note: pages %q missing OV1 or OV15", pages)
-		}
-	})
-
-	autoPage := notePage("auto")
-	blockPage := notePage("block")
-
-	// Batch 6 plus split-back: at this page boundary auto and line
-	// pull the first note line back onto page one, while block keeps
-	// the whole note on page two.
-	if blockPage != 1 || autoPage != 0 {
-		t.Fatalf("footnote-policy auto/block place N1 on pages %d/%d, want 0/1 "+
-			"(auto first line on call page, block note whole on page two)", autoPage, blockPage)
 	}
 
-	if linePage := notePage("line"); linePage != 0 {
-		t.Fatalf("footnote-policy line: N1 on page %d, want 0 (first line split back)", linePage)
+	// A body taller than one page must end and paint every line.
+	var lines []string
+	for idx := 1; idx <= 15; idx++ {
+		lines = append(lines, "OV"+strconv.Itoa(idx))
+	}
+
+	tall := `<div style="height:75pt"></div><p>BodyLine</p><span class="fn">` +
+		strings.Join(lines, "<br>") + `</span>`
+	joined := strings.Join(navSemanticPages(t, navPDFBytes(t, rules("block"), tall)), " ")
+
+	if !strings.Contains(joined, "OV1") || !strings.Contains(joined, "OV15") {
+		t.Fatalf("overflow block body: %q missing OV1 or OV15", joined)
 	}
 }
 

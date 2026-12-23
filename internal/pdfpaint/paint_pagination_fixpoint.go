@@ -149,6 +149,10 @@ func paginationFixpoint(ctx context.Context, res *Result, contentH float64) erro
 			changed = true
 		}
 
+		if keepTopEdgesWhole(res, contentH) {
+			changed = true
+		}
+
 		if !changed {
 			break
 		}
@@ -438,7 +442,7 @@ func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
 	}
 
 	if startsAbovePage(paintOp, page, contentH) {
-		snapOpForward(res, idx, paintOp, float64(page)*contentH)
+		breakOrSnapForward(res, idx, paintOp, float64(page)*contentH)
 
 		return
 	}
@@ -449,8 +453,10 @@ func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
 	// shift. Snapping first moves the row text and its chrome while
 	// the block box and frame stay behind; the later whole-block
 	// shift then preserves the Chrome Flex section geometry.
-	if paintOp.Y+opInkHeight(*paintOp) > boundary+1e-9 && !avoidBoxWillKeepTogether(res, idx, contentH) {
-		snapOpToBoundary(res, idx, paintOp, boundary)
+	if paintOp.Y+opLineBoxBelow(*paintOp) > boundary+1e-9 && !avoidBoxWillKeepTogether(res, idx, contentH) {
+		if !breakBeforeContainer(res, idx, paintOp, boundary) {
+			snapOpToBoundary(res, idx, paintOp, boundary)
+		}
 	}
 }
 

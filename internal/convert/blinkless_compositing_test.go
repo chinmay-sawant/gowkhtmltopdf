@@ -295,7 +295,7 @@ func TestPrintCompositingFilterImageFunctions(t *testing.T) {
 		return compositingPDF(t, rules+"img{"+decl+"}"+compositingNextRule, body)
 	}
 
-	for _, decl := range []string{"filter:invert(1);", "filter:grayscale(1);", "filter:blur(3px);"} {
+	for _, decl := range []string{"filter:invert(1);", "filter:grayscale(1);"} {
 		raw, ops := imageFor(decl)
 
 		if string(raw) == string(controlRaw) {
@@ -321,6 +321,31 @@ func TestPrintCompositingFilterImageFunctions(t *testing.T) {
 			t.Errorf("malformed later filter displaced the earlier invert")
 		}
 	})
+}
+
+// blur() reaches past the image box, so the picture grows around it.
+func TestPrintCompositingFilterBlurBleeds(t *testing.T) {
+	t.Parallel()
+
+	logo, err := os.ReadFile("../../testdata/golden/logo.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body := `<main><img src="data:image/png;base64,` + base64.StdEncoding.EncodeToString(logo) + `"></main>`
+	rules := "img{width:80pt;height:53pt}"
+
+	_, control := compositingPDF(t, rules, body)
+	_, blurred := compositingPDF(t, rules+"img{filter:blur(3px)}", body)
+
+	if len(control.Images) != 1 || len(blurred.Images) != 1 {
+		t.Fatalf("images = %v and %v, want one each", control.Images, blurred.Images)
+	}
+
+	got, want := blurred.Images[0], control.Images[0]
+	if got.X >= want.X || got.Y >= want.Y || got.W <= want.W || got.H <= want.H {
+		t.Errorf("blurred picture %v does not cover %v", got, want)
+	}
 }
 
 func TestPrintCompositingMixBlendMode(t *testing.T) {

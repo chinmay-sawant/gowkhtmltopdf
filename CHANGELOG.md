@@ -6,6 +6,10 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
+- Footnotes with `footnote-display: inline` no longer print over the text of their line, and `compact` notes stay on that line when they fit.
+
+- An image or a line of text pushed to the next page takes its box's top padding with it when it opens the box, so a section heading is no longer left alone at the page foot.
+
 ### Security
 
 - A `file://` path with `..` after a symlink inside an allowed directory could read a file outside it. The path is now cleaned before it is checked and opened. A missing file under a symlink that leads outside the allowed directories is now reported as access denied, like an existing one.
@@ -16,6 +20,7 @@ binaries at build time (see README "Versioning").
 
 - WOFF2 fonts with CFF outlines, network WOFF2 `@font-face` sources (this relaxes an earlier security restriction) and `.woff2` files through `--font-path`.
 - `writing-mode: sideways-rl` and `sideways-lr`.
+- Vertical text: `text-combine-upright` cells squeezed to 1em, ruby beside its base, and `direction: rtl` text without Hebrew or Arabic letters now flow into columns.
 - `-` as a page or `--cover` argument reads HTML from stdin in `gowkhtmltopdf` and `gowkhtmltoimage`: once per command, not empty, at most 100 MiB. It has no base URL, so relative references are not loaded. Use `./-` for a file named `-`.
 - `<tfoot>` rows repeat at the bottom of every page a table spans (PDF output), as `<thead>` already does at the top. Rows move to the next page to make room. A footer taller than a quarter of the page is not repeated.
 - WOFF2 `@font-face` from local files and `data:` URLs (through the updated blinkless engine). Network WOFF2 and `data:` TTF/OTF/WOFF1 stay refused. Refused or undecodable stylesheet and font sources are now reported in the log.
@@ -24,6 +29,10 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- **Page foot:** `line-height: normal` comes from the font metrics, as in Chrome, instead of 1.2 times the font size, so line and page counts change. Rows of a table without a `thead` now move whole to the next page, and columns inside a table cell no longer break at page edges.
+- Nested lists no longer get blank lines around them, nested bullets are circle then square, and `dl`, `dd` and `dir` are spaced like in Chrome (updated blinkless engine).
+- Form controls: a closed `<select>` shows only the selected option and an arrow, `multiple` and `size` show a list box, textarea placeholders paint, and placeholders are grey.
+- Page breaks match Chrome at the foot of a page: a line stays when its line box fits (before, baseline plus line height had to fit, about one line less). Orphans and widows now count lines the same way and carry only the lines needed, and a box already moved off its page no longer shifts the text after it again.
 - Lines no longer wrap a word early: the space after a word hangs past the edge, as in browsers. Many documents now fit more words per line.
 - Text inputs without a set size now have one and show their value, also through `screen.Render` (passwords are masked).
 - Vertical text follows `shape-outside`, picks punctuation forms by `lang`, and flows upright Latin down the column (updated blinkless engine).

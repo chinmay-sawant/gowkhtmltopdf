@@ -5,11 +5,9 @@ import (
 	"testing"
 )
 
-// Row 308 of the property previews: a footnote starts at the bottom of a
-// 108px x 90px page with 4px margins. The first line ("First") belongs on
-// page one for footnote-policy auto and line, while block keeps the whole
-// note on page two. This reproduces the snap/lead offset that pagination
-// leaves between the footnote box top and its first text op.
+// A footnote near the foot of a 108px x 90px page with 4px margins: room is
+// left for one line of its body. auto puts that line on page one and carries
+// the rest; line and block move the call to page two with the whole body.
 func footnotePolicyRow308PDF(t *testing.T, policy string) []byte {
 	t.Helper()
 
@@ -17,7 +15,7 @@ func footnotePolicyRow308PDF(t *testing.T, policy string) []byte {
 @page { size:108px 90px; margin:4px }
 body { margin:0; font:12px/15px "Liberation Sans"; color:#12263f }
 .note { float:footnote; color:#bd421c }
-</style><div style="height:67px">Body</div>` +
+</style><div style="height:30px">Body</div>` +
 		`<div class="note" style="footnote-policy:` + policy + `;footnote-display:inline">` +
 		`First<br>Second<br>Third</div>`
 
@@ -36,9 +34,9 @@ func TestFootnotePolicySplitsFirstLineAtPageBoundary(t *testing.T) {
 		policy string
 		pages  map[string]int
 	}{
-		{policy: "line", pages: map[string]int{"Body": 0, "First": 0, "Second": 1, "Third": 1}},
-		{policy: "auto", pages: map[string]int{"Body": 0, "First": 0, "Second": 1, "Third": 1}},
-		{policy: "block", pages: map[string]int{"Body": 0, "First": 1, "Second": 1, "Third": 1}},
+		{policy: "auto", pages: map[string]int{"Body": 0, "1. First": 0, "Second": 1, "Third": 1}},
+		{policy: "line", pages: map[string]int{"Body": 0, "1. First": 1, "Second": 1, "Third": 1}},
+		{policy: "block", pages: map[string]int{"Body": 0, "1. First": 1, "Second": 1, "Third": 1}},
 	}
 
 	for _, tc := range cases {

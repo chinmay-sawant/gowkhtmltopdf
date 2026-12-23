@@ -8,12 +8,12 @@ import "testing"
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
 //	title   "Release Notes - Widget Suite 2.4" #0f3a5f at (28.346, 795.750), 17pt bold
-//	notice  first line #233043 at (36.846, 741.677), 10pt regular
+//	notice  first line #233043 at (36.586, 742.015), 10pt regular
 //	section "New features" #0f3a5f at (28.346, 694.083), 12pt bold
 //	footer  #8a94a0 at (28.346, 506.070), 8pt regular
 //	box     #fff3d6 at (28.346, 717.144), 538.587x42.000
 //	header  #e8eef5 at (28.346, 663.244), 129.506x20.600
-//	rule    #e5c46a, 0.75pt, (28.346, 759.144) to (566.934, 759.144)
+//	rule    #e5c46a, 0.75pt, (28.346, 759.210) to (566.934, 759.210)
 //	1 page, A4, 21 text runs, 36 strokes, 4 fills, no images
 func TestOutputFixture05LinkedStylesheet(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-05-linked-stylesheet.pdf")
@@ -32,17 +32,17 @@ func TestOutputFixture05LinkedStylesheet(t *testing.T) {
 		28.346, 795.750, 17, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1,
 		"Important: this release changes the on-disk format of configuration files. Backup existing configurations before",
-		36.846, 741.677, 10, "LiberationSans-Regular", bodyColor)
+		36.586, 742.015, 10, "LiberationSans-Regular", bodyColor)
 	assertOpsTextRun(t, committed, 1, "New features",
 		28.346, 694.730, 12, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1,
 		"All styling for this document comes from the linked stylesheet style-05.css - there is no inline style block.",
-		28.346, 509.195, 8, "LiberationSans-Regular", muted)
+		28.346, 511.442, 8, "LiberationSans-Regular", muted)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 711.761, 538.587, 47.449, noticeFill)
-	assertOpsFillRect(t, committed, 1, 28.346, 664.427, 129.506, 20.075, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.346, 717.761, 538.587, 41.449, noticeFill)
+	assertOpsFillRect(t, committed, 1, 28.721, 664.802, 96.772, 19.326, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 759.144, 566.934, 759.144, boxBorder, 0.75)
+		28.346, 759.210, 566.934, 759.210, boxBorder, 0.75)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1", committed.Pages, len(committed.MediaBoxes))

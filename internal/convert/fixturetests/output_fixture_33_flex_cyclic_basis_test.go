@@ -13,11 +13,11 @@ func TestOutputFixture33FlexCyclicBasis(t *testing.T) {
 
 	dark := [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255}
 	assertOpsTextRun(t, committed, 1, "Flex cyclic percentage basis",
-		38.346, 790.290, 14, "LiberationSans-Bold", dark)
+		38.334, 790.458, 14, "LiberationSans-Bold", dark)
 	assertOpsTextRun(t, committed, 1, "Definite row ",
-		38.346, 766.330, 11, "LiberationSans-Bold", [3]float64{51.0 / 255, 51.0 / 255, 51.0 / 255})
+		38.334, 767.259, 11, "LiberationSans-Bold", [3]float64{51.0 / 255, 51.0 / 255, 51.0 / 255})
 	assertOpsTextRun(t, committed, 1, "Auto basis sibling",
-		49.346, 485.677, 9, "LiberationSans-Regular", dark)
+		49.071, 491.702, 9, "LiberationSans-Regular", dark)
 
 	assertFixtureOpsShape(t, committed, 1, 23, 13, 9, 0, [4]float64{0, 0, 595.28, 841.89})
 }

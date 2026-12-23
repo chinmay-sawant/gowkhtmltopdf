@@ -46,6 +46,8 @@ type BlendGroup struct {
 	// local painter proves blur/saturate through a filtered backdrop
 	// raster op (backdrop_filter.go), not through this field alone.
 	BackdropFilter string
+	// Filter is the CSS filter list on the group's content (filter_group.go).
+	Filter string
 	// Mask is the element's pre-composited CSS mask raster
 	// (phase 101.5), or nil when the element declared no usable
 	// mask. The PDF painter applies it as an ExtGState /SMask on

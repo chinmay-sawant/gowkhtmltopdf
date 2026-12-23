@@ -10,7 +10,7 @@ import "testing"
 //
 //	title   "Order 2024-0055 - Consolidated Line Items" #111111 at (34.346, 783.558), 13.5pt bold
 //	item    "Hex nut M10 (zinc)" #111111 at (81.973, 557.513), 9pt regular
-//	section "Payment terms" #1a3d6d at (34.339, 391.939), 11pt bold
+//	section "Payment terms" #1a3d6d at (34.339, 411.291), 11pt bold
 //	header  #e8eef5 at (34.346, 701.634), 42.127x18.800
 //	stripe  #f4f6f8 at (34.346, 664.034), 42.127x18.800
 //	rule    #999999, 1pt, (34.346, 720.434) to (76.473, 720.434)
@@ -28,16 +28,16 @@ func TestOutputFixture02TableHeavyInvoice(t *testing.T) {
 	borderGray := [3]float64{153.0 / 255, 153.0 / 255, 153.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Order 2024-0055 - Consolidated Line Items",
-		34.346, 789.588, 13.5, "LiberationSans-Bold", ink)
+		34.339, 789.803, 13.5, "LiberationSans-Bold", ink)
 	assertOpsTextRun(t, committed, 1, "Hex nut M10 (zinc)",
-		81.711, 568.066, 9, "LiberationSans-Regular", ink)
+		81.651, 578.396, 9, "LiberationSans-Regular", ink)
 	assertOpsTextRun(t, committed, 1, "Payment terms",
-		34.339, 391.939, 11, "LiberationSans-Bold", headingBlue)
+		34.339, 411.291, 11, "LiberationSans-Bold", headingBlue)
 
-	assertOpsFillRect(t, committed, 1, 34.346, 708.263, 42.127, 18.278, headerFill)
-	assertOpsFillRect(t, committed, 1, 34.346, 671.708, 42.127, 18.278, stripeFill)
+	assertOpsFillRect(t, committed, 1, 34.714, 710.825, 42.068, 17.242, headerFill)
+	assertOpsFillRect(t, committed, 1, 34.714, 676.342, 42.068, 17.242, stripeFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		34.346, 726.541, 76.473, 726.541, borderGray, 0.749)
+		34.714, 728.067, 76.782, 728.067, borderGray, 0.749)
 
 	if committed.Pages != 1 {
 		t.Errorf("pages = %d, want 1", committed.Pages)

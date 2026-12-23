@@ -148,9 +148,8 @@ func TestPrintSVGPaintFillOpacity(t *testing.T) {
 	half := svgPaintPDF(t, "rect{fill-opacity:0.5}", body)
 	color, mask := svgPaintPixel(t, half, 0.5, 0.5)
 
-	// The writer stores premultiplied RGB beside the mask, so half red reads
-	// [127 0 0] at mask 127 rather than [255 0 0].
-	if !svgPaintNear(color, [3]byte{127, 0, 0}, 4) || mask < 115 || mask > 140 {
+	// The writer stores straight RGB beside the mask, which carries the alpha.
+	if !svgPaintNear(color, [3]byte{255, 0, 0}, 4) || mask < 115 || mask > 140 {
 		t.Errorf("fill-opacity:0.5 gave %v mask %d, want half red at about 128", color, mask)
 	}
 

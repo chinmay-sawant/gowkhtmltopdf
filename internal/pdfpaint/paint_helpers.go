@@ -20,29 +20,12 @@ type clipRect struct {
 	x, y, w, h float64
 }
 
-// imageRef is a minimal paint-time image carrier used by Blinkless mask-border
-// 9-slice rasterization.
-type imageRef struct {
-	data   []byte
-	w, h   int
-	isJPEG bool
-	crops  map[image.Rectangle][]byte
-}
-
 // engine is the minimal scratch state used by Blinkless bridge helpers
 // (backdrop-filter splice, mask placement, and 9-slice mask-border ops).
 type engine struct {
 	ops      []Op
 	nextOpID uint64
 	scale    float64
-}
-
-func (e *engine) scalePt(v float64) float64 {
-	if e == nil || e.scale <= 0 {
-		return v
-	}
-
-	return v * e.scale
 }
 
 // CornerShapePoint is one vertex on a shaped corner-shape polygon outline in

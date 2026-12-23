@@ -69,8 +69,9 @@ func TestPrintTableBorderCollapse(t *testing.T) {
 
 	// Separate model: 1.5pt spacing around and between 18.4pt tall cells.
 	separate := gridGeometry{1.5, 97.75, 100.75, 19.9}
-	// Collapsed model: the cells touch and the spacing is gone.
-	collapsed := gridGeometry{0, 100, 100, 18.4}
+	// Collapsed model: the cells touch, the spacing is gone and half of the
+	// outer border sits inside the table on each side.
+	collapsed := gridGeometry{1, 99, 100, 16.4}
 
 	for _, testCase := range []struct {
 		name, rules, body string

@@ -12,11 +12,11 @@ func TestOutputFixture44Receipt(t *testing.T) {
 	assertPageOpsMatch(t, committed, fresh)
 
 	assertOpsTextRun(t, committed, 1, "Acme Market",
-		244.727, 782.950, 17, "LiberationSans-Bold", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
+		244.792, 783.675, 17, "LiberationSans-Bold", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
 	assertOpsTextRun(t, committed, 1, "Notebook, recycled paper",
-		142.390, 721.240, 10, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
+		142.581, 723.505, 10, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
 	assertOpsTextRun(t, committed, 1, "Reusable coffee cup",
-		142.581, 660.565, 10, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
+		142.581, 665.035, 10, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
 
 	assertFixtureOpsShape(t, committed, 1, 24, 25, 0, 0, [4]float64{0, 0, 595.28, 841.89})
 }

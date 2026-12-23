@@ -117,6 +117,7 @@ type Result struct {
 
 	root        *box                                 // element box tree, kept for Paint (Locations)
 	headingMeta map[*pdfdom.Node]headingBookmarkMeta // bridge heading/bookmark metadata for OutlineHeadings
+	footnotes   *footnoteSet                         // lifted footnote bodies (footnote.go)
 	boxes       []*box                               // flattened box list for repeated pagination updates
 
 	// flowPages indexes non-fixed operations by their current canvas page while

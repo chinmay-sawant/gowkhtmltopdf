@@ -13,11 +13,11 @@ func TestOutputFixture31StickyTop(t *testing.T) {
 
 	black := [3]float64{0, 0, 0}
 	assertOpsTextRun(t, committed, 1, "Sticky print scrollport",
-		44.346, 782.397, 16, "LiberationSans-Bold", black)
+		44.327, 782.648, 16, "LiberationSans-Bold", black)
 	assertOpsTextRun(t, committed, 1, "Section header (sticky top:0)",
-		55.346, 746.930, 11, "LiberationSans-Bold", [3]float64{1, 1, 1})
+		55.064, 748.280, 11, "LiberationSans-Bold", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 2, "After the section: sticky must not replicate here like position:fixed.",
-		53.346, 528.181, 11, "LiberationSans-Regular", black)
+		53.066, 588.896, 11, "LiberationSans-Regular", black)
 
-	assertFixtureOpsShape(t, committed, 2, 108, 332, 41, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 2, 108, 331, 39, 0, [4]float64{0, 0, 595.28, 841.89})
 }

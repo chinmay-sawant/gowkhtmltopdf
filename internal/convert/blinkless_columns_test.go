@@ -365,8 +365,8 @@ func TestPrintMulticolWrap(t *testing.T) {
 
 // TestPrintMulticolPageOverflow pins the first overflow onto page two.
 // Twenty one-line paragraphs on a 220x100pt page in two balanced columns:
-// QA to QG fill column one and QH to QN column two on page one, then QO
-// to QT balance on page two. The text reads down each column in turn.
+// QA to QH fill column one and QI to QP column two on page one, then QQ
+// to QT balance on page two, as headless Chrome prints. The text reads down each column in turn.
 func TestPrintMulticolPageOverflow(t *testing.T) {
 	t.Parallel()
 
@@ -393,7 +393,7 @@ func TestPrintMulticolPageOverflow(t *testing.T) {
 		t.Fatalf("pages %d, want 2; texts %v", ops.Pages, ops.Texts)
 	}
 
-	for _, label := range []string{"QA", "QG", "QH", "QN"} {
+	for _, label := range []string{"QA", "QH", "QI", "QP"} {
 		if run := mc2Text(t, ops, label); run.Page != 0 {
 			t.Errorf("%s on page %d, want page 0", label, run.Page)
 		}
@@ -407,21 +407,21 @@ func TestPrintMulticolPageOverflow(t *testing.T) {
 func mc2CheckOverflowRuns(t *testing.T, ops *pdf.PageOps) {
 	t.Helper()
 
-	first := mc2Text(t, ops, "QO")
+	first := mc2Text(t, ops, "QQ")
 	if first.Page != 1 || !mc2Near(first.X, 0) || !mc2Near(first.Y, 90.533) {
-		t.Errorf("first overflow QO %+v, want page 1 at x0 y90.533", first)
+		t.Errorf("first overflow QQ %+v, want page 1 at x0 y90.533", first)
 	}
 
-	if run := mc2Text(t, ops, "QR"); run.Page != 1 || !mc2Near(run.X, 120) || !mc2Near(run.Y, 90.533) {
-		t.Errorf("QR %+v, want page 1 at x120 y90.533", run)
+	if run := mc2Text(t, ops, "QS"); run.Page != 1 || !mc2Near(run.X, 120) || !mc2Near(run.Y, 90.533) {
+		t.Errorf("QS %+v, want page 1 at x120 y90.533", run)
 	}
 
-	if run := mc2Text(t, ops, "QT"); run.Page != 1 || !mc2Near(run.X, 120) || !mc2Near(run.Y, 66.533) {
-		t.Errorf("last overflow QT %+v, want page 1 at x120 y66.533", run)
+	if run := mc2Text(t, ops, "QT"); run.Page != 1 || !mc2Near(run.X, 120) || !mc2Near(run.Y, 78.533) {
+		t.Errorf("last overflow QT %+v, want page 1 at x120 y78.533", run)
 	}
 }
 
-// mc2CheckOverflowSemantic pins the semantic page split at QH.
+// mc2CheckOverflowSemantic pins the semantic page split at QQ.
 func mc2CheckOverflowSemantic(t *testing.T, data []byte) {
 	t.Helper()
 
@@ -430,9 +430,9 @@ func mc2CheckOverflowSemantic(t *testing.T, data []byte) {
 		t.Fatal(err)
 	}
 
-	if len(doc.Pages) != 2 || !strings.Contains(doc.Pages[0].Text, "QN") ||
-		strings.Contains(doc.Pages[0].Text, "QO") || !strings.HasPrefix(doc.Pages[1].Text, "QO") {
-		t.Fatalf("semantic pages %v, want QO first on page two only", doc.Pages)
+	if len(doc.Pages) != 2 || !strings.Contains(doc.Pages[0].Text, "QP") ||
+		strings.Contains(doc.Pages[0].Text, "QQ") || !strings.HasPrefix(doc.Pages[1].Text, "QQ") {
+		t.Fatalf("semantic pages %v, want QQ first on page two only", doc.Pages)
 	}
 }
 

@@ -218,8 +218,8 @@ func TestPrintBaselineUnicodeBidi(t *testing.T) {
 	}
 
 	override := text("bidi-override", "")
-	if !strings.Contains(override, "123 ABC") {
-		t.Errorf("unicode-bidi:bidi-override text = %q, want 123 ABC", override)
+	if !strings.Contains(override, "321 CBA") {
+		t.Errorf("unicode-bidi:bidi-override text = %q, want 321 CBA", override)
 	}
 
 	if got := text("bidi-override", "span{unicode-bidi:bogus}"); got != override {
@@ -325,9 +325,9 @@ func TestPrintBaselineTextOrientation(t *testing.T) {
 }
 
 // 98.3.7 text-combine-upright: a digit run within the cap paints as one
-// upright cell. Its PDF origin sits one ascent below the rotated control's
-// origin (the rotated path emits the run at baseline-ascent; at 14pt the
-// bundled face ascent is 12.674pt). Over-cap runs stay rotated. A malformed
+// upright cell. As in Chrome, the text's ascent and descent are centred in the
+// 1em cell, so its PDF origin sits 11.854pt below the rotated control's origin
+// (the top of the column). Over-cap runs stay rotated. A malformed
 // lower-specificity declaration keeps the valid combine winner.
 func TestPrintBaselineTextCombineUpright(t *testing.T) {
 	t.Parallel()
@@ -345,8 +345,8 @@ func TestPrintBaselineTextCombineUpright(t *testing.T) {
 	rotated := y("", "", "2026")
 	combined := y(`;text-combine-upright:digits 4`, "", "2026")
 
-	if delta := rotated - combined; math.Abs(delta-12.674) > 0.6 {
-		t.Errorf("combined origin is %gpt above rotated, want one ascent (12.674pt)", delta)
+	if delta := rotated - combined; math.Abs(delta-11.854) > 0.6 {
+		t.Errorf("combined origin is %gpt above rotated, want the centred baseline (11.854pt)", delta)
 	}
 
 	rotatedLong := y("", "", "20260")

@@ -7,8 +7,8 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	title "Product color palette - swatch grid" #1a3d6d at (28.346, 799.343), 15pt bold
-//	palette heading "Approved palette" #0f3a5f at (258.842, 773.550), 9.5pt bold
+//	title "Product color palette - swatch grid" #1a3d6d at (28.346, 799.725), 15pt bold
+//	palette heading "Approved palette" #0f3a5f at (258.890, 775.020), 9.5pt bold
 //	closing line "Every swatch above is a data: URI PNG decoded by the loader;
 //	none of them fetches from the network. The grid cell width is controlled by
 //	the" #555555 at (28.346, 560.197), 8.5pt regular
@@ -26,18 +26,18 @@ func TestOutputFixture20ImageGrid(t *testing.T) {
 	captionColor := [3]float64{85.0 / 255, 85.0 / 255, 85.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Product color palette - swatch grid",
-		28.346, 799.343, 15, "LiberationSans-Bold", headingBlue)
+		28.346, 799.725, 15, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "Approved palette",
-		258.842, 773.550, 9.5, "LiberationSans-Bold", paletteBlue)
+		258.890, 775.020, 9.5, "LiberationSans-Bold", paletteBlue)
 	assertOpsTextRun(t, committed, 1,
 		"Every swatch above is a data: URI PNG decoded by the loader; "+
 			"none of them fetches from the network. The grid cell width is controlled by the",
-		28.346, 557.199, 8.5, "LiberationSans-Regular", captionColor)
+		28.346, 564.166, 8.5, "LiberationSans-Regular", captionColor)
 
-	assertOpsImageBox(t, committed, 1, 147.925, 718.511, 24, 24)
-	assertOpsImageBox(t, committed, 1, 411.219, 712.518, 36, 36)
-	assertOpsImageBox(t, committed, 1, 135.925, 611.036, 48, 48)
-	assertOpsImageBox(t, committed, 1, 393.219, 617.029, 72, 36)
+	assertOpsImageBox(t, committed, 1, 145.729, 720.873, 23.970, 23.970)
+	assertOpsImageBox(t, committed, 1, 408.655, 714.881, 35.956, 35.956)
+	assertOpsImageBox(t, committed, 1, 133.744, 615.779, 47.941, 47.941)
+	assertOpsImageBox(t, committed, 1, 390.677, 621.771, 71.911, 35.956)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",

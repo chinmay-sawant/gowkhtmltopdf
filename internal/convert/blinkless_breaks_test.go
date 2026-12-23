@@ -106,19 +106,19 @@ func TestPrintBreaksBeforeAfter(t *testing.T) {
 		})
 	}
 
-	// break-after:avoid parity: HEAD fits page 1, NEXT wraps to page 2 in
+	// break-after:avoid parity: HEAD and NEXT both fit page 1 in
 	// both the control and the avoid document (Blinkless stores "avoid"
 	// but PageBreaks never keeps on it).
 	const avoidBody = "<div class=pad></div><div>HEAD</div><div>NEXT</div>"
 
 	wantBreakPages(t, printBreaksOps(t, ".pad{height:75pt}div{margin:0}", avoidBody),
-		[]string{"HEAD|", "NEXT|"})
+		[]string{"HEAD|NEXT|"})
 	wantBreakPages(t, printBreaksOps(t, ".pad{height:75pt}div{margin:0}div:nth-child(2){break-after:avoid}", avoidBody),
-		[]string{"HEAD|", "NEXT|"})
+		[]string{"HEAD|NEXT|"})
 }
 
 // TestPrintBreaksInside covers 99.1.4 (break-inside). The avoid box is six
-// lines starting 50pt down the 100pt page: the control splits 3|3, avoid
+// lines starting 50pt down the 100pt page: the control splits 4|2, avoid
 // and avoid-page move the whole box to page 2. avoid-column is a
 // Blinkless-stored column-only value that must not keep on pages, and it
 // replaces an earlier avoid (upstream style_properties.go stores
@@ -128,7 +128,7 @@ func TestPrintBreaksInside(t *testing.T) {
 
 	const body = "<div class=pad></div><div class=keep>K1<br>K2<br>K3<br>K4<br>K5<br>K6</div>"
 
-	const split = "K1|K2|K3|"
+	const split = "K1|K2|K3|K4|"
 
 	whole := []string{"", "K1|K2|K3|K4|K5|K6|"}
 
@@ -137,13 +137,13 @@ func TestPrintBreaksInside(t *testing.T) {
 		decl string
 		want []string
 	}{
-		{"control", "", []string{split, "K4|K5|K6|"}},
+		{"control", "", []string{split, "K5|K6|"}},
 		{"avoid", "break-inside:avoid", whole},
 		{"avoid-page", "break-inside:avoid-page", whole},
 		{"page-break-inside-avoid", "page-break-inside:avoid", whole},
 		{"malformed-keeps-avoid", "break-inside:avoid;break-inside:bogus", whole},
-		{"avoid-column-alone-splits", "break-inside:avoid-column", []string{split, "K4|K5|K6|"}},
-		{"avoid-column-replaces-avoid", "break-inside:avoid;break-inside:avoid-column", []string{split, "K4|K5|K6|"}},
+		{"avoid-column-alone-splits", "break-inside:avoid-column", []string{split, "K5|K6|"}},
+		{"avoid-column-replaces-avoid", "break-inside:avoid;break-inside:avoid-column", []string{split, "K5|K6|"}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -196,8 +196,8 @@ func TestPrintBreaksMarginBreak(t *testing.T) {
 
 // TestPrintBreaksOrphansWidows covers 99.1.6 (orphans) and 99.1.9
 // (widows). Each token wraps onto its own line. Orphans geometry splits
-// 2|3 under the control minima and moves whole under orphans:3; widows
-// geometry splits 3|2 and moves whole under widows:3. Values below 1 and
+// 3|2, which orphans:3 allows; widows geometry splits 4|1 and carries one
+// line over, or two under widows:3, as Chrome prints. Values below 1 and
 // non-integers are dropped: they keep an earlier valid winner, or the
 // initial 2 when alone.
 func TestPrintBreaksOrphansWidows(t *testing.T) {
@@ -205,23 +205,26 @@ func TestPrintBreaksOrphansWidows(t *testing.T) {
 
 	const para = "<p>L1AA L2BB L3CC L4DD L5EE</p>"
 
+	threeTwo := []string{"L1AA|L2BB|L3CC|", "L4DD|L5EE|"}
+	whole := []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}
+
 	for _, testCase := range []struct {
 		name string
 		pad  string
 		decl string
 		want []string
 	}{
-		{"orphans-control-2-3", "68pt", "orphans:1;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
-		{"orphans3-moves-whole", "68pt", "orphans:3;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"orphans0-keeps-earlier-3", "68pt", "orphans:3;orphans:0;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"orphans0-alone-initial2", "68pt", "orphans:0;widows:1", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
-		{"orphans-fraction-keeps-earlier-3", "68pt", "orphans:3;orphans:1.5;widows:1", []string{"", "L1AA|L2BB|L3CC|L4DD|" +
-			"L5EE|"}},
-		{"widows-control-3-2", "55pt", "orphans:1;widows:1", []string{"L1AA|L2BB|L3CC|", "L4DD|L5EE|"}},
-		{"widows3-moves-whole", "55pt", "orphans:1;widows:3", []string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"widows-negative-keeps-earlier-3", "55pt", "orphans:1;widows:3;widows:-1", []string{"",
-			"L1AA|L2BB|L3CC|L4DD|L5EE|"}},
-		{"widows0-alone-initial2", "55pt", "orphans:1;widows:0", []string{"L1AA|L2BB|L3CC|", "L4DD|L5EE|"}},
+		{"orphans-control-3-2", "68pt", "orphans:1;widows:1", threeTwo},
+		{"orphans3-fits", "68pt", "orphans:3;widows:1", threeTwo},
+		{"orphans4-moves-whole", "68pt", "orphans:4;widows:1", whole},
+		{"orphans0-keeps-earlier-4", "68pt", "orphans:4;orphans:0;widows:1", whole},
+		{"orphans0-alone-initial2", "68pt", "orphans:0;widows:1", threeTwo},
+		{"orphans-fraction-keeps-earlier-4", "68pt", "orphans:4;orphans:1.5;widows:1", whole},
+		{"widows-control-4-1", "55pt", "orphans:1;widows:1", []string{"L1AA|L2BB|L3CC|L4DD|", "L5EE|"}},
+		{"widows3-carries-two", "55pt", "orphans:1;widows:3", []string{"L1AA|L2BB|", "L3CC|L4DD|L5EE|"}},
+		{"widows-negative-keeps-earlier-3", "55pt", "orphans:1;widows:3;widows:-1", []string{"L1AA|L2BB|",
+			"L3CC|L4DD|L5EE|"}},
+		{"widows0-alone-initial2", "55pt", "orphans:1;widows:0", threeTwo},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -231,11 +234,11 @@ func TestPrintBreaksOrphansWidows(t *testing.T) {
 		})
 	}
 
-	// Inherited: orphans/widows inherit, so body orphans:3 moves the
+	// Inherited: orphans/widows inherit, so body orphans:4 moves the
 	// paragraph whole even though the paragraph declares neither.
-	rules := ".pad{height:68pt}body{orphans:3}p{margin:0;width:30pt}"
+	rules := ".pad{height:68pt}body{orphans:4}p{margin:0;width:30pt}"
 	wantBreakPages(t, printBreaksOps(t, rules, "<div class=pad></div>"+para),
-		[]string{"", "L1AA|L2BB|L3CC|L4DD|L5EE|"})
+		whole)
 }
 
 // TestPrintBreaksBoxDecorationBreak covers 99.1.1 (box-decoration-break)

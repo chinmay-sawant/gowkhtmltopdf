@@ -7,7 +7,7 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	title page 1, "How Long Documents Paginate" #1a3d6d at (28.346, 798.397), 16pt bold
+//	title page 1, "How Long Documents Paginate" #1a3d6d at (28.346, 798.628), 16pt bold
 //	final page 3, low-level run "exists " #1c1c1c at (28.346, 598.180), 10pt regular
 //	3 pages, A4, 1698 low-level text runs, no strokes, no fills, no images
 func TestOutputFixture11LongTextWrap(t *testing.T) {
@@ -20,9 +20,9 @@ func TestOutputFixture11LongTextWrap(t *testing.T) {
 	bodyColor := [3]float64{28.0 / 255, 28.0 / 255, 28.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "How Long Documents Paginate",
-		28.346, 798.397, 16, "LiberationSans-Bold", headingBlue)
+		28.346, 798.628, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 3, "exists ",
-		28.346, 640.746, 10, "LiberationSans-Regular", bodyColor)
+		28.346, 673.220, 10, "LiberationSans-Regular", bodyColor)
 
 	if committed.Pages != 3 || len(committed.MediaBoxes) != 3 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 3 pages and 3 mediaboxes",
