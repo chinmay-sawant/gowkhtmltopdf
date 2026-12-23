@@ -20,5 +20,5 @@ func TestOutputFixture59ApexDigitalLanding(t *testing.T) {
 		162.777, 738.735, 12, "LiberationSans-Regular", [3]float64{148.0 / 255, 163.0 / 255, 184.0 / 255})
 	assertOpsImageBox(t, committed, 1, 28.346, 28.346, 538.587, 725.720)
 
-	assertFixtureOpsShape(t, committed, 8, 69, 57, 201, 11, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 8, 69, 57, 200, 11, [4]float64{0, 0, 595.28, 841.89})
 }

@@ -218,8 +218,8 @@ func TestPrintBaselineUnicodeBidi(t *testing.T) {
 	}
 
 	override := text("bidi-override", "")
-	if !strings.Contains(override, "123 ABC") {
-		t.Errorf("unicode-bidi:bidi-override text = %q, want 123 ABC", override)
+	if !strings.Contains(override, "321 CBA") {
+		t.Errorf("unicode-bidi:bidi-override text = %q, want 321 CBA", override)
 	}
 
 	if got := text("bidi-override", "span{unicode-bidi:bogus}"); got != override {

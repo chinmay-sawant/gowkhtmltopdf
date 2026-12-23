@@ -6,6 +6,8 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
+- An image pushed to the next page takes its box's top padding with it, so a section heading is no longer left alone at the page foot.
+
 ### Security
 
 - A `file://` path with `..` after a symlink inside an allowed directory could read a file outside it. The path is now cleaned before it is checked and opened. A missing file under a symlink that leads outside the allowed directories is now reported as access denied, like an existing one.
