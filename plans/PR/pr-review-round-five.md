@@ -53,6 +53,14 @@ Keeps typed bullets and curly quotes in PDF text and fixes a lone line above foo
 
 ## Diff stat by extension
 
-DIFF
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 13 | 301 | 53 |
+| `.md` | 2 | 59 | 1 |
+| `.mod` | 1 | 2 | 2 |
+| `.pdf` | 16 | Binary | Binary |
+| `.png` | 1 | Binary | Binary |
+| `.sum` | 1 | 4 | 0 |
+| **Total** | **34** | **366** | **56** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
