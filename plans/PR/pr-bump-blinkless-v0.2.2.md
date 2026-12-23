@@ -83,4 +83,9 @@ No visual output changed. All golden corpus fixtures passed (`ok github.com/chin
 
 ## Diff stat by extension
 
-<!-- PENDING -->
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.md` | 1 | 86 | 0 |
+| `.mod` | 1 | 1 | 1 |
+| `.sum` | 1 | 2 | 18 |
+| **Total** | **3** | **89** | **19** |
