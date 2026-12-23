@@ -54,6 +54,14 @@ Fixes PDF metadata characters, sharpens 1px borders in image output and gives th
 
 ## Diff stat by extension
 
-DIFF
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 10 | 125 | 48 |
+| `.md` | 1 | 59 | 0 |
+| `.mod` | 1 | 2 | 2 |
+| `.png` | 3 | Binary | Binary |
+| `.sum` | 1 | 4 | 0 |
+| No extension | 1 | 2 | 1 |
+| **Total** | **17** | **192** | **51** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
