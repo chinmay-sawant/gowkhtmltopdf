@@ -298,16 +298,7 @@ func applyFootnoteAreas(res *Result, items []footnoteItem, contentH float64) {
 		isBlock := item.display == footnoteDisplayBlock
 
 		if item.display == footnoteDisplayCompact {
-			start, _, ok := footnoteOpRange(item.box, len(res.Ops))
-			if !ok {
-				continue
-			}
-
-			lineY := res.Ops[start].Y
-			lineEnd := sameLinePredecessorEnd(res, start, lineY)
-			fitsInline := lineEnd > item.box.x+1e-9 && lineEnd+item.box.w <= res.Width+1e-9
-
-			if fitsInline {
+			if item.inline {
 				continue // compact inline: verified in-flow placement, no area
 			}
 

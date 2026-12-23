@@ -6,6 +6,8 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
+- Footnotes with `footnote-display: inline` no longer print over the text of their line, and `compact` notes stay on that line when they fit.
+
 - An image or a line of text pushed to the next page takes its box's top padding with it when it opens the box, so a section heading is no longer left alone at the page foot.
 
 ### Security

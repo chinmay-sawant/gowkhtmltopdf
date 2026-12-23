@@ -62,6 +62,9 @@ type footnoteItem struct {
 	number  int
 	display string
 	policy  string
+	// inline records that the note stayed on its call line, so the area
+	// pass leaves it there.
+	inline bool
 }
 
 // footnoteGroup is a span of collector items sharing one policy fate:
@@ -123,6 +126,7 @@ func collectFootnotes(root *box, capacity int) []footnoteItem {
 				number:  len(items) + 1,
 				display: footnoteUsedDisplay(boxNode.style),
 				policy:  footnoteUsedPolicy(boxNode.style),
+				inline:  false,
 			})
 			here = true
 		}
@@ -218,15 +222,17 @@ func footnoteLineStep(res *Result, boxNode *box) float64 {
 	return res.Ops[start].H
 }
 
-// sameLinePredecessorEnd returns the right edge of paint order ops
-// before opStart that share the footnote first op Y (same line), or
-// zero when no same-line predecessor exists.
-func sameLinePredecessorEnd(res *Result, opStart int, lineY float64) float64 {
+// sameLineEnd returns the right edge of the ops that share a footnote's first
+// op Y, or zero when the line holds nothing else. The note floats ahead of its
+// line, so text painted after it counts too; this note and the ones still to
+// be placed (pending) do not.
+func sameLineEnd(res *Result, pending []footnoteItem, lineY float64) float64 {
+	skip := footnoteOpsMask(res, pending)
 	end := 0.0
 
-	for idx := range opStart {
+	for idx := range res.Ops {
 		paintOp := &res.Ops[idx]
-		if paintOp.Fixed || paintOp.Kind == opKindNoop {
+		if skip[idx] || paintOp.Fixed || paintOp.Kind == opKindNoop {
 			continue
 		}
 
@@ -269,9 +275,10 @@ func shiftFootnote(res *Result, boxNode *box, deltaX, deltaY float64) {
 
 // applyFootnoteDisplay performs the footnote-display used value for
 // one note, in flow at the pagination seam. Inline and compact (when
-// it fits) place the note after same-line predecessors; block (and a
+// it fits) place the note after the text of its line; block (and a
 // compact note that does not fit) drop it one line below them.
-func applyFootnoteDisplay(res *Result, item footnoteItem) {
+func applyFootnoteDisplay(res *Result, pending []footnoteItem) {
+	item := &pending[0]
 	boxNode := item.box
 
 	start, _, ok := footnoteOpRange(boxNode, len(res.Ops))
@@ -280,7 +287,7 @@ func applyFootnoteDisplay(res *Result, item footnoteItem) {
 	}
 
 	lineY := res.Ops[start].Y
-	lineEnd := sameLinePredecessorEnd(res, start, lineY)
+	lineEnd := sameLineEnd(res, pending, lineY)
 
 	if lineEnd <= boxNode.x+1e-9 {
 		// No same-line predecessor to flow after or break from: the
@@ -292,6 +299,8 @@ func applyFootnoteDisplay(res *Result, item footnoteItem) {
 		(item.display == footnoteDisplayCompact && lineEnd+boxNode.w <= res.Width+1e-9)
 
 	if inline {
+		item.inline = true
+
 		shiftFootnote(res, boxNode, lineEnd-boxNode.x, 0)
 
 		return
@@ -464,8 +473,8 @@ func applyFootnotes(res *Result, contentH float64) {
 }
 
 func applyCollectedFootnotes(res *Result, items []footnoteItem, contentH float64) {
-	for _, item := range items {
-		applyFootnoteDisplay(res, item)
+	for i := range items {
+		applyFootnoteDisplay(res, items[i:])
 	}
 
 	for _, group := range groupFootnotesByPolicy(items) {
