@@ -19,7 +19,7 @@ func TestOutputFixture32FlexGridFull(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Grow (flex: 1 1 auto)",
 		46.075, 621.043, 9, "LiberationSans-Regular", dark)
 	assertOpsFillRect(t, committed, 1,
-		38.334, 692.615, 249.193, 57.460,
+		38.334, 696.615, 249.193, 53.460,
 		[3]float64{227.0 / 255, 242.0 / 255, 253.0 / 255})
 
 	assertFixtureOpsShape(t, committed, 1, 21, 48, 15, 0, [4]float64{0, 0, 595.28, 841.89})

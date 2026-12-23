@@ -1023,7 +1023,7 @@ type blinklessStyleKey struct {
 	Fixed, Sticky, HasCalloutChrome, BorderBoxSizing       bool
 	StickyInsets                                           [4]float64
 	StickySet                                              [4]bool
-	BorderLeft, BorderTop, BorderBottom                    float64
+	BorderLeft, BorderTop, BorderBottom, BorderRight       float64
 }
 
 // sharedBlinklessBoxStyle returns the style for pageBox, reusing an equal one
@@ -1056,7 +1056,7 @@ func sharedBlinklessBoxStyle(
 		HasCalloutChrome: pageBox.HasCalloutChrome, BorderBoxSizing: pageBox.BorderBoxSizing,
 		StickyInsets: pageBox.StickyInsets, StickySet: pageBox.StickySet,
 		BorderLeft: pageBox.BorderLeft, BorderTop: pageBox.BorderTop,
-		BorderBottom: pageBox.BorderBottom,
+		BorderBottom: pageBox.BorderBottom, BorderRight: pageBox.BorderRight,
 	}
 
 	if sty, ok := styles[key]; ok {
@@ -1142,7 +1142,7 @@ func applyBlinklessBoxChrome(sty *ResolvedStyle, pageBox *blinklayout.PrintBox) 
 	}
 
 	sty.BorderLeft.Width, sty.BorderTop.Width = pageBox.BorderLeft, pageBox.BorderTop
-	sty.BorderBottom.Width = pageBox.BorderBottom
+	sty.BorderBottom.Width, sty.BorderRight.Width = pageBox.BorderBottom, pageBox.BorderRight
 }
 
 func blinklessSoftMask(src *blinklayout.MaskDescriptor) *pdf.SoftMask {

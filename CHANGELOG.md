@@ -6,7 +6,7 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
-- An image pushed to the next page takes its box's top padding with it, so a section heading is no longer left alone at the page foot.
+- An image or a line of text pushed to the next page takes its box's top padding with it when it opens the box, so a section heading is no longer left alone at the page foot.
 
 ### Security
 

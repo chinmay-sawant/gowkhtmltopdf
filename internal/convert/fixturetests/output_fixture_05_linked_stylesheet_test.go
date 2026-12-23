@@ -39,7 +39,7 @@ func TestOutputFixture05LinkedStylesheet(t *testing.T) {
 		"All styling for this document comes from the linked stylesheet style-05.css - there is no inline style block.",
 		28.346, 511.442, 8, "LiberationSans-Regular", muted)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 711.761, 538.587, 47.449, noticeFill)
+	assertOpsFillRect(t, committed, 1, 28.346, 717.761, 538.587, 41.449, noticeFill)
 	assertOpsFillRect(t, committed, 1, 28.721, 664.802, 96.772, 19.326, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
 		28.346, 759.210, 566.934, 759.210, boxBorder, 0.75)

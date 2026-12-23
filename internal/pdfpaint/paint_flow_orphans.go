@@ -114,7 +114,7 @@ func enforceOrphansWidows(res *Result, boxNode *box, lines []float64, contentH f
 		return false
 	}
 
-	shiftFlowY(res, boxNode.opStart, boxNode.opEnd, boxNode.y, dy)
+	moveBlockToNextPage(res, boxNode, boundary, dy)
 
 	return true
 }

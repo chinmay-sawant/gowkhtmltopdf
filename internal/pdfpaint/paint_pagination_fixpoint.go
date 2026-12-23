@@ -438,7 +438,7 @@ func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
 	}
 
 	if startsAbovePage(paintOp, page, contentH) {
-		snapOpForward(res, idx, paintOp, float64(page)*contentH)
+		breakOrSnapForward(res, idx, paintOp, float64(page)*contentH)
 
 		return
 	}

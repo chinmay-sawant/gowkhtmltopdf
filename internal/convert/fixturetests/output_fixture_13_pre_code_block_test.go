@@ -32,7 +32,7 @@ func TestOutputFixture13PreCodeBlock(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "pre",
 		267.076, 781.345, 10, "LiberationMono-Regular", codeColor)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 554.178, 538.587, 202.858, preFill)
+		28.346, 560.178, 538.587, 196.858, preFill)
 	assertOpsStrokeSegment(t, committed, 1,
 		28.346, 757.036, 566.934, 757.036, preBorder, 0.75)
 
