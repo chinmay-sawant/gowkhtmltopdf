@@ -1,5 +1,7 @@
 package pdfpaint
 
+import "strings"
+
 // breakBeforeContainer moves pushed content's containers with it. When an
 // image or a line of text is the first content of a box that starts lower than
 // the page top, Chrome breaks before that box, so its top padding opens the
@@ -53,6 +55,46 @@ func moveBlockToNextPage(res *Result, boxNode *box, boundary, deltaY float64) {
 	}
 
 	shiftFlowY(res, boxNode.opStart, boxNode.opEnd, boxNode.y, deltaY)
+}
+
+// keepTopEdgesWhole handles a top border or padding that itself reaches the
+// page edge. The first line then already sits on the next page, so nothing is
+// pushed, yet Chrome still breaks before the box. It reports a move.
+func keepTopEdgesWhole(res *Result, contentH float64) bool {
+	if res.root == nil || contentH <= 0 {
+		return false
+	}
+
+	changed := false
+
+	for _, boxNode := range flowBoxList(res) {
+		if !hasTopEdge(boxNode) || strings.HasPrefix(boxNode.style.Display, "table-") {
+			continue
+		}
+
+		boundary := float64(int((boxNode.y+layoutEpsilon)/contentH)+1) * contentH
+		if boxNode.y+boxNode.style.PaddingTop+boxNode.style.BorderTop.Width < boundary-layoutEpsilon {
+			continue
+		}
+
+		idx := firstInkOp(res, boxNode)
+		if idx >= 0 && breakBeforeContainer(res, idx, &res.Ops[idx], boundary) {
+			changed = true
+		}
+	}
+
+	return changed
+}
+
+// firstInkOp returns boxNode's first text or image op, or -1.
+func firstInkOp(res *Result, boxNode *box) int {
+	for i := max(boxNode.opStart, 0); i <= boxNode.opEnd && i < len(res.Ops); i++ {
+		if res.Ops[i].Kind == OpText || res.Ops[i].Kind == OpImage {
+			return i
+		}
+	}
+
+	return -1
 }
 
 // pushedDepth returns how far an image or an upright in-flow line reaches

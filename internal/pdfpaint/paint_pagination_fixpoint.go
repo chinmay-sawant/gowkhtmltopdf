@@ -149,6 +149,10 @@ func paginationFixpoint(ctx context.Context, res *Result, contentH float64) erro
 			changed = true
 		}
 
+		if keepTopEdgesWhole(res, contentH) {
+			changed = true
+		}
+
 		if !changed {
 			break
 		}
