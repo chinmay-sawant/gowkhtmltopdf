@@ -25,6 +25,7 @@ binaries at build time (see README "Versioning").
 
 ### Fixed
 
+- **Page foot:** `line-height: normal` comes from the font metrics, as in Chrome, instead of 1.2 times the font size, so line and page counts change. Rows of a table without a `thead` now move whole to the next page, and columns inside a table cell no longer break at page edges.
 - Nested lists no longer get blank lines around them, nested bullets are circle then square, and `dl`, `dd` and `dir` are spaced like in Chrome (updated blinkless engine).
 - Form controls: a closed `<select>` shows only the selected option and an arrow, `multiple` and `size` show a list box, textarea placeholders paint, and placeholders are grey.
 - Page breaks match Chrome at the foot of a page: a line stays when its line box fits (before, baseline plus line height had to fit, about one line less). Orphans and widows now count lines the same way and carry only the lines needed, and a box already moved off its page no longer shifts the text after it again.

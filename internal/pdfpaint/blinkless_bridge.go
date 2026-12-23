@@ -836,7 +836,9 @@ func applyBlinklessTableHeaders(boxes []*box, thead, tfoot map[*box]bool) {
 			continue
 		}
 
-		if rows, hdr, foot := bridgeTableHeaderRows(tbl, thead, tfoot); hdr+foot > 0 {
+		// Every table needs its rows, header or not: pagination moves a row
+		// that does not fit the page foot as one piece.
+		if rows, hdr, foot := bridgeTableHeaderRows(tbl, thead, tfoot); len(rows) > 0 {
 			markBridgedRowSpans(rows)
 			tbl.rows = rows
 			tbl.headerRows = hdr
@@ -846,11 +848,11 @@ func applyBlinklessTableHeaders(boxes []*box, thead, tfoot map[*box]bool) {
 }
 
 // bridgeTableHeaderRows returns the grouped cell rows and the leading
-// header-row and trailing footer-row counts for one bridged table. Both are
-// zero when the table has nothing to repeat.
+// header-row and trailing footer-row counts for one bridged table. Both counts
+// are zero when the table has nothing to repeat.
 func bridgeTableHeaderRows(tbl *box, thead, tfoot map[*box]bool) ([][]*box, int, int) {
 	rows, ok := bridgeCellRows(tbl)
-	if !ok || len(rows) < 2 {
+	if !ok {
 		return nil, 0, 0
 	}
 
@@ -868,7 +870,7 @@ func bridgeTableHeaderRows(tbl *box, thead, tfoot map[*box]bool) ([][]*box, int,
 
 	// Without a body row there is nothing to repeat around.
 	if body == 0 {
-		return nil, 0, 0
+		return rows, 0, 0
 	}
 
 	if hdr == body {

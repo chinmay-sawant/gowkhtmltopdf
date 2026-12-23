@@ -13,7 +13,8 @@ import (
 func printBoxOps(t *testing.T, rules, body string, background bool) *pdf.PageOps {
 	t.Helper()
 
-	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0}` + rules +
+	// The geometry these tests assert uses a 1.2 line height, not the font's.
+	source := `<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}body{margin:0;line-height:1.2}` + rules +
 		`</style></head><body>` + body + `</body></html>`
 
 	req, _ := newCommand(t, source, "")
