@@ -642,7 +642,7 @@ func renderRGBAPixels(src *image.RGBA, bounds image.Rectangle, rgba []byte, gray
 	for yy := range height {
 		for xx := range width {
 			red, green, blue, alpha := src.RGBAAt(bounds.Min.X+xx, bounds.Min.Y+yy).RGBA()
-			storeRGBAPixel(rgba, (yy*width+xx)*rgbChannels, red, green, blue, grayscale)
+			storeStraightPixel(rgba, (yy*width+xx)*rgbChannels, red, green, blue, alpha, grayscale)
 
 			if alpha < maxUint16Val {
 				hasAlpha = true
@@ -651,6 +651,19 @@ func renderRGBAPixels(src *image.RGBA, bounds image.Rectangle, rgba []byte, gray
 	}
 
 	return hasAlpha
+}
+
+// storeStraightPixel stores a color read through RGBA(), which is multiplied
+// by its alpha. A PDF soft mask applies the alpha itself, so the color is
+// divided back out.
+func storeStraightPixel(rgba []byte, off int, red, green, blue, alpha uint32, grayscale bool) {
+	if alpha > 0 && alpha < maxUint16Val {
+		red = red * maxUint16Val / alpha
+		green = green * maxUint16Val / alpha
+		blue = blue * maxUint16Val / alpha
+	}
+
+	storeRGBAPixel(rgba, off, red, green, blue, grayscale)
 }
 
 // renderNRGBAPixels folds an *image.NRGBA into rgba, returning whether any
@@ -662,7 +675,7 @@ func renderNRGBAPixels(src *image.NRGBA, bounds image.Rectangle, rgba []byte, gr
 	for yy := range height {
 		for xx := range width {
 			red, green, blue, alpha := src.NRGBAAt(bounds.Min.X+xx, bounds.Min.Y+yy).RGBA()
-			storeRGBAPixel(rgba, (yy*width+xx)*rgbChannels, red, green, blue, grayscale)
+			storeStraightPixel(rgba, (yy*width+xx)*rgbChannels, red, green, blue, alpha, grayscale)
 
 			if alpha < maxUint16Val {
 				hasAlpha = true
@@ -683,7 +696,7 @@ func renderGenericPixels(img image.Image, bounds image.Rectangle, rgba []byte, g
 	for yy := range height {
 		for xx := range width {
 			red, green, blue, alpha := img.At(bounds.Min.X+xx, bounds.Min.Y+yy).RGBA()
-			storeRGBAPixel(rgba, (yy*width+xx)*rgbChannels, red, green, blue, grayscale)
+			storeStraightPixel(rgba, (yy*width+xx)*rgbChannels, red, green, blue, alpha, grayscale)
 
 			if alpha < maxUint16Val {
 				hasAlpha = true
