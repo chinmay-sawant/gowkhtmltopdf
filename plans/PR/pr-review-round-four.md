@@ -55,6 +55,14 @@ Draws list markers as shapes, adds perspective for text and borders, keeps filte
 
 ## Diff stat by extension
 
-DIFFSTAT
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 26 | 453 | 43 |
+| `.md` | 1 | 60 | 0 |
+| `.mod` | 1 | 2 | 2 |
+| `.pdf` | 25 | Binary | Binary |
+| `.png` | 3 | Binary | Binary |
+| `.sum` | 1 | 4 | 0 |
+| **Total** | **57** | **519** | **45** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
