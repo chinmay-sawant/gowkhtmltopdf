@@ -131,8 +131,6 @@ func ResultFromBlinklessWithScratch(
 		Height: float64(display.Height) * display.PointsPerPixel,
 	}
 
-	applyBlinklessFilters(res, display, groups)
-
 	if display.Pagination != nil {
 		if collector == nil {
 			collector = NewBlinklessCollector()
@@ -151,11 +149,14 @@ func ResultFromBlinklessWithScratch(
 			res.Height = res.root.y + res.root.height
 		}
 
+		applyBlinklessFilters(res, display, groups)
 		applyBlinklessCopyInto(res)
 		applyBlinklessMasks(res, groups)
 		applyBlinklessAnchorVisible(res, display)
 		applyBlinklessBackdropFilters(res)
 		collector.recordHeadingMeta(res)
+	} else {
+		applyBlinklessFilters(res, display, groups)
 	}
 
 	return res, nil
@@ -236,6 +237,7 @@ func convertBlinklessOp(
 	operation.bindEmptyExtra()
 	copyBlinklessExtra(&operation, src, groups)
 	copyBlinklessPath(&operation, src)
+	applyBlinklessProjection(&operation, src)
 	applyBlinklessTextWidth(&operation, src)
 	applyBlinklessBgFixed(&operation, src)
 

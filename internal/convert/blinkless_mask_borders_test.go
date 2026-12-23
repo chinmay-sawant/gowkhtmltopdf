@@ -474,10 +474,13 @@ func TestPrintMaskBorderWebkitAliases(t *testing.T) {
 
 	frame, twelve := maskBorderCaseFrame(), maskBorderCaseThick(12)
 	url := maskBorderCaseAlphaURL(t)
+	// The prefixed shorthand keeps the center without fill, as Chrome does.
+	filled := frame
+	filled[4] = 255
 
 	maskBorderCaseRun(t, []maskBorderCase{
 		{name: "shorthand", decl: "-webkit-mask-box-image:" + url + " 4 / 12pt / 0 stretch;",
-			thick: twelve, alpha: frame},
+			thick: twelve, alpha: filled},
 		{name: "source", decl: maskBorderCaseBase(t, "source") + "-webkit-mask-box-image-source:" + url + ";",
 			thick: twelve, alpha: frame},
 		{name: "slice", decl: maskBorderCaseBase(t, "slice") + "-webkit-mask-box-image-slice:2;",

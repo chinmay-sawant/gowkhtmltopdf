@@ -30,14 +30,14 @@ func TestOutputFixture02TableHeavyInvoice(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Order 2024-0055 - Consolidated Line Items",
 		34.339, 789.803, 13.5, "LiberationSans-Bold", ink)
 	assertOpsTextRun(t, committed, 1, "Hex nut M10 (zinc)",
-		81.651, 578.396, 9, "LiberationSans-Regular", ink)
+		86.208, 578.396, 9, "LiberationSans-Regular", ink)
 	assertOpsTextRun(t, committed, 1, "Payment terms",
 		34.339, 411.291, 11, "LiberationSans-Bold", headingBlue)
 
-	assertOpsFillRect(t, committed, 1, 34.714, 710.825, 42.068, 17.242, headerFill)
-	assertOpsFillRect(t, committed, 1, 34.714, 676.342, 42.068, 17.242, stripeFill)
+	assertOpsFillRect(t, committed, 1, 34.714, 710.825, 46.625, 17.242, headerFill)
+	assertOpsFillRect(t, committed, 1, 34.714, 676.342, 46.625, 17.242, stripeFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		34.714, 728.067, 76.782, 728.067, borderGray, 0.749)
+		34.714, 728.067, 81.339, 728.067, borderGray, 0.749)
 
 	if committed.Pages != 1 {
 		t.Errorf("pages = %d, want 1", committed.Pages)

@@ -17,7 +17,7 @@ func TestOutputFixture30OrphansHeuristic(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Orphans and keep-with-next sample",
 		28.346, 798.628, 16, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 2, "ORPHAN-HEADING-BODY",
-		28.346, 350.872, 11, "LiberationSans-Bold", blue)
+		28.346, 358.546, 11, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 3, "Trailing page-two prose. Marker ORPHAN-TRAIL-05.",
 		28.346, 670.883, 10, "LiberationSans-Regular", body)
 

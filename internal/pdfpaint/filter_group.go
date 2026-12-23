@@ -14,7 +14,8 @@ import (
 // CSS filter on a group, with Skialess doing the pixel math. A list that only
 // maps colors (brightness, grayscale, ...) is applied to each op's colors, so
 // text stays text. blur() and drop-shadow() move pixels, so the whole group is
-// painted by Skialess and placed as one image.
+// painted by Skialess and placed as one image, with its text written invisibly
+// on top so it can still be selected and searched.
 
 const (
 	// filterLayerZoom is the raster resolution in pixels per CSS px (288 dpi).
@@ -29,6 +30,7 @@ func applyBlinklessFilters(
 	res *Result, display *blinklayout.Display, groups map[*blinklayout.DisplayGroup]*BlendGroup,
 ) {
 	rasterized := make(map[*blinklayout.DisplayGroup]bool)
+	replaced := make(map[int][]Op)
 
 	for index := range display.Ops {
 		var spatial *blinklayout.DisplayGroup
@@ -50,9 +52,11 @@ func applyBlinklessFilters(
 		case !rasterized[spatial]:
 			rasterized[spatial] = true
 
-			rasterizeFilterGroup(res, display, spatial, groups[spatial])
+			rasterizeFilterGroup(res, display, spatial, groups[spatial], replaced)
 		}
 	}
+
+	spliceOps(res, replaced)
 }
 
 // filterOpColors runs every filter enclosing op over its colors and pictures,
@@ -134,6 +138,7 @@ func filterPicture(value string, data []byte) ([]byte, bool) {
 // deactivated, so box op ranges stay valid. Links keep working.
 func rasterizeFilterGroup(
 	res *Result, display *blinklayout.Display, root *blinklayout.DisplayGroup, mapped *BlendGroup,
+	replaced map[int][]Op,
 ) {
 	ops, members, bounds := filterGroupOps(display, root)
 	if len(members) == 0 || bounds.Empty() {
@@ -157,10 +162,27 @@ func rasterizeFilterGroup(
 	filterOpColors(&picture, parent)
 
 	for _, index := range members {
-		res.Ops[index].Kind = convertBlinklessKind(blinklayout.DisplayOpNoop)
+		if isTextOp(&res.Ops[index]) {
+			hideText(&res.Ops[index])
+		} else {
+			res.Ops[index].Kind = convertBlinklessKind(blinklayout.DisplayOpNoop)
+		}
 	}
 
-	res.Ops[members[0]] = picture
+	// The picture takes the first slot; hidden text there stays above it.
+	replaced[members[0]] = []Op{picture}
+	if first := res.Ops[members[0]]; isTextOp(&first) {
+		replaced[members[0]] = append(replaced[members[0]], first)
+	}
+}
+
+func isTextOp(op *Op) bool { return op.Kind == OpText || op.Kind == OpBullet }
+
+// hideText makes a text op paint nothing while its glyphs stay in the page.
+func hideText(op *Op) {
+	extra := op.detachExtra()
+	extra.invisible, extra.TextStrokeWidth, extra.TextFill = true, 0, nil
+	op.Bold = false
 }
 
 // filterGroupOps returns the ops of root and its descendants, which of them

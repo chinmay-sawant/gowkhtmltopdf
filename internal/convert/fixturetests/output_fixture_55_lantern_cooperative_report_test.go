@@ -21,5 +21,5 @@ func TestOutputFixture55LanternCooperativeReport(t *testing.T) {
 	assertOpsTextRun(t, committed, 3, "03 / 03",
 		524.363, 28.349, 7.5, "LiberationSans-Regular", muted)
 
-	assertFixtureOpsShape(t, committed, 3, 118, 164, 39, 0, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 3, 118, 164, 42, 0, [4]float64{0, 0, 595.28, 841.89})
 }
