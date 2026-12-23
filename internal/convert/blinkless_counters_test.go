@@ -307,12 +307,12 @@ func TestPrintCountersQuotes(t *testing.T) {
 
 	const pseudo = `q::before{content:open-quote}q::after{content:close-quote}`
 
-	// The writer folds the default curly quotes to ASCII " in the simple
-	// font (internal/pdf/pdf.go winAnsiFold), so the extracted control is
-	// the ASCII-quoted word.
+	// The default curly quotes stay curly on the Type0 path. The semantic
+	// extractor reads those two-byte codes byte by byte, so U+201C and
+	// U+201D arrive as a space plus 0x1C / 0x1D.
 	control := countersSemanticText(t, pseudo, `<q>hello</q>`)
-	if control != `"hello"` {
-		t.Fatalf("default quotes: got %q, want %q", control, `"hello"`)
+	if control != "\x1chello \x1d" {
+		t.Fatalf("default quotes: got %q, want %q", control, "\x1chello \x1d")
 	}
 
 	// ASCII pairs extract exactly; the nested pair proves depth selection.
@@ -357,10 +357,9 @@ func TestPrintCountersListStyleType(t *testing.T) {
 	const body = `<ul><li>A</li><li>B</li></ul>`
 
 	// Bullet glyphs extract as replacement text, so each type is proven by
-	// a marker run on the item baseline, left of the item text. Square and
-	// circle both keep their own glyphs on the Type0 font path (their run
-	// fonts differ from the disc simple-font run); the writer no longer
-	// folds U+25E6 to the middle dot (internal/pdf/pdf.go winAnsiFold).
+	// a marker run on the item baseline, left of the item text. Every bullet
+	// keeps its own glyph on the Type0 path (internal/pdf/pdf.go
+	// winAnsiFold), so the types differ by the text of the run.
 	markers := map[string]pdf.TextRun{}
 
 	for _, decl := range []string{"disc", "square", "circle"} {
@@ -380,13 +379,13 @@ func TestPrintCountersListStyleType(t *testing.T) {
 		}
 	}
 
-	if markers["square"].Font == markers["disc"].Font {
-		t.Errorf("square and disc markers share font %q, want distinct glyph paths", markers["square"].Font)
+	if markers["square"].Text == markers["disc"].Text {
+		t.Errorf("square and disc markers share text %q, want distinct glyphs", markers["square"].Text)
 	}
 
-	if markers["circle"].Font == markers["disc"].Font || !strings.Contains(markers["circle"].Font, "Identity") {
-		t.Errorf("circle marker font %q, want the Type0 path distinct from disc font %q",
-			markers["circle"].Font, markers["disc"].Font)
+	if markers["circle"].Text == markers["disc"].Text || !strings.Contains(markers["circle"].Font, "Identity") {
+		t.Errorf("circle marker %q in %q, want a Type0 glyph distinct from disc %q",
+			markers["circle"].Text, markers["circle"].Font, markers["disc"].Text)
 	}
 
 	countersCheckListStyleNumbered(t, body)

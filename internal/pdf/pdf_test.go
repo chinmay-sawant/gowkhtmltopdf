@@ -345,10 +345,10 @@ func TestPDFStringLatin1NotUTF8(t *testing.T) {
 	if got != want {
 		t.Errorf("pdfString(a·b) = %q, want %q", got, want)
 	}
-	// Bullet folds to middle dot.
+	// Bullet keeps its own PDFDocEncoding byte.
 	got = pdfString("•x")
-	if got != "(\\267x)" {
-		t.Errorf("pdfString(bullet) = %q, want (\\267x)", got)
+	if got != "(\\200x)" {
+		t.Errorf("pdfString(bullet) = %q, want (\\200x)", got)
 	}
 	// Em dash uses the PDFDocEncoding 0x97 byte rather than an ASCII hyphen.
 	if pdfString("\u2014") != "(\\227)" {

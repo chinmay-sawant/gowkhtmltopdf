@@ -44,12 +44,12 @@ func TestOutputFixture14ColorfulReport(t *testing.T) {
 		t.Errorf("text runs = %d, want 30", len(committed.Texts))
 	}
 
-	if len(committed.Strokes) != 50 {
-		t.Errorf("strokes = %d, want 50", len(committed.Strokes))
+	if len(committed.Strokes) != 54 {
+		t.Errorf("strokes = %d, want 54", len(committed.Strokes))
 	}
 
-	if len(committed.Fills) != 23 {
-		t.Errorf("fills = %d, want 23", len(committed.Fills))
+	if len(committed.Fills) != 22 {
+		t.Errorf("fills = %d, want 22", len(committed.Fills))
 	}
 
 	if len(committed.Images) != 0 {

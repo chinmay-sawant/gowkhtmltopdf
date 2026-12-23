@@ -34,12 +34,16 @@ github.com/chinmay-sawant/blinkless v0.2.2-0.20261223092424-24eec2a56471 h1:KB0P
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261223092424-24eec2a56471/go.mod h1:gdsizt01elwGaucZrwF8Zj/kTCzD0zGikYIYnhVpVQY=
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261223105148-a7db2e74830f h1:dMt514/ik2c9ofDpMzlr4TxG/Dxh//XkjqxsqrdjIgg=
 github.com/chinmay-sawant/blinkless v0.2.2-0.20261223105148-a7db2e74830f/go.mod h1:gdsizt01elwGaucZrwF8Zj/kTCzD0zGikYIYnhVpVQY=
+github.com/chinmay-sawant/blinkless v0.2.2-0.20261223111043-c6d61255190f h1:Ufo2uCb2fKYqX7CxjPcYjpV2Agk4I6dNvWuadTCsL0w=
+github.com/chinmay-sawant/blinkless v0.2.2-0.20261223111043-c6d61255190f/go.mod h1:gdsizt01elwGaucZrwF8Zj/kTCzD0zGikYIYnhVpVQY=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261222142313-4c4b73f48d68 h1:8htfoxOtPohNhy/IAznkywvNQ0sucmRJjF8Ns5wyQ44=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261222142313-4c4b73f48d68/go.mod h1:stlMH1RelN874luhOBQcROssN6jhic1JtgoCga6efmo=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261223092531-3f35828a0b7e h1:1mv89KeoH4pNQXPn2DjF+MLgMCpN6Gi3gOa/sXEhdBM=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261223092531-3f35828a0b7e/go.mod h1:JWfP3/b+dccFbxSLV2xv77aLui9EVCAoD7OR7YtD3vw=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261223105254-98f3e287eb6b h1:vuLC6YSbOQ4V3ZSbAv7pPTlA++dpajPCUV352ZQj928=
 github.com/chinmay-sawant/skialess v0.1.1-0.20261223105254-98f3e287eb6b/go.mod h1:cPhXty6l/s6lA/LrciYzICRIvfxrqjS9VOneRue3/ig=
+github.com/chinmay-sawant/skialess v0.1.1-0.20261223111140-6ecbe4f24e3f h1:1yhPs9AMpv+4/aCgYFAqtXTCF830aZJAGuddTVIKDqc=
+github.com/chinmay-sawant/skialess v0.1.1-0.20261223111140-6ecbe4f24e3f/go.mod h1:B+Iv/qqKJQo97MGBJgc3+yimoRUxWRQSPmIqfgB8HqU=
 github.com/go-fonts/latin-modern v0.3.3 h1:g2xNgI8yzdNzIVm+qvbMryB6yGPe0pSMss8QT3QwlJ0=
 github.com/go-fonts/latin-modern v0.3.3/go.mod h1:tHaiWDGze4EPB0Go4cLT5M3QzRY3peya09Z/8KSCrpY=
 github.com/go-text/typesetting v0.3.5 h1:XZPUooClHY0Vf/rFyUyuPRNEkawARaFzLMQcXLSEyPk=
