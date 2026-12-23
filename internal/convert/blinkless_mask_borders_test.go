@@ -18,21 +18,10 @@ import (
 // Mask-border evidence (phase 101.6, rows 101.6.1-101.6.13).
 //
 // The source is a generated 12x12 RGBA PNG: a 3x3 grid of 4px regions.
-// Edges and center are opaque with distinct colors; the three corners
-// TR, BL and BR carry alpha 128, 64 and 32, so corner opacity shows up
-// as the first byte of each DeviceGray SMask payload while slice cuts
-// show up as DeviceRGB payload dimensions (borderImageCasePayloads).
-// Painted boxes show up in pdf.PageOps image placements.
-//
-// Status at writing: the border-image control (TestPrintMaskBorderControlCore)
-// passes today and pins the shared slicing/tiling core. The mask-border
-// cases expect the same exact geometry through mask-border declarations.
-// They stay red until the integrator lands the reported patches (style.go
-// MaskBorder* fields, cascade registration in style_cascade.go and
-// style_properties.go, and the layout_chrome.go hook calling
-// appendMaskBorderFrame); see the phase report. Mask-border-mode
-// luminance is baked into the source alpha by appendMaskBorderFrame
-// (bakeMaskLuminanceAlpha) and asserted on SMask bytes below.
+// Edges and center are opaque; the corners TR, BL and BR carry alpha 128, 64
+// and 32. The border-image control pins the shared slicing core through image
+// placements. mask-border masks the element, so its cases sample the soft
+// mask, which covers the border box at one pixel per point.
 
 const (
 	maskBorderCaseBoxW = 132.0
@@ -316,334 +305,244 @@ func maskBorderCaseCheckControlTail(t *testing.T) {
 	})
 }
 
-func TestPrintMaskBorderSource(t *testing.T) {
-	t.Parallel()
+// maskBorderCaseMask returns the soft mask of a border box of boxW x boxH, or
+// nil when the page has none.
+func maskBorderCaseMask(t *testing.T, raw []byte, boxW, boxH int) []byte {
+	t.Helper()
 
-	t.Run("url-source-paints-frame", func(t *testing.T) {
-		t.Parallel()
-
-		ops, raw := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-				maskBorderCaseLonghands(t, "")))
-
-		thick := [4]float64{12, 12, 12, 12}
-		borderImageCaseAssertImages(t, ops.Images,
-			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-		borderImageCaseAssertDims(t, raw, maskBorderCaseFrameDims())
-		maskBorderCaseAssertAlphas(t, raw, maskBorderCaseCornerAlphas())
-	})
-
-	t.Run("none-source-paints-no-image", func(t *testing.T) {
-		t.Parallel()
-
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-				"mask-border-source:none;mask-border-slice:4;mask-border-width:12pt;"))
-
-		if len(ops.Images) != 0 {
-			t.Fatalf("none source images = %v, want none", ops.Images)
+	for search := 0; ; {
+		idx := bytes.Index(raw[search:], []byte("/Subtype /Image"))
+		if idx < 0 {
+			return nil
 		}
-	})
 
-	t.Run("absent-source-keeps-normal-border", func(t *testing.T) {
-		t.Parallel()
+		start := search + idx
+		dict := string(raw[start : start+bytes.Index(raw[start:], []byte(">>"))])
+		dataStart := start + bytes.Index(raw[start:], []byte("\nstream\n")) + len("\nstream\n")
+		data := raw[dataStart : dataStart+borderImageCaseDictInt(t, dict, borderImageCaseLengthRE)]
+		search = dataStart + len(data)
 
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-				"mask-border-slice:4;mask-border-width:12pt;mask-border-outset:0;"))
-
-		if len(ops.Images) != 0 || len(ops.Strokes)+len(ops.Fills) == 0 {
-			t.Fatalf("images=%v strokes=%v fills=%v, want no images and the normal border",
-				ops.Images, ops.Strokes, ops.Fills)
+		if !strings.Contains(dict, "/DeviceGray") ||
+			borderImageCaseDictInt(t, dict, borderImageCaseWidthRE) != boxW ||
+			borderImageCaseDictInt(t, dict, borderImageCaseHeightRE) != boxH {
+			continue
 		}
-	})
+
+		reader, err := zlib.NewReader(bytes.NewReader(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		gray, err := io.ReadAll(reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return gray
+	}
 }
 
-func TestPrintMaskBorderSlice(t *testing.T) {
-	t.Parallel()
+// maskBorderCase is one declaration and the frame it must produce. thick is
+// top, right, bottom, left; outset pushes the frame outwards, so thick-outset
+// of each side stays inside the box. alpha lists the nine regions row by row.
+type maskBorderCase struct {
+	name, borders, decl string
+	boxW, boxH          int
+	thick               [4]int
+	outset              int
+	alpha               [9]byte
+	// extra pins single pixels as x, y, alpha.
+	extra [][3]int
+}
 
-	for _, testCase := range []struct {
-		name  string
-		slice string
-		dims  [][2]int
-	}{
-		{
-			"slice-2", "2",
-			[][2]int{{2, 2}, {2, 2}, {2, 2}, {2, 2}, {8, 2}, {8, 2}, {2, 8}, {2, 8}},
-		},
-		{
-			"slice-pair-vertical-horizontal", "2 4",
-			[][2]int{{4, 2}, {4, 2}, {4, 2}, {4, 2}, {4, 2}, {4, 2}, {4, 8}, {4, 8}},
-		},
-		{
-			"slice-percent-25", "25%",
-			[][2]int{{3, 3}, {3, 3}, {3, 3}, {3, 3}, {6, 3}, {6, 3}, {3, 6}, {3, 6}},
-		},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
+func maskBorderCaseCheck(t *testing.T, testCase maskBorderCase) {
+	t.Helper()
 
-			decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
-				";mask-border-slice:" + testCase.slice +
-				";mask-border-width:12pt;mask-border-repeat:stretch;"
-
-			ops, raw := maskBorderCaseOps(t,
-				maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-
-			thick := [4]float64{12, 12, 12, 12}
-			borderImageCaseAssertImages(t, ops.Images,
-				maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-			borderImageCaseAssertDims(t, raw, testCase.dims)
-		})
+	boxW, boxH, borders := testCase.boxW, testCase.boxH, testCase.borders
+	if boxW == 0 {
+		boxW, boxH = int(maskBorderCaseBoxW), int(maskBorderCaseBoxH)
 	}
 
-	t.Run("fill-paints-center", func(t *testing.T) {
-		t.Parallel()
+	if borders == "" {
+		borders = maskBorderCaseSolidBorders()
+	}
 
-		decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
-			";mask-border-slice:4 fill;mask-border-width:12pt;mask-border-repeat:stretch;"
+	_, raw := maskBorderCaseOps(t, maskBorderCaseRules(float64(boxW), float64(boxH), borders, testCase.decl))
 
-		ops, raw := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
+	gray := maskBorderCaseMask(t, raw, boxW, boxH)
+	if gray == nil {
+		t.Fatalf("no %dx%d soft mask", boxW, boxH)
+	}
 
-		pageH := ops.MediaBoxes[0][3]
+	want := func(x, y, alpha int) {
+		t.Helper()
 
-		thick := [4]float64{12, 12, 12, 12}
-		want := maskBorderCaseStretchWant(pageH, maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0)
-		center := borderImageCaseCell(pageH, 12, 12, maskBorderCaseBoxW-24, maskBorderCaseBoxH-24)
-		want = slices.Insert(want, 4, center)
-
-		borderImageCaseAssertImages(t, ops.Images, want)
-
-		if !borderImageCaseCornerColors(t, raw)[[3]byte{255, 255, 255}] {
-			t.Errorf("fill did not paint the white center payload")
+		if got := int(gray[y*boxW+x]); got < alpha-2 || got > alpha+2 {
+			t.Errorf("mask at %d,%d = %d, want %d", x, y, got, alpha)
 		}
+	}
+
+	top, right := testCase.thick[0]-testCase.outset, testCase.thick[1]-testCase.outset
+	bottom, left := testCase.thick[2]-testCase.outset, testCase.thick[3]-testCase.outset
+	xs := [3]int{left / 2, boxW / 2, boxW - 1 - right/2}
+	ys := [3]int{top / 2, boxH / 2, boxH - 1 - bottom/2}
+
+	for row := range 3 {
+		for col := range 3 {
+			want(xs[col], ys[row], int(testCase.alpha[row*3+col]))
+		}
+	}
+
+	// The frame ends exactly where its thickness says.
+	center := int(testCase.alpha[4])
+	want(left-1, boxH/2, int(testCase.alpha[3]))
+	want(left+1, boxH/2, center)
+	want(boxW/2, top-1, int(testCase.alpha[1]))
+	want(boxW/2, top+1, center)
+	want(boxW-right, boxH/2, int(testCase.alpha[5]))
+	want(boxW/2, boxH-bottom, int(testCase.alpha[7]))
+
+	for _, pixel := range testCase.extra {
+		want(pixel[0], pixel[1], pixel[2])
+	}
+}
+
+func maskBorderCaseRun(t *testing.T, cases []maskBorderCase) {
+	t.Helper()
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			maskBorderCaseCheck(t, testCase)
+		})
+	}
+}
+
+// Frame alphas of the source under slice 4, center not filled.
+func maskBorderCaseFrame() [9]byte { return [9]byte{255, 255, 128, 255, 0, 255, 64, 255, 32} }
+
+// Rec. 709 luminance times alpha of the same regions.
+func maskBorderCaseLuminance() [9]byte { return [9]byte{54, 146, 118, 143, 0, 157, 5, 73, 9} }
+
+func maskBorderCaseThick(n int) [4]int { return [4]int{n, n, n, n} }
+
+func TestPrintMaskBorderGeometry(t *testing.T) {
+	t.Parallel()
+
+	frame, twelve := maskBorderCaseFrame(), maskBorderCaseThick(12)
+	filled := frame
+	filled[4] = 255
+	source := "mask-border-source:" + maskBorderCaseAlphaURL(t)
+	sliced := source + ";mask-border-width:12pt;mask-border-repeat:stretch;mask-border-slice:"
+	width := source + ";mask-border-slice:4;mask-border-repeat:stretch;mask-border-width:"
+	outset := maskBorderCaseLonghands(t, "mask-border-outset:6pt;")
+
+	cases := []maskBorderCase{
+		{name: "longhands", decl: maskBorderCaseLonghands(t, ""), thick: twelve, alpha: frame},
+		{name: "shorthand", decl: "mask-border:" + maskBorderCaseAlphaURL(t) + " 4 / 12pt / 0 stretch;",
+			thick: twelve, alpha: frame},
+		// A slice narrower than a region pulls the corners into the edges.
+		{name: "slice-2", decl: sliced + "2;", thick: twelve, alpha: frame, extra: [][3]int{{118, 6, 128}}},
+		{name: "slice-percent", decl: sliced + "25%;", thick: twelve, alpha: frame, extra: [][3]int{{118, 6, 128}}},
+		{name: "slice-pair", decl: sliced + "2 4;", thick: twelve, alpha: frame,
+			extra: [][3]int{{118, 6, 255}, {6, 94, 64}}},
+		{name: "slice-fill", decl: sliced + "4 fill;", thick: twelve, alpha: filled},
+		{name: "width-6pt", decl: width + "6pt;", thick: maskBorderCaseThick(6), alpha: frame},
+		{name: "width-multiplier", decl: width + "0.5;", thick: maskBorderCaseThick(6), alpha: frame},
+		{name: "width-auto", decl: width + "auto;", thick: twelve, alpha: frame},
+		{name: "width-absent-unequal-borders", borders: maskBorderCaseUnequalBorders(),
+			decl:  source + ";mask-border-slice:4;mask-border-repeat:stretch;",
+			thick: [4]int{18, 6, 12, 24}, alpha: frame},
+		{name: "outset", decl: outset, thick: twelve, outset: 6, alpha: frame},
+		{name: "outset-small-box", decl: outset, boxW: 96, boxH: 84, thick: twelve, outset: 6, alpha: frame},
+		{name: "repeat", decl: maskBorderCaseLonghands(t, "mask-border-repeat:repeat;"), thick: twelve, alpha: frame},
+		{name: "round", decl: maskBorderCaseLonghands(t, "mask-border-repeat:round;"), thick: twelve, alpha: frame},
+		{name: "space", decl: maskBorderCaseLonghands(t, "mask-border-repeat:space;"), thick: twelve, alpha: frame},
+		{name: "mode-alpha", decl: maskBorderCaseLonghands(t, "mask-border-mode:alpha;"), thick: twelve, alpha: frame},
+		{name: "mode-luminance", decl: maskBorderCaseLonghands(t, "mask-border-mode:luminance;"),
+			thick: twelve, alpha: maskBorderCaseLuminance()},
+		{name: "mode-bogus-keeps-luminance",
+			decl:  maskBorderCaseLonghands(t, "mask-border-mode:luminance;mask-border-mode:bogus;"),
+			thick: twelve, alpha: maskBorderCaseLuminance()},
+	}
+
+	maskBorderCaseRun(t, cases)
+}
+
+func TestPrintMaskBorderWebkitAliases(t *testing.T) {
+	t.Parallel()
+
+	frame, twelve := maskBorderCaseFrame(), maskBorderCaseThick(12)
+	url := maskBorderCaseAlphaURL(t)
+
+	maskBorderCaseRun(t, []maskBorderCase{
+		{name: "shorthand", decl: "-webkit-mask-box-image:" + url + " 4 / 12pt / 0 stretch;",
+			thick: twelve, alpha: frame},
+		{name: "source", decl: maskBorderCaseBase(t, "source") + "-webkit-mask-box-image-source:" + url + ";",
+			thick: twelve, alpha: frame},
+		{name: "slice", decl: maskBorderCaseBase(t, "slice") + "-webkit-mask-box-image-slice:2;",
+			thick: twelve, alpha: frame, extra: [][3]int{{118, 6, 128}}},
+		{name: "width", decl: maskBorderCaseBase(t, "width") + "-webkit-mask-box-image-width:6pt;",
+			thick: maskBorderCaseThick(6), alpha: frame},
+		{name: "outset", decl: maskBorderCaseBase(t, "outset") + "-webkit-mask-box-image-outset:6pt;",
+			thick: twelve, outset: 6, alpha: frame},
+		{name: "repeat", decl: maskBorderCaseBase(t, "repeat") + "-webkit-mask-box-image-repeat:repeat;",
+			thick: twelve, alpha: frame},
+		{name: "alias-then-canonical",
+			decl:  maskBorderCaseBase(t, "width") + "-webkit-mask-box-image-width:6pt;mask-border-width:18pt;",
+			thick: maskBorderCaseThick(18), alpha: frame},
+		{name: "canonical-then-alias",
+			decl:  maskBorderCaseBase(t, "width") + "mask-border-width:18pt;-webkit-mask-box-image-width:6pt;",
+			thick: maskBorderCaseThick(6), alpha: frame},
 	})
 }
 
-func TestPrintMaskBorderWidth(t *testing.T) {
+// A bogus declaration after a valid one leaves the valid geometry standing.
+func TestPrintMaskBorderMalformed(t *testing.T) {
 	t.Parallel()
 
-	for _, testCase := range []struct {
-		name  string
-		width string
-		thick float64
-	}{
-		{"width-6pt", "6pt", 6},
-		{"width-12pt-control", "12pt", 12},
-		{"width-multiplier-half-of-12pt-border", "0.5", 6},
-		{"width-auto-uses-border", "auto", 12},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
+	frame, twelve := maskBorderCaseFrame(), maskBorderCaseThick(12)
+	base := maskBorderCaseLonghands(t, "")
+	url := maskBorderCaseAlphaURL(t)
 
-			decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
-				";mask-border-slice:4;mask-border-width:" + testCase.width +
-				";mask-border-repeat:stretch;"
+	maskBorderCaseRun(t, []maskBorderCase{
+		{name: "slice", decl: base + "mask-border-slice:2;mask-border-slice:bogus;",
+			thick: twelve, alpha: frame, extra: [][3]int{{118, 6, 128}}},
+		{name: "width", decl: base + "mask-border-width:6pt;mask-border-width:bogus;",
+			thick: maskBorderCaseThick(6), alpha: frame},
+		{name: "width-percent", decl: base + "mask-border-width:6pt;mask-border-width:50%;",
+			thick: maskBorderCaseThick(6), alpha: frame},
+		{name: "outset", decl: base + "mask-border-outset:6pt;mask-border-outset:bogus;",
+			thick: twelve, outset: 6, alpha: frame},
+		{name: "repeat", decl: base + "mask-border-repeat:repeat;mask-border-repeat:bogus;",
+			thick: twelve, alpha: frame},
+		{name: "source", decl: base + "mask-border-source:bogus;", thick: twelve, alpha: frame},
+		{name: "shorthand", decl: "mask-border:" + url + " 4 / 12pt / 0 stretch;mask-border:bogus bogus;",
+			thick: twelve, alpha: frame},
+	})
+}
+
+func TestPrintMaskBorderWithoutSource(t *testing.T) {
+	t.Parallel()
+
+	for name, decl := range map[string]string{
+		"none":      "mask-border-source:none;mask-border-slice:4;mask-border-width:12pt;",
+		"shorthand": "mask-border:none;",
+		"absent":    "mask-border-slice:4;mask-border-width:12pt;mask-border-outset:0;",
+		"mode-only": "mask-border-mode:luminance;",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
 			ops, _ := maskBorderCaseOps(t,
 				maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
 
-			thick := [4]float64{testCase.thick, testCase.thick, testCase.thick, testCase.thick}
-			borderImageCaseAssertImages(t, ops.Images,
-				maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
+			if len(ops.Images) != 0 || len(ops.Strokes)+len(ops.Fills) == 0 {
+				t.Fatalf("images=%v strokes=%v fills=%v, want no images and the normal border",
+					ops.Images, ops.Strokes, ops.Fills)
+			}
 		})
 	}
-
-	t.Run("width-absent-uses-unequal-borders", func(t *testing.T) {
-		t.Parallel()
-
-		decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
-			";mask-border-slice:4;mask-border-repeat:stretch;"
-
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseUnequalBorders(), decl))
-
-		thick := [4]float64{18, 6, 12, 24}
-		borderImageCaseAssertImages(t, ops.Images,
-			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-	})
-}
-
-func TestPrintMaskBorderOutset(t *testing.T) {
-	t.Parallel()
-
-	for _, testCase := range []struct {
-		name           string
-		boxW, boxH     float64
-		outset, expand float64
-	}{
-		{"outset-0-control-132x108", 132, 108, 0, 0},
-		{"outset-6pt-132x108", 132, 108, 6, 6},
-		{"outset-12pt-132x108", 132, 108, 12, 12},
-		{"outset-6pt-96x84", 96, 84, 6, 6},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
-				fmt.Sprintf(";mask-border-slice:4;mask-border-width:12pt;mask-border-outset:%gpt;mask-border-repeat:stretch;",
-					testCase.outset)
-
-			ops, _ := maskBorderCaseOps(t,
-				maskBorderCaseRules(testCase.boxW, testCase.boxH, maskBorderCaseSolidBorders(), decl))
-
-			thick := [4]float64{12, 12, 12, 12}
-			borderImageCaseAssertImages(t, ops.Images,
-				maskBorderCaseStretchWant(ops.MediaBoxes[0][3], testCase.boxW, testCase.boxH, thick, testCase.expand))
-		})
-	}
-}
-
-func TestPrintMaskBorderRepeat(t *testing.T) {
-	t.Parallel()
-
-	t.Run("stretch-control", func(t *testing.T) {
-		t.Parallel()
-
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-				maskBorderCaseLonghands(t, "")))
-
-		thick := [4]float64{12, 12, 12, 12}
-		borderImageCaseAssertImages(t, ops.Images,
-			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-	})
-
-	for _, repeat := range []string{"repeat", "round", "space"} {
-		t.Run(repeat, func(t *testing.T) {
-			t.Parallel()
-
-			decl := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
-				";mask-border-slice:4;mask-border-width:12pt;mask-border-repeat:" + repeat + ";"
-
-			ops, raw := maskBorderCaseOps(t,
-				maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-
-			// The shared border-image tiling core paints repeat, round
-			// and space identically (borderImageCaseRepeatWant): corner
-			// cells plus aspect-kept edge tiles.
-			borderImageCaseAssertImages(t, ops.Images,
-				borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW))
-			maskBorderCaseAssertAlphas(t, raw, maskBorderCaseCornerAlphas())
-		})
-	}
-}
-
-func TestPrintMaskBorderMode(t *testing.T) {
-	t.Parallel()
-
-	for _, mode := range []string{"alpha", "luminance"} {
-		t.Run(mode, func(t *testing.T) {
-			t.Parallel()
-
-			ops, _ := maskBorderCaseOps(t,
-				maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-					maskBorderCaseLonghands(t, "mask-border-mode:"+mode+";")))
-
-			thick := [4]float64{12, 12, 12, 12}
-			borderImageCaseAssertImages(t, ops.Images,
-				maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-		})
-	}
-
-	t.Run("alpha-passes-source-alpha-through", func(t *testing.T) {
-		t.Parallel()
-
-		_, raw := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-				maskBorderCaseLonghands(t, "mask-border-mode:alpha;")))
-		maskBorderCaseAssertAlphas(t, raw, maskBorderCaseCornerAlphas())
-	})
-
-	// Luminance bakes Rec. 709 relative luminance times alpha into every
-	// pixel of the source once per frame (bakeMaskLuminanceAlpha), so the
-	// painted crops carry these SMask first bytes instead of the source
-	// alphas: TL red 54, top orange 146, TR yellow/128 118, left green
-	// 143, right cyan 157, BL blue/64 5, bottom magenta 73, BR/32 9.
-	// TR and BR sit a step off the ideal-luminance numbers (119 and 6)
-	// because this generator writes premultiplied-invalid RGBA colors
-	// (channel values above the alpha) and PNG unpremultiplication
-	// shifts those channels before the bake reads them. The opaque
-	// white center is not painted without fill.
-	t.Run("luminance-bakes-rec709-into-alpha", func(t *testing.T) {
-		t.Parallel()
-
-		ops, raw := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-				maskBorderCaseLonghands(t, "mask-border-mode:luminance;")))
-
-		thick := [4]float64{12, 12, 12, 12}
-		borderImageCaseAssertImages(t, ops.Images,
-			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-		maskBorderCaseAssertAlphas(t, raw, []byte{5, 9, 54, 73, 118, 143, 146, 157})
-	})
-
-	t.Run("mode-alone-paints-no-image", func(t *testing.T) {
-		t.Parallel()
-
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-				"mask-border-mode:luminance;"))
-
-		if len(ops.Images) != 0 {
-			t.Fatalf("mode-only images = %v, want none", ops.Images)
-		}
-	})
-}
-
-func TestPrintMaskBorderShorthand(t *testing.T) {
-	t.Parallel()
-
-	t.Run("shorthand-equals-split-longhands", func(t *testing.T) {
-		t.Parallel()
-
-		decl := "mask-border:" + maskBorderCaseAlphaURL(t) + " 4 / 12pt / 0 stretch;"
-		ops, raw := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-
-		thick := [4]float64{12, 12, 12, 12}
-		borderImageCaseAssertImages(t, ops.Images,
-			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-		borderImageCaseAssertDims(t, raw, maskBorderCaseFrameDims())
-		maskBorderCaseAssertAlphas(t, raw, maskBorderCaseCornerAlphas())
-	})
-
-	t.Run("shorthand-outset-repeat-mode-sections", func(t *testing.T) {
-		t.Parallel()
-
-		decl := "mask-border:" + maskBorderCaseAlphaURL(t) + " 4 / 12pt / 6pt repeat alpha;"
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-
-		// Outset 6pt grows the outer box to 144x120; horizontal span 120
-		// tiles in 10 steps of 12pt, vertical span 96 in 8 steps.
-		if len(ops.Images) != 40 {
-			t.Fatalf("shorthand outset+repeat images = %d, want 40 (4 corners + 20 + 16 tiles)", len(ops.Images))
-		}
-
-		pageH := ops.MediaBoxes[0][3]
-		thick := [4]float64{12, 12, 12, 12}
-		want := maskBorderCaseStretchWant(pageH, maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 6)
-		first, got := want[0], ops.Images[0]
-
-		if math.Abs(got.X-first.X) > 0.01 || math.Abs(got.Y-first.Y) > 0.01 ||
-			math.Abs(got.W-first.W) > 0.01 || math.Abs(got.H-first.H) > 0.01 {
-			t.Fatalf("first shorthand cell = %+v, want %+v", got, first)
-		}
-	})
-
-	t.Run("shorthand-none", func(t *testing.T) {
-		t.Parallel()
-
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-				"mask-border:none;"))
-
-		if len(ops.Images) != 0 {
-			t.Fatalf("mask-border:none images = %v, want none", ops.Images)
-		}
-	})
 }
 
 // maskBorderCaseBase builds the canonical mask-border declaration
@@ -672,228 +571,4 @@ func maskBorderCaseBase(t *testing.T, skip string) string {
 	}
 
 	return decl.String()
-}
-
-// maskBorderCaseAssertFrame pins the stretch frame for a
-// uniform thickness and outset expand.
-func maskBorderCaseAssertFrame(t *testing.T, ops *pdf.PageOps, thick float64, expand float64) {
-	t.Helper()
-
-	th := [4]float64{thick, thick, thick, thick}
-	borderImageCaseAssertImages(t, ops.Images,
-		maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, th, expand))
-}
-
-func TestPrintMaskBorderWebkitAliases(t *testing.T) {
-	t.Parallel()
-
-	t.Run("shorthand-alias", func(t *testing.T) {
-		t.Parallel()
-
-		decl := "-webkit-mask-box-image:" + maskBorderCaseAlphaURL(t) + " 4 / 12pt / 0 stretch;"
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		maskBorderCaseAssertFrame(t, ops, 12, 0)
-	})
-
-	t.Run("source-alias", func(t *testing.T) {
-		t.Parallel()
-
-		decl := maskBorderCaseBase(t, "source") + "-webkit-mask-box-image-source:" + maskBorderCaseAlphaURL(t) + ";"
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		maskBorderCaseAssertFrame(t, ops, 12, 0)
-	})
-
-	t.Run("slice-alias", func(t *testing.T) {
-		t.Parallel()
-
-		decl := maskBorderCaseBase(t, "slice") + "-webkit-mask-box-image-slice:2;"
-		ops, raw := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		maskBorderCaseAssertFrame(t, ops, 12, 0)
-		borderImageCaseAssertDims(t, raw,
-			[][2]int{{2, 2}, {2, 2}, {2, 2}, {2, 2}, {8, 2}, {8, 2}, {2, 8}, {2, 8}})
-	})
-
-	t.Run("width-alias", func(t *testing.T) {
-		t.Parallel()
-
-		decl := maskBorderCaseBase(t, "width") + "-webkit-mask-box-image-width:6pt;"
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		maskBorderCaseAssertFrame(t, ops, 6, 0)
-	})
-
-	t.Run("outset-alias", func(t *testing.T) {
-		t.Parallel()
-
-		decl := maskBorderCaseBase(t, "outset") + "-webkit-mask-box-image-outset:6pt;"
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		maskBorderCaseAssertFrame(t, ops, 12, 6)
-	})
-
-	maskBorderCaseCheckWebkitTail(t)
-}
-
-// maskBorderCaseCheckWebkitTail pins repeat alias and the
-// alias/canonical later-wins orders.
-func maskBorderCaseCheckWebkitTail(t *testing.T) {
-	t.Helper()
-
-	t.Run("repeat-alias", func(t *testing.T) {
-		t.Parallel()
-
-		decl := maskBorderCaseBase(t, "repeat") + "-webkit-mask-box-image-repeat:repeat;"
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		borderImageCaseAssertImages(t, ops.Images,
-			borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW))
-	})
-
-	t.Run("alias-then-canonical-later-wins", func(t *testing.T) {
-		t.Parallel()
-
-		decl := maskBorderCaseBase(t, "width") +
-			"-webkit-mask-box-image-width:6pt;mask-border-width:18pt;"
-
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		maskBorderCaseAssertFrame(t, ops, 18, 0)
-	})
-
-	t.Run("canonical-then-alias-later-wins", func(t *testing.T) {
-		t.Parallel()
-
-		decl := maskBorderCaseBase(t, "width") +
-			"mask-border-width:18pt;-webkit-mask-box-image-width:6pt;"
-
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-		maskBorderCaseAssertFrame(t, ops, 6, 0)
-	})
-}
-
-// maskBorderMalformedCase is one malformed mask-border row.
-type maskBorderMalformedCase struct {
-	name        string
-	valid       string
-	bogus       string
-	thick       float64
-	expand      float64
-	sliceDims   [][2]int
-	repeatTiles bool
-}
-
-// maskBorderMalformedCases returns the malformed table.
-func maskBorderMalformedCases(t *testing.T) []maskBorderMalformedCase {
-	t.Helper()
-
-	return []maskBorderMalformedCase{
-		{
-			name:  "slice-bogus",
-			valid: "mask-border-slice:2;",
-			bogus: "mask-border-slice:bogus;",
-			thick: 12, expand: 0,
-			sliceDims: [][2]int{{2, 2}, {2, 2}, {2, 2}, {2, 2}, {8, 2}, {8, 2}, {2, 8}, {2, 8}},
-		},
-		{
-			name:  "width-bogus",
-			valid: "mask-border-width:6pt;",
-			bogus: "mask-border-width:bogus;",
-			thick: 6, expand: 0,
-		},
-		{
-			name:  "width-percent-bogus",
-			valid: "mask-border-width:6pt;",
-			bogus: "mask-border-width:50%;",
-			thick: 6, expand: 0,
-		},
-		{
-			name:  "outset-bogus",
-			valid: "mask-border-outset:6pt;",
-			bogus: "mask-border-outset:bogus;",
-			thick: 12, expand: 6,
-		},
-		{
-			name:  "repeat-bogus",
-			valid: "mask-border-repeat:repeat;",
-			bogus: "mask-border-repeat:bogus;",
-			thick: 12, expand: 0,
-			repeatTiles: true,
-		},
-		{
-			name:  "source-bogus",
-			valid: "mask-border-source:" + maskBorderCaseAlphaURL(t) + ";",
-			bogus: "mask-border-source:bogus;",
-			thick: 12, expand: 0,
-			sliceDims: maskBorderCaseFrameDims(),
-		},
-	}
-}
-
-func TestPrintMaskBorderMalformed(t *testing.T) {
-	t.Parallel()
-
-	// Each case puts one bogus declaration after a valid one for the
-	// same property (or shorthand). The valid geometry must survive:
-	// validMaskBorderCascadeValue gates the cascade and
-	// applyMaskBorderProps re-gates the apply path.
-	for _, testCase := range maskBorderMalformedCases(t) {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			base := "mask-border-source:" + maskBorderCaseAlphaURL(t) +
-				";mask-border-slice:4;mask-border-width:12pt;mask-border-outset:0;" +
-				"mask-border-repeat:stretch;"
-
-			if testCase.name == "source-bogus" {
-				base = "mask-border-slice:4;mask-border-width:12pt;mask-border-repeat:stretch;"
-			}
-
-			ops, raw := maskBorderCaseOps(t,
-				maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(),
-					base+testCase.valid+testCase.bogus))
-
-			if testCase.repeatTiles {
-				borderImageCaseAssertImages(t, ops.Images,
-					borderImageCaseRepeatWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW))
-			} else {
-				thick := [4]float64{testCase.thick, testCase.thick, testCase.thick, testCase.thick}
-				borderImageCaseAssertImages(t, ops.Images,
-					maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, testCase.expand))
-			}
-
-			if testCase.sliceDims != nil {
-				borderImageCaseAssertDims(t, raw, testCase.sliceDims)
-			}
-		})
-	}
-
-	t.Run("mode-bogus-keeps-frame", func(t *testing.T) {
-		t.Parallel()
-
-		decl := maskBorderCaseLonghands(t, "mask-border-mode:luminance;mask-border-mode:bogus;")
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-
-		thick := [4]float64{12, 12, 12, 12}
-		borderImageCaseAssertImages(t, ops.Images,
-			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-	})
-
-	t.Run("shorthand-bogus", func(t *testing.T) {
-		t.Parallel()
-
-		decl := "mask-border:" + maskBorderCaseAlphaURL(t) + " 4 / 12pt / 0 stretch;" +
-			"mask-border:bogus bogus;"
-
-		ops, _ := maskBorderCaseOps(t,
-			maskBorderCaseRules(maskBorderCaseBoxW, maskBorderCaseBoxH, maskBorderCaseSolidBorders(), decl))
-
-		thick := [4]float64{12, 12, 12, 12}
-		borderImageCaseAssertImages(t, ops.Images,
-			maskBorderCaseStretchWant(ops.MediaBoxes[0][3], maskBorderCaseBoxW, maskBorderCaseBoxH, thick, 0))
-	})
 }

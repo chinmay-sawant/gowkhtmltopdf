@@ -131,6 +131,8 @@ func ResultFromBlinklessWithScratch(
 		Height: float64(display.Height) * display.PointsPerPixel,
 	}
 
+	applyBlinklessFilters(res, display, groups)
+
 	if display.Pagination != nil {
 		if collector == nil {
 			collector = NewBlinklessCollector()
@@ -625,6 +627,7 @@ func mapBlinklessGroup(
 		Mode:           src.Mode,
 		Isolate:        src.Isolate,
 		BackdropFilter: src.BackdropFilter,
+		Filter:         src.Filter,
 		Mask:           blinklessSoftMask(src.Mask),
 	}
 	cache[src] = dst

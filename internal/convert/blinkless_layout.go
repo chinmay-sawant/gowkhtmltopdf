@@ -143,6 +143,8 @@ func layoutBodyViaBlinkless(
 		Images:            opts.Images,
 		IncludePagination: true,
 		SkipBoxes:         true,
+		HostFilters:       true, // the bridge applies filter to whole groups
+		ProjectImages:     true, // and places projected pictures (filter_group.go)
 		PaginationVisitor: collector.Visit,
 	}
 
