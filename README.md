@@ -22,7 +22,7 @@ shaping), [`tdewolff/canvas`](https://github.com/tdewolff/canvas) (SVG
 rasterization), and [`andybalholm/brotli`](https://github.com/andybalholm/brotli).
 The product is HTML templates and documents, not Chrome visual parity.
 
-**Status:** **v0.3.1** (current release). Unified onto Blinkless and Skialess
+**Status:** **v0.3.2** (current release). Unified onto Blinkless and Skialess
 with 625 verified static-PDF CSS properties, public `html`/`css`/`layout`
 packages (including `layout.DisplayList`), the native Document API, explicit
 CLI grammar, and opt-in PDF 1.7 / 2.0 and PDF/A + PDF/UA profiles.
@@ -32,6 +32,13 @@ CLI grammar, and opt-in PDF 1.7 / 2.0 and PDF/A + PDF/UA profiles.
 > at times. For a stable build, use the [latest tagged release](https://github.com/chinmay-sawant/gowkhtmltopdf/releases).
 
 ## Recent releases
+
+**0.3.2** (2026-12-23):
+
+- Full WOFF2 `@font-face` support (including CFF outlines, `data:` URLs, network sources, and `.woff2` via `--font-path`), stdin HTML input (`-`), and named CLI input files readable without `--allow-local-files`.
+- Repeating `<tfoot>` rows, CSS footnotes at the foot of their call page, real `::before`/`::after` boxes, UAX #9 right-to-left text and Arabic shaping, vertical and CJK text wrapping/upright glyphs/`vert` forms, and multi-column fragmentation.
+- PDF `filter` (with searchable text inside `blur()`/`drop-shadow()`), soft-mask `mask-border`, 3D perspective projection, vector list markers, accurate PDFDocEncoding metadata, preserved bullets and curly quotes, straight-alpha PNGs, and sharp 1px inside borders in image output.
+- Pins `blinkless v0.2.2` and `skialess v0.2.0`.
 
 **0.3.1** (2026-12-22):
 
@@ -72,8 +79,8 @@ Full history: [CHANGELOG.md](CHANGELOG.md).
 Requires Go 1.26+. Install the released CLIs:
 
 ```sh
-go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltopdf@v0.3.1
-go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltoimage@v0.3.1
+go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltopdf@v0.3.2
+go install github.com/chinmay-sawant/gowkhtmltopdf/cmd/gowkhtmltoimage@v0.3.2
 ```
 
 Or build from a checkout:

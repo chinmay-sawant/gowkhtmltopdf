@@ -15,6 +15,7 @@ Implementation plans and roadmaps for `gowkhtmltopdf`, partitioned by release ve
 | [0.2.7/](0.2.7/README.md) | **v0.2.7 CSS & visual regression** - 72-property wave (fixture-64), 625 Blinkless properties ([ledger](0.2.7/96-canonical-blinkless.md)), and 65-PDF visual regression suite (Phase 95) | Shipped in **v0.3.0**; Next-100 planned; CI visual job remains open |
 | [0.3.0/](0.3.0/PR/release-v0.3.0.md) | **v0.3.0 Blinkless + Skialess unification** - unified layout/raster pipeline, 625 verified static-PDF CSS properties, public `html`/`css`/`layout` + `DisplayList`, Windows file URL fix (#88), 65-PDF visual regression suite | Complete (`VERSION` 0.3.0). [Release notes](0.3.0/PR/release-v0.3.0.md) |
 | [0.3.1/](0.3.1/PR/release-v0.3.1.md) | **v0.3.1 patch** - shaping race fix (#104), faster long documents (#100), blinkless v0.2.1 | Complete (`VERSION` 0.3.1). [Release notes](0.3.1/PR/release-v0.3.1.md) |
+| [0.3.2/](0.3.2/PR/release-v0.3.2.md) | **v0.3.2 patch** - WOFF2, stdin `-`, repeating `<tfoot>`, footnotes, bidi/RTL, vertical/CJK text, PDF effects/projection, PDFDocEncoding, `blinkless v0.2.2` and `skialess v0.2.0` | Complete (`VERSION` 0.3.2). [Release notes](0.3.2/PR/release-v0.3.2.md) |
 
 ---
 

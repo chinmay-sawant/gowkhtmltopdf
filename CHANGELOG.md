@@ -6,95 +6,45 @@ binaries at build time (see README "Versioning").
 
 ## Unreleased
 
-- Footnotes with `footnote-display: inline` no longer print over the text of their line, and `compact` notes stay on that line when they fit.
+## 0.3.2 (2026-12-23)
 
-- An image or a line of text pushed to the next page takes its box's top padding with it when it opens the box, so a section heading is no longer left alone at the page foot.
+Work after tag `v0.3.1` across 16 merged pull requests ([#107](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/107) through [#122](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/122)). The Go, C ABI, and Python public surfaces have no breaking signature changes.
 
 ### Security
 
-- A `file://` path with `..` after a symlink inside an allowed directory could read a file outside it. The path is now cleaned before it is checked and opened. A missing file under a symlink that leads outside the allowed directories is now reported as access denied, like an existing one.
-
-- **CLI default change: named input files are readable.** A local file (path or `file://` URL) typed as a page, `--cover`, `--header-html` or `--footer-html` argument is now read without `--allow-local-files`, and named symlinks are followed. Files that document references stay blocked, `--url` grants nothing, and `--no-allow-local-files` blocks the named files too. A wrapper that passes untrusted strings in those positions can now render any file its user can read; use `--url` or `--no-allow-local-files`. Library and C ABI defaults are unchanged.
+- **Symlink path traversal fix ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108)):** A `file://` path with `..` after a symlink inside an allowed directory could read a file outside it (`internal/load/load.go`). The path is now cleaned before checking and opening, and a missing file behind a symlink escaping allowed directories reports access denied like an existing one.
+- **CLI default change: named input files are readable ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108)):** Local files (paths or `file://` URLs) passed as positional pages, `--cover`, `--header-html`, or `--footer-html` are now read without `--allow-local-files`, following named symlinks. Subresources stay blocked, `--url` grants nothing, and `--no-allow-local-files` blocks named files too. Library and C ABI defaults are unchanged.
+- **Stylesheet URL hardening ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108), [#109](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/109)):** Linked and `@import`ed stylesheets resolve `url()` against the stylesheet URL; remote sheets drop local/`file:` paths; bare paths and strings are no longer accepted as image sources (use `url(...)`).
+- **WOFF2 `@font-face` policy relaxed ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108), [#113](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/113)):** Local files, `data:` URLs, and `http(s)` network WOFF2 `@font-face` sources (including CFF outlines) now decode under the active `NetworkPolicy` and a 128 MiB per-document decoded budget (`data:` TTF, OTF, and WOFF1 remain refused).
 
 ### Added
 
-- WOFF2 fonts with CFF outlines, network WOFF2 `@font-face` sources (this relaxes an earlier security restriction) and `.woff2` files through `--font-path`.
-- `writing-mode: sideways-rl` and `sideways-lr`.
-- Vertical text: `text-combine-upright` cells squeezed to 1em, ruby beside its base, and `direction: rtl` text without Hebrew or Arabic letters now flow into columns.
-- `-` as a page or `--cover` argument reads HTML from stdin in `gowkhtmltopdf` and `gowkhtmltoimage`: once per command, not empty, at most 100 MiB. It has no base URL, so relative references are not loaded. Use `./-` for a file named `-`.
-- `<tfoot>` rows repeat at the bottom of every page a table spans (PDF output), as `<thead>` already does at the top. Rows move to the next page to make room. A footer taller than a quarter of the page is not repeated.
-- WOFF2 `@font-face` from local files and `data:` URLs (through the updated blinkless engine). Network WOFF2 and `data:` TTF/OTF/WOFF1 stay refused. Refused or undecodable stylesheet and font sources are now reported in the log.
-- Vertical text (`writing-mode: vertical-rl` / `vertical-lr`) wraps into columns at the box height (through the updated blinkless engine). Block children still stack downward.
-- A text-survival test over the golden corpus (`internal/convert/golden_text_test.go`) and `<tfoot>` text needles for the fixtures that have footers. Known gaps are listed as exemptions in that test.
-
-### Fixed
-
-- **Page foot:** `line-height: normal` comes from the font metrics, as in Chrome, instead of 1.2 times the font size, so line and page counts change. Rows of a table without a `thead` now move whole to the next page, and columns inside a table cell no longer break at page edges.
-- Nested lists no longer get blank lines around them, nested bullets are circle then square, and `dl`, `dd` and `dir` are spaced like in Chrome (updated blinkless engine).
-- Form controls: a closed `<select>` shows only the selected option and an arrow, `multiple` and `size` show a list box, textarea placeholders paint, and placeholders are grey.
-- Page breaks match Chrome at the foot of a page: a line stays when its line box fits (before, baseline plus line height had to fit, about one line less). Orphans and widows now count lines the same way and carry only the lines needed, and a box already moved off its page no longer shifts the text after it again.
-- Lines no longer wrap a word early: the space after a word hangs past the edge, as in browsers. Many documents now fit more words per line.
-- Text inputs without a set size now have one and show their value, also through `screen.Render` (passwords are masked).
-- Vertical text follows `shape-outside`, picks punctuation forms by `lang`, and flows upright Latin down the column (updated blinkless engine).
-- Column boxes (through the updated blinkless engine): `max-height` alone adds columns, `column-height` and `column-wrap` rows split paragraphs, and `column-fill: auto` fills the first column in image output and splits a paragraph rather than move it whole.
-- Wrapped `<li>` elements keep their list's numbering, `counter(list-item)` matches the marker and `decimal-leading-zero` pads (updated blinkless engine).
-- Form controls with no set size now look like Chrome's: text fields and buttons have a real size, sliders, progress and meter bars have tracks, and borders on controls in vertical text stay on the authored side.
-- `<ol start>`, `<ol reversed>` and `<li value>` number list items (updated blinkless engine).
-- Column boxes with a fixed height, and column boxes in image output, split paragraphs across columns.
-- Vertical text flows beside floats and around form controls.
-- Vertical text uses the font's `vert` glyph forms for Japanese and Chinese punctuation, in PDF and image output (updated blinkless engine).
-- Multi-column content splits between lines across columns and pages, including boxes with images or floats, and inline tags such as `<em>` stay on their line.
-- Column rules keep their colour and line style; column borders stay whole; wide list markers no longer touch their text.
-- Vertical text flows pseudo content, inline-blocks and images down the column, and draws Chinese, Japanese and Korean characters upright.
-- Chinese, Japanese and Korean line breaking follows Chrome (updated blinkless engine).
-- Vertical text sits inside its line box, and its overlines break with their words across pages.
-- Multi-column text that starts mid-page fills the rest of the page in every column, and the last page is balanced.
-- Gradient and image backgrounds paint on tables, row groups, rows and cells, and follow page breaks.
-- A bordered box keeps its background to the page foot when a child moves to the next page, and the `body` background colour covers every page.
-- Highlights (`<mark>`) paint, including in vertical text; image output draws stroked transparent text hollow.
-- More browser-like margins, `colspan` widths, stray table cells, multi-column balancing, layered backgrounds, rounded background clipping and translucent decoration and border colours (updated blinkless engine).
-- Transparent and translucent text no longer prints solid, including the black run under gradient text.
-- Gradient and image backgrounds now cover boxes whose content pagination pushes to a later page, and a float that already hangs below its parent no longer stretches it when moved.
-- Margin fixes from the updated blinkless engine: table margins apply; first-child top margins pass through their parent; empty blocks and blocks before floats collapse as in browsers; negative margins combine as CSS says.
-- Backgrounds of boxes without side borders (body, sections) now cover content that pagination pushes further down.
-- Text that crosses an `overflow:hidden` edge is cut at the box edge in PDF output instead of painting across the border.
-- Links and underlines in vertical text follow their words across a page break and no longer add blank pages.
-- Gradient text (`background-clip: text`, `fill-image`) is painted through the glyphs instead of flat black.
-- A sticky box with its own overflow no longer shifts down over the content after it.
-- Layout fixes from the updated blinkless engine: a last child's bottom margin collapses through its parent, so spacing in many documents changes; text keeps wrapping beside a float to its bottom; gradient stops with spaces inside `rgba()` keep their colour; multi-column boxes with `overflow` keep all columns; the `line-clamp` ellipsis fits its line; percentage widths on `colspan` cells apply; sized empty boxes keep their table row's height; more `::before` and `::after` cases are painted.
-- Colours with alpha (`rgba()`, `#rrggbbaa`) applied the alpha twice in PDF and image output, so 50% painted as 25% on backgrounds, borders, shadows and text. Documents that use them now look stronger.
-- A very tall table cell could end a few points, or much more, below its bottom border. Its lines are now laid out again after rows move, with slightly closer line spacing where page breaks take up room, and links and underlines move with them.
-- A row taller than a page in a table without a header or footer had lines drawn across the page edges.
-- A wrapper whose first child had `backdrop-filter` was filtered as a whole, which could leave the first page blank.
-- A grid, flex or block box with a gradient or background image that crossed a page edge moved wholly to the next page, which could leave a page nearly empty. The background now splits at the page edge like a background colour.
-- A table cell cut by a page break was closed at the top of the next page but not at the foot of the page it left.
-- Vertical text with bold words, fallback fonts or combining accents could overlap itself across a page break, with an accent landing away from its letter.
-- A word longer than a page in vertical text was cut at the page foot. It now breaks between characters, and a CJK break never separates a character from its combining mark.
-- Multi-column text past the last column is no longer dropped; it goes to overflow columns or further rows. Well formed `<div>` CSS tables now get table layout (both through the updated blinkless engine).
-- `<tfoot>` rows were silently dropped from output. Fixed through an updated blinkless engine.
-- A localized glyph that a font encodes only at a private-use code (such as the Serbian `б` selected by `font-language-override: 'SRB'`) now copies and searches as the authored character.
-- Characters that no font covers were written as `?` silently. PDF conversions now emit one warning with the count and code points.
-- A local path that does not exist reported "network policy denied request: URL host is empty". It now says the file was not found, or access denied when the path is not allowed.
-- Text after a multi-page table with a `<thead>` and no `<tfoot>` could be left far below the table.
-- Text after a table with a repeating `<tfoot>` could be left far below the table, sometimes alone on a new page.
-- In a table with a `<thead>` or `<tfoot>`, a `rowspan` group or row taller than a page pushed the following rows about ten pages down, and with only a `<thead>` the conversion could crash. Such rows now split where they are.
-- Vertical text that started part way down a page ran off the page foot. Its box now moves to the next page when it fits on one.
-- A `--header-html`, `--footer-html` or other header/footer flag placed after a page flag such as `--zoom` or `--allow-local-files` was not applied to the `--toc` page.
-- `--load-error-handling skip` now warns when it leaves out a header or footer, and a header or footer that fails to load is fetched and reported once, not once per page.
-- Repeated warnings are written once per PDF conversion, and a failed stylesheet or font fetch writes one line instead of two.
-- Vertical text in a box taller than a page was cut at the page foot. Its columns now continue on the next page (between words, or between CJK characters), in table cells too, the box background and border carry on, and what follows moves down.
-- Text after a table with a repeating header or footer could sit up to about 15pt lower than it should, and text after some multi-page tables now moves up by a few points.
-- Lines of a spanning or very tall table cell could print over the repeated header or footer at a page edge.
-- A line whose baseline fell just under a page edge was drawn partly in the top margin. It now moves down onto the page.
-- Collapsed table borders disappeared after the first page of a row taller than a page.
-- In a table with a `<thead>`, `<th>` or `<tfoot>`, the room of an empty spacer row such as `<tr style="height:40px">` moved to the bottom of the table.
-- Rows of a table with a `<thead>` or `<tfoot>` and no borders were squeezed together. They keep the spacing they were laid out with.
-- Height and width on `table`, `tr` and `td`, spacer rows, and `writing-mode` set directly on a `<td>` now size the table (through the updated blinkless engine).
-- Header and footer HTML files rendered the page body when the page was inline HTML. They now load their own file, and the library returns an error if that file is not allowed.
+- **Stdin HTML input (`-`) ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108)):** `-` as a page or `--cover` argument reads HTML from stdin in `gowkhtmltopdf` and `gowkhtmltoimage` (once per command, non-empty, up to 100 MiB, no base URL; use `./-` for a file named `-`).
+- **Full WOFF2 font support ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108), [#113](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/113)):** WOFF2 `@font-face` loads from local files, `data:` URLs, and `http(s)` sources (including CFF/OTTO outlines), `--font-path` loads `.woff2` files, and refused or undecodable stylesheet/font sources are logged.
+- **Repeating `<tfoot>` rows ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108)):** `<tfoot>` rows repeat at the foot of every page a table spans in PDF output (when no taller than a quarter of the page), moving body rows to the next page as needed.
+- **CSS footnotes at page foot ([#118](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/118), [#120](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/120)):** Footnotes place at the foot of the page containing their call, `footnote-display: inline` no longer overlaps line text, `compact` notes stay inline when they fit, and orphans/widows are honored when footnotes shorten a page.
+- **Vertical and sideways writing modes ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108), [#113](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/113), [#115](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/115), [#116](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/116), [#118](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/118)):** `writing-mode: vertical-rl`/`vertical-lr` wrap into columns and split across pages, `sideways-rl`/`sideways-lr` work, upright CJK and upright Latin glyphs paint with OpenType `vert` punctuation forms, and `text-combine-upright`, vertical ruby, and `shape-outside` floats flow into columns.
+- **PDF effects, soft-mask `mask-border`, and 3D perspective ([#118](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/118), [#119](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/119)):** CSS `filter` applies colour filters to vectors and rasterizes `blur()`/`drop-shadow()` via Skialess while writing invisible text over the image so filtered text stays searchable and copyable in PDF; `mask-border` uses a real PDF soft mask; vector text, fills, borders, and images project through 3D perspective in PDF; `gowkhtmltoimage` and `screen.Render` paint CSS `filter` via Skialess.
+- **Vector list markers ([#119](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/119)):** `disc`, `circle`, and `square` list markers paint as vector shapes with invisible glyph text for search and copy.
+- **Golden text-survival gate ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108)):** Added `internal/convert/golden_text_test.go` and `<tfoot>` text needles across the golden corpus.
 
 ### Changed
 
-- Documentation: corrected a broken source link.
+- **Chrome-aligned layout defaults ([#110](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/110), [#117](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/117), [#118](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/118)):** Table cells (`td`/`th`) default to `vertical-align: middle` (add `td, th { vertical-align: top }` to restore top alignment); `line-height: normal` comes from font metrics instead of `1.2 * font-size`; trailing spaces hang past line edges; `screen.Render` paints text input values and masks passwords.
+- **Dependencies ([#122](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/122)):** `go.mod` now requires `github.com/chinmay-sawant/blinkless v0.2.2` and `github.com/chinmay-sawant/skialess v0.2.0`.
+- **Release stamps:** Bumped `VERSION`, `internal/cli.Version`, `bindings/c/include/gowkhtmltopdf.h`, and `bindings/python` (`pyproject.toml`, `__init__.py`, tests) to `0.3.2`, and rebuilt the browser WASM asset (`wasmVersion=0.3.2`) and `docs/` site.
+- **Docs and CI ([#107](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/107), [#121](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/121)):** Synced docs and site; increased `make test-race` timeout to 25m.
+
+### Fixed
+
+- **PDF encoding, Unicode, and text fidelity ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108), [#120](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/120), [#121](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/121)):** Full ISO 32000-1 PDFDocEncoding for PDF metadata, outlines, and annotations (upgrading to UTF-16BE/UTF-8 on PDF 1.7+/2.0 where Latin-1 differs); authored bullets (`U+2022`) and curly quotes (`U+2018`-`U+201D`) are preserved verbatim in Type0 PDF text; private-use localized glyphs (such as Serbian `б`) map back to authored Unicode in ToUnicode; missing glyphs log one warning with count and code points instead of failing silently.
+- **PDF image alpha and sharp image borders ([#118](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/118), [#121](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/121)):** Unpremultiplied RGBA pixels in `internal/pdf/images.go` so translucent PNGs are no longer darkened in PDF; enabled `InsideBorders` in `gowkhtmltoimage`, `layout`, and `screen.Render` so 1px borders paint sharp inside boxes.
+- **Right-to-left text and Arabic shaping ([#118](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/118), [#120](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/120), [#121](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/121)):** UAX #9 bidi line reordering, `<bdo dir>` and `bidi-override`, bracket mirroring, neutral isolates, Arabic joined width and `letter-spacing`, and RTL blocks, tables, lists, and ordered markers (via `blinkless v0.2.2`).
+- **Tables and multi-page table pagination ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108), [#109](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/109), [#110](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/110), [#113](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/113), [#118](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/118), [#119](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/119)):** Stopped dropping `<tfoot>` rows; fixed post-table text drift and tall-row/rowspan pagination crashes; preserved spacer rows, borderless `thead`/`tfoot` row spacing, collapsed borders across split rows, and bottom border closures at page foot; relaid out tall cell lines (with links/underlines) above bottom borders; applied CSS/HTML table/row/cell heights, widths, `colspan` widths, `table-layout: fixed`, `div` CSS tables, and table/row/cell gradient and image backgrounds; moved headerless table rows whole and kept columns inside table cells from breaking at page edges.
+- **Page breaks, orphans/widows, backgrounds, and clipping ([#110](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/110), [#111](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/111), [#112](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/112), [#113](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/113), [#118](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/118), [#119](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/119)):** Matched Chrome page-foot line fitting; applied orphans at first page crossing without double shifts; preserved box top padding, borders, rounded corners, and empty-box backgrounds across page breaks so headings are not stranded; split gradient/image backgrounds across page edges and repainted grown backgrounds when pagination stretches a box; covered every page with `body` canvas background; fixed `backdrop-filter` scoping (blank first page) and `sticky` overflow scrollport; clipped `overflow: hidden` text at box edges in PDF.
+- **Colour alpha, gradient text, and strokes ([#110](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/110), [#111](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/111), [#112](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/112), [#113](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/113)):** Fixed double-applied alpha on `rgba()`/`#rrggbbaa`; separated fill (`/ca`) and stroke (`/CA`) PDF ExtGState alpha; painted translucent text, translucent strokes in their own pass over fill, gradient text (`background-clip: text`, `fill-image`) through glyph outlines without a black underlay, `<mark>` highlights, and hollow stroked transparent text in image output.
+- **Multi-column, vertical/CJK text, pseudo-elements, margins, lists, and forms ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108)-[#119](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/119)):** Multi-column overflow, fragmentation, pagination, column rules/borders, and `row-gap`; vertical text splitting across pages (words, CJK characters, combining marks, links, underlines, overlines, `<mark>`, `sideways-lr`) and Chrome CJK line breaking; real `::before`/`::after` boxes; browser-like margin collapsing and `<table>` margins; nested lists, `<ol start>`/`reversed`/`<li value>`, `counter(list-item)`, `decimal-leading-zero`, and wide markers; Chrome-sized form controls, closed `<select>`, list boxes, and grey placeholders; flex `min-width`/`max-width` `box-sizing`.
+- **CLI headers/footers, TOC, and diagnostics ([#108](https://github.com/chinmay-sawant/gowkhtmltopdf/pull/108)):** Header/footer flags placed after page-scoped flags now apply to `--toc`; inline HTML pages no longer bleed into `--header-html`/`--footer-html`; `--load-error-handling skip` warns once per failed header/footer; missing local files report file-not-found instead of a network policy error; repeated warnings deduplicate per conversion.
 
 ## 0.3.1 (2026-12-22)
 
