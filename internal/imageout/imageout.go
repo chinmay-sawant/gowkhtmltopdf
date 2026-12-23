@@ -501,6 +501,8 @@ func layoutBlinkDisplay(
 	smartWidth bool,
 	reqHeightPx int,
 ) (*blinklayout.Display, error) {
+	layoutOpts.HostFilters = true // skialess filters the groups
+
 	styled, err := blinkcss.Apply(ctx, doc, cssOpts)
 	if err != nil {
 		return nil, fmt.Errorf("imageout: css: %w", err)
