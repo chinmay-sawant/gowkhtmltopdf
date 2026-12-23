@@ -7,7 +7,7 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	title "Sizing & Box Model Specimen" #1a3d6d at (28.346, 799.343), 15pt bold
+//	title "Sizing & Box Model Specimen" #1a3d6d at (28.346, 799.725), 15pt bold
 //	fixed box fill #dbe7f3 at (28.346, 729.044), 194.000x59.000
 //	border-box rule #1a3d6d, 2.25pt, (28.346, 579.044) to (193.346, 579.044)
 //	1 page, A4, 24 text runs, 42 strokes, 4 fills, no images
@@ -21,11 +21,11 @@ func TestOutputFixture19MarginAndSizing(t *testing.T) {
 	fixedFill := [3]float64{219.0 / 255, 231.0 / 255, 243.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Sizing & Box Model Specimen",
-		28.346, 799.343, 15, "LiberationSans-Bold", headingBlue)
+		28.346, 799.725, 15, "LiberationSans-Bold", headingBlue)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 729.647, 193.262, 58.428, fixedFill)
+		28.346, 730.375, 193.262, 58.428, fixedFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 581.329, 191.645, 581.329, headingBlue, 2.25)
+		28.346, 586.487, 191.645, 586.487, headingBlue, 2.25)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",

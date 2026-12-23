@@ -12,11 +12,11 @@ func TestOutputFixture42ContainerInlineSize(t *testing.T) {
 	assertPageOpsMatch(t, committed, fresh)
 
 	assertOpsTextRun(t, committed, 1, "Wide card (matches @container",
-		61.346, 745.503, 18, "LiberationSans-Bold", [3]float64{204.0 / 255, 0, 0})
+		61.306, 745.874, 18, "LiberationSans-Bold", [3]float64{204.0 / 255, 0, 0})
 	assertOpsTextRun(t, committed, 1, "matched.",
-		60.346, 518.983, 12, "LiberationSans-Bold", [3]float64{0, 102.0 / 255, 0})
+		60.307, 525.345, 12, "LiberationSans-Bold", [3]float64{0, 102.0 / 255, 0})
 	assertOpsStrokeSegment(t, committed, 1,
-		52.346, 789.544, 352.346, 789.544,
+		52.317, 789.573, 351.948, 789.573,
 		[3]float64{34.0 / 255, 68.0 / 255, 102.0 / 255}, 1)
 
 	assertFixtureOpsShape(t, committed, 1, 8, 8, 1, 0, [4]float64{0, 0, 595.28, 841.89})

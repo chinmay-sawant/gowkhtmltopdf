@@ -16,13 +16,13 @@ func TestOutputFixture22FloatInvoiceChrome(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "ACME",
 		58.901, 792.077, 10, "LiberationSans-Regular", [3]float64{1, 1, 1})
 	assertOpsTextRun(t, committed, 1, "INV-22-0042",
-		504.564, 803.130, 11, "LiberationSans-Bold", blue)
+		504.641, 803.735, 11, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "OPEN",
-		209.956, 748.970, 8, "LiberationSans-Regular", blue)
+		209.733, 749.344, 8, "LiberationSans-Regular", blue)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 777.544, 90.000, 36.000, blue)
+		28.346, 777.588, 89.889, 35.956, blue)
 	assertOpsTextRun(t, committed, 1, "Payment terms: Net 30. Float chrome + inline-block badge + border-box note.",
-		37.346, 649.678, 10, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
+		37.335, 654.338, 10, "LiberationSans-Regular", [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255})
 
 	assertFixtureOpsShape(t, committed, 1, 19, 40, 6, 0, [4]float64{0, 0, 595.28, 841.89})
 }

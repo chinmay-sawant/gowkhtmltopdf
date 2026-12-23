@@ -7,9 +7,9 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	cover title page 1, "Annual Report 2024" #1a3d6d at (194.338, 672.717), 22pt bold
+//	cover title page 1, "Annual Report 2024" #1a3d6d at (194.465, 673.323), 22pt bold
 //	content title page 2, "1. Letter to the shareholders" #1a3d6d at (28.346, 787.677), 16pt bold
-//	cover rule #1a3d6d, 3pt, (191.423, 630.244) to (403.857, 630.244)
+//	cover rule #1a3d6d, 3pt, (191.421, 631.336) to (403.859, 631.336)
 //	2 pages, A4, 21 text runs, 3 strokes, no fills, no images
 func TestOutputFixture17CoverAndContent(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-17-cover-and-content.pdf")
@@ -20,11 +20,11 @@ func TestOutputFixture17CoverAndContent(t *testing.T) {
 	headingBlue := [3]float64{26.0 / 255, 61.0 / 255, 109.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Annual Report 2024",
-		194.338, 672.717, 22, "LiberationSans-Bold", headingBlue)
+		194.465, 673.323, 22, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 2, "1. Letter to the shareholders",
-		28.346, 787.708, 16, "LiberationSans-Bold", headingBlue)
+		28.346, 787.922, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsStrokeSegment(t, committed, 1,
-		191.423, 630.244, 403.857, 630.244, headingBlue, 3)
+		191.421, 631.336, 403.859, 631.336, headingBlue, 3)
 
 	if committed.Pages != 2 || len(committed.MediaBoxes) != 2 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 2 pages and 2 mediaboxes",

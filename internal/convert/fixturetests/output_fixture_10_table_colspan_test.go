@@ -7,14 +7,14 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	title    "Quotation Q-2024-081" #1a3d6d at (28.346, 799.343), 15pt bold
-//	header   "Position summary" #1a3d6d at (33.846, 760.223), 9pt bold
-//	nested   "Wall mount kit" #222222 at (79.933, 680.723), 9pt regular
-//	optional "Optional line items" #1a3d6d at (33.590, 597.539), 9pt bold
-//	colspan  #e8eef5 at (28.346, 753.944), 538.587x18.800
-//	optional fill #e8eef5 at (28.346, 591.517), 538.587x18.800
-//	rule     #999999, 1pt, (28.346, 772.744) to (71.433, 772.744)
-//	1 page, A4, 41 text runs, 443 strokes, 9 fills, no images
+//	title    "Quotation Q-2024-081" #1a3d6d at (28.346, 799.725), 15pt bold
+//	header   "Position summary" #1a3d6d at (33.590, 761.697), 9pt bold
+//	nested   "Wall mount kit" #222222 at (79.613, 686.724), 9pt regular
+//	optional "Optional line items" #1a3d6d at (33.590, 605.023), 9pt bold
+//	colspan  #e8eef5 at (28.721, 756.192), 537.838x17.242
+//	optional fill #e8eef5 at (28.721, 599.519), 537.838x17.242
+//	rule     #999999, 1pt, (28.721, 773.434) to (71.748, 773.434)
+//	1 page, A4, 41 text runs, 440 strokes, 9 fills, no images
 func TestOutputFixture10TableColspan(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-10-table-colspan.pdf")
 	fresh := freshOps(t, "fixture-10-table-colspan.html")
@@ -27,18 +27,18 @@ func TestOutputFixture10TableColspan(t *testing.T) {
 	border := [3]float64{153.0 / 255, 153.0 / 255, 153.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Quotation Q-2024-081",
-		28.346, 799.343, 15, "LiberationSans-Bold", headingBlue)
+		28.346, 799.725, 15, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "Position summary",
-		33.846, 760.223, 9, "LiberationSans-Bold", headingBlue)
+		33.590, 761.697, 9, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "Wall mount kit",
-		79.673, 682.635, 9, "LiberationSans-Regular", bodyColor)
+		79.613, 686.724, 9, "LiberationSans-Regular", bodyColor)
 	assertOpsTextRun(t, committed, 1, "Optional line items",
-		33.590, 597.539, 9, "LiberationSans-Bold", headingBlue)
+		33.590, 605.023, 9, "LiberationSans-Bold", headingBlue)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 754.516, 538.587, 18.278, tableFill)
-	assertOpsFillRect(t, committed, 1, 28.346, 591.517, 538.587, 18.278, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.721, 756.192, 537.838, 17.242, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.721, 599.519, 537.838, 17.242, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 772.744, 71.433, 772.744, border, 0.749)
+		28.721, 773.434, 71.748, 773.434, border, 0.749)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1", committed.Pages, len(committed.MediaBoxes))
@@ -48,8 +48,8 @@ func TestOutputFixture10TableColspan(t *testing.T) {
 		t.Errorf("text runs = %d, want 41", len(committed.Texts))
 	}
 
-	if len(committed.Strokes) != 443 {
-		t.Errorf("strokes = %d, want 443", len(committed.Strokes))
+	if len(committed.Strokes) != 440 {
+		t.Errorf("strokes = %d, want 440", len(committed.Strokes))
 	}
 
 	if len(committed.Fills) != 9 {

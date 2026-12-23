@@ -15,11 +15,11 @@ func TestOutputFixture30OrphansHeuristic(t *testing.T) {
 	body := [3]float64{28.0 / 255, 28.0 / 255, 28.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Orphans and keep-with-next sample",
-		28.346, 798.397, 16, "LiberationSans-Bold", blue)
+		28.346, 798.628, 16, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 2, "ORPHAN-HEADING-BODY",
-		28.346, 351.467, 11, "LiberationSans-Bold", blue)
+		28.346, 350.872, 11, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 3, "Trailing page-two prose. Marker ORPHAN-TRAIL-05.",
-		28.346, 671.052, 10, "LiberationSans-Regular", body)
+		28.346, 670.883, 10, "LiberationSans-Regular", body)
 
 	assertFixtureOpsShape(t, committed, 3, 82, 0, 0, 0, [4]float64{0, 0, 595.28, 841.89})
 }

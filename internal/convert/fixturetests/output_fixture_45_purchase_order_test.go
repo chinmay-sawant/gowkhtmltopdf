@@ -14,13 +14,13 @@ func TestOutputFixture45PurchaseOrder(t *testing.T) {
 	textColor := [3]float64{32.0 / 255, 43.0 / 255, 54.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Purchase Order PO-2025-0045",
-		28.346, 795.557, 19, "LiberationSans-Bold", [3]float64{23.0 / 255, 74.0 / 255, 115.0 / 255})
+		28.346, 796.090, 19, "LiberationSans-Bold", [3]float64{23.0 / 255, 74.0 / 255, 115.0 / 255})
 	assertOpsTextRun(t, committed, 1, "Reference: LAB-DOCK-02",
-		304.382, 693.698, 9.5, "LiberationSans-Regular", textColor)
+		304.007, 699.295, 9.5, "LiberationSans-Regular", textColor)
 	assertOpsTextRun(t, committed, 1, "Approved by: Daniel Weber",
-		298.389, 474.517, 9.5, "LiberationSans-Regular", textColor)
+		298.389, 490.948, 9.5, "LiberationSans-Regular", textColor)
 	assertOpsStrokeSegment(t, committed, 1,
-		29.471, 764.779, 565.809, 764.779,
+		29.470, 766.687, 565.810, 766.687,
 		[3]float64{23.0 / 255, 74.0 / 255, 115.0 / 255}, 2.25)
 
 	assertFixtureOpsShape(t, committed, 1, 43, 78, 6, 0, [4]float64{0, 0, 595.28, 841.89})

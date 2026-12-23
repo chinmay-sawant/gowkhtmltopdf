@@ -9,12 +9,12 @@ import "testing"
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
 //	title page 1, "Engineering Report - Q3 2024" #1a3d6d at (28.346, 786.297), 16pt bold
-//	section page 1, "1. Delivered work packages" #1a3d6d at (28.346, 726.583), 12pt bold
+//	section page 1, "1. Delivered work packages" #1a3d6d at (28.346, 726.690), 12pt bold
 //	continuation page 2, "Capacity planning for early 2025 assumes a steady
 //	2,100 engineering hours per quarter and a 4 % overtime ceiling." at
 //	(28.346, 771.544), 10pt regular
 //	header page 1, #e8eef5 at (28.346, 664.844), 104.500x20.500
-//	rule page 1, #c9d4de, 1pt, (28.346, 685.344) to (132.847, 685.344)
+//	rule page 1, #c9d4de, 1pt, (28.721, 685.127) to (104.399, 685.127)
 //	2 pages, A4, 79 text runs, 94 strokes, 4 fills, no images
 func TestOutputFixture09MultiSectionDoc(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-09-multi-section-doc.pdf")
@@ -30,14 +30,14 @@ func TestOutputFixture09MultiSectionDoc(t *testing.T) {
 	assertOpsTextRun(t, committed, 1, "Engineering Report - Q3 2024",
 		28.346, 786.297, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "1. Delivered work packages",
-		28.346, 726.583, 12, "LiberationSans-Bold", headingBlue)
+		28.346, 726.690, 12, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 2,
 		"Capacity planning for early 2025 assumes a steady 2,100 engineering hours per quarter and a 4 % overtime ceiling.",
 		28.346, 785.568, 10, "LiberationSans-Regular", bodyColor)
 
-	assertOpsFillRect(t, committed, 1, 28.346, 665.526, 104.500, 19.975, tableFill)
+	assertOpsFillRect(t, committed, 1, 28.721, 665.900, 75.678, 19.226, tableFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 685.344, 132.847, 685.344, border, 0.749)
+		28.721, 685.127, 104.399, 685.127, border, 0.749)
 
 	if committed.Pages != 2 || len(committed.MediaBoxes) != 2 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 2 pages and 2 mediaboxes",

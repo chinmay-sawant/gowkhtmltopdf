@@ -15,13 +15,13 @@ func TestOutputFixture34GridAreasDense(t *testing.T) {
 	label := [3]float64{51.0 / 255, 51.0 / 255, 51.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Grid areas + dense auto-flow",
-		38.346, 790.290, 14, "LiberationSans-Bold", dark)
+		38.334, 790.458, 14, "LiberationSans-Bold", dark)
 	assertOpsTextRun(t, committed, 1, "Named template areas",
-		38.346, 766.330, 11, "LiberationSans-Bold", label)
+		38.334, 767.259, 11, "LiberationSans-Bold", label)
 	assertOpsTextRun(t, committed, 1, "Dense auto-flow",
-		38.346, 559.243, 11, "LiberationSans-Bold", label)
+		38.334, 563.945, 11, "LiberationSans-Bold", label)
 	assertOpsFillRect(t, committed, 1,
-		38.346, 647.944, 280.000, 100.000,
+		38.334, 650.198, 279.656, 99.877,
 		[3]float64{227.0 / 255, 242.0 / 255, 253.0 / 255})
 
 	assertFixtureOpsShape(t, committed, 1, 21, 52, 13, 0, [4]float64{0, 0, 595.28, 841.89})

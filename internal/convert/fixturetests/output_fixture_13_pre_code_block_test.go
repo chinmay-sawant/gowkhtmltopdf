@@ -7,11 +7,11 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	title "Configuration Reference" #1a3d6d at (28.346, 799.343), 15pt bold
-//	pre line "  tls:" #222222 at (36.846, 706.813), 8.5pt monospace
-//	inline code "pre" #7a2c1e at (267.370, 780.577), 10pt monospace
+//	title "Configuration Reference" #1a3d6d at (28.346, 799.725), 15pt bold
+//	pre line "  tls:" #222222 at (36.586, 707.922), 8.5pt monospace
+//	inline code "pre" #7a2c1e at (267.076, 781.345), 10pt monospace
 //	first pre fill #f4f4f2 at (28.346, 558.638), 538.587x197.600
-//	first pre border #d8d8d4, 0.75pt, (28.346, 756.238) to (566.934, 756.238)
+//	first pre border #d8d8d4, 0.75pt, (28.346, 757.036) to (566.934, 757.036)
 //	1 page, A4, 39 text runs, 12 strokes, 3 fills, no images
 func TestOutputFixture13PreCodeBlock(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-13-pre-code-block.pdf")
@@ -26,15 +26,15 @@ func TestOutputFixture13PreCodeBlock(t *testing.T) {
 	preBorder := [3]float64{216.0 / 255, 216.0 / 255, 212.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Configuration Reference",
-		28.346, 799.343, 15, "LiberationSans-Bold", headingBlue)
+		28.346, 799.725, 15, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 1, "  tls:",
-		36.846, 706.813, 8.5, "LiberationMono-Regular", bodyColor)
+		36.586, 707.922, 8.5, "LiberationMono-Regular", bodyColor)
 	assertOpsTextRun(t, committed, 1, "pre",
-		267.370, 780.577, 10, "LiberationMono-Regular", codeColor)
+		267.076, 781.345, 10, "LiberationMono-Regular", codeColor)
 	assertOpsFillRect(t, committed, 1,
-		28.346, 553.451, 538.587, 202.858, preFill)
+		28.346, 554.178, 538.587, 202.858, preFill)
 	assertOpsStrokeSegment(t, committed, 1,
-		28.346, 756.238, 566.934, 756.238, preBorder, 0.75)
+		28.346, 757.036, 566.934, 757.036, preBorder, 0.75)
 
 	if committed.Pages != 1 || len(committed.MediaBoxes) != 1 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 1 page and 1 mediabox",

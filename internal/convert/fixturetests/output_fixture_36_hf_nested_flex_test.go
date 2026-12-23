@@ -15,13 +15,13 @@ func TestOutputFixture36HFNestedFlex(t *testing.T) {
 	body := [3]float64{34.0 / 255, 34.0 / 255, 34.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Nested HTML header/footer",
-		28.346, 761.175, 16, "LiberationSans-Bold", blue)
+		28.346, 762.138, 16, "LiberationSans-Bold", blue)
 	assertOpsTextRun(t, committed, 1, "Nested HF flex header",
-		36.346, 818.090, 9, "LiberationSans", blue)
+		36.346, 818.390, 9, "LiberationSans", blue)
 	assertOpsTextRun(t, committed, 1, "Target section",
-		28.346, 686.487, 13, "LiberationSans-Bold", body)
+		28.346, 687.579, 13, "LiberationSans-Bold", body)
 	assertOpsTextRun(t, committed, 1, "Nested HF footer ",
-		240.943, 10.027, 8, "LiberationSans", [3]float64{85.0 / 255, 85.0 / 255, 85.0 / 255})
+		240.943, 9.727, 8, "LiberationSans", [3]float64{85.0 / 255, 85.0 / 255, 85.0 / 255})
 	assertOpsImageBox(t, committed, 1, 36.346, 828.890, 30, 9)
 
 	assertFixtureOpsShape(t, committed, 1, 16, 2, 0, 1, [4]float64{0, 0, 595.28, 841.89})

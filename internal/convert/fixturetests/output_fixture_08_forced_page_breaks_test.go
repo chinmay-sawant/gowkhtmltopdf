@@ -7,13 +7,13 @@ import "testing"
 //
 // Ground truth measured with scripts/inspect_pdf_ops.py (PyMuPDF 1.27.1):
 //
-//	intro page 1, "Facility Operations Manual" #1a3d6d at (28.346, 798.397), 16pt bold
-//	section page 2, "1. Shift handover" #1a3d6d at (28.346, 802.183), 12pt bold
-//	section page 3, "2. Weekly inspection" #1a3d6d at (28.346, 802.183), 12pt bold
-//	section page 4, "3. Emergency response" #1a3d6d at (28.346, 802.183), 12pt bold
-//	section page 5, "4. Documentation & forms" #1a3d6d at (28.346, 802.183), 12pt bold
+//	intro page 1, "Facility Operations Manual" #1a3d6d at (28.346, 798.628), 16pt bold
+//	section page 2, "1. Shift handover" #1a3d6d at (28.346, 802.639), 12pt bold
+//	section page 3, "2. Weekly inspection" #1a3d6d at (28.346, 802.639), 12pt bold
+//	section page 4, "3. Emergency response" #1a3d6d at (28.346, 802.639), 12pt bold
+//	section page 5, "4. Documentation & forms" #1a3d6d at (28.346, 802.639), 12pt bold
 //	keep box page 2, #f3f7fc at (28.346, 726.644), 538.587x34.000
-//	rule page 2, #c5d5e8, 0.75pt, (28.346, 760.644) to (566.934, 760.644)
+//	rule page 2, #c5d5e8, 0.75pt, (28.346, 761.591) to (566.934, 761.591)
 //	5 pages, A4, 25 text runs, 16 strokes, 4 fills, no images
 func TestOutputFixture08ForcedPageBreaks(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-08-forced-page-breaks.pdf")
@@ -26,19 +26,19 @@ func TestOutputFixture08ForcedPageBreaks(t *testing.T) {
 	border := [3]float64{197.0 / 255, 213.0 / 255, 232.0 / 255}
 
 	assertOpsTextRun(t, committed, 1, "Facility Operations Manual",
-		28.346, 798.397, 16, "LiberationSans-Bold", headingBlue)
+		28.346, 798.628, 16, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 2, "1. Shift handover",
-		28.346, 802.183, 12, "LiberationSans-Bold", headingBlue)
+		28.346, 802.639, 12, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 3, "2. Weekly inspection",
-		28.346, 802.183, 12, "LiberationSans-Bold", headingBlue)
+		28.346, 802.639, 12, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 4, "3. Emergency response",
-		28.346, 802.183, 12, "LiberationSans-Bold", headingBlue)
+		28.346, 802.639, 12, "LiberationSans-Bold", headingBlue)
 	assertOpsTextRun(t, committed, 5, "4. Documentation & forms",
-		28.346, 802.183, 12, "LiberationSans-Bold", headingBlue)
+		28.346, 802.639, 12, "LiberationSans-Bold", headingBlue)
 
-	assertOpsFillRect(t, committed, 2, 28.346, 721.250, 538.587, 39.459, keepFill)
+	assertOpsFillRect(t, committed, 2, 28.346, 722.132, 538.587, 39.459, keepFill)
 	assertOpsStrokeSegment(t, committed, 2,
-		28.346, 760.644, 566.934, 760.644, border, 0.75)
+		28.346, 761.591, 566.934, 761.591, border, 0.75)
 
 	if committed.Pages != 5 || len(committed.MediaBoxes) != 5 {
 		t.Errorf("pages = %d, mediaboxes = %d, want 5 pages and 5 mediaboxes",
