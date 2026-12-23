@@ -76,6 +76,15 @@ Pins the matching blinkless and Skialess versions and brings the PDF and image p
 
 ## Diff stat by extension
 
-DIFFSTAT
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 100 | 2337 | 2900 |
+| `.html` | 1 | 1 | 1 |
+| `.md` | 3 | 94 | 4 |
+| `.mod` | 1 | 2 | 2 |
+| `.pdf` | 76 | Binary | Binary |
+| `.png` | 4 | Binary | Binary |
+| `.sum` | 1 | 4 | 0 |
+| **Total** | **186** | **2438** | **2907** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
