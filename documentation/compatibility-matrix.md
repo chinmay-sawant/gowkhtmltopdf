@@ -320,8 +320,8 @@ Status for this subsection:
 | `bookmark-label` | Implemented (parsed, no visual effect) | GCPM draft (`css-content-3`/`css-gcpm-3`). Parsed, stored via `style_advanced_props.go`, no PDF outline/bookmark consumer for print - paints as if not set. String content is not emitted as an outline. |
 | `bookmark-level` | Implemented (parsed, no visual effect) | GCPM draft. Parsed, stored, no outline hierarchy consumer - heading outline remains via `h1`-`h6` tags (§1) and `--outline`, not via `bookmark-level`. Paints as `none`. |
 | `bookmark-state` | Implemented (parsed, no visual effect) | GCPM draft. Parsed, stored, no outline open/closed consumer for print. Paints as `open`. |
-| `footnote-display` | Implemented (parsed, no visual effect) | GCPM draft. Parsed, stored, no footnote area consumer - footnotes render as normal flow. Paints as `block`. |
-| `footnote-policy` | Implemented (parsed, no visual effect) | GCPM draft. Parsed, stored, no footnote placement policy across page breaks. Paints as `auto`. |
+| `footnote-display` | Implemented | GCPM draft. `float: footnote` leaves a superscript call and puts the numbered body at the foot of the page. `inline` and `compact` bodies share a line there. |
+| `footnote-policy` | Implemented | GCPM draft. `auto` splits a body across pages, `line` and `block` move the call line or paragraph. No `@footnote`, `::footnote-call` or `::footnote-marker` author rules. |
 | `string-set` | Implemented (parsed, no visual effect) | GCPM draft for running headers/footers. Parsed, stored, no named-string consumer - use `@page` margin boxes or CLI `--header-*`/`--footer-*` (§2.6) instead. Paints as `none`. |
 | `margin-trim` | Implemented (lite) - see §2.1 | Lite impl trims block margins at container edges; listed here because inline/logical sides are parsed but only block axis is consumed in `layout_flow.go`. |
 | `empty-cells` | Implemented (lite) - see §2.5 | Lite impl hides empty-cell chrome when `hide`; listed here only for cross-reference. |
@@ -330,7 +330,7 @@ Notes:
 - `background-attachment: fixed -> scroll` downgrade is unconditional for paginated PDF (no viewport). Background position still uses `BackgroundPosX/Y` and `BackgroundSize`/`Repeat` but the attachment axis is fixed to scroll.
 - `box-decoration-break: clone -> slice` downgrade is unconditional; fragmented rects are always sliced at page boundaries (`paint_pagination_*` / `paint_flow_*` split path), backgrounds and borders do not repeat per fragment.
 - `contain` / `contain-intrinsic-*` / `content-visibility` were demoted by PT26-LAY-04 on 2026-09-12 and re-implemented the same day with consumers in `layout_flow.go` (size containment, `content-visibility:hidden`) and the overflow-clip stamp (paint containment); see §2.2 for the supported subset. The three CSS Fonts VF/palette rows demoted by PT26-LAY-05 were re-applied later and are Partial in §2.3 (parsed; PDF embeds default instance only). `font-language-override` threads its tag to the shaper.
-- GCPM `bookmark-*` / `footnote-*` / `string-set` are paged-media running-string and footnote collection drafts that would feed a PDF outline or footnote area; the print engine builds its outline from heading tags and CLI TOC flags (§7), not from these properties.
+- GCPM `bookmark-*` / `string-set` are paged-media running-string drafts that would feed a PDF outline; the print engine builds its outline from heading tags and CLI TOC flags (§7), not from these properties.
 
 ### 2.11 Image adjustments (CSS Images)
 

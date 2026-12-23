@@ -520,6 +520,11 @@ func copyBlinklessExtra(
 	applyBlinklessPaintExtras(operation, src)
 	copyBlinklessTextExtra(operation, src)
 
+	if number, rise := src.FootnoteCall(); number != 0 {
+		extra := operation.detachExtra()
+		extra.FootnoteCall, extra.FootnoteRise = number, rise
+	}
+
 	if id, parent := src.StackCtx(); id != 0 {
 		extra := operation.detachExtra()
 		extra.StackCtxID, extra.StackCtxParentID = id, parent

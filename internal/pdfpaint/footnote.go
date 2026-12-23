@@ -1,492 +1,613 @@
 package pdfpaint
 
-import "math"
-
-// Footnote consumers for CSS Generated Content for Paged Media 3,
-// section 2 (float: footnote, footnote-display, footnote-policy).
-//
-// Upstream subset statement (blinkless internal/layout/footnote.go):
-// float: footnote elements are collected in document order, the used
-// footnote-display/footnote-policy values are reported per footnote, and
-// footnotes are grouped by policy for a host list. Upstream has no
-// footnote area and no page splitter, so the used values move no box
-// there; footnote content stays in normal flow at its DOM position.
-//
-// This local port keeps that collector and grouping, and adds the
-// smallest honest placement that fits the owned pagination seam
-// (splitCrossingRects, called once per Paint):
-//
-//   - footnote-display block: the note starts on its own line (shifted
-//     one line step below a same-line predecessor).
-//   - footnote-display inline: the note flows after same-line text.
-//   - footnote-display compact: inline when the note fits after the
-//     same-line predecessor on the page, otherwise block.
-//   - footnote-policy block: a group that would straddle a page
-//     boundary moves whole to the next page when it fits one page.
-//   - footnote-policy auto/line: no forcing; the note may split. A
-//     note earlier pagination pushed whole to a page top gets its
-//     first line back on the previous page when that slot is free.
-//
-// Per-page footnote area (footnote_area.go, upstream follow-up seam):
-// block-display notes collect at the bottom of their call page above
-// the bottom margin, under a separator line, and body ops at or below
-// the reserved area top shift down so notes never overlap body text.
-// Inline notes (and compact notes that fit the call line) keep the
-// in-flow placement above with no area and no separator. Areas taller
-// than one page, and call lines inside the reserved zone, fall back
-// to the in-flow placement.
-//
-// Detection requires float: footnote to reach ResolvedStyle.Float.
-// The handler (setFloatKeyword) and cascade gate
-// (validFloatClearCascadeValue) live in shared files owned by the
-// integrator; until they accept "footnote" this file finds no
-// footnotes and changes nothing.
-//
-// Allocation: one census scan over the flat box list, then one
-// collector slice allocated once per Paint when footnotes exist.
-// No per-line allocation; grouping reuses index spans.
-
-const (
-	footnoteFloatValue     = "footnote"
-	footnoteDisplayBlock   = "block"
-	footnoteDisplayInline  = floatRefInline
-	footnoteDisplayCompact = "compact"
-	footnotePolicyAuto     = "auto"
-	footnotePolicyLine     = namedFlowKeywordLine
-	footnotePolicyBlock    = "block"
+import (
+	"math"
+	"slices"
 )
 
-// footnoteItem is one collected footnote box in document order.
-type footnoteItem struct {
-	box     *box
-	number  int
-	display string
-	policy  string
-	// inline records that the note stayed on its call line, so the area
-	// pass leaves it there.
-	inline bool
+// float: footnote (CSS Generated Content for Paged Media 3, section 2).
+//
+// Blinkless leaves a superscript call in the flow and lays each footnote body
+// out after the document, as a child of the root box. The bodies are lifted
+// off before pagination and put at the foot of their call's page afterwards,
+// under a separator line:
+//
+//   - footnote-display block stacks bodies; inline and compact share a line
+//     when one-line bodies fit side by side.
+//   - footnote-policy auto splits a body that does not fit and carries the
+//     rest to the next page. line moves the call's line to the next page
+//     instead, and block moves the whole paragraph.
+//
+// Not covered: @footnote, ::footnote-call and ::footnote-marker author rules,
+// and widows and orphans when a call line moves.
+
+const (
+	footnoteFloatValue   = "footnote"
+	footnoteDisplayBlock = "block"
+	footnotePolicyLine   = namedFlowKeywordLine
+	footnotePolicyBlock  = "block"
+
+	// footnoteSepSpace is the room above the first body for the separator.
+	footnoteSepSpace  = 6.0
+	footnoteSepInsetY = 2.0
+	footnoteSepWidth  = 0.5
+	footnoteRowGap    = 2.0
+	footnoteColumnGap = 8.0
+	// footnoteAscent and footnoteDescent bound a text op around its baseline,
+	// as shares of the font size.
+	footnoteAscent   = 0.9
+	footnoteDescent  = 0.25
+	footnoteMaxPages = 100000
+	footnoteHalf     = 0.5
+)
+
+// footnoteNote is one lifted body. Its ops keep their layout coordinates.
+type footnoteNote struct {
+	box    *box
+	number int
+	ops    []Op
+	top    float64 // the body's layout top; the box moves when placed
 }
 
-// footnoteGroup is a span of collector items sharing one policy fate:
-// consecutive block-policy notes merge into one group, every other
-// note is a singleton group (upstream GroupFootnotesByPolicy).
-type footnoteGroup struct {
-	start, end int // item index range [start, end)
-	block      bool
+// footnotePart is the piece of a body that goes on one page: the ops between
+// from and to below the body's top.
+type footnotePart struct {
+	note     *footnoteNote
+	from, to float64
+	x, y     float64 // place in the area
 }
 
-func footnoteUsedDisplay(style *ResolvedStyle) string {
-	if style == nil {
-		return footnoteDisplayBlock
-	}
-
-	switch style.FootnoteDisplay {
-	case footnoteDisplayBlock, footnoteDisplayInline, footnoteDisplayCompact:
-		return style.FootnoteDisplay
-	default:
-		return footnoteDisplayBlock
-	}
-}
-
-func footnoteUsedPolicy(style *ResolvedStyle) string {
-	if style == nil {
-		return footnotePolicyAuto
-	}
-
-	switch style.FootnotePolicy {
-	case footnotePolicyAuto, footnotePolicyLine, footnotePolicyBlock:
-		return style.FootnotePolicy
-	default:
-		return footnotePolicyAuto
-	}
+type footnoteSet struct {
+	notes  []*footnoteNote
+	placed [][]Op // per note, in page coordinates
+	seps   []Op
 }
 
 func isFootnoteBox(boxNode *box) bool {
 	return boxNode != nil && boxNode.style != nil && boxNode.style.Float == footnoteFloatValue
 }
 
-// collectFootnotes walks the box tree in document order collecting
-// outermost float: footnote boxes. A footnote nested inside another
-// footnote rides with its ancestor and is not collected separately.
-func collectFootnotes(root *box, capacity int) []footnoteItem {
-	items := make([]footnoteItem, 0, capacity)
-
-	var walk func(boxNode *box, inside bool)
-
-	walk = func(boxNode *box, inside bool) {
-		if boxNode == nil {
-			return
-		}
-
-		here := inside
-
-		if !inside && isFootnoteBox(boxNode) {
-			items = append(items, footnoteItem{
-				box:     boxNode,
-				number:  len(items) + 1,
-				display: footnoteUsedDisplay(boxNode.style),
-				policy:  footnoteUsedPolicy(boxNode.style),
-				inline:  false,
-			})
-			here = true
-		}
-
-		for _, child := range boxNode.children {
-			walk(child, here)
-		}
-	}
-	walk(root, false)
-
-	return items
-}
-
-// groupFootnotesByPolicy partitions items the upstream way: a run of
-// consecutive block-policy notes is one keep-together group, each
-// auto or line note is its own group. Spans alias the items slice, so
-// grouping allocates only the span slice (once, capacity = items).
-func groupFootnotesByPolicy(items []footnoteItem) []footnoteGroup {
-	groups := make([]footnoteGroup, 0, len(items))
-	start := -1
-
-	flush := func(end int) {
-		if start >= 0 {
-			groups = append(groups, footnoteGroup{start: start, end: end, block: true})
-			start = -1
-		}
+// liftFootnotes takes the footnote bodies out of the display list and box
+// tree, so pagination sees only the body text and its calls.
+func liftFootnotes(res *Result) {
+	if res == nil || res.root == nil || res.footnotes != nil ||
+		!slices.ContainsFunc(res.root.children, isFootnoteBox) {
+		return
 	}
 
-	for idx := range items {
-		if items[idx].policy != footnotePolicyBlock {
-			flush(idx)
-			groups = append(groups, footnoteGroup{start: idx, end: idx + 1, block: false})
+	set := &footnoteSet{notes: nil, placed: nil, seps: nil}
+	lifted := make([]bool, len(res.Ops))
+	gone := map[*box]bool{}
+	children := make([]*box, 0, len(res.root.children))
+
+	for _, child := range res.root.children {
+		if !isFootnoteBox(child) {
+			children = append(children, child)
 
 			continue
 		}
 
-		if start < 0 {
-			start = idx
+		set.notes = append(set.notes, liftNote(res, child, len(set.notes)+1, lifted))
+		markSubtree(child, gone)
+	}
+
+	kept := res.Ops[:0]
+
+	for i := range res.Ops {
+		if !lifted[i] {
+			kept = append(kept, res.Ops[i])
 		}
 	}
 
-	flush(len(items))
-
-	return groups
+	res.Ops = kept
+	res.root.children = children
+	res.root.opEnd = len(kept) - 1
+	res.root.height = set.notes[0].top - res.root.y
+	res.boxes = slices.DeleteFunc(slices.Clone(res.boxes), func(b *box) bool { return gone[b] })
+	res.footnotes = set
+	releaseFlowIndex(res)
 }
 
-// footnoteOpRange reports the valid op index range of a footnote box.
-func footnoteOpRange(boxNode *box, opCount int) (int, int, bool) {
-	if boxNode == nil || boxNode.opStart < 0 || boxNode.opEnd < boxNode.opStart || boxNode.opEnd >= opCount {
-		return 0, 0, false
+// liftNote copies one body's ops and marks them as taken.
+func liftNote(res *Result, body *box, number int, lifted []bool) *footnoteNote {
+	note := &footnoteNote{box: body, number: number, ops: nil, top: body.y}
+
+	if body.opStart < 0 || body.opEnd < body.opStart || body.opEnd >= len(res.Ops) {
+		return note
 	}
 
-	return boxNode.opStart, boxNode.opEnd, true
+	note.ops = slices.Clone(res.Ops[body.opStart : body.opEnd+1])
+
+	for i := body.opStart; i <= body.opEnd; i++ {
+		lifted[i] = true
+	}
+
+	return note
 }
 
-// footnoteLineStep returns one line step for a block display shift:
-// the smallest positive gap between distinct op Y values in the
-// range, falling back to the box height, then the first op height.
-func footnoteLineStep(res *Result, boxNode *box) float64 {
-	start, end, ok := footnoteOpRange(boxNode, len(res.Ops))
-	if !ok {
+func markSubtree(root *box, marked map[*box]bool) {
+	var subtree []*box
+
+	flattenBoxes(root, &subtree)
+
+	for _, inner := range subtree {
+		marked[inner] = true
+	}
+}
+
+// footnoteExtent returns the top and bottom of one op.
+func footnoteExtent(op *Op) (float64, float64) {
+	if op.Kind == OpText || op.Kind == OpBullet {
+		return op.Y - op.Size*footnoteAscent, op.Y + max(op.InkDescent, op.Size*footnoteDescent)
+	}
+
+	return op.Y, op.Y + op.H
+}
+
+// footnoteBackdrop reports an op that may cross a page line: it is split
+// later, so it neither forces a cut nor follows one unless it starts below.
+func footnoteBackdrop(op *Op) bool {
+	return isSplittable(op) || op.Grid != nil || isFlowBackground(op)
+}
+
+// rows returns the bottom of each text line, measured from the body's top.
+func (n *footnoteNote) rows() []float64 {
+	var tops []float64
+
+	for i := range n.ops {
+		if n.ops[i].Kind == OpText {
+			top, _ := footnoteExtent(&n.ops[i])
+			tops = append(tops, top-n.top)
+		}
+	}
+
+	slices.Sort(tops)
+
+	var ends []float64
+
+	for i := 1; i < len(tops); i++ {
+		if tops[i]-tops[i-1] > 1 {
+			ends = append(ends, tops[i])
+		}
+	}
+
+	return append(ends, n.box.height)
+}
+
+// fit returns how far down the body can be taken within room, and whether
+// that takes at least one more line than from.
+func (n *footnoteNote) fit(from, room float64) (float64, bool) {
+	reach := from
+
+	for _, end := range n.rows() {
+		if end > from && end-from <= room+layoutCoordEpsilon {
+			reach = end
+		}
+	}
+
+	return reach, reach > from
+}
+
+// sharesLine reports a one-line inline or compact body.
+func (n *footnoteNote) sharesLine() bool {
+	display := n.box.style.FootnoteDisplay
+
+	return display != "" && display != footnoteDisplayBlock && len(n.rows()) == 1
+}
+
+// arrangeFootnotes places the parts of one area and returns its height.
+func arrangeFootnotes(parts []footnotePart, width float64) float64 {
+	if len(parts) == 0 {
 		return 0
 	}
 
-	step := math.Inf(1)
-	prevY := math.NaN()
+	top, lineH, nextX := 0.0, 0.0, 0.0
 
-	for idx := start; idx <= end; idx++ {
-		opY := res.Ops[idx].Y
-		if math.IsNaN(prevY) {
-			prevY = opY
+	for idx := range parts {
+		part := &parts[idx]
+		height := part.to - part.from
+		inline := part.note.sharesLine()
+
+		if inline && nextX > 0 && nextX+part.note.box.w <= width+layoutCoordEpsilon {
+			part.x, part.y = nextX, top
+			nextX += part.note.box.w + footnoteColumnGap
+			lineH = max(lineH, height)
 
 			continue
 		}
 
-		if gap := opY - prevY; gap > 1e-9 && gap < step {
-			step = gap
+		if idx > 0 {
+			top += lineH + footnoteRowGap
 		}
 
-		if opY != prevY {
-			prevY = opY
+		part.x, part.y = 0, top
+		lineH, nextX = height, 0
+
+		if inline {
+			nextX = part.note.box.w + footnoteColumnGap
 		}
 	}
 
-	if !math.IsInf(step, 1) {
-		return step
-	}
-
-	if boxNode.height > 0 {
-		return boxNode.height
-	}
-
-	return res.Ops[start].H
+	return footnoteSepSpace + top + lineH
 }
 
-// sameLineEnd returns the right edge of the ops that share a footnote's first
-// op Y, or zero when the line holds nothing else. The note floats ahead of its
-// line, so text painted after it counts too; this note and the ones still to
-// be placed (pending) do not.
-func sameLineEnd(res *Result, pending []footnoteItem, lineY float64) float64 {
-	skip := footnoteOpsMask(res, pending)
-	end := 0.0
-
-	for idx := range res.Ops {
-		paintOp := &res.Ops[idx]
-		if skip[idx] || paintOp.Fixed || paintOp.Kind == opKindNoop {
-			continue
-		}
-
-		if math.Abs(paintOp.Y-lineY) > layoutCoordEpsilon {
-			continue
-		}
-
-		if edge := paintOp.X + paintOp.W; edge > end {
-			end = edge
-		}
-	}
-
-	return end
+// footnotePager walks the pages, filling each footnote area.
+type footnotePager struct {
+	res      *Result
+	contentH float64
+	next     int            // first note whose call has no page yet
+	carried  []footnotePart // rest of split bodies, in order
+	shifted  bool           // body text has moved, so later pages need checks
 }
 
-// shiftFootnote moves one footnote box and every op in its range by
-// (deltaX, deltaY). Boxes move with their ops so locations stay aligned.
-func shiftFootnote(res *Result, boxNode *box, deltaX, deltaY float64) {
-	if deltaX == 0 && deltaY == 0 {
-		return
-	}
-
-	start, end, ok := footnoteOpRange(boxNode, len(res.Ops))
-	if !ok {
-		return
-	}
-
-	for idx := start; idx <= end; idx++ {
-		if deltaX != 0 {
-			shiftOpX(&res.Ops[idx], deltaX)
-		}
-
-		if deltaY != 0 {
-			shiftOpY(&res.Ops[idx], deltaY)
+// call returns the op index of a note's call, or -1.
+func (p *footnotePager) call(number int) int {
+	for i := range p.res.Ops {
+		if got, _ := p.res.Ops[i].footnoteCall(); got == number {
+			return i
 		}
 	}
 
-	shiftBoxGeometry(boxNode, deltaX, deltaY)
+	return -1
 }
 
-// applyFootnoteDisplay performs the footnote-display used value for
-// one note, in flow at the pagination seam. Inline and compact (when
-// it fits) place the note after the text of its line; block (and a
-// compact note that does not fit) drop it one line below them.
-func applyFootnoteDisplay(res *Result, pending []footnoteItem) {
-	item := &pending[0]
-	boxNode := item.box
+// paragraphTop is the top of the innermost block holding the op.
+func (p *footnotePager) paragraphTop(opIdx int, fallback float64) float64 {
+	top := fallback
 
-	start, _, ok := footnoteOpRange(boxNode, len(res.Ops))
-	if !ok {
-		return
+	for _, boxNode := range p.res.boxes {
+		if boxNode.style != nil && boxNode.style.Display != floatRefInline &&
+			boxNode.opStart <= opIdx && opIdx <= boxNode.opEnd {
+			top = boxNode.y // document order: the last match is innermost
+		}
 	}
 
-	lineY := res.Ops[start].Y
-	lineEnd := sameLineEnd(res, pending, lineY)
-
-	if lineEnd <= boxNode.x+1e-9 {
-		// No same-line predecessor to flow after or break from: the
-		// note already starts its own line at the flow position.
-		return
-	}
-
-	inline := item.display == footnoteDisplayInline ||
-		(item.display == footnoteDisplayCompact && lineEnd+boxNode.w <= res.Width+1e-9)
-
-	if inline {
-		item.inline = true
-
-		shiftFootnote(res, boxNode, lineEnd-boxNode.x, 0)
-
-		return
-	}
-
-	// Block: own line below the interrupted line. The following flow
-	// content is not reflowed here; that needs the footnote area pass.
-	if step := footnoteLineStep(res, boxNode); step > 0 {
-		shiftFootnote(res, boxNode, 0, step)
-	}
+	return top
 }
 
-// applyFootnotePolicyBlock moves one block-policy group whole to the
-// next page when its ops straddle a page boundary and the group fits
-// a single page. A group taller than one page is left to split, so
-// oversized notes terminate instead of shifting forever.
-//
-//nolint:cyclop // applyFootnotePolicyBlock keeps its decision branches together
-func applyFootnotePolicyBlock(res *Result, items []footnoteItem, group footnoteGroup, contentH float64) {
-	minY := math.Inf(1)
-	maxBottom := math.Inf(-1)
+// room is the height left for one more body on a page whose body text must
+// stay above floor.
+func (p *footnotePager) room(used []footnotePart, floor, bottom float64) float64 {
+	height := arrangeFootnotes(used, p.res.Width)
+	if height == 0 {
+		height = footnoteSepSpace
+	} else {
+		height += footnoteRowGap
+	}
 
-	for idx := group.start; idx < group.end; idx++ {
-		start, end, ok := footnoteOpRange(items[idx].box, len(res.Ops))
+	return bottom - floor - height
+}
+
+// fillCarried takes the rest of split bodies and reports whether all fit.
+func (p *footnotePager) fillCarried(parts *[]footnotePart, top, bottom float64) bool {
+	for len(p.carried) > 0 {
+		part := p.carried[0]
+
+		reach, ok := part.note.fit(part.from, p.room(*parts, top, bottom))
 		if !ok {
-			continue
-		}
-
-		for opIdx := start; opIdx <= end; opIdx++ {
-			paintOp := &res.Ops[opIdx]
-			if paintOp.Y < minY {
-				minY = paintOp.Y
+			if len(*parts) > 0 {
+				return false
 			}
 
-			if bottom := paintOp.Y + paintOp.H; bottom > maxBottom {
-				maxBottom = bottom
-			}
+			reach = part.to // one line taller than a page: let it overflow
+		}
+
+		taken := part
+		taken.to = reach
+		*parts = append(*parts, taken)
+
+		if reach < part.to-layoutCoordEpsilon {
+			p.carried[0].from = reach
+
+			return false
+		}
+
+		p.carried = p.carried[1:]
+	}
+
+	return true
+}
+
+// callSpan is where a note's call sits.
+type callSpan struct {
+	idx         int // op index, or -1
+	top, bottom float64
+}
+
+func (p *footnotePager) callSpan(number int, pageTop float64) callSpan {
+	span := callSpan{idx: p.call(number), top: pageTop, bottom: pageTop}
+	if span.idx < 0 {
+		return span
+	}
+
+	call := &p.res.Ops[span.idx]
+	_, rise := call.footnoteCall()
+	span.top = call.Y - rise
+	span.bottom = span.top + max(call.H, rise+call.Size*footnoteDescent)
+
+	return span
+}
+
+// moveFrom returns the Y to push to the next page so a call that cannot keep
+// its body moves with it, or false when the body is to be split instead.
+func (p *footnotePager) moveFrom(note *footnoteNote, call callSpan, pageTop float64, some bool) (float64, bool) {
+	policy := note.box.style.FootnotePolicy
+	keep := (policy == footnotePolicyLine || policy == footnotePolicyBlock) &&
+		note.box.height+footnoteSepSpace+(call.bottom-call.top) <= p.contentH
+
+	if (!keep && some) || call.top <= pageTop+layoutCoordEpsilon {
+		return 0, false
+	}
+
+	if keep && policy == footnotePolicyBlock {
+		if para := p.paragraphTop(call.idx, call.top); para > pageTop+layoutCoordEpsilon {
+			return para, true
 		}
 	}
 
-	if math.IsInf(minY, 1) || math.IsInf(maxBottom, -1) {
-		return
-	}
-
-	height := maxBottom - minY
-	if height > contentH {
-		return
-	}
-
-	firstPage, okFirst := checkedFlowPageOfY(minY, contentH)
-	lastPage, okLast := checkedFlowPageOfY(maxBottom-blockStepEpsilon, contentH)
-
-	if !okFirst || !okLast || firstPage == lastPage {
-		return
-	}
-
-	deltaY := float64(firstPage+1)*contentH - minY
-	if deltaY <= 0 {
-		return
-	}
-
-	for idx := group.start; idx < group.end; idx++ {
-		shiftFootnote(res, items[idx].box, 0, deltaY)
-	}
+	return call.top, true
 }
 
-// applyFootnotePolicySplitBack handles auto/line notes that earlier
-// pagination pushed wholly to a page top because the note straddled
-// the boundary: the first line belongs on the previous page's last
-// line slot when that slot is free. A note already starting mid-page
-// (natural line split) is untouched. Single-line notes and occupied
-// slots are left alone, so the shift always terminates.
-//
-//nolint:cyclop // applyFootnotePolicySplitBack keeps its decision branches together
-func applyFootnotePolicySplitBack(res *Result, items []footnoteItem, group footnoteGroup, contentH float64) {
-	if group.end-group.start != 1 {
-		return
+// fill collects the parts of one page and the Y from which its body text must
+// move to the next page, or +Inf.
+func (p *footnotePager) fill(top, bottom float64) ([]footnotePart, float64) {
+	var parts []footnotePart
+
+	if !p.fillCarried(&parts, top, bottom) {
+		return parts, math.Inf(1)
 	}
 
-	boxNode := items[group.start].box
+	for p.next < len(p.res.footnotes.notes) {
+		note := p.res.footnotes.notes[p.next]
+		whole := footnotePart{note: note, from: 0, to: note.box.height, x: 0, y: 0}
 
-	start, end, found := footnoteOpRange(boxNode, len(res.Ops))
-	if !found {
-		return
-	}
+		call := p.callSpan(note.number, top)
+		if call.idx >= 0 && call.top >= bottom-layoutCoordEpsilon {
+			break
+		}
 
-	firstPage, found := checkedFlowPageOfY(boxNode.y, contentH)
-	if !found || firstPage == 0 {
-		return
-	}
+		free := p.room(parts, max(call.bottom, top), bottom)
+		if whole.to <= free+layoutCoordEpsilon {
+			parts = append(parts, whole)
+			p.next++
 
-	if offset := boxNode.y - float64(firstPage)*contentH; offset > 1e-6 || offset < -1e-6 {
-		return
-	}
-
-	step := footnoteLineStep(res, boxNode)
-	if step <= 0 || boxNode.height <= step {
-		return
-	}
-
-	// Target the previous page's last line slot: the baseline sits
-	// just above the page boundary by the first line's glyph descent.
-	// Pagination can leave extra lead between the box top and the
-	// first op baseline (snap-to-boundary moves following flow ops),
-	// so derive the shift from the live first op Y instead of one step.
-	descent := res.Ops[start].InkDescent
-	if descent <= 0 || descent > step {
-		descent = step
-	}
-
-	boundary := float64(firstPage) * contentH
-	targetTop := boundary - descent
-	deltaY := targetTop - res.Ops[start].Y
-
-	if deltaY >= -1e-9 {
-		return
-	}
-
-	for idx := range res.Ops {
-		if idx >= start && idx <= end {
 			continue
 		}
 
-		paintOp := &res.Ops[idx]
-		if paintOp.Fixed || paintOp.Kind == opKindNoop {
+		reach, some := note.fit(0, free)
+		if from, move := p.moveFrom(note, call, top, some); move {
+			return parts, from
+		}
+
+		p.next++
+
+		if some {
+			head := whole
+			head.to = reach
+			parts = append(parts, head)
+			whole.from = reach
+		}
+
+		if whole.from < whole.to-layoutCoordEpsilon {
+			p.carried = append(p.carried, whole)
+
+			break
+		}
+	}
+
+	return parts, math.Inf(1)
+}
+
+// footnoteMiddle places an op above or below a cut.
+func footnoteMiddle(paintOp *Op) float64 {
+	top, bottom := footnoteExtent(paintOp)
+
+	return (top + bottom) * footnoteHalf
+}
+
+// movesFrom reports whether a push from cut carries the op.
+func movesFrom(paintOp *Op, cut float64) bool {
+	middle := footnoteMiddle(paintOp)
+	if footnoteBackdrop(paintOp) {
+		middle = paintOp.Y
+	}
+
+	return !paintOp.Fixed && paintOp.Kind != opKindNoop && middle >= cut-layoutCoordEpsilon
+}
+
+// forcedShift is how far content after a forced break must move: nothing,
+// unless what moved would now share its page, when it takes a new one.
+func (p *footnotePager) forcedShift(cut, forced, delta float64) float64 {
+	segment := cut
+
+	for i := range p.res.Ops {
+		if paintOp := &p.res.Ops[i]; movesFrom(paintOp, cut) && paintOp.Y < forced-layoutCoordEpsilon {
+			_, bottom := footnoteExtent(paintOp)
+			segment = max(segment, bottom)
+		}
+	}
+
+	if segment+delta > forced+layoutCoordEpsilon {
+		return p.contentH
+	}
+
+	return 0
+}
+
+// push moves body content from cut down to the next page top.
+func (p *footnotePager) push(cut, bottom float64) {
+	delta := bottom - cut
+	forced := nextForcedBreakY(p.res, cut)
+	after := 0.0
+
+	if !math.IsInf(forced, 1) {
+		after = p.forcedShift(cut, forced, delta)
+	}
+
+	shift := func(y float64) float64 {
+		if y >= forced-layoutCoordEpsilon {
+			return after
+		}
+
+		return delta
+	}
+
+	for i := range p.res.Ops {
+		if movesFrom(&p.res.Ops[i], cut) {
+			shiftOpY(&p.res.Ops[i], shift(p.res.Ops[i].Y))
+		}
+	}
+
+	for _, boxNode := range p.res.boxes {
+		if boxNode.y >= cut-layoutCoordEpsilon {
+			boxNode.y += shift(boxNode.y)
+		}
+	}
+
+	p.shifted = true
+}
+
+// cutAt returns the top of the highest line on the page that reaches below
+// limit, or +Inf.
+func (p *footnotePager) cutAt(top, bottom, limit float64) float64 {
+	cut := math.Inf(1)
+
+	for i := range p.res.Ops {
+		paintOp := &p.res.Ops[i]
+		if paintOp.Fixed || paintOp.Kind == opKindNoop || footnoteBackdrop(paintOp) {
 			continue
 		}
 
-		page, pageOK := checkedFlowPageOfY(paintOp.Y, contentH)
-		if pageOK && page == firstPage-1 && paintOp.Y >= targetTop-step-1e-9 {
-			return
+		opTop, opBottom := footnoteExtent(paintOp)
+		if middle := footnoteMiddle(paintOp); middle > top && middle < bottom && opBottom > limit+layoutCoordEpsilon {
+			cut = min(cut, opTop)
 		}
 	}
 
-	shiftFootnote(res, boxNode, 0, deltaY)
+	return cut
 }
 
-// applyFootnotes is the pagination-seam consumer: collect footnote
-// boxes once, apply footnote-display per note in document order,
-// then apply footnote-policy grouping. It is a no-op (one flat scan,
-// no allocation) for documents without float: footnote boxes.
-func applyFootnotes(res *Result, contentH float64) {
-	if res == nil || res.root == nil || contentH <= 0 || len(res.Ops) == 0 {
+func (p *footnotePager) bodyBottom() float64 {
+	bottom := 0.0
+
+	for i := range p.res.Ops {
+		if !p.res.Ops[i].Fixed && p.res.Ops[i].Kind != opKindNoop {
+			bottom = max(bottom, p.res.Ops[i].Y)
+		}
+	}
+
+	return bottom
+}
+
+// emit copies one part's ops to its place on the page.
+func (p *footnotePager) emit(part footnotePart, areaTop float64) {
+	set := p.res.footnotes
+	note := part.note
+	last := part.to >= note.box.height-layoutCoordEpsilon
+	deltaY := areaTop + footnoteSepSpace + part.y - (note.top + part.from)
+
+	for _, paintOp := range note.ops {
+		middle := footnoteMiddle(&paintOp) - note.top
+		if (part.from > 0 && middle < part.from) || (!last && middle >= part.to) {
+			continue
+		}
+
+		if paintOp.Grid != nil {
+			grid := *paintOp.Grid
+			grid.Segs = slices.Clone(grid.Segs)
+			paintOp.Grid = &grid
+		}
+
+		shiftOpY(&paintOp, deltaY)
+		shiftOpX(&paintOp, part.x)
+		set.placed[note.number-1] = append(set.placed[note.number-1], paintOp)
+	}
+
+	if part.from == 0 {
+		shiftBoxGeometry(note.box, part.x, deltaY)
+	}
+}
+
+// placeFootnotes puts the lifted bodies on their pages, once, and returns them
+// to the display list and box tree.
+func placeFootnotes(res *Result, contentH float64) {
+	if res == nil || res.footnotes == nil || res.footnotes.placed != nil || contentH <= 0 {
 		return
 	}
 
-	count := 0
-
-	for _, boxNode := range res.boxes {
-		if isFootnoteBox(boxNode) {
-			count++
-		}
-	}
-
-	if count == 0 {
-		// Hand-built results may lack the flat list; fall back to the
-		// tree census without allocating on the miss path.
-		items := collectFootnotes(res.root, 0)
-		if len(items) == 0 {
-			return
-		}
-
-		applyCollectedFootnotes(res, items, contentH)
-
-		return
-	}
-
-	items := collectFootnotes(res.root, count)
-	applyCollectedFootnotes(res, items, contentH)
+	res.footnotes.placed = make([][]Op, len(res.footnotes.notes))
+	lastBottom := paginateFootnotes(res, contentH)
+	restoreFootnotes(res, lastBottom)
+	releaseFlowIndex(res)
+	ensureFlowIndex(res, contentH)
 }
 
-func applyCollectedFootnotes(res *Result, items []footnoteItem, contentH float64) {
-	for i := range items {
-		applyFootnoteDisplay(res, items[i:])
-	}
+// paginateFootnotes walks the pages until every body is placed and returns the
+// bottom of the last page holding an area.
+func paginateFootnotes(res *Result, contentH float64) float64 {
+	set := res.footnotes
+	pager := &footnotePager{res: res, contentH: contentH, next: 0, carried: nil, shifted: false}
+	lastBottom := 0.0
 
-	for _, group := range groupFootnotesByPolicy(items) {
-		if group.block {
-			applyFootnotePolicyBlock(res, items, group, contentH)
-		} else {
-			applyFootnotePolicySplitBack(res, items, group, contentH)
+	for page := range footnoteMaxPages {
+		top := float64(page) * contentH
+		bottom := top + contentH
+		pending := pager.next < len(set.notes) || len(pager.carried) > 0
+
+		if !pending && (!pager.shifted || pager.bodyBottom() < top) {
+			break
+		}
+
+		if areaTop, ok := pager.page(top, bottom); ok {
+			set.seps = append(set.seps, Op{ //nolint:exhaustruct // separator line
+				Kind: OpLine, Y: areaTop + footnoteSepInsetY, W: res.Width, Width: footnoteSepWidth,
+			})
+			lastBottom = bottom
 		}
 	}
 
-	// Per-page footnote area last: display and policy have settled
-	// call lines and group destinations, so areas collect from
-	// final positions (internal/layout/footnote_area.go).
-	applyFootnoteAreas(res, items, contentH)
+	return lastBottom
+}
+
+// page fills one page's area, moving body text out of its way, and returns the
+// area's top.
+func (p *footnotePager) page(top, bottom float64) (float64, bool) {
+	parts, from := p.fill(top, bottom)
+	height := arrangeFootnotes(parts, p.res.Width)
+
+	if height > 0 || p.shifted || !math.IsInf(from, 1) {
+		if cut := min(from, p.cutAt(top, bottom, bottom-height)); cut < bottom {
+			p.push(cut, bottom)
+		}
+	}
+
+	if height == 0 {
+		return 0, false
+	}
+
+	areaTop := max(top, bottom-height)
+
+	for _, part := range parts {
+		p.emit(part, areaTop)
+	}
+
+	return areaTop, true
+}
+
+// restoreFootnotes appends the placed ops and returns the bodies to the tree,
+// each with a contiguous op range.
+func restoreFootnotes(res *Result, lastBottom float64) {
+	set := res.footnotes
+
+	for i, note := range set.notes {
+		note.box.opStart = len(res.Ops)
+		res.Ops = append(res.Ops, set.placed[i]...)
+		note.box.opEnd = len(res.Ops) - 1
+		res.root.children = append(res.root.children, note.box)
+		flattenBoxes(note.box, &res.boxes)
+	}
+
+	res.Ops = append(res.Ops, set.seps...)
+	res.root.opEnd = len(res.Ops) - 1
+	res.root.height = max(res.root.height, lastBottom-res.root.y)
 }

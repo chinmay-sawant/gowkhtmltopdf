@@ -11,6 +11,10 @@ var emptyExtra = &opExtra{} //nolint:exhaustruct,gochecknoglobals // immutable z
 // ops). Embedding it keeps field names (op.URI, op.Image) while the hot Op
 // record stays at 256 bytes.
 type opExtra struct {
+	// FootnoteCall numbers the footnote this text op is the call of, and
+	// FootnoteRise is its baseline height below its line top (footnote.go).
+	FootnoteCall  int
+	FootnoteRise  float64
 	URI           string
 	Image         []byte
 	ImgW, ImgH    int
@@ -465,4 +469,12 @@ func (op Op) textWordSpacing() float64 {
 	}
 
 	return op.opExtra.TextWordSpacing
+}
+
+func (op *Op) footnoteCall() (int, float64) {
+	if op.opExtra == nil {
+		return 0, 0
+	}
+
+	return op.opExtra.FootnoteCall, op.opExtra.FootnoteRise
 }

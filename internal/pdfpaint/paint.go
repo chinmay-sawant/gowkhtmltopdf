@@ -340,6 +340,7 @@ func PaintContext(ctx context.Context, doc *pdf.Document, res *Result, opts Pain
 		return nil
 	}
 
+	liftFootnotes(res)
 	applyNamedPageBreaks(res)
 
 	if err := paginateOps(ctx, res, contentH); err != nil {

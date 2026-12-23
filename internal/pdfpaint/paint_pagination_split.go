@@ -19,10 +19,9 @@ func splitCrossingRects(res *Result, contentH float64) bool {
 
 	opsBefore := len(res.Ops)
 
-	// Footnote display/policy consumer (internal/layout/footnote.go):
-	// one census pass, no-op without float: footnote boxes. Runs before
-	// rect splitting so shifted notes split at their shifted geometry.
-	applyFootnotes(res, contentH)
+	// Footnote bodies lifted before pagination go to their pages now, so
+	// their backgrounds split with everything else.
+	placeFootnotes(res, contentH)
 	// Anchor-visible hides (102.1.8): pairs recorded at layout time are
 	// decided here from settled post-pagination op positions, before
 	// rect splitting freezes the display list.
