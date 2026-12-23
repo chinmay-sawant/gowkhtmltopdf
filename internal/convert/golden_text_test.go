@@ -91,8 +91,7 @@ var textExemptions = map[string][]textExemption{ //nolint:gochecknoglobals // im
 // standInFold mirrors the WinAnsi stand-ins the PDF writer substitutes in
 // simple-font runs (winAnsiFold in internal/pdf/pdf.go).
 var standInFold = strings.NewReplacer( //nolint:gochecknoglobals // immutable
-	"\u2018", "'", "\u2019", "'", "\u201c", `"`, "\u201d", `"`,
-	"\u2022", "\u00b7", "\u2023", "\u00b7", "\u2043", "\u00b7",
+	"\u2023", "\u00b7", "\u2043", "\u00b7",
 	"\u00d7", "x", "\u2715", "x", "\u2716", "x", "\u00f7", "/",
 	"\u2009", "", "\u200a", "", "\u2008", "", "\u2002", "", "\u2003", "",
 )

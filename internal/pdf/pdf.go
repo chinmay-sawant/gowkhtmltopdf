@@ -1666,22 +1666,13 @@ func pdfString(s string) string {
 }
 
 // winAnsiFold maps common Unicode punctuation that appears in HTML/CSS to a
-// simple-font stand-in. Dashes outside Latin-1 remain unchanged so visible
-// text uses the Type0 path and retains the actual em/en dash glyph.
+// simple-font stand-in. Characters with their own glyph (bullet, curly quotes,
+// dashes, ellipsis) remain unchanged so visible text uses the Type0 path and
+// keeps the character the author typed.
 func winAnsiFold(rVal rune) rune {
 	switch rVal {
-	case '\u2018', '\u2019': // curly single quotes
-		return '\''
-	case '\u201C', '\u201D': // curly double quotes
-		return '"'
-	case '\u2022', '\u2023', '\u2043': // bullets
+	case '\u2023', '\u2043': // bullets WinAnsi cannot encode
 		return '\u00B7' // middle dot
-		// U+25E6 (white bullet, list-style-type:circle) is deliberately not
-		// folded: it keeps its own glyph on the Type0 path so disc and
-		// circle markers stay distinct.
-		// U+2026 (ellipsis) is deliberately not folded to '.': it keeps its
-		// own glyph on the Type0 path so line-clamp and block-ellipsis show
-		// a real ellipsis instead of a single full stop.
 	case '\u00A0', '\u2009', '\u200A', '\u2008', '\u2002', '\u2003':
 		return ' '
 	case '\u00D7', '\u2715', '\u2716': // multiplication / cross marks → ASCII x
@@ -1693,16 +1684,58 @@ func winAnsiFold(rVal rune) rune {
 	return rVal
 }
 
+// winAnsiByte is winAnsiFold for text written as single WinAnsiEncoding bytes,
+// which only happens when no embedded face can carry the character.
+func winAnsiByte(rVal rune) rune {
+	const (
+		winAnsiSingleLeft  = 0x91
+		winAnsiSingleRight = 0x92
+		winAnsiDoubleLeft  = 0x93
+		winAnsiDoubleRight = 0x94
+		winAnsiBullet      = 0x95
+	)
+
+	switch rVal {
+	case '\u2018':
+		return winAnsiSingleLeft
+	case '\u2019':
+		return winAnsiSingleRight
+	case '\u201C':
+		return winAnsiDoubleLeft
+	case '\u201D':
+		return winAnsiDoubleRight
+	case '\u2022':
+		return winAnsiBullet
+	}
+
+	return winAnsiFold(rVal)
+}
+
 // pdfDocEncodingFold maps punctuation to PDF document-string bytes. Unlike
 // visible page text, metadata and outline strings do not have a font subset,
 // so their standard PDFDocEncoding dash bytes are the lossless representation.
 func pdfDocEncodingFold(rVal rune) rune {
 	const (
-		pdfDocEnDash = 0x96
-		pdfDocEmDash = 0x97
+		pdfDocEnDash      = 0x96
+		pdfDocEmDash      = 0x97
+		pdfDocBullet      = 0x80
+		pdfDocDoubleLeft  = 0x8D
+		pdfDocDoubleRight = 0x8E
+		pdfDocSingleLeft  = 0x8F
+		pdfDocSingleRight = 0x90
 	)
 
 	switch rVal {
+	case '\u2022':
+		return pdfDocBullet
+	case '\u2018':
+		return pdfDocSingleLeft
+	case '\u2019':
+		return pdfDocSingleRight
+	case '\u201C':
+		return pdfDocDoubleLeft
+	case '\u201D':
+		return pdfDocDoubleRight
 	case '\u2013':
 		return pdfDocEnDash
 	case '\u2014':

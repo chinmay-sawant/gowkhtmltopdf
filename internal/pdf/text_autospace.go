@@ -72,7 +72,7 @@ func (c *Content) textShowSimpleWithAutospace(str string, gap float64, prev rune
 		out = append(out, '(')
 		encoded := rVal
 		if encoded > maxLatin1Code {
-			encoded = winAnsiFold(encoded)
+			encoded = winAnsiByte(encoded)
 		}
 		if encoded > maxLatin1Code {
 			c.doc.noteUncovered(rVal)

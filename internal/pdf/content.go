@@ -1041,7 +1041,7 @@ func (c *Content) textShowSimpleTJ(glyphs []ShapedGlyph, adjs []float64, trailin
 	for idx, glyph := range glyphs {
 		encoded := glyph.Rune
 		if encoded > maxLatin1Code {
-			encoded = winAnsiFold(encoded)
+			encoded = winAnsiByte(encoded)
 		}
 
 		if encoded > maxLatin1Code {
@@ -1291,7 +1291,7 @@ func (c *Content) textShowSimple(str string) {
 
 	for _, rVal := range str {
 		if rVal > maxLatin1Code {
-			folded := winAnsiFold(rVal)
+			folded := winAnsiByte(rVal)
 			if folded > maxLatin1Code {
 				c.doc.noteUncovered(rVal)
 

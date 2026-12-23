@@ -18,8 +18,7 @@ import (
 //     rest to the next page. line moves the call's line to the next page
 //     instead, and block moves the whole paragraph.
 //
-// Not covered: @footnote, ::footnote-call and ::footnote-marker author rules,
-// and widows and orphans when a call line moves.
+// Not covered: @footnote, ::footnote-call and ::footnote-marker author rules.
 
 const (
 	footnoteFloatValue   = "footnote"
@@ -349,8 +348,9 @@ func (p *footnotePager) moveFrom(note *footnoteNote, call callSpan, pageTop floa
 }
 
 // fill collects the parts of one page and the Y from which its body text must
-// move to the next page, or +Inf.
-func (p *footnotePager) fill(top, bottom float64) ([]footnotePart, float64) {
+// move to the next page, or +Inf. Calls at or below limit belong to a later
+// page.
+func (p *footnotePager) fill(top, bottom, limit float64) ([]footnotePart, float64) {
 	var parts []footnotePart
 
 	if !p.fillCarried(&parts, top, bottom) {
@@ -362,7 +362,7 @@ func (p *footnotePager) fill(top, bottom float64) ([]footnotePart, float64) {
 		whole := footnotePart{note: note, from: 0, to: note.box.height, x: 0, y: 0}
 
 		call := p.callSpan(note.number, top)
-		if call.idx >= 0 && call.top >= bottom-layoutCoordEpsilon {
+		if call.idx >= 0 && call.top >= limit-layoutCoordEpsilon {
 			break
 		}
 
@@ -570,15 +570,39 @@ func paginateFootnotes(res *Result, contentH float64) float64 {
 }
 
 // page fills one page's area, moving body text out of its way, and returns the
-// area's top.
+// area's top. When orphans or widows move the break up, the area is filled
+// again, so that the notes of the lines that left follow them.
 func (p *footnotePager) page(top, bottom float64) (float64, bool) {
-	parts, from := p.fill(top, bottom)
-	height := arrangeFootnotes(parts, p.res.Width)
+	next, carried := p.next, slices.Clone(p.carried)
+	limit := bottom
 
-	if height > 0 || p.shifted || !math.IsInf(from, 1) {
-		if cut := min(from, p.cutAt(top, bottom, bottom-height)); cut < bottom {
-			p.push(cut, bottom)
+	var (
+		parts       []footnotePart
+		height, cut float64
+	)
+
+	for {
+		p.next, p.carried = next, slices.Clone(carried)
+		parts, cut = p.fill(top, bottom, limit)
+		height = arrangeFootnotes(parts, p.res.Width)
+
+		if height <= 0 && !p.shifted && math.IsInf(cut, 1) && limit >= bottom {
+			break
 		}
+
+		cut = min(limit, cut, p.cutAt(top, bottom, bottom-height))
+		if cut >= bottom {
+			break
+		}
+
+		kept := p.keepLines(top, cut)
+		if kept >= cut-layoutCoordEpsilon {
+			p.push(cut, bottom)
+
+			break
+		}
+
+		limit = kept
 	}
 
 	if height == 0 {
