@@ -64,7 +64,7 @@ Pins the matching blinkless and Skialess versions and brings the PDF and image p
 
 ## Related issues
 
-- Relates to BLINKLESS_PR
+- Relates to chinmay-sawant/blinkless#100
 
 ---
 
