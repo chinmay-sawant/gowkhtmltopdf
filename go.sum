@@ -28,8 +28,8 @@ github.com/benoitkugler/textlayout v0.3.2/go.mod h1:o+1hFV+JSHBC9qNLIuwVoLedERU7
 github.com/benoitkugler/textlayout-testdata v0.1.1/go.mod h1:i/qZl09BbUOtd7Bu/W1CAubRwTWrEXWq6JwMkw8wYxo=
 github.com/benoitkugler/textprocessing v0.0.6 h1:obkMyj62GEPg3xUVYqROlCN22z1OleuZm6ULqX9Om1g=
 github.com/benoitkugler/textprocessing v0.0.6/go.mod h1:Io0gN08/PXEzrSOWFa88xHx2Xv3VjvLMY7H76YoI23A=
-github.com/chinmay-sawant/blinkless v0.2.2 h1:uUlCWSYCfYlzEJtzaM7UJ4yeLftob7IcpcgBBE0aLl4=
-github.com/chinmay-sawant/blinkless v0.2.2/go.mod h1:gdsizt01elwGaucZrwF8Zj/kTCzD0zGikYIYnhVpVQY=
+github.com/chinmay-sawant/blinkless v0.2.3-0.20261223142003-6059d1550526 h1:gXpTgpgwlH4pFgpkpJtSHpNuNkHEne8UvfsillWxsrc=
+github.com/chinmay-sawant/blinkless v0.2.3-0.20261223142003-6059d1550526/go.mod h1:gdsizt01elwGaucZrwF8Zj/kTCzD0zGikYIYnhVpVQY=
 github.com/chinmay-sawant/skialess v0.2.0 h1:nAbnzVgOpf9zZG9J2CN+99cLpIjXS9PxI+YOitB1bw0=
 github.com/chinmay-sawant/skialess v0.2.0/go.mod h1:vAuH2CXa9oZNPA7IYxc85R4db07cgMnFa2W6G5XOY2M=
 github.com/go-fonts/latin-modern v0.3.3 h1:g2xNgI8yzdNzIVm+qvbMryB6yGPe0pSMss8QT3QwlJ0=
