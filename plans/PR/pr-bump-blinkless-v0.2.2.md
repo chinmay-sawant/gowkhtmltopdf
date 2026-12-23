@@ -1,7 +1,7 @@
 ## Summary
 
-- Replaces the pseudo-version pin `github.com/chinmay-sawant/blinkless v0.2.2-0.20261223115204-78178e270125` in `go.mod` with the tagged release `v0.2.2`.
-- Lets downstream users and the next gowkhtmltopdf release depend on the published `blinkless v0.2.2` tag instead of a commit pseudo-version.
+- Replaces the pseudo-version pins in `go.mod` for both `github.com/chinmay-sawant/blinkless` (`v0.2.2-0.20261223115204-78178e270125` -> `v0.2.2`) and `github.com/chinmay-sawant/skialess` (`v0.1.1-0.20261223115301-0e7f4d91fa52` -> `v0.2.0`).
+- Lets downstream users and `gowkhtmltopdf v0.3.2` depend on published tagged releases for both dependencies instead of commit pseudo-versions.
 
 ## Motivation / context
 
@@ -12,19 +12,19 @@
 
 ### Dependencies
 
-- `go.mod`: require `github.com/chinmay-sawant/blinkless v0.2.2`.
-- `go.sum`: update hashes for `v0.2.2` and remove stale pseudo-version entries.
+- `go.mod`: require `github.com/chinmay-sawant/blinkless v0.2.2` and `github.com/chinmay-sawant/skialess v0.2.0`.
+- `go.sum`: update hashes for `blinkless v0.2.2` and `skialess v0.2.0` and remove stale pseudo-version entries.
 - `plans/PR/pr-bump-blinkless-v0.2.2.md`: PR body file.
 
 ## Impact
 
 | Area | Impact |
 |------|--------|
-| **Performance** | No runtime change (`v0.2.2` contains the same code as the previous pseudo-version plus release doc updates). |
+| **Performance** | No runtime change (`blinkless v0.2.2` and `skialess v0.2.0` match the code previously pinned via pseudo-versions, plus release docs). |
 | **Memory** | No change. |
 | **Behavior / correctness** | No change. |
 | **API / CLI** | No change. |
-| **Dependencies** | Pins `github.com/chinmay-sawant/blinkless` to tagged `v0.2.2`. |
+| **Dependencies** | Pins `github.com/chinmay-sawant/blinkless` to `v0.2.2` and `github.com/chinmay-sawant/skialess` to `v0.2.0`. |
 | **Binary size / build time** | No change. |
 
 ## Breaking changes / migration
@@ -53,7 +53,7 @@ GOWORK=off make lint
 
 ## Screenshots / sample output
 
-No visual output changed. All golden corpus fixtures passed (`ok github.com/chinmay-sawant/gowkhtmltopdf/internal/convert 30.436s`).
+No visual output changed. All golden corpus fixtures passed (`ok github.com/chinmay-sawant/gowkhtmltopdf/internal/convert 31.444s`).
 
 ## Related issues
 
@@ -68,7 +68,7 @@ No visual output changed. All golden corpus fixtures passed (`ok github.com/chin
 
 ## Follow-ups (out of scope)
 
-- Pin `github.com/chinmay-sawant/skialess` once `skialess` cuts its next tag.
+- Cut `gowkhtmltopdf v0.3.2` after merge.
 
 ## Reviewer checklist
 
@@ -83,9 +83,4 @@ No visual output changed. All golden corpus fixtures passed (`ok github.com/chin
 
 ## Diff stat by extension
 
-| Extension | Files | Insertions | Deletions |
-| --- | ---: | ---: | ---: |
-| `.md` | 1 | 86 | 0 |
-| `.mod` | 1 | 1 | 1 |
-| `.sum` | 1 | 2 | 18 |
-| **Total** | **3** | **89** | **19** |
+<!-- PENDING -->
