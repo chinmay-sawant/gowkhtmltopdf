@@ -481,8 +481,7 @@ func ancestorPerspRun(t *testing.T, parentDecl, lblDecl string) *pdf.PageOps {
 // ancestorPerspectiveMap builds the expected flow-space map for a rotateY
 // child under an ancestor camera: vanish is the vanishing point in flow
 // coordinates, dist the ancestor perspective distance in pt. Corners come
-// from the spec projection of the unit square about vanish-relative origin,
-// flattened to an affine, then baked about the label center (28,18).
+// from the spec projection of each point about the label center (28,18).
 func ancestorPerspectiveMap(vanishX, vanishY float64) func(x, y float64) (float64, float64) {
 	const distPt, deg = 500.0, 60.0
 
@@ -508,14 +507,9 @@ func ancestorPerspectiveMap(vanishX, vanishY float64) func(x, y float64) (float6
 		return relX + (tx-relX)*scale, relY + (ty-relY)*scale
 	}
 
-	ox, oy := project(0, 0)
-	xx, xy := project(1, 0)
-	yx, yy := project(0, 1)
-	affA, affB, affC, affD := xx-ox, xy-oy, yx-ox, yy-oy
-
 	return func(x, y float64) (float64, float64) {
-		dx, dy := x-28, y-18
+		px, py := project(x-28, y-18)
 
-		return 28 + affA*dx + affC*dy + ox, 18 + affB*dx + affD*dy + oy
+		return 28 + px, 18 + py
 	}
 }

@@ -2,6 +2,10 @@
 package pdfpaint
 
 func isSplittable(op *Op) bool {
+	if op.isProjectedShape() {
+		return false
+	}
+
 	return op.Kind == OpFillRect || op.Kind == OpStrokeRect || op.Kind == OpLine
 }
 

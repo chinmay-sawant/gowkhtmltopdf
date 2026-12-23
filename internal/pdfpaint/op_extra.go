@@ -100,6 +100,12 @@ type opExtra struct {
 	// clipping truncate the op rect, and painters clip the outline to
 	// that rect when the rect no longer matches the outline bounds.
 	PathPoints []CornerShapePoint
+	// pathAnchor and glyphBasis carry 3D projection (projection.go).
+	pathAnchor *[2]float64
+	glyphBasis *[4]float64
+	// invisible text is selectable and searchable but paints nothing: it sits
+	// over the picture of a filtered group (filter_group.go).
+	invisible bool
 	// bgFixed carries the background-attachment: fixed template data for
 	// one background image op (see background_fixed.go). Nil on every
 	// other op; Paint expansion clears it on the per-page clones.

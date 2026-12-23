@@ -17,5 +17,5 @@ func TestOutputFixture43ComplexDossier(t *testing.T) {
 		36.850, 734.828, 14, "LiberationSans-Bold", [3]float64{18.0 / 255, 59.0 / 255, 93.0 / 255})
 	assertOpsImageBox(t, committed, 1, 412.620, 634.894, 131.838, 86.950)
 
-	assertFixtureOpsShape(t, committed, 5, 378, 361, 118, 6, [4]float64{0, 0, 595.28, 841.89})
+	assertFixtureOpsShape(t, committed, 5, 378, 361, 121, 6, [4]float64{0, 0, 595.28, 841.89})
 }

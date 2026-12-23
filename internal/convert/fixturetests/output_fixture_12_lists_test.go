@@ -10,7 +10,7 @@ import "testing"
 //	title "Project Kickoff Checklist - Merger Integration" #1a3d6d at (28.346, 799.725), 15pt bold
 //	nested item "IT landscape inventory (owners, SLAs, sunset dates)." #222222 at (70.346, 714.663), 9.5pt regular
 //	ordered marker "1." #222222 at (37.507, 601.502), 10pt regular
-//	1 page, A4, 50 text runs, no strokes, no fills, no images
+//	1 page, A4, 50 text runs, 40 strokes (circle markers), 7 fills (disc and square markers), no images
 func TestOutputFixture12Lists(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-12-lists.pdf")
 	fresh := freshOps(t, "fixture-12-lists.html")
@@ -37,12 +37,12 @@ func TestOutputFixture12Lists(t *testing.T) {
 		t.Errorf("text runs = %d, want 50", len(committed.Texts))
 	}
 
-	if len(committed.Strokes) != 0 {
-		t.Errorf("strokes = %d, want 0", len(committed.Strokes))
+	if len(committed.Strokes) != 40 {
+		t.Errorf("strokes = %d, want 40", len(committed.Strokes))
 	}
 
-	if len(committed.Fills) != 0 {
-		t.Errorf("fills = %d, want 0", len(committed.Fills))
+	if len(committed.Fills) != 7 {
+		t.Errorf("fills = %d, want 7", len(committed.Fills))
 	}
 
 	if len(committed.Images) != 0 {

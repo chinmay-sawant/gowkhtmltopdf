@@ -442,7 +442,9 @@ func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
 	}
 
 	if startsAbovePage(paintOp, page, contentH) {
-		breakOrSnapForward(res, idx, paintOp, float64(page)*contentH)
+		if !moveOrphanedBlock(res, idx, contentH) {
+			breakOrSnapForward(res, idx, paintOp, float64(page)*contentH)
+		}
 
 		return
 	}
@@ -454,7 +456,7 @@ func snapTextOp(res *Result, idx int, paintOp *Op, contentH float64) {
 	// the block box and frame stay behind; the later whole-block
 	// shift then preserves the Chrome Flex section geometry.
 	if paintOp.Y+opLineBoxBelow(*paintOp) > boundary+1e-9 && !avoidBoxWillKeepTogether(res, idx, contentH) {
-		if !breakBeforeContainer(res, idx, paintOp, boundary) {
+		if !moveOrphanedBlock(res, idx, contentH) && !breakBeforeContainer(res, idx, paintOp, boundary) {
 			snapOpToBoundary(res, idx, paintOp, boundary)
 		}
 	}

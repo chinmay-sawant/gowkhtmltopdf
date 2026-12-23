@@ -13,7 +13,7 @@ import "testing"
 //	table header "Criteria" #222222 at (33.846, 443.777), 10pt bold
 //	table header fill #e8eef5 at (28.346, 436.244), 181.601x22.000
 //	table border #b9c6d2, 1pt, (28.346, 458.244) to (209.947, 458.244)
-//	1 page, A4, 49 text runs, 27 strokes, 2 fills, no images
+//	1 page, A4, 49 text runs, 51 strokes, 9 fills, no images
 func TestOutputFixture15BulletedRequirements(t *testing.T) {
 	committed := readCommittedOps(t, "fixture-15-bulleted-requirements.pdf")
 	fresh := freshOps(t, "fixture-15-bulleted-requirements.html")
@@ -45,12 +45,12 @@ func TestOutputFixture15BulletedRequirements(t *testing.T) {
 		t.Errorf("text runs = %d, want 49", len(committed.Texts))
 	}
 
-	if len(committed.Strokes) != 27 {
-		t.Errorf("strokes = %d, want 27", len(committed.Strokes))
+	if len(committed.Strokes) != 51 {
+		t.Errorf("strokes = %d, want 51", len(committed.Strokes))
 	}
 
-	if len(committed.Fills) != 2 {
-		t.Errorf("fills = %d, want 2", len(committed.Fills))
+	if len(committed.Fills) != 9 {
+		t.Errorf("fills = %d, want 9", len(committed.Fills))
 	}
 
 	if len(committed.Images) != 0 {

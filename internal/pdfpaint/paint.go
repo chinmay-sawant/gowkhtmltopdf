@@ -59,6 +59,9 @@ const fakeBoldStrokeRatio = 0.06
 // pdfTextRenderFillStroke is the PDF text rendering mode for fill plus stroke.
 const pdfTextRenderFillStroke = 2
 
+// pdfTextRenderInvisible shows glyphs that paint nothing.
+const pdfTextRenderInvisible = 3
+
 // pdfTextRenderClip is the PDF text rendering mode that adds the glyph
 // outlines to the clipping path without painting. fill-image gradients
 // paint through it (text_fill_image.go).
@@ -723,7 +726,7 @@ func (p *pagePainter) paintOp(paintOp *Op) {
 	}
 
 	if paintOp.XformSet {
-		a, b, cc, d, e, f := pdfCTMFromCSS(paintOp.Xform, p.pageN, p.contentH, p.opts, p.page.Height())
+		a, b, cc, d, e, f := pdfCTMFromCSS(paintOp.paintXform(), p.pageN, p.contentH, p.opts, p.page.Height())
 		target.Transform(a, b, cc, d, e, f)
 	}
 
@@ -778,9 +781,24 @@ func (p *pagePainter) paintWrappedOp(paintOp *Op, target *pdf.Content) {
 	}
 }
 
+// hideInvisible switches target to invisible text for an op that asks for it
+// and returns what undoes that.
+func hideInvisible(paintOp *Op, target *pdf.Content) func() {
+	if paintOp.opExtra == nil || !paintOp.invisible {
+		return func() {}
+	}
+
+	target.Save()
+	target.TextRenderMode(pdfTextRenderInvisible)
+
+	return target.Restore
+}
+
 // drawPageOp dispatches one op to the shared fill/stroke/line/text/image
 // drawing routines. target is the page content or the innermost group buffer.
 func (p *pagePainter) drawPageOp(paintOp *Op, target *pdf.Content) {
+	defer hideInvisible(paintOp, target)()
+
 	switch paintOp.Kind {
 	case OpFillRect:
 		drawFill(target, paintOp, p.pageN, p.contentH, p.opts, p.pageH)
@@ -791,7 +809,7 @@ func (p *pagePainter) drawPageOp(paintOp *Op, target *pdf.Content) {
 	case OpGridRun:
 		p.drawGridRun(paintOp, target)
 	case OpText, OpBullet:
-		drawText(target, paintOp, p.pageN, p.contentH, p.opts, p.pageH, p.fontName(paintOp.Font, target))
+		p.drawTextOrMarker(paintOp, target)
 	case OpImage:
 		name := "I" + strconv.Itoa(p.nextImg)
 		p.nextImg++
@@ -804,6 +822,20 @@ func (p *pagePainter) drawPageOp(paintOp *Op, target *pdf.Content) {
 		}
 	case OpLinkURI, OpUnknown, opKindNoop:
 	}
+}
+
+// drawTextOrMarker draws a text run. A symbol list marker is drawn as a shape,
+// with its glyph kept as invisible text so it still extracts and tags.
+func (p *pagePainter) drawTextOrMarker(paintOp *Op, target *pdf.Content) {
+	if shape, ok := markerShape(paintOp); ok {
+		p.drawMarkerShape(&shape, target)
+		target.Save()
+		target.TextRenderMode(pdfTextRenderInvisible)
+
+		defer target.Restore()
+	}
+
+	drawText(target, paintOp, p.pageN, p.contentH, p.opts, p.pageH, p.fontName(paintOp.Font, target))
 }
 
 // PaintStyle is the resolved per-op appearance that PDF and image adapters
@@ -1058,7 +1090,7 @@ func paintBandOp(
 	}
 
 	if paintOp.XformSet {
-		a, b, cc, d, e, f := pdfCTMFromCSS(paintOp.Xform, 0, contentH, margins, pageH)
+		a, b, cc, d, e, f := pdfCTMFromCSS(paintOp.paintXform(), 0, contentH, margins, pageH)
 		chld.Transform(a, b, cc, d, e, f)
 	}
 
@@ -1212,6 +1244,8 @@ func drawShapedPath(
 	pdfContent *pdf.Content, paintOp *Op, points []CornerShapePoint,
 	pageIdx int, contentH float64, opts PaintOptions, pageH float64, stroke bool,
 ) {
+	points = paintOp.movedPathPoints(points)
+
 	clipped := shapedPathNeedsClip(paintOp, points)
 	if clipped {
 		rectX, rectY := canvasToPDF(paintOp.X, paintOp.Y+paintOp.H, pageIdx, contentH, opts, pageH)

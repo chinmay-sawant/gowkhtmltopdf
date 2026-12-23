@@ -55,6 +55,41 @@ func orphansWidowsBox(res *Result, boxNode *box, contentH float64) bool {
 	return enforceOrphansWidows(res, boxNode, lines, contentH)
 }
 
+// moveOrphanedBlock moves a whole block on its first line that crosses a page
+// edge, when too few lines would stay behind. Pushing that line first and
+// moving the block afterwards would push the following lines twice.
+func moveOrphanedBlock(res *Result, opIndex int, contentH float64) bool {
+	boxNode := deepestBlockForOp(res.root, opIndex)
+	if boxNode == nil || boxNode.height <= 0 || hasNestedFlowChild(boxNode) {
+		return false
+	}
+
+	lines := countBlockLineYs(res, boxNode)
+	before, _ := countLinesAroundBoundary(lines, float64(int(boxNode.y/contentH)+1)*contentH)
+	orphans, _ := resolveOrphansWidows(boxNode)
+
+	return before > 0 && before < orphans && enforceOrphansWidows(res, boxNode, lines, contentH)
+}
+
+// deepestBlockForOp returns the innermost block box that holds the op.
+func deepestBlockForOp(boxNode *box, opIndex int) *box {
+	if boxNode == nil || opIndex < boxNode.opStart || opIndex > boxNode.opEnd {
+		return nil
+	}
+
+	for _, child := range boxNode.children {
+		if found := deepestBlockForOp(child, opIndex); found != nil {
+			return found
+		}
+	}
+
+	if boxNode.kind == boxKindBlock {
+		return boxNode
+	}
+
+	return nil
+}
+
 // enforceOrphansWidows applies CSS Fragmentation Rule 3 (orphans/widows) to a
 // leaf block that straddles a page boundary. Returns whether it moved.
 func enforceOrphansWidows(res *Result, boxNode *box, lines []float64, contentH float64) bool {
