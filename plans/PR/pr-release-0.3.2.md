@@ -100,4 +100,17 @@ No PDF layout output changed in this release-prep PR. All 7 CI jobs on PR #122 (
 
 ## Diff stat by extension
 
-<!-- PENDING -->
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 2 | 4 | 4 |
+| `.h` | 1 | 1 | 1 |
+| `.html` | 1 | 1 | 1 |
+| `.js` | 6 | 12 | 12 |
+| `.json` | 3 | 5 | 5 |
+| `.jsx` | 1 | 3 | 3 |
+| `.md` | 10 | 194 | 91 |
+| `.py` | 2 | 2 | 2 |
+| `.toml` | 1 | 1 | 1 |
+| `.wasm` | 2 | Binary | Binary |
+| No extension | 1 | 1 | 1 |
+| **Total** | **30** | **224** | **121** |
